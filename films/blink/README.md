@@ -6,6 +6,8 @@ A terminal cursor waits for its programmer to go to bed. Then it pushes out of t
 explores the desk, squeezes out under the window, flies over the city at night and races home before dawn. When the
 programmer comes back and types `git status`, something new is there.
 
+**Watch it on YouTube: https://youtu.be/W0XzeUd7pP4**
+
 <!-- video -->
 
 | | |

@@ -10,9 +10,9 @@ Website: https://compilm.com · YouTube: [@compilm](https://www.youtube.com/@com
 
 | Film | Length | Made by | Code |
 | --- | --- | --- | --- |
-| **blink** (premieres soon) | 84 s | Claude Opus 5.5, directed by Apoorv Darshan | [`films/blink`](films/blink) |
+| **blink** · [watch on YouTube](https://youtu.be/W0XzeUd7pP4) | 84 s | Claude Opus 5.5, directed by Apoorv Darshan | [`films/blink`](films/blink) |
 
-[![blink: a glowing cursor on top of a laptop lid at night](site/public/images/blink-1920.jpg)](films/blink)
+[![blink: a glowing cursor on top of a laptop lid at night](site/public/images/blink-1920.jpg)](https://youtu.be/W0XzeUd7pP4)
 
 ## Commission a film
 
