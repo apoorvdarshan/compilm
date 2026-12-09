@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://compilm.apoorvdarshan.com/sitemap.xml
+Sitemap: https://compilm.com/sitemap.xml

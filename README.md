@@ -4,7 +4,7 @@
 
 Every Compilm film is written as code, rendered frame by frame and released with its source, so anyone can read it, learn from it or render the film themselves.
 
-Website: https://compilm.apoorvdarshan.com · Instagram: [@compilmstudio](https://www.instagram.com/compilmstudio/)
+Website: https://compilm.com · YouTube: [@compilm](https://www.youtube.com/@compilm) · Instagram: [@compilmstudio](https://www.instagram.com/compilmstudio/)
 
 ## Films
 
@@ -16,7 +16,7 @@ Website: https://compilm.apoorvdarshan.com · Instagram: [@compilmstudio](https:
 
 ## Commission a film
 
-We make short films for launches, entirely in code. Email apoorvdarshan@gmail.com with what you're launching and when it ships. More at https://compilm.apoorvdarshan.com/work/
+We make short films for launches, entirely in code. Email apoorvdarshan@gmail.com with what you're launching and when it ships. More at https://compilm.com/work/
 
 ## Support
 
@@ -24,12 +24,12 @@ If you'd like to see more films, you can [buy us a coffee on Ko-fi](https://ko-f
 
 ## This repository
 
-The website at https://compilm.apoorvdarshan.com. It is plain HTML and CSS in `public/`, served as static assets by a Cloudflare Worker.
+The website at https://compilm.com. It is plain HTML and CSS in `public/`, served as static assets by a Cloudflare Worker.
 
 ```sh
 npm install
 npm run dev       # local preview
-npm run deploy    # deploy to compilm.apoorvdarshan.com
+npm run deploy    # deploy to compilm.com
 ```
 
 Short links, set in `public/_redirects`:
