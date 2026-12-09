@@ -82,7 +82,7 @@ def _suit_limb(rig, M, name, joint, length, r0, r1, z0=0.0):
     return ob
 
 
-def build(M, coll, prefix='hero', emblem=True):
+def build(M, coll, prefix='hero', emblem=True, crest=None):
     """Returns a Rig. Plates carry an assembly group: boots, legs, pelvis, torso, back, shoulders, arms, hands, helm."""
     R = Rig(prefix, coll)
     A, AW, ST, SD = M['armour'], M['armour_worn'], M['steel'], M['steel_dark']
@@ -227,7 +227,8 @@ def build(M, coll, prefix='hero', emblem=True):
                            (0.30, octo(0.15, 0.20, 0.35, 0, 0.02))], mat=A, coll=coll)
     U.bevel(helm, 0.008, 2)
     R.part(helm, 'head', 'helm', loc=(0, 0, 0.02))
-    crest = U.loft('crest', [(0.0, octo(0.022, 0.30, 0.3)), (0.045, octo(0.014, 0.24, 0.3))], mat=AW, coll=coll)
+    crest_mat = crest or AW
+    crest = U.loft('crest', [(0.0, octo(0.022, 0.30, 0.3)), (0.045, octo(0.014, 0.24, 0.3))], mat=crest_mat, coll=coll)
     U.bevel(crest, 0.004, 2)
     R.part(crest, 'head', 'helm', loc=(0, 0.02, 0.31))
     # visor: a slit along each of the two front facets of the keeled face, on a raised black band

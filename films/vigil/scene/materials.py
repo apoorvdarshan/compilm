@@ -377,6 +377,36 @@ def build_world_library(M):
     g.output(em)
     M['enemy_light'] = m
 
+    # ---- banner cloth: deep crimson, the emblem (a vertical bar in a ring) in bone white, a torn bottom edge
+    m, g = new('banner')
+    gen = g.coords('Generated')
+    sep = g.node('ShaderNodeSeparateXYZ')
+    g.link(gen, sep.inputs[0])
+    dx = g.math('SUBTRACT', sep.outputs[0], 0.5)
+    dy = g.math('MULTIPLY', g.math('SUBTRACT', sep.outputs[1], 0.62), 1.6)
+    r = g.math('SQRT', g.math('ADD', g.math('MULTIPLY', dx, dx), g.math('MULTIPLY', dy, dy)))
+    ring = g.math('LESS_THAN', g.math('ABSOLUTE', g.math('SUBTRACT', r, 0.27)), 0.035)
+    bar = g.math('MULTIPLY', g.math('LESS_THAN', g.math('ABSOLUTE', dx), 0.045), g.math('LESS_THAN', g.math('ABSOLUTE', dy), 0.2))
+    mark = g.math('MAXIMUM', ring, bar)
+    n = g.noise(g.coords('Object'), scale=6.0, detail=6, rough=0.6)
+    col = g.mix(n.outputs['Fac'], (0.07, 0.006, 0.005), (0.16, 0.014, 0.010))
+    col = g.mix(mark, col, (0.55, 0.50, 0.42))
+    tear = g.math('GREATER_THAN', g.math('ADD', g.math('MULTIPLY', g.math('SUBTRACT', 0.16, sep.outputs[1]), 4.0), g.math('MULTIPLY', n.outputs['Fac'], 0.9)), 0.62)
+    b = g.bsdf(base=col, rough=0.85, sheen=0.5, alpha=g.math('SUBTRACT', 1.0, tear))
+    g.output(b)
+    M['banner'] = m
+    M['paint_red'] = armour_mat('paint_red', (0.20, 0.018, 0.012), wear=1.2, metallic=0.3)
+
+    # ---- the machines: blackened metal, dull red heat in the seams
+    m, g = new('machine')
+    co = g.coords('Object')
+    n1 = g.noise(co, scale=1.4, detail=6, rough=0.6)
+    col = g.mix(n1.outputs['Fac'], (0.010, 0.009, 0.009), (0.035, 0.028, 0.026))
+    edge, bev_n = edge_mask(g, 0.04, 18.0)
+    col = g.mix(g.math('MULTIPLY', edge, 0.35), col, (0.05, 0.042, 0.038))
+    g.output(g.bsdf(base=col, metal=0.35, rough=0.72, normal=g.bump(n1.outputs['Fac'], 0.4, 0.02, bev_n), spec=0.4))
+    M['machine'] = m
+
     # ---- falling ash flakes and embers
     m, g = new('ash_flake')
     g.output(g.bsdf(base=(0.12, 0.11, 0.105), rough=0.9, spec=0.2))

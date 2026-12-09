@@ -130,7 +130,7 @@ class Stand:
         M = self.M
         self.squad = []
         for i, dx in enumerate(SQUAD_X):
-            R = armour.build(M, self.rigs_coll, prefix=f'sq{i}', emblem=(i % 2 == 0))
+            R = armour.build(M, self.rigs_coll, prefix=f'sq{i}', emblem=(i % 2 == 0), crest=M['paint_red'] if i in (1, 4) else None)
             armour.set_glow(R, 1.0)
             b = make_blade(R, M, self.rigs_coll)
             x = PL.P0.x + dx
@@ -141,7 +141,7 @@ class Stand:
             td = T3['squad_blades'] + 0.2 * i
             frames = range(F(67.9), F(T3['dawn']) + 1)
 
-            def extra(J, t, f, td=td):
+            def extra(J, t, f, td=td, bearer=(i == 2)):
                 raise_ = U.smooth(U.inv(td + 0.2, td + 0.9, t))
                 fwd = U.smooth(U.inv(T3['charge'] - 0.3, T3['charge'] + 0.3, t))
                 J['shoulder_R'].rotation_euler = (U.lerp(J['shoulder_R'].rotation_euler.x, -0.45 - 0.25 * fwd, raise_), math.radians(9), 0)
@@ -150,17 +150,64 @@ class Stand:
                 J['elbow_R'].keyframe_insert('rotation_euler', frame=f)
                 J['head'].rotation_euler = (math.radians(-3), 0, 0.05 * U.noise1(t * 0.7, i + 40))
                 J['head'].keyframe_insert('rotation_euler', frame=f)
+                if bearer:   # carries the banner in the left fist
+                    J['shoulder_L'].rotation_euler = (-0.5, -0.15, 0)
+                    J['elbow_L'].rotation_euler = (-1.3, 0, 0)
+                    J['shoulder_L'].keyframe_insert('rotation_euler', frame=f)
+                    J['elbow_L'].keyframe_insert('rotation_euler', frame=f)
 
             for f in frames:
                 t = (f - 1) / FPS
                 WK.key_walk(R, g1 if t < T3['charge'] - 0.2 else g2, t, f, arms=True, extra=extra)
             key_blade(b, td, frames)
+            if i == 2:
+                self._banner(R)
             show_between(f'sq{i}', T3['squad'], T3['dawn'])
             self.squad.append((R, g1, g2))
             for s, t0, t1, a, bb in g1.steps + g2.steps:
                 if (i + int(t1 * 10)) % 3 == 0:
                     self.cue(t1 - 0.02, 'footstep_far')
             self.cue(td, 'blade_far')
+
+    def _banner(self, R):
+        """A pole in the left fist, a crossbar, and a crimson gonfalon rippling in the wind (wave modifiers: functions of time)."""
+        import bmesh
+        M = self.M
+        sc = bpy.context.scene
+        sc.frame_set(F(72.0))
+        wrist = R.J['wrist_L']
+        fist = wrist.matrix_world @ Vector((0, 0, -0.10))
+        p = R.prefix
+        pole = U.cylinder(f'{p}_pole', 0.028, 3.6, loc=fist + Vector((0, 0, 1.2)), coll=self.rigs_coll, mat=M['steel_dark'], verts=12)
+        bar = U.cylinder(f'{p}_crossbar', 0.022, 1.2, loc=fist + Vector((0, 0, 2.85)), rot=(0, math.pi / 2, 0), coll=self.rigs_coll, mat=M['steel_dark'], verts=12)
+        fin = U.box(f'{p}_finial', (0.06, 0.06, 0.22), loc=fist + Vector((0, 0, 3.08)), coll=self.rigs_coll, mat=M['inlay'], bevel=0.01)
+        bm = bmesh.new()
+        bmesh.ops.create_grid(bm, x_segments=24, y_segments=40, size=0.5)
+        for v in bm.verts:
+            v.co.x *= 1.05
+            v.co.y *= 1.6
+        uv = bm.loops.layers.uv.new()
+        for fc in bm.faces:
+            for l in fc.loops:
+                l[uv].uv = (l.vert.co.x / 1.05 + 0.5, l.vert.co.y / 1.6 + 0.5)
+        cloth = U.mesh_obj(f'{p}_banner', bm, self.rigs_coll, M['banner'])
+        vg = cloth.vertex_groups.new(name='flutter')
+        for v in cloth.data.vertices:
+            vg.add([v.index], (0.8 - v.co.y) / 1.6, 'REPLACE')
+        cloth.location = fist + Vector((0, -0.03, 2.85 - 0.82))
+        cloth.rotation_euler = (math.pi / 2, 0, 0)
+        for k, (h, w, spd, ux, uy) in enumerate(((0.07, 0.45, 0.10, False, True), (0.035, 0.3, 0.07, True, False))):
+            wm = cloth.modifiers.new(f'wind{k}', 'WAVE')
+            wm.use_x, wm.use_y = ux, uy
+            wm.use_normal = True
+            wm.height, wm.width, wm.speed, wm.narrowness = h, w, spd, 1.2
+            wm.start_position_x, wm.start_position_y = -0.5, 0.8
+            wm.vertex_group = 'flutter'
+        sub = cloth.modifiers.new('smooth', 'SUBSURF')
+        sub.levels, sub.render_levels = 0, 1
+        for ob in (pole, bar, fin, cloth):
+            U.parent_keep(ob, wrist)
+        sc.frame_set(1)
 
     # ------------------------------------------------------------ the hero: steps up to the line, blade, charge, the cut
     def _hero(self):

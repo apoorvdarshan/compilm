@@ -31,11 +31,27 @@ def build(M, coll, name='m'):
     root.rotation_mode = 'XYZ'
     W['root'] = root
     hull = U.loft(f'{name}_hull', [(-2.3, octo(1.3, 0.9, 0.3)), (-0.9, octo(2.9, 1.7, 0.3, back=0.25)), (0.7, octo(2.5, 1.5, 0.3, back=0.3)),
-                                   (1.8, octo(1.4, 0.95, 0.3)), (2.5, octo(0.55, 0.45, 0.3))], coll=coll, mat=M['iron'], axis='Y')
+                                   (1.8, octo(1.4, 0.95, 0.3)), (2.5, octo(0.55, 0.45, 0.3))], coll=coll, mat=M['machine'], axis='Y')
     U.bevel(hull, 0.04, 2)
     hull.parent = root
+    for s in (1, -1):   # flank plates, mandibles, antennae
+        fl = U.loft(f'{name}_flank{s}', [(-1.6, octo(0.18, 1.1, 0.3)), (0.0, octo(0.22, 1.5, 0.3)), (1.3, octo(0.16, 0.9, 0.3))], coll=coll,
+                    mat=M['machine'], axis='Y')
+        U.bevel(fl, 0.02, 2)
+        fl.parent = root
+        fl.location = (s * 1.42, 0, 0.05)
+        fl.rotation_euler = (0, s * math.radians(12), 0)
+        mand = U.loft(f'{name}_mandible{s}', [(0.0, octo(0.20, 0.14, 0.3)), (1.1, octo(0.10, 0.08, 0.3)), (1.6, octo(0.02, 0.02, 0.3))],
+                      coll=coll, mat=M['machine'], axis='Y')
+        mand.parent = root
+        mand.location = (s * 0.32, 2.2, -0.32)
+        mand.rotation_euler = (math.radians(18), 0, s * math.radians(-14))
+        ant = U.cylinder(f'{name}_antenna{s}', 0.025, 2.6, coll=coll, mat=M['steel_dark'], verts=8)
+        ant.parent = root
+        ant.location = (s * 0.45, -1.9, 1.5)
+        ant.rotation_euler = (math.radians(-30), s * math.radians(10), 0)
     for k in range(5):
-        sp = U.loft(f'{name}_spine{k}', [(0.0, octo(0.18, 0.5, 0.3)), (0.9 - 0.08 * abs(k - 2), octo(0.04, 0.12, 0.3))], coll=coll, mat=M['iron'])
+        sp = U.loft(f'{name}_spine{k}', [(0.0, octo(0.18, 0.5, 0.3)), (0.9 - 0.08 * abs(k - 2), octo(0.04, 0.12, 0.3))], coll=coll, mat=M['machine'])
         sp.parent = root
         sp.location = (0, -1.6 + 0.75 * k, 0.75)
         sp.rotation_euler = (math.radians(-25), 0, 0)
@@ -54,8 +70,8 @@ def build(M, coll, name='m'):
     W['beam'] = beam
     W['legs'] = {}
     for leg in HIPS:
-        up = _segment(f'{name}_{leg}_up', L_UP, 0.22, 0.16, coll, M['iron'])
-        lo = _segment(f'{name}_{leg}_lo', L_LOW, 0.17, 0.06, coll, M['iron'])
+        up = _segment(f'{name}_{leg}_up', L_UP, 0.22, 0.16, coll, M['machine'])
+        lo = _segment(f'{name}_{leg}_lo', L_LOW, 0.17, 0.06, coll, M['machine'])
         knee = U.sphere(f'{name}_{leg}_knee', 0.32, coll=coll, mat=M['steel_dark'], segs=16, rings=8)
         W['legs'][leg] = (up, lo, knee)
     return W
