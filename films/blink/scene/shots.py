@@ -81,6 +81,15 @@ def build(ch, coll):
         tgt = Vector((-0.03, 0.02, 0.79)).lerp(c, 0.3)
         return pos, tgt, 35, 5.6, c
     shots['S05_hops'] = s05
+    shots['S05c_off'] = s05
+
+    def s05b(t):
+        # the screen as the hops type "hello"
+        u = U.smooth(U.inv(20.25, 21.45, t))
+        tgt = ch.cell_world(6, 12)
+        pos = tgt + n * U.lerp(0.17, 0.15, u) + Vector((0.012, 0.0, 0.014)) + hand(t, 0.0006, 50)
+        return pos, tgt, 50, 5.6, tgt
+    shots['S05b_text'] = s05b
 
     def s06(t):
         c = cursor_c(t)
@@ -157,7 +166,8 @@ def build(ch, coll):
 
     def s12(t):
         side = 0.08 * math.sin(t * 0.7)
-        pos, tgt, c = chase(t, 0.24, 0.06, side, 0.4, 12)
+        pos, tgt, c = chase(t, 0.26, 0.11, side, 0.4, 12)
+        tgt = tgt - Vector((0, 0, 0.16))  # keep the city in the frame, not just sky
         return pos, tgt, 28, 2.8, c
     shots['S12_roofs'] = s12
 
@@ -231,8 +241,8 @@ def build(ch, coll):
         m.camera = cam
     sc.camera = cams['S01_desk']
     # per-shot exposure, like a camera operator would set it
-    EXPOSURE = {'S01_desk': 0.6, 'S02_screen': 0.2, 'S03_macro': -0.3, 'S04_landing': 0.6, 'S05_hops': 0.9, 'S06_mug': 0.9,
-                'S07_pen': 1.0, 'S08_climb': 0.5, 'S09_top': 0.4, 'S10_gap': 0.6, 'S11_ledge': 0.4, 'S12_roofs': 0.4,
+    EXPOSURE = {'S01_desk': 0.6, 'S02_screen': 0.2, 'S03_macro': -0.3, 'S04_landing': 0.6, 'S05_hops': 0.9, 'S05b_text': 0.2, 'S05c_off': 0.9, 'S06_mug': 0.9,
+                'S07_pen': 1.0, 'S08_climb': 0.5, 'S09_top': 0.4, 'S10_gap': 0.1, 'S11_ledge': 0.4, 'S12_roofs': 0.4,
                 'S13_dawn': 0.2, 'S14_race': 0.4, 'S15_home': 0.5, 'S16_return': 0.4, 'S17_wink': -0.2, 'S18_title': 0.0}
     vs = sc.view_settings
     for name, t0, t1 in SHOTS:
