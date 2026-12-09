@@ -280,7 +280,7 @@ def build_title(M, fonts, coll):
     letters = []
     times = [79.35, 79.52, 79.67, 79.86, 80.02]
     for i, ch in enumerate(word):
-        t = U.text(f'title_{ch}{i}', ch, fonts['bold'], size, loc=(x0 + i * adv, O.y, O.z - 0.02), rot=(math.radians(90), 0, 0), coll=coll, mat=M['title_white'])
+        t = U.text(f'title_{ch}{i}', ch, fonts['bold'], size, loc=(x0 + i * adv, O.y, O.z + 0.012), rot=(math.radians(90), 0, 0), coll=coll, mat=M['title_white'])
         t['glow'] = 0.0
         t.keyframe_insert('["glow"]', frame=F(times[i]) - 1)
         t['glow'] = 1.0
@@ -294,7 +294,7 @@ def build_title(M, fonts, coll):
     for f in range(F(78.6), F(84.0) + 1):
         t = (f - 1) / FPS
         k = sum(1 for x in times if t >= x)
-        blk.location = (x0 + k * adv + adv * 0.5, O.y - 0.001, O.z - 0.02 + size * 0.36)
+        blk.location = (x0 + k * adv + adv * 0.5, O.y - 0.001, O.z + 0.012 + size * 0.36)
         last = times[k - 1] if k else 78.9
         since = t - last
         on = 1.0 if since < 0.5 else (0.0 if ((since - 0.5) % 1.0) < 0.5 else 1.0)
@@ -304,8 +304,12 @@ def build_title(M, fonts, coll):
         blk['glow'] = on
         blk.keyframe_insert('location', frame=f)
         blk.keyframe_insert('["glow"]', frame=f)
-    sub = U.text('title_sub', 'a short film made entirely in code', fonts['regular'], 0.024, loc=(O.x, O.y, O.z - 0.13), rot=(math.radians(90), 0, 0), coll=coll, mat=M['title_grey'], align='CENTER')
-    for (tt, v) in ((80.6, 0.0), (81.4, 1.0), (82.8, 1.0), (83.6, 0.0)):
+    sub = U.text('title_sub', 'a short film made entirely in code', fonts['regular'], 0.024, loc=(O.x, O.y, O.z - 0.098), rot=(math.radians(90), 0, 0), coll=coll, mat=M['title_grey'], align='CENTER')
+    for (tt, v) in ((80.4, 0.0), (81.1, 1.0), (82.9, 1.0), (83.6, 0.0)):
         sub['glow'] = v
         sub.keyframe_insert('["glow"]', frame=F(tt))
+    by = U.text('title_by', 'by Claude Opus 5.5', fonts['regular'], 0.024, loc=(O.x, O.y, O.z - 0.140), rot=(math.radians(90), 0, 0), coll=coll, mat=M['title_grey'], align='CENTER')
+    for (tt, v) in ((81.0, 0.0), (81.7, 1.0), (82.9, 1.0), (83.6, 0.0)):
+        by['glow'] = v
+        by.keyframe_insert('["glow"]', frame=F(tt))
     return times

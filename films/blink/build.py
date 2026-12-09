@@ -1,4 +1,4 @@
-# Builds the whole film from code into blink2.blend.
+# Builds the whole film from code into blink.blend.
 #   blender -b --factory-startup -P build.py
 import os
 import sys
@@ -39,7 +39,7 @@ def main():
     os.makedirs(out, exist_ok=True)
     with open(os.path.join(ROOT, 'audio', 'cues.json'), 'w') as f:
         json.dump(sorted(ch.cues, key=lambda c: c['t']), f, indent=1)
-    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(ROOT, 'blink2.blend'))
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(ROOT, 'blink.blend'))
     print(f'BUILD OK in {time.time() - t0:.1f}s  objects={len(bpy.data.objects)}  frames={sc.frame_end}')
 
 

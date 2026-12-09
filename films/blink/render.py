@@ -1,6 +1,6 @@
-# Render frames from blink2.blend.
-#   blender -b blink2.blend -P render.py -- --frames=1,120,240 --percent=50 --samples=24 --out=out/stills
-#   blender -b blink2.blend -P render.py -- --range=1-2016 --out=out/frames          (final)
+# Render frames from blink.blend.
+#   blender -b blink.blend -P render.py -- --frames=1,120,240 --percent=50 --samples=24 --out=out/stills
+#   blender -b blink.blend -P render.py -- --range=1-2016 --out=out/frames          (final)
 import os
 import sys
 import time

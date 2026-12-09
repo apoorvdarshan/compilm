@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Mix the score and every sound effect onto the picture, using the cue sheet the Blender build writes.
 
-    python3 audio/mix.py  ->  out/blink2_mix.wav
+    python3 audio/mix.py  ->  out/blink_mix.wav
 """
 import json
 import os
@@ -9,7 +9,7 @@ import subprocess
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CACHE = os.path.join(ROOT, 'audio', 'cache')
-OUT = os.path.join(ROOT, 'out', 'blink2_mix.wav')
+OUT = os.path.join(ROOT, 'out', 'blink_mix.wav')
 SCORE = os.path.join(CACHE, 'score_take1.mp3')
 DURATION = 84.0
 

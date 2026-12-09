@@ -1,4 +1,4 @@
-# BLINK 2
+# BLINK
 
 An 84-second animated short made entirely in code. A terminal cursor waits until its programmer goes to bed,
 pushes out of the laptop screen into the real room, explores the desk, squeezes out of the window, flies over
@@ -13,11 +13,11 @@ the city at night and races home before dawn.
 ## Build and render
 
 ```sh
-blender -b --factory-startup -P build.py                      # builds blink2.blend and audio/cues.json
-blender -b blink2.blend -P render.py -- --frames=397,901 --percent=50 --samples=24 --out=out/stills
-blender -b blink2.blend -P render.py -- --range=1-2016 --out=out/frames --resume      # final frames
+blender -b --factory-startup -P build.py                      # builds blink.blend and audio/cues.json
+blender -b blink.blend -P render.py -- --frames=397,901 --percent=50 --samples=24 --out=out/stills
+blender -b blink.blend -P render.py -- --range=1-2016 --out=out/frames --resume      # final frames
 ELEVEN_KEY_FILE=/path/to/key python3 audio/make_audio.py      # sound effects + score (cached in audio/cache)
-python3 audio/mix.py                                          # out/blink2_mix.wav
+python3 audio/mix.py                                          # out/blink_mix.wav
 ```
 
 The ElevenLabs key is read from a file outside the repository and never stored here.
