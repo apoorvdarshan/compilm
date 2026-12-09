@@ -141,9 +141,13 @@ class Drop:
     def _pod(self, n):
         P = self.P
         root, trail, sheath, hull_objs = P['root'], P['trail'], P['sheath'], [o for o in bpy.data.objects if o.name.startswith('pod_') and o.type == 'MESH']
+        prev = None
         for f in range(F(T2['descent']) - 2, F(T2['impact'] + 0.3) + 1):
             t = (f - 1) / FPS
             p, r = pod_state(t)
+            if prev is not None:      # keep the angles continuous: a wrap of 2 pi between frames would sweep the trail round in the blur
+                r = r.to_quaternion().to_euler('XYZ', prev)
+            prev = r.copy()
             root.location = p
             root.rotation_euler = r
             root.keyframe_insert('location', frame=f)

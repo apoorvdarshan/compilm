@@ -389,12 +389,16 @@ def build(ch, FX, coll, rigB=None, rigC=None, st=None, ep=None, bt=None, cd=None
         cams[name] = cam
         fn = shots[name]
         f0, f1 = max(1, F(t0) - 1), F(t1) + 1
+        prev = None
         for f in range(f0, f1 + 1):
             t = (f - 1) / FPS
             pos, tgt, lens, fstop, focus = fn(t)
             d = tgt - pos
             cam.location = pos
-            cam.rotation_euler = d.to_track_quat('-Z', 'Y').to_euler()
+            # angles continuous from frame to frame: a wrap through 180 degrees would spin the camera inside the motion blur
+            e = d.to_track_quat('-Z', 'Y').to_euler('XYZ', prev) if prev is not None else d.to_track_quat('-Z', 'Y').to_euler()
+            prev = e.copy()
+            cam.rotation_euler = e
             cam.data.lens = lens
             cam.data.dof.aperture_fstop = fstop
             cam.data.dof.focus_distance = max(0.05, (focus - pos).dot(d.normalized()))
