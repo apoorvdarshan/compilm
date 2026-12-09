@@ -1,0 +1,284 @@
+[
+ {
+  "t": 0.0,
+  "name": "rain_room",
+  "dur": 43.4
+ },
+ {
+  "t": 1.2,
+  "name": "typing_a",
+  "dur": 1.244605450999112
+ },
+ {
+  "t": 2.55,
+  "name": "enter"
+ },
+ {
+  "t": 3.05,
+  "name": "typing_b",
+  "dur": 0.5869468311815024
+ },
+ {
+  "t": 3.75,
+  "name": "enter"
+ },
+ {
+  "t": 5.0,
+  "name": "chair_stand"
+ },
+ {
+  "t": 5.7,
+  "name": "footsteps_away",
+  "dur": 1.9
+ },
+ {
+  "t": 7.6,
+  "name": "door_close"
+ },
+ {
+  "t": 11.0,
+  "name": "chirp_curious"
+ },
+ {
+  "t": 12.5,
+  "name": "lcd_press"
+ },
+ {
+  "t": 13.35,
+  "name": "lcd_press_hard"
+ },
+ {
+  "t": 14.4,
+  "name": "pop"
+ },
+ {
+  "t": 14.85,
+  "name": "tiny_land"
+ },
+ {
+  "t": 16.2,
+  "name": "chirp_dazed"
+ },
+ {
+  "t": 17.95,
+  "name": "chirp_wow"
+ },
+ {
+  "t": 19.0,
+  "name": "key_click"
+ },
+ {
+  "t": 19.68,
+  "name": "key_click"
+ },
+ {
+  "t": 20.35,
+  "name": "key_click"
+ },
+ {
+  "t": 20.85,
+  "name": "key_click"
+ },
+ {
+  "t": 21.3,
+  "name": "key_click"
+ },
+ {
+  "t": 21.35,
+  "name": "chirp_happy"
+ },
+ {
+  "t": 21.75,
+  "name": "tiny_whoosh"
+ },
+ {
+  "t": 22.25,
+  "name": "tiny_land_wood"
+ },
+ {
+  "t": 25.0,
+  "name": "chirp_startle"
+ },
+ {
+  "t": 26.1,
+  "name": "mug_ding"
+ },
+ {
+  "t": 26.6,
+  "name": "chirp_giggle"
+ },
+ {
+  "t": 27.6,
+  "name": "pen_bump"
+ },
+ {
+  "t": 27.65,
+  "name": "pen_roll",
+  "dur": 1.3
+ },
+ {
+  "t": 28.95,
+  "name": "chirp_uhoh"
+ },
+ {
+  "t": 29.35,
+  "name": "pen_clatter"
+ },
+ {
+  "t": 30.25,
+  "name": "chirp_worried"
+ },
+ {
+  "t": 31.0,
+  "name": "chirp_sigh"
+ },
+ {
+  "t": 32.2,
+  "name": "climb_scramble",
+  "dur": 3.5
+ },
+ {
+  "t": 36.4,
+  "name": "chirp_awe"
+ },
+ {
+  "t": 39.4,
+  "name": "leap_whoosh"
+ },
+ {
+  "t": 40.55,
+  "name": "tiny_land_wood"
+ },
+ {
+  "t": 41.0,
+  "name": "window_draft",
+  "dur": 2.5
+ },
+ {
+  "t": 42.3,
+  "name": "squeeze"
+ },
+ {
+  "t": 42.92,
+  "name": "pop_small"
+ },
+ {
+  "t": 43.3,
+  "name": "tiny_land"
+ },
+ {
+  "t": 43.4,
+  "name": "city_ambience",
+  "dur": 24.0
+ },
+ {
+  "t": 44.0,
+  "name": "chirp_gulp"
+ },
+ {
+  "t": 45.0,
+  "name": "leap_whoosh"
+ },
+ {
+  "t": 46.1,
+  "name": "fly_whoosh"
+ },
+ {
+  "t": 47.4,
+  "name": "car_pass"
+ },
+ {
+  "t": 50.4,
+  "name": "fly_whoosh"
+ },
+ {
+  "t": 54.0,
+  "name": "fly_whoosh"
+ },
+ {
+  "t": 57.6,
+  "name": "fly_whoosh"
+ },
+ {
+  "t": 60.8,
+  "name": "birds_dawn",
+  "dur": 6.0
+ },
+ {
+  "t": 61.6,
+  "name": "chirp_alarm"
+ },
+ {
+  "t": 63.0,
+  "name": "fly_whoosh"
+ },
+ {
+  "t": 65.6,
+  "name": "fly_whoosh"
+ },
+ {
+  "t": 67.2,
+  "name": "squeeze_fast"
+ },
+ {
+  "t": 67.6,
+  "name": "rain_room",
+  "dur": 11.0
+ },
+ {
+  "t": 69.2,
+  "name": "screen_dive"
+ },
+ {
+  "t": 69.36,
+  "name": "backspace",
+  "count": 5,
+  "gap": 0.11
+ },
+ {
+  "t": 69.8,
+  "name": "door_open"
+ },
+ {
+  "t": 70.3,
+  "name": "footsteps_return",
+  "dur": 1.6
+ },
+ {
+  "t": 72.0,
+  "name": "chair_sit"
+ },
+ {
+  "t": 73.0,
+  "name": "typing_c",
+  "dur": 1.012012626899795
+ },
+ {
+  "t": 74.3,
+  "name": "enter"
+ },
+ {
+  "t": 77.4,
+  "name": "chirp_wink"
+ },
+ {
+  "t": 79.35,
+  "name": "title_key"
+ },
+ {
+  "t": 79.52,
+  "name": "title_key"
+ },
+ {
+  "t": 79.67,
+  "name": "title_key"
+ },
+ {
+  "t": 79.86,
+  "name": "title_key"
+ },
+ {
+  "t": 80.02,
+  "name": "title_key"
+ }
+]
