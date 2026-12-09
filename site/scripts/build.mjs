@@ -1,0 +1,378 @@
+#!/usr/bin/env node
+// Builds compilm.com's content pages from site/content/**/*.md into site/public/<path>/index.html,
+// plus section index pages, the blog's RSS feed and sitemap.xml. See site/content/README.md.
+import { readFile, writeFile, mkdir, readdir, stat } from 'node:fs/promises'
+import { join, dirname, relative } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { execFileSync } from 'node:child_process'
+import matter from 'gray-matter'
+import { Marked } from 'marked'
+
+const SITE = 'https://compilm.com'
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
+const CONTENT = join(ROOT, 'content')
+const PUBLIC = join(ROOT, 'public')
+const ORG_ID = `${SITE}/#organization`
+const EMAIL = 'apoorvdarshan@gmail.com'
+const UPWORK = 'https://www.upwork.com/freelancers/apoorvdarshan'
+
+// Section index pages, in the order they appear in the footer.
+const HUBS = {
+  films: { path: '/films/', title: 'Films', h1: 'Films', description: 'Every Compilm film: short films made entirely in code, with the story, credits, stills and the code behind each one.', intro: 'Every Compilm film, with its story, credits and the code that made it.' },
+  how: { path: '/how/', title: "How it's made", h1: "How it's made", description: 'How a Compilm film is built in code: Blender driven by Python, procedural materials, cameras as functions, rendering in Cycles and sound placed by a cue sheet.', intro: "How blink was built in code, one piece at a time, with real excerpts from its source." },
+  for: { path: '/for/', title: 'Launch films for every kind of launch', h1: 'Launch films for…', description: 'How a short film made in code fits different launches: apps, SaaS, Product Hunt, open source, AI startups, developer tools, games, hardware and more.', intro: 'What a short launch film can do for different kinds of launches, and which package fits.' },
+  guides: { path: '/guides/', title: 'Launch video guides', h1: 'Launch video guides', description: 'Practical guides for launch videos: sizes and lengths for X, LinkedIn, Instagram, YouTube and Product Hunt, plus a launch checklist.', intro: 'Sizes, lengths and checklists for getting a launch video right on every channel.' },
+  compare: { path: '/compare/', title: 'Compare', h1: 'Compare', description: 'How films made entirely in code compare with motion graphics and AI video generators, and when each one is the better choice.', intro: 'How films made in code compare with other ways of making a launch video.' },
+  blog: { path: '/blog/', title: 'Blog', h1: 'Blog', description: 'News and notes from Compilm, a studio that makes short films entirely in code.', intro: 'News and notes from the studio.' },
+}
+const SECTION_LABEL = { films: 'Films', work: 'Commission', for: 'Launch films for', how: "How it's made", guides: 'Guides', compare: 'Compare', faq: 'FAQ', blog: 'Blog' }
+const SECTION_PATH = { films: '/films/', work: '/work/', for: '/for/', how: '/how/', guides: '/guides/', compare: '/compare/', faq: '/faq/', blog: '/blog/' }
+const ARTICLE_SECTIONS = new Set(['how', 'guides', 'compare', 'blog', 'for'])
+
+const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+const isoDate = (d) => (d instanceof Date ? d.toISOString().slice(0, 10) : String(d ?? '').slice(0, 10))
+const ld = (obj) => `  <script type="application/ld+json">\n${JSON.stringify(obj, null, 2)}\n  </script>`
+
+const marked = new Marked({ gfm: true })
+marked.use({
+  renderer: {
+    link({ href, title, tokens }) {
+      const text = this.parser.parseInline(tokens)
+      const external = /^https?:\/\//.test(href) && !href.startsWith(SITE)
+      return `<a href="${esc(href)}"${title ? ` title="${esc(title)}"` : ''}${external ? ' rel="noopener"' : ''}>${text}</a>`
+    },
+    image({ href, title, text }) {
+      return `<img src="${esc(href)}" alt="${esc(text)}"${title ? ` title="${esc(title)}"` : ''} loading="lazy" decoding="async">`
+    },
+  },
+})
+
+async function walk(dir) {
+  const out = []
+  for (const entry of await readdir(dir, { withFileTypes: true })) {
+    const p = join(dir, entry.name)
+    if (entry.isDirectory()) out.push(...(await walk(p)))
+    else if (entry.name.endsWith('.md') && entry.name !== 'README.md') out.push(p)
+  }
+  return out
+}
+
+function head({ title, description, path, ogType = 'website', image = '/og.png', jsonld = [] }) {
+  const url = SITE + path
+  return `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>${esc(title)}</title>
+  <meta name="description" content="${esc(description)}">
+  <link rel="canonical" href="${url}">
+  <meta name="theme-color" content="#000000">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/site.webmanifest">
+  <link rel="alternate" type="application/rss+xml" title="Compilm blog" href="/blog/rss.xml">
+  <link rel="preload" href="/fonts/JetBrainsMono-Bold.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/InstrumentSans-Regular.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/styles.css">
+  <meta property="og:type" content="${ogType}">
+  <meta property="og:site_name" content="Compilm">
+  <meta property="og:url" content="${url}">
+  <meta property="og:title" content="${esc(title)}">
+  <meta property="og:description" content="${esc(description)}">
+  <meta property="og:image" content="${SITE}${image}">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:site" content="@compilmstudio">
+${jsonld.map(ld).join('\n')}
+</head>`
+}
+
+const NAV_LINKS = [['/films/', 'Films'], ['/work/', 'Commission'], ['/how/', "How it's made"], ['/guides/', 'Guides'], ['https://github.com/apoorvdarshan/compilm', 'GitHub']]
+const navFor = (active) => `  <header class="site-header wrap">
+    <a class="brand" href="/" aria-label="Compilm home">compilm<span class="cursor" aria-hidden="true"></span></a>
+    <nav class="site-nav" aria-label="Main">
+${NAV_LINKS.map(([href, label]) => `      <a href="${href}"${href === active ? ' aria-current="page"' : ''}>${label}</a>`).join('\n')}
+    </nav>
+  </header>`
+const FOOTER = `  <footer class="site-footer">
+    <div class="wrap">
+      <ul class="footer-links footer-pages">
+        <li><a href="/films/">Films</a></li>
+        <li><a href="/work/">Commission</a></li>
+        <li><a href="/how/">How it's made</a></li>
+        <li><a href="/for/">Launch films for</a></li>
+        <li><a href="/guides/">Guides</a></li>
+        <li><a href="/compare/">Compare</a></li>
+        <li><a href="/faq/">FAQ</a></li>
+        <li><a href="/blog/">Blog</a></li>
+      </ul>
+      <ul class="footer-links">
+        <li><a href="https://www.youtube.com/@compilm">YouTube</a></li>
+        <li><a href="https://www.instagram.com/compilmstudio/">Instagram</a></li>
+        <li><a href="https://www.linkedin.com/company/compilm">LinkedIn</a></li>
+        <li><a href="https://x.com/compilmstudio">X</a></li>
+        <li><a href="https://github.com/apoorvdarshan/compilm">GitHub</a></li>
+        <li><a href="https://www.producthunt.com/products/compilm">Product Hunt</a></li>
+        <li><a href="https://ko-fi.com/apoorvdarshan">Ko-fi</a></li>
+      </ul>
+      <p>© 2026 Compilm. Directed by <a href="https://apoorvdarshan.com">Apoorv Darshan</a>.</p>
+    </div>
+  </footer>`
+
+const CTA = `    <section class="section wrap cta" aria-labelledby="cta-title">
+      <h2 class="section-title" id="cta-title">Commission a film</h2>
+      <div class="prose">
+        <p>We make short films for launches, entirely in code. Packages start at $149, from a five-second title sting to a 90-second launch film.</p>
+      </div>
+      <div class="actions">
+        <a class="button" href="mailto:${EMAIL}?subject=Commission%20a%20Compilm%20film">Email us</a>
+        <a class="button button-outline" href="${UPWORK}">Hire us on Upwork</a>
+        <a href="/work/#packages">See the packages</a>
+      </div>
+    </section>`
+
+function breadcrumbs(trail) {
+  const items = trail.map(([href, label], i) => (i === trail.length - 1 ? `<li aria-current="page">${esc(label)}</li>` : `<li><a href="${href}">${esc(label)}</a></li>`)).join('')
+  return `    <nav class="breadcrumbs wrap" aria-label="Breadcrumb"><ol>${items}</ol></nav>`
+}
+
+const breadcrumbLd = (trail) => ({
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: trail.map(([href, label], i) => ({ '@type': 'ListItem', position: i + 1, name: label, item: SITE + href })),
+})
+
+function pageLd(p) {
+  const out = []
+  const base = { '@context': 'https://schema.org', url: SITE + p.path, name: p.h1, description: p.description }
+  if (p.section === 'films' && p.video) {
+    out.push({
+      ...base, '@type': 'VideoObject', thumbnailUrl: [`${SITE}/images/blink-1920.jpg`], uploadDate: '2026-12-09T12:01:34Z',
+      duration: 'PT1M24S', embedUrl: `https://www.youtube.com/embed/${p.video}`, contentUrl: `https://www.youtube.com/watch?v=${p.video}`,
+      publisher: { '@type': 'Organization', '@id': ORG_ID, name: 'Compilm', url: `${SITE}/` },
+    })
+  } else if (p.section === 'work') {
+    const svc = { ...base, '@type': 'Service', serviceType: 'Short film production', areaServed: 'Worldwide', provider: { '@type': 'Organization', '@id': ORG_ID, name: 'Compilm', url: `${SITE}/` } }
+    if (p.offer?.price) svc.offers = { '@type': 'Offer', name: p.offer.name, price: String(p.offer.price), priceCurrency: 'USD', url: SITE + p.path }
+    out.push(svc)
+  } else if (p.section === 'faq') {
+    out.push({ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: (p.faq ?? []).map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) })
+  } else if (ARTICLE_SECTIONS.has(p.section)) {
+    out.push({
+      ...base, '@type': p.section === 'blog' ? 'BlogPosting' : 'Article', headline: p.h1, datePublished: p.published, dateModified: p.updated,
+      image: `${SITE}${p.image ?? '/og.png'}`, mainEntityOfPage: SITE + p.path,
+      author: { '@type': 'Organization', '@id': ORG_ID, name: 'Compilm', url: `${SITE}/` },
+      publisher: { '@type': 'Organization', '@id': ORG_ID, name: 'Compilm', url: `${SITE}/`, logo: { '@type': 'ImageObject', url: `${SITE}/icon-512.png` } },
+    })
+  }
+  return out
+}
+
+function renderPage(p, byPath) {
+  const trail = [['/', 'Home']]
+  if (p.section !== 'faq') trail.push([SECTION_PATH[p.section], SECTION_LABEL[p.section]])
+  trail.push([p.path, p.h1])
+  const video = p.video
+    ? `    <section class="wrap video-embed" aria-label="Watch ${esc(p.h1)}">
+      <iframe src="https://www.youtube-nocookie.com/embed/${esc(p.video)}" title="${esc(p.h1)}" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+    </section>`
+    : ''
+  const faq = p.faq?.length
+    ? `      <section class="faq" aria-labelledby="faq-title">
+        <h2 id="faq-title">Questions</h2>
+${p.faq.map((f) => `        <details>\n          <summary>${esc(f.q)}</summary>\n          <p>${marked.parseInline(String(f.a))}</p>\n        </details>`).join('\n')}
+      </section>`
+    : ''
+  const sources = p.sources?.length
+    ? `      <section class="sources" aria-labelledby="sources-title">
+        <h2 id="sources-title">Sources</h2>
+        <ul>
+${p.sources.map((s) => `          <li><a href="${esc(s.url)}" rel="noopener">${esc(s.title)}</a></li>`).join('\n')}
+        </ul>
+      </section>`
+    : ''
+  const related = (p.related ?? []).map((r) => byPath.get(r) ?? HUB_BY_PATH.get(r)).filter(Boolean)
+  const relatedHtml = related.length
+    ? `    <section class="section wrap" aria-labelledby="related-title">
+      <h2 class="section-title" id="related-title">Related</h2>
+      <ul class="cards">
+${related.map((r) => `        <li><a href="${r.path}"><strong>${esc(r.h1)}</strong><span>${esc(r.summary ?? r.description)}</span></a></li>`).join('\n')}
+      </ul>
+    </section>`
+    : ''
+  const dated = ARTICLE_SECTIONS.has(p.section) && p.section !== 'for'
+    ? `      <p class="meta">${p.published === p.updated ? `Published ${fmtDate(p.published)}` : `Updated ${fmtDate(p.updated)}`}</p>\n`
+    : ''
+  return `${head({ title: `${p.title} | Compilm`, description: p.description, path: p.path, ogType: ARTICLE_SECTIONS.has(p.section) ? 'article' : 'website', image: p.image, jsonld: [breadcrumbLd(trail), ...pageLd(p)] })}
+<body>
+  <a class="skip" href="#main">Skip to the content</a>
+
+${navFor(SECTION_PATH[p.section])}
+
+  <main id="main">
+${breadcrumbs(trail)}
+    <section class="hero hero-article wrap">
+      <h1 class="page-title page-title-article">${esc(p.h1)}</h1>
+${p.summary ? `      <p class="lede lede-article">${esc(p.summary)}</p>\n` : ''}${dated}    </section>
+${video}
+    <article class="section wrap">
+      <div class="prose article">
+${p.html}
+      </div>
+${faq}
+${sources}
+    </article>
+${relatedHtml}
+${CTA}
+  </main>
+
+${FOOTER}
+</body>
+</html>
+`
+}
+
+const fmtDate = (d) => new Date(`${d}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
+const HUB_BY_PATH = new Map(Object.entries(HUBS).map(([k, h]) => [h.path, { ...h, section: k, summary: h.intro }]))
+
+function renderHub(key, hub, pages) {
+  const list = pages.filter((p) => p.section === key).sort((a, b) => (key === 'blog' ? String(b.published).localeCompare(String(a.published)) : 0) || a.order - b.order)
+  const trail = [['/', 'Home'], [hub.path, hub.h1]]
+  const jsonld = [breadcrumbLd(trail), {
+    '@context': 'https://schema.org', '@type': 'CollectionPage', name: hub.h1, url: SITE + hub.path, description: hub.description,
+    mainEntity: { '@type': 'ItemList', itemListElement: list.map((p, i) => ({ '@type': 'ListItem', position: i + 1, url: SITE + p.path, name: p.h1 })) },
+  }]
+  const html = `${head({ title: `${hub.title} | Compilm`, description: hub.description, path: hub.path, jsonld })}
+<body>
+  <a class="skip" href="#main">Skip to the content</a>
+
+${navFor(hub.path)}
+
+  <main id="main">
+${breadcrumbs(trail)}
+    <section class="hero hero-article wrap">
+      <h1 class="page-title page-title-article">${esc(hub.h1)}</h1>
+      <p class="lede lede-article">${esc(hub.intro)}</p>
+    </section>
+    <section class="section wrap" aria-label="${esc(hub.h1)}">
+      <ul class="cards">
+${list.map((p) => `        <li><a href="${p.path}"><strong>${esc(p.h1)}</strong><span>${esc(p.summary ?? p.description)}</span></a></li>`).join('\n')}
+      </ul>
+    </section>
+${CTA}
+  </main>
+
+${FOOTER}
+</body>
+</html>
+`
+  return { html, lastmod: list.map((p) => p.updated).sort().at(-1) ?? '2026-12-09', count: list.length }
+}
+
+function rss(pages) {
+  const posts = pages.filter((p) => p.section === 'blog').sort((a, b) => String(b.published).localeCompare(String(a.published)))
+  const items = posts.map((p) => `    <item>
+      <title>${esc(p.h1)}</title>
+      <link>${SITE}${p.path}</link>
+      <guid isPermaLink="true">${SITE}${p.path}</guid>
+      <pubDate>${new Date(`${p.published}T12:00:00Z`).toUTCString()}</pubDate>
+      <description>${esc(p.description)}</description>
+    </item>`).join('\n')
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>Compilm blog</title>
+    <link>${SITE}/blog/</link>
+    <atom:link href="${SITE}/blog/rss.xml" rel="self" type="application/rss+xml"/>
+    <description>News and notes from Compilm, a studio that makes short films entirely in code.</description>
+    <language>en</language>
+${items}
+  </channel>
+</rss>
+`
+}
+
+function gitDate(file) {
+  try {
+    return execFileSync('git', ['log', '-1', '--format=%cs', '--', file], { cwd: ROOT, encoding: 'utf8' }).trim() || null
+  } catch {
+    return null
+  }
+}
+
+async function write(path, html) {
+  const file = join(PUBLIC, path, path.endsWith('.xml') ? '' : 'index.html')
+  await mkdir(dirname(file), { recursive: true })
+  await writeFile(file, html)
+}
+
+const files = (await walk(CONTENT)).sort()
+const pages = []
+const problems = []
+for (const [order, file] of files.entries()) {
+  const { data, content } = matter(await readFile(file, 'utf8'))
+  const rel = relative(ROOT, file)
+  for (const k of ['title', 'description', 'path', 'section']) if (!data[k]) problems.push(`${rel}: missing ${k}`)
+  if (data.path && !/^\/[a-z0-9/-]+\/$/.test(data.path)) problems.push(`${rel}: path must look like /section/slug/`)
+  if (data.section && !SECTION_PATH[data.section]) problems.push(`${rel}: unknown section ${data.section}`)
+  if (data.title?.length > 60) problems.push(`${rel}: title is ${data.title.length} characters (max 60)`)
+  if (data.description && (data.description.length < 70 || data.description.length > 165)) problems.push(`${rel}: description is ${data.description.length} characters`)
+  if (/—/.test(content + JSON.stringify(data))) problems.push(`${rel}: contains an em dash`)
+  pages.push({
+    ...data, file: rel, order, h1: data.h1 ?? data.title, html: marked.parse(content).trim().replace(/<table>/g, '<div class="table-wrap"><table>').replace(/<\/table>/g, '</table></div>'),
+    image: data.image ?? (data.section === 'films' ? '/images/blink-1920.jpg' : undefined),
+    published: isoDate(data.published ?? data.updated ?? '2026-12-09'), updated: isoDate(data.updated ?? data.published ?? '2026-12-09'),
+  })
+}
+const byPath = new Map()
+for (const p of pages) {
+  if (byPath.has(p.path)) problems.push(`${p.file}: duplicate path ${p.path} (also ${byPath.get(p.path).file})`)
+  byPath.set(p.path, p)
+}
+const seen = new Map()
+for (const p of pages) for (const k of ['title', 'description']) {
+  const key = `${k}:${p[k]}`
+  if (seen.has(key)) problems.push(`${p.file}: same ${k} as ${seen.get(key)}`)
+  seen.set(key, p.file)
+}
+const known = new Set([...byPath.keys(), ...HUB_BY_PATH.keys(), '/', '/work/'])
+for (const p of pages) {
+  for (const r of p.related ?? []) if (!known.has(r)) problems.push(`${p.file}: related path ${r} does not exist`)
+  for (const m of p.html.matchAll(/href="(\/[^"#?]*)/g)) {
+    const target = m[1].endsWith('/') || m[1].includes('.') ? m[1] : `${m[1]}/`
+    if (!known.has(target) && !target.includes('.')) problems.push(`${p.file}: link to ${m[1]} has no page`)
+  }
+}
+if (problems.length) {
+  console.error(`Content problems:\n- ${problems.join('\n- ')}`)
+  if (!process.argv.includes('--allow-problems')) process.exit(1)
+}
+
+for (const p of pages) await write(p.path, renderPage(p, byPath))
+// The hand-written pages share the generated header and footer.
+for (const [file, active] of [['index.html', null], ['work/index.html', '/work/'], ['404.html', null]]) {
+  const path = join(PUBLIC, file)
+  let html = await readFile(path, 'utf8')
+  html = html.replace(/  <header class="site-header wrap">[\s\S]*?<\/header>/, navFor(active))
+  if (html.includes('<footer class="site-footer">')) html = html.replace(/  <footer class="site-footer">[\s\S]*?<\/footer>/, FOOTER)
+  await writeFile(path, html)
+}
+const sitemapEntries = [
+  { loc: '/', lastmod: gitDate('public/index.html') ?? '2026-12-09' },
+  { loc: '/work/', lastmod: gitDate('public/work/index.html') ?? '2026-12-09' },
+]
+for (const [key, hub] of Object.entries(HUBS)) {
+  const { html, lastmod, count } = renderHub(key, hub, pages)
+  if (!count) continue
+  await write(hub.path, html)
+  sitemapEntries.push({ loc: hub.path, lastmod })
+}
+for (const p of pages) sitemapEntries.push({ loc: p.path, lastmod: p.updated })
+if (pages.some((p) => p.section === 'blog')) await write('/blog/rss.xml', rss(pages))
+const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${sitemapEntries.map((e) => `  <url><loc>${SITE}${e.loc}</loc><lastmod>${e.lastmod}</lastmod></url>`).join('\n')}
+</urlset>
+`
+await writeFile(join(PUBLIC, 'sitemap.xml'), sitemap)
+console.log(`Built ${pages.length} pages, ${sitemapEntries.length} sitemap URLs${problems.length ? `, ${problems.length} problems` : ''}.`)

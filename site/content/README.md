@@ -1,0 +1,109 @@
+# compilm.com content
+
+Every page under `site/content/` is a Markdown file that `site/scripts/build.mjs` turns into
+`site/public/<path>/index.html`, with the shared header, footer, structured data and the sitemap.
+Run `npm run build` in `site/` (it also runs before `npm run deploy`).
+
+## Front matter
+
+```yaml
+---
+title: "Unique page title, 60 characters or fewer"
+description: "Meta description, 120 to 155 characters, plain and specific"
+path: /for/saas/              # canonical path, with a trailing slash
+section: for                  # films | work | for | how | guides | compare | faq | blog
+h1: "Optional heading if it should differ from the title"
+summary: "One sentence shown on the section's index page"
+published: 2026-12-09         # first published (blog, how, guides, compare)
+updated: 2026-12-09           # last meaningful change; used for the sitemap's lastmod
+related: [/work/launch-film/, /how/rendering-in-cycles/]   # 2 to 5 internal paths
+faq:                          # optional; rendered as a FAQ section with FAQPage data
+  - q: "Question?"
+    a: "Answer in one to three sentences."
+sources:                      # required whenever the page states outside facts (platform specs, prices of other things)
+  - title: "Name of the official page"
+    url: https://example.com/official-page
+offer: { name: "Launch film", price: 1499 }   # package pages only
+video: W0XzeUd7pP4                             # film pages only: YouTube ID
+---
+```
+
+The body is Markdown: no H1 (the template adds it), start with an intro paragraph, use `##` and `###`
+for sections, tables where they help. Images: `![alt text](/images/blink/still-901.jpg)`.
+Link to other pages with their paths, for example `[launch film](/work/launch-film/)`.
+The template adds a "Commission a film" block at the end of every page, so don't write your own.
+
+## Writing rules
+
+- Plain, specific, short sentences. British spelling, as on the rest of the site ("modelled", "colour").
+- No em dashes, no exclamation marks, no emojis, no hype ("revolutionary", "cutting-edge", "seamless",
+  "unleash", "game-changing", "stunning").
+- Facts only from the fact sheet below, from blink's code in `films/blink/`, or from official sources listed
+  under `sources`. Never invent clients, testimonials, results, view counts, statistics, awards or guarantees.
+- Platform specs (sizes, lengths, file limits) must come from the platform's own help pages, checked today.
+  If you can't verify a number, leave it out.
+- Studio-level statements must stay true for future films: don't say every Compilm film is open source, and
+  don't name an AI model as the maker of Compilm films in general. blink's own credit is
+  "made entirely in code by Claude Opus 5.5", and blink's code is MIT licensed.
+- Each page must be genuinely different from every other page. No templated paragraphs with a word swapped.
+- Don't mention booking dates or availability; link to [the packages](/work/#packages) instead.
+- App Store preview videos must show the app itself (Apple's rule), so never suggest a Compilm film as an
+  App Store preview. Suggest it for launch posts, websites, Product Hunt, social and ads instead.
+
+## Fact sheet
+
+**Compilm** is a film studio that makes short films entirely in code. Nothing in a Compilm film is
+modelled, painted or keyframed by hand: AI writes the code that builds every set, light and camera move,
+and every frame is rendered one by one. Directed by Apoorv Darshan. Website https://compilm.com.
+
+**blink** (the first Compilm film):
+- 84 seconds, 24 fps, 2,016 frames, 1920×818 (2.35:1). Made entirely in code by Claude Opus 5.5,
+  directed by Apoorv Darshan. Watch: https://youtu.be/W0XzeUd7pP4. Code (MIT):
+  https://github.com/apoorvdarshan/compilm/tree/main/films/blink
+- Story: a terminal cursor waits for its programmer to go to bed. Then it pushes out of the laptop screen,
+  explores the desk, squeezes out under the window, flies over the city at night and races home before
+  dawn. When the programmer comes back and types `git status`, something new is there.
+- About 3,000 lines of Python drive Blender 5.3. Every material is a procedural node graph (no image
+  textures). The only downloaded asset is a font (JetBrains Mono). Every move is a function of time.
+  20 shots, each with its own camera that pulls its own focus.
+- Rendered in Cycles on the GPU of an Apple M4 laptop: 20 samples with adaptive sampling and
+  OpenImageDenoise, AgX colour, motion blur, lens bloom in the compositor. About 7 seconds a frame,
+  just under four hours for all 2,016 frames.
+- Sound: the score is one Eleven Music composition planned section by section; 46 sound effects come from
+  the ElevenLabs sound effects API. The Blender build writes a cue sheet, and `audio/mix.py` places all 71
+  sound events on their frames with ffmpeg and normalises the loudness.
+- Stills: `/images/blink/still-589.jpg`, `/images/blink/still-683.jpg`, `/images/blink/still-901.jpg`,
+  `/images/blink/still-1801.jpg` (frames 589, 683, 901 and 1801, 1920×818).
+
+**Packages** (prices in US dollars; 50% to start, 50% on delivery; the client gets the finished film in
+the formats they need and the code that made it):
+
+| Package | Price | Length | Ready in | Includes |
+|---|---|---|---|---|
+| Title sting | $149 | 5–10 s | 3 days | Their product's name typed by the blink cursor; horizontal and vertical versions |
+| Teaser | $499 | 15–30 s | 1 week | Original short film about the launch; vertical and horizontal; music and sound; 1 round of changes |
+| Launch film | $1,499 | 60–90 s | 2–3 weeks | A film like blink written for the launch; original music and sound; every format; 2 rounds of changes |
+| Custom | Quote | Longer films or a series | Quoted | Idea, timeline and price after a brief |
+
+Add-ons: rush delivery +50%, an extra round of changes $99. Contact: apoorvdarshan@gmail.com, or Upwork
+https://www.upwork.com/freelancers/apoorvdarshan. Packages: https://compilm.com/work/#packages
+
+## Page map
+
+Hubs are generated automatically: `/films/`, `/for/`, `/how/`, `/guides/`, `/compare/`, `/blog/`.
+
+- Films: `/films/blink/`
+- Packages: `/work/title-sting/`, `/work/teaser/`, `/work/launch-film/`, `/work/custom/`
+- Launch films for: `/for/app-launches/`, `/for/saas/`, `/for/product-hunt/`, `/for/open-source/`,
+  `/for/ai-startups/`, `/for/developer-tools/`, `/for/mobile-apps/`, `/for/games/`, `/for/crowdfunding/`,
+  `/for/browser-extensions/`, `/for/hardware/`, `/for/events/`
+- How it's made: `/how/blender-python-film/`, `/how/procedural-materials/`,
+  `/how/animation-functions-of-time/`, `/how/cameras-in-code/`, `/how/building-a-city-in-code/`,
+  `/how/the-laptop-in-code/`, `/how/rendering-in-cycles/`, `/how/scoring-with-eleven-music/`,
+  `/how/sound-cue-sheet/`, `/how/encoding-for-social/`
+- Guides: `/guides/launch-video-sizes/`, `/guides/launch-video-length/`,
+  `/guides/product-hunt-launch-video/`, `/guides/x-video-specs/`, `/guides/linkedin-video-specs/`,
+  `/guides/instagram-reels-specs/`, `/guides/youtube-launch-video/`, `/guides/launch-video-checklist/`
+- Compare: `/compare/code-made-film-vs-motion-graphics/`, `/compare/code-made-film-vs-ai-video-generators/`
+- `/faq/`
+- Blog: `/blog/introducing-compilm-and-blink/`, `/blog/why-make-films-in-code/`

@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Animation as functions of time: how blink moves | Compilm</title>
+  <meta name="description" content="How every move in blink is a Python function of time: a table of named beats, easing curves, a timed spline for the flight, and baking it all to keyframes.">
+  <link rel="canonical" href="https://compilm.com/how/animation-functions-of-time/">
+  <meta name="theme-color" content="#000000">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/site.webmanifest">
+  <link rel="alternate" type="application/rss+xml" title="Compilm blog" href="/blog/rss.xml">
+  <link rel="preload" href="/fonts/JetBrainsMono-Bold.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/InstrumentSans-Regular.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/styles.css">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Compilm">
+  <meta property="og:url" content="https://compilm.com/how/animation-functions-of-time/">
+  <meta property="og:title" content="Animation as functions of time: how blink moves | Compilm">
+  <meta property="og:description" content="How every move in blink is a Python function of time: a table of named beats, easing curves, a timed spline for the flight, and baking it all to keyframes.">
+  <meta property="og:image" content="https://compilm.com/og.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:site" content="@compilmstudio">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Home",
+      "item": "https://compilm.com/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "How it's made",
+      "item": "https://compilm.com/how/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "Animation as functions of time: how blink moves",
+      "item": "https://compilm.com/how/animation-functions-of-time/"
+    }
+  ]
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "url": "https://compilm.com/how/animation-functions-of-time/",
+  "name": "Animation as functions of time: how blink moves",
+  "description": "How every move in blink is a Python function of time: a table of named beats, easing curves, a timed spline for the flight, and baking it all to keyframes.",
+  "@type": "Article",
+  "headline": "Animation as functions of time: how blink moves",
+  "datePublished": "2026-12-09",
+  "dateModified": "2026-12-09",
+  "image": "https://compilm.com/og.png",
+  "mainEntityOfPage": "https://compilm.com/how/animation-functions-of-time/",
+  "author": {
+    "@type": "Organization",
+    "@id": "https://compilm.com/#organization",
+    "name": "Compilm",
+    "url": "https://compilm.com/"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "@id": "https://compilm.com/#organization",
+    "name": "Compilm",
+    "url": "https://compilm.com/",
+    "logo": {
+      "@type": "ImageObject",
+      "url": "https://compilm.com/icon-512.png"
+    }
+  }
+}
+  </script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to the content</a>
+
+  <header class="site-header wrap">
+    <a class="brand" href="/" aria-label="Compilm home">compilm<span class="cursor" aria-hidden="true"></span></a>
+    <nav class="site-nav" aria-label="Main">
+      <a href="/films/">Films</a>
+      <a href="/work/">Commission</a>
+      <a href="/how/" aria-current="page">How it's made</a>
+      <a href="/guides/">Guides</a>
+      <a href="https://github.com/apoorvdarshan/compilm">GitHub</a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <nav class="breadcrumbs wrap" aria-label="Breadcrumb"><ol><li><a href="/">Home</a></li><li><a href="/how/">How it's made</a></li><li aria-current="page">Animation as functions of time: how blink moves</li></ol></nav>
+    <section class="hero hero-article wrap">
+      <h1 class="page-title page-title-article">Animation as functions of time: how blink moves</h1>
+      <p class="lede lede-article">A table of beats, a function for every moving thing and a loop that bakes it all to keyframes.</p>
+      <p class="meta">Published 9 December 2026</p>
+    </section>
+
+    <article class="section wrap">
+      <div class="prose article">
+<p>Nobody dragged a keyframe in <a href="/films/blink/">blink</a>. The first line of <code>scene/anim.py</code> sets the rule:</p>
+<pre><code class="language-python"># Choreography: every moving thing in the film is a function of time t (seconds), baked to keyframes.
+</code></pre>
+<p>Each moving thing is a Python function that takes a time in seconds and returns where the thing is, which way it faces, how it is squashed and how brightly it glows. At the end of the build, one loop asks every function for its state at each of the film&#39;s 2,016 frames and writes the answers into Blender as keyframes.</p>
+<p><img src="/images/blink/still-683.jpg" alt="A yellow pencil rolls across the walnut desk while the small glowing cursor watches from beside the laptop" loading="lazy" decoding="async"></p>
+<h2>A table of beats</h2>
+<p>The film&#39;s timing is one dictionary of named moments, in seconds:</p>
+<pre><code class="language-python">T = dict(
+    type1=1.2, enter1=2.55, out1=2.65, prompt2=2.75, type2=3.05, enter2=3.75, out2=4.15, prompt3=4.25,
+    stand=5.0, walk=5.9, door=7.6,
+    wake=11.0, look1=11.35, look2=11.75, press1=12.5, press2=13.35, pop=14.4, land=14.85,
+</code></pre>
+<p>The programmer stands at 5.0 seconds and the door closes at 7.6. The cursor wakes at 11.0, pops out of the screen at 14.4 and lands on the keyboard at 14.85. Further down the table it jumps from the ledge at 45.0, meets the dawn at 60.0 and dives back into the screen at 69.2. The cursor&#39;s motion, the cameras and the sound cues refer to these names, so each moment is written down once. Turning seconds into frames takes one line:</p>
+<pre><code class="language-python">def F(t):
+    return 1 + int(round(t * FPS))
+</code></pre>
+<p>With <code>FPS = 24</code> and <code>END = 84.0</code>, time zero is frame 1 and the last frame is 2,016.</p>
+<h2>Shaping motion</h2>
+<p><code>scene/util.py</code> holds the small functions that give motion its character: <code>smooth()</code> and <code>smoother()</code> for eased starts and stops, <code>ease_out_back()</code> for an overshoot, <code>track()</code> for a value keyed at a few times with easing between them, and <code>wobble()</code> for the settle after a landing:</p>
+<pre><code class="language-python">def wobble(t, freq=4.0, damp=6.0):
+    &quot;&quot;&quot;Damped oscillation starting at 0, used for squash/stretch settles.&quot;&quot;&quot;
+    return 0.0 if t &lt;= 0 else math.exp(-damp * t) * math.sin(2 * math.pi * freq * t)
+</code></pre>
+<h2>The cursor is one long function</h2>
+<p><code>cursor_state(t)</code> returns six things: whether the cursor is visible, its location, its rotation, its scale, its glow and the strength of the light inside it. Inside, it is a chain of time windows: growing out of a character cell on the screen, falling onto the keyboard, hopping, crossing the desk, the pencil, the climb up the screen, the lid, the window sill, the flight and the dive home. The hops show the style:</p>
+<pre><code class="language-python">                elif t &gt;= ta:
+                    u = U.inv(ta, tl, t)
+                    pos = pa.lerp(pb, u) + Vector((0, 0, 4 * hgt * u * (1 - u)))
+                    d = pb - pa
+                    if d.length &gt; 1e-4:
+                        yaw = math.degrees(math.atan2(d.x, -d.y)) * 0.35
+                    s = 1 + 0.25 * math.sin(math.pi * u)
+                    sx, sz = 1 / math.sqrt(s), s
+</code></pre>
+<p><code>u</code> runs from 0 to 1 across a hop. The position slides straight from one key to the next, and <code>4 * hgt * u * (1 - u)</code> adds a parabola that peaks at the hop&#39;s height halfway across. The cursor turns part of the way towards where it is heading. It stretches up to 25% taller in mid-air while its width and depth shrink to one over the square root of that, so width times depth times height stays at 1 and its volume never changes. After each landing, <code>wobble()</code> squashes it and lets it settle. The five hops land on H, E, L, L and O.</p>
+<h2>The flight: a spline with a timetable</h2>
+<p>From the jump at 45.0 seconds until it is back in front of the screen at 68.95, the cursor follows a <code>Path</code> through 33 waypoints, each a time and a position. The class threads a Catmull-Rom curve through the points, samples it 40 times per segment to measure the distance along it, then fits a monotone cubic that maps time to distance:</p>
+<pre><code class="language-python">        self.s_of_t = monotone(self.t, self.wp_s)
+</code></pre>
+<p>Because that mapping only ever increases, the cursor never doubles back between waypoints, and it passes each waypoint at exactly the time written next to it, with speed rising and falling smoothly in between. Velocity comes from a finite difference:</p>
+<pre><code class="language-python">    def vel(self, t, h=1 / 120):
+        return (self.pos(t + h) - self.pos(t - h)) / (2 * h)
+</code></pre>
+<p>and it drives the cursor&#39;s body language in flight:</p>
+<pre><code class="language-python">            bank = U.clamp(-a.dot(right) * 0.02, -0.8, 0.8)
+            q = Quaternion(f, bank) @ orient(f)
+            st = 1 + U.clamp(sp / 18.0, 0, 1.2) * 0.6
+</code></pre>
+<p>It banks into turns in proportion to its sideways acceleration, up to 0.8 radians, and stretches along its direction of travel the faster it goes. The chase cameras read the same velocity to stay behind it (<a href="/how/cameras-in-code/">cameras in code</a>).</p>
+<h2>Physics as formulas</h2>
+<p>No physics simulation runs in the build. When the cursor backs into the pencil, <code>pen_state(t)</code> rolls it with a starting speed of 0.16 m/s that slowly falls away, turns it by distance over radius so it rolls without slipping, and at the edge of the desk drops it under gravity:</p>
+<pre><code class="language-python">        tf = t - T[&#39;fall&#39;]
+        z = p0.z - 0.5 * 9.81 * tf * tf
+</code></pre>
+<p>The six cars in the street below are simpler still. Each gets two keyframes, at the start and the end of the film:</p>
+<pre><code class="language-python">            for f in (1, n_frames):
+                t = (f - 1) / FPS
+                o.location = (x0 + c[&#39;dir&#39;] * c[&#39;speed&#39;] * (t - 47.0), c[&#39;lane_y&#39;], CT.STREET_Z + 0.05)
+</code></pre>
+<p>Because <code>build.py</code> makes new keyframes linear, two keys give each car a constant speed for the whole film.</p>
+<h2>Rhythm from a hash</h2>
+<p>The programmer&#39;s typing is uneven, like real typing, but uneven in the same way every build:</p>
+<pre><code class="language-python">                t += (1 / cps) * (0.55 + 0.9 * U.hash1(seed * 977 + i * 31))
+</code></pre>
+<p>Each gap between keystrokes is between 0.55 and 1.45 times the average for that command. The terminal&#39;s own cursor follows the keystrokes: it stays lit for 0.53 seconds after the last key, then turns off and on every 0.53 seconds, and it is dark while the cursor is out exploring.</p>
+<h2>Baking</h2>
+<p>The bake loop runs once per frame:</p>
+<pre><code class="language-python">        for f in range(1, n_frames):
+            t = (f - 1) / FPS
+            # cursor
+            vis, p, q, s, g, e = self.cursor_state(t)
+            cur.location = p
+            cur.rotation_quaternion = q
+            cur.scale = s if vis else Vector((0.001, 0.001, 0.001))
+            cur[&#39;glow&#39;] = g
+            cur.keyframe_insert(&#39;location&#39;, frame=f)
+</code></pre>
+<p>The same pass keys the light inside the cursor, the flat cursor on the screen and its ripple, the pencil, the programmer, the hallway light, the dawn in the sky and the light through the window. Things that only switch on or off, like each character of terminal text or a key&#39;s backlight, get a pair of keys one frame apart instead. After the loop, the street lamps switch off at dawn, beacons blink on a 1.5-second cycle with a hashed phase, and each building dims its windows at its own hashed moment between 60.6 and 66.6 seconds.</p>
+<p>Baking means the saved <code>blink.blend</code> plays and renders with no animation code at all: <code>render.py</code> never imports <code>anim.py</code>. To retime the film, change the code and rebuild. The same beats also write <a href="/how/sound-cue-sheet/">the sound cue sheet</a>, so the sound moves with the picture. All of it is in <a href="https://github.com/apoorvdarshan/compilm/blob/main/films/blink/scene/anim.py" rel="noopener">anim.py on GitHub</a>.</p>
+      </div>
+      <section class="faq" aria-labelledby="faq-title">
+        <h2 id="faq-title">Questions</h2>
+        <details>
+          <summary>Why bake every frame instead of setting a few keyframes?</summary>
+          <p>The motion is defined by Python functions, so sampling each one once per frame records exactly what the code describes at 24 frames a second. The saved file then plays and renders without any of the animation code.</p>
+        </details>
+        <details>
+          <summary>How do you change when something happens?</summary>
+          <p>Change its beat in the <code>T</code> table in <code>scene/anim.py</code> and rebuild. Motion, cameras and sound cues written in terms of that beat move with it; a few in-between times are plain numbers and need changing by hand.</p>
+        </details>
+        <details>
+          <summary>Is anything simulated?</summary>
+          <p>No physics engine runs. The pencil&#39;s roll and fall are written as formulas, a slowing roll and then a drop under 9.81 m/s², and evaluated like every other function.</p>
+        </details>
+      </section>
+
+    </article>
+    <section class="section wrap" aria-labelledby="related-title">
+      <h2 class="section-title" id="related-title">Related</h2>
+      <ul class="cards">
+        <li><a href="/how/cameras-in-code/"><strong>Cameras in code: 20 shots, each a function of time</strong><span>Each of blink's 20 shots is a function that says where the camera is, what it looks at and what is sharp.</span></a></li>
+        <li><a href="/how/sound-cue-sheet/"><strong>The sound cue sheet: 71 sounds placed on their frames</strong><span>The build writes down when every sound happens, and a 77-line script turns that list into the finished mix.</span></a></li>
+        <li><a href="/how/blender-python-film/"><strong>How blink is built by one Python script in Blender</strong><span>One script, nine scene modules and an empty Blender scene: how blink's build.py puts the whole film together.</span></a></li>
+        <li><a href="/films/blink/"><strong>blink</strong><span>A terminal cursor escapes the laptop for one night: 84 seconds, made entirely in code by Claude Opus 5.5.</span></a></li>
+      </ul>
+    </section>
+    <section class="section wrap cta" aria-labelledby="cta-title">
+      <h2 class="section-title" id="cta-title">Commission a film</h2>
+      <div class="prose">
+        <p>We make short films for launches, entirely in code. Packages start at $149, from a five-second title sting to a 90-second launch film.</p>
+      </div>
+      <div class="actions">
+        <a class="button" href="mailto:apoorvdarshan@gmail.com?subject=Commission%20a%20Compilm%20film">Email us</a>
+        <a class="button button-outline" href="https://www.upwork.com/freelancers/apoorvdarshan">Hire us on Upwork</a>
+        <a href="/work/#packages">See the packages</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <ul class="footer-links footer-pages">
+        <li><a href="/films/">Films</a></li>
+        <li><a href="/work/">Commission</a></li>
+        <li><a href="/how/">How it's made</a></li>
+        <li><a href="/for/">Launch films for</a></li>
+        <li><a href="/guides/">Guides</a></li>
+        <li><a href="/compare/">Compare</a></li>
+        <li><a href="/faq/">FAQ</a></li>
+        <li><a href="/blog/">Blog</a></li>
+      </ul>
+      <ul class="footer-links">
+        <li><a href="https://www.youtube.com/@compilm">YouTube</a></li>
+        <li><a href="https://www.instagram.com/compilmstudio/">Instagram</a></li>
+        <li><a href="https://www.linkedin.com/company/compilm">LinkedIn</a></li>
+        <li><a href="https://x.com/compilmstudio">X</a></li>
+        <li><a href="https://github.com/apoorvdarshan/compilm">GitHub</a></li>
+        <li><a href="https://www.producthunt.com/products/compilm">Product Hunt</a></li>
+        <li><a href="https://ko-fi.com/apoorvdarshan">Ko-fi</a></li>
+      </ul>
+      <p>© 2026 Compilm. Directed by <a href="https://apoorvdarshan.com">Apoorv Darshan</a>.</p>
+    </div>
+  </footer>
+</body>
+</html>

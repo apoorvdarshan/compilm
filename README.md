@@ -39,8 +39,14 @@ Each new film gets its own folder in `films/`.
 cd site
 npm install
 npm run dev       # local preview
-npm run deploy    # deploy to compilm.com
+npm run build     # build the content pages, section indexes, RSS feed and sitemap
+npm run deploy    # build, deploy to compilm.com, then ping IndexNow with recently changed pages
 ```
+
+Most pages (films, packages, guides, how it's made, FAQ, blog) are Markdown files in `site/content/`.
+`site/scripts/build.mjs` turns them into HTML in `site/public/`, keeps the header and footer of the
+hand-written pages (`index.html`, `work/index.html`, `404.html`) in sync, and regenerates `sitemap.xml`.
+The format, writing rules and fact sheet are in `site/content/README.md`.
 
 Short links, set in `site/public/_redirects`:
 

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>Compilm blog</title>
+    <link>https://compilm.com/blog/</link>
+    <atom:link href="https://compilm.com/blog/rss.xml" rel="self" type="application/rss+xml"/>
+    <description>News and notes from Compilm, a studio that makes short films entirely in code.</description>
+    <language>en</language>
+    <item>
+      <title>Introducing Compilm and blink</title>
+      <link>https://compilm.com/blog/introducing-compilm-and-blink/</link>
+      <guid isPermaLink="true">https://compilm.com/blog/introducing-compilm-and-blink/</guid>
+      <pubDate>Wed, 09 Dec 2026 12:00:00 GMT</pubDate>
+      <description>Compilm is a film studio that makes short films entirely in code. Our first film, blink, is 84 seconds about a terminal cursor's night out. How we made it.</description>
+    </item>
+    <item>
+      <title>Why we make films in code</title>
+      <link>https://compilm.com/blog/why-make-films-in-code/</link>
+      <guid isPermaLink="true">https://compilm.com/blog/why-make-films-in-code/</guid>
+      <pubDate>Wed, 09 Dec 2026 12:00:00 GMT</pubDate>
+      <description>Films written in code can be rebuilt, changed like software and read line by line, and every frame is rendered. Why we work this way, and what it costs us.</description>
+    </item>
+  </channel>
+</rss>

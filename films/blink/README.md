@@ -32,7 +32,7 @@ by hand, and the only thing downloaded is a font.
 |---|---|
 | Length | 84 s, 24 fps, 1920×818 (2.35:1) |
 | Code | about 3,000 lines of Python |
-| Render | Blender 5.3 Cycles on an Apple M4 GPU, about 9 s a frame |
+| Render | Blender 5.3 Cycles on an Apple M4 GPU, about 7 s a frame |
 | Made by | Claude Opus 5.5, directed by [@apoorvdarshan](https://x.com/apoorvdarshan) |
 
 ## Build it yourself

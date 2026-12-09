@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Procedural materials in blink: node graphs, no textures | Compilm</title>
+  <meta name="description" content="How every surface in blink is a Blender node graph written in Python: walnut, brushed aluminium, rain on glass and a glowing cursor, with no image textures.">
+  <link rel="canonical" href="https://compilm.com/how/procedural-materials/">
+  <meta name="theme-color" content="#000000">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/site.webmanifest">
+  <link rel="alternate" type="application/rss+xml" title="Compilm blog" href="/blog/rss.xml">
+  <link rel="preload" href="/fonts/JetBrainsMono-Bold.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/InstrumentSans-Regular.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/styles.css">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Compilm">
+  <meta property="og:url" content="https://compilm.com/how/procedural-materials/">
+  <meta property="og:title" content="Procedural materials in blink: node graphs, no textures | Compilm">
+  <meta property="og:description" content="How every surface in blink is a Blender node graph written in Python: walnut, brushed aluminium, rain on glass and a glowing cursor, with no image textures.">
+  <meta property="og:image" content="https://compilm.com/og.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:site" content="@compilmstudio">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Home",
+      "item": "https://compilm.com/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "How it's made",
+      "item": "https://compilm.com/how/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "Procedural materials in blink: node graphs, no textures",
+      "item": "https://compilm.com/how/procedural-materials/"
+    }
+  ]
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "url": "https://compilm.com/how/procedural-materials/",
+  "name": "Procedural materials in blink: node graphs, no textures",
+  "description": "How every surface in blink is a Blender node graph written in Python: walnut, brushed aluminium, rain on glass and a glowing cursor, with no image textures.",
+  "@type": "Article",
+  "headline": "Procedural materials in blink: node graphs, no textures",
+  "datePublished": "2026-12-09",
+  "dateModified": "2026-12-09",
+  "image": "https://compilm.com/og.png",
+  "mainEntityOfPage": "https://compilm.com/how/procedural-materials/",
+  "author": {
+    "@type": "Organization",
+    "@id": "https://compilm.com/#organization",
+    "name": "Compilm",
+    "url": "https://compilm.com/"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "@id": "https://compilm.com/#organization",
+    "name": "Compilm",
+    "url": "https://compilm.com/",
+    "logo": {
+      "@type": "ImageObject",
+      "url": "https://compilm.com/icon-512.png"
+    }
+  }
+}
+  </script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to the content</a>
+
+  <header class="site-header wrap">
+    <a class="brand" href="/" aria-label="Compilm home">compilm<span class="cursor" aria-hidden="true"></span></a>
+    <nav class="site-nav" aria-label="Main">
+      <a href="/films/">Films</a>
+      <a href="/work/">Commission</a>
+      <a href="/how/" aria-current="page">How it's made</a>
+      <a href="/guides/">Guides</a>
+      <a href="https://github.com/apoorvdarshan/compilm">GitHub</a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <nav class="breadcrumbs wrap" aria-label="Breadcrumb"><ol><li><a href="/">Home</a></li><li><a href="/how/">How it's made</a></li><li aria-current="page">Procedural materials in blink: node graphs, no textures</li></ol></nav>
+    <section class="hero hero-article wrap">
+      <h1 class="page-title page-title-article">Procedural materials in blink: node graphs, no textures</h1>
+      <p class="lede lede-article">Walnut grain, brushed metal and rain on glass, each built node by node in Python, with no image textures.</p>
+      <p class="meta">Published 9 December 2026</p>
+    </section>
+
+    <article class="section wrap">
+      <div class="prose article">
+<p>No surface in <a href="/films/blink/">blink</a> comes from a photograph or a painted texture map. The first line of <code>scene/materials.py</code> says so:</p>
+<pre><code class="language-python"># Material library. Everything is procedural: no image textures are downloaded or painted.
+</code></pre>
+<p>Every material is a Blender node graph, built node by node in Python from noise, wave, Voronoi and brick textures, colour ramps and maths. This page shows how the library is written and takes apart some of its materials.</p>
+<p><img src="/images/blink/still-589.jpg" alt="The glowing cursor leans beside a teal mug on the walnut desk, its reflection caught in the glaze" loading="lazy" decoding="async"></p>
+<h2>A small helper for node graphs</h2>
+<p>Building a node tree through Blender&#39;s API is wordy: create a node, set its inputs, link its sockets, repeat. <code>materials.py</code> wraps that in a class called <code>G</code>, and every material starts with <code>new()</code>:</p>
+<pre><code class="language-python">def new(name):
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    return m, G(m)
+</code></pre>
+<p>With <code>g</code> in hand, <code>g.math(&#39;MULTIPLY&#39;, a, 0.6)</code> adds a Math node, sets its operation, wires <code>a</code> into the first input and types 0.6 into the second. <code>g.ramp()</code> builds a colour ramp from a list of stops, and <code>g.bsdf()</code> creates a Principled BSDF with short names for its inputs, so <code>rough=</code> means Roughness and <code>coat=</code> means Coat Weight.</p>
+<p><code>build_library()</code> returns the materials in one dictionary, and the rest of the build asks for them by name. A few materials that belong to a single module are made where they are used, with the same <code>new()</code> helper: the city&#39;s plain concrete and apartment glow, the flat cursor on the screen, the screen ripple and the end-title lettering.</p>
+<h2>Walnut desk</h2>
+<p>The desk is walnut veneer under a satin varnish, in thirteen lines:</p>
+<pre><code class="language-python">    m, g = new(&#39;wood_desk&#39;)
+    co = g.mapping(g.coords(&#39;Object&#39;), scale=(1.0, 14.0, 1.0))
+    wave = g.node(&#39;ShaderNodeTexWave&#39;, Scale=3.2, Distortion=9.0, Detail=6.0, _wave_type=&#39;BANDS&#39;, _bands_direction=&#39;Y&#39;)
+    g.link(co, wave.inputs[&#39;Vector&#39;])
+    fine = g.noise(g.mapping(g.coords(&#39;Object&#39;), scale=(60, 3, 60)), scale=8, detail=8, rough=0.6)
+    grain = g.math(&#39;MULTIPLY_ADD&#39;, wave.outputs[&#39;Fac&#39;], 0.75, g.math(&#39;MULTIPLY&#39;, fine.outputs[&#39;Fac&#39;], 0.35))
+    col = g.ramp(grain, [(0.15, (0.045, 0.022, 0.010)), (0.55, (0.115, 0.058, 0.026)), (0.95, (0.20, 0.11, 0.05))])
+    rough = g.ramp(fine.outputs[&#39;Fac&#39;], [(0.3, (0.32, 0.32, 0.32)), (0.7, (0.48, 0.48, 0.48))])
+    smudge = g.noise(g.coords(&#39;Object&#39;), scale=14, detail=3)
+    rough2 = g.mix(g.math(&#39;MULTIPLY&#39;, smudge.outputs[&#39;Fac&#39;], 0.6), rough, (0.22, 0.22, 0.22))
+    nrm = g.bump(grain, 0.05, 0.002)
+    b = g.bsdf(base=col, rough=rough2, normal=nrm, coat=0.35, coat_rough=0.12)
+    g.output(b)
+</code></pre>
+<p>A wave texture in band mode makes stripes. Scaling its coordinates 14 times across the depth of the desk packs those bands into many thin stripes running along its length, and a distortion of 9.0 makes them wander like grain. A much finer noise adds variation within the grain. Their sum, <code>grain</code>, picks between three browns on a ramp. Roughness comes from the fine noise, and large soft smudges pull patches of it towards 0.22, a little shinier than the rest. The same <code>grain</code> drives a faint bump, and a clear coat at 0.35 is the varnish.</p>
+<h2>Brushed aluminium</h2>
+<p>The laptop is &quot;lightly brushed space grey&quot;, in the words of the code&#39;s comment:</p>
+<pre><code class="language-python">    brush = g.noise(g.mapping(g.coords(&#39;Object&#39;), scale=(2.0, 400.0, 2.0)), scale=12, detail=2)
+    rough = g.math(&#39;MULTIPLY_ADD&#39;, brush.outputs[&#39;Fac&#39;], 0.12, 0.26)
+    b = g.bsdf(base=(0.36, 0.37, 0.39), metal=1.0, rough=rough, aniso=0.6, normal=g.bump(brush.outputs[&#39;Fac&#39;], 0.03, 0.0005))
+</code></pre>
+<p>Squeezing a noise texture 400 times along one axis turns it into fine parallel lines: the brushing. The lines vary the roughness between 0.26 and 0.38 and add a bump a fraction of a millimetre deep. The surface is fully metallic, with an anisotropy of 0.6 that stretches its highlights.</p>
+<h2>Rain on the window</h2>
+<pre><code class="language-python">    vor = g.node(&#39;ShaderNodeTexVoronoi&#39;, Scale=260.0, Randomness=1.0, _feature=&#39;SMOOTH_F1&#39;)
+    vor.inputs[&#39;Smoothness&#39;].default_value = 1.0
+    g.link(g.mapping(co, scale=(1.0, 1.0, 0.75)), vor.inputs[&#39;Vector&#39;])
+    cov = g.noise(co, scale=6, detail=2)
+    mask = g.math(&#39;GREATER_THAN&#39;, g.math(&#39;ADD&#39;, cov.outputs[&#39;Fac&#39;], 0.0), 0.47)
+    drops = g.math(&#39;MULTIPLY&#39;, g.math(&#39;POWER&#39;, g.math(&#39;SUBTRACT&#39;, 1.0, g.math(&#39;MULTIPLY&#39;, vor.outputs[&#39;Distance&#39;], 2.2), clamp=True), 1.5), mask)
+</code></pre>
+<p>The glass itself is perfectly clear: full transmission, zero roughness, thin-walled, with an index of refraction of 1.33. The rain exists only in the surface normal. A Voronoi texture in smooth F1 mode turns its distance into a field of small rounded domes, one per drop. A larger noise, thresholded at 0.47, leaves patches of the glass dry. A second Voronoi at scale 900 adds a mist of much smaller droplets. The combined height goes into a Bump node, and the bent normals make each drop bend the lights behind the glass, which is what the comment above this material means by &quot;refracts the city behind&quot;. The same material is on both panes of the sash window.</p>
+<h2>A cursor that glows from inside</h2>
+<p>The hero of the film is a material too:</p>
+<pre><code class="language-python">    lw = g.node(&#39;ShaderNodeLayerWeight&#39;, Blend=0.35)
+    edge = g.ramp(lw.outputs[&#39;Facing&#39;], [(0.0, (1.0, 1.0, 1.0)), (0.55, (0.80, 1.0, 0.92)), (1.0, (0.45, 1.0, 0.78))])
+    glow = g.attr(&#39;glow&#39;)
+    em = g.node(&#39;ShaderNodeEmission&#39;)
+    g.link(edge, em.inputs[&#39;Color&#39;])
+    g.link(g.math(&#39;MULTIPLY&#39;, glow.outputs[&#39;Fac&#39;], 1.7), em.inputs[&#39;Strength&#39;])
+</code></pre>
+<p>The Layer Weight node&#39;s Facing output runs a ramp from white to mint, so the block is white where it faces the camera and turns mint green towards its edges. The emission&#39;s strength is the cursor&#39;s <code>glow</code> times 1.7, and the same <code>glow</code> blends between that emission and a glossy, coated shell. When the cursor blinks off, it becomes a pale frosted block instead of vanishing. <code>character.py</code> puts a small point light inside it and stops the block casting shadows, &quot;so its inner light can get out&quot;.</p>
+<h2>Materials that listen to the animation</h2>
+<p>The cursor&#39;s <code>glow</code> is a custom property on the object, read by an Attribute node (<code>g.attr(&#39;glow&#39;)</code>), and <code>anim.py</code> keys it on every frame. The same pattern runs through the film:</p>
+<ul>
+<li>Key legends and the backlight ring under each key read <code>glow</code>, so a key lights up when the cursor lands on it. See <a href="/how/the-laptop-in-code/">the laptop</a>.</li>
+<li>Each of the 34 fairy-light bulbs has its own <code>glow</code> between 0.75 and 1.0, so the string isn&#39;t uniform.</li>
+<li>Buildings read <code>lights_off</code>, which the animation raises at dawn to dim their windows. See <a href="/how/building-a-city-in-code/">the city</a>.</li>
+<li>The screen reads <code>subpx</code> from the view layer: a scene property that switches on an RGB sub-pixel mask only for the extreme close-up.</li>
+<li>Every character of terminal text reads <code>glow</code>, and turns from transparent to lit on the frame it is typed.</li>
+</ul>
+<p>One material can serve many objects, each with its own value, and no node tree needs editing while the film plays.</p>
+<h2>Detail at any distance</h2>
+<p>The floor planks each get their own shade from the plank number:</p>
+<pre><code class="language-python">    shade = g.math(&#39;MULTIPLY_ADD&#39;, g.math(&#39;SINE&#39;, g.math(&#39;MULTIPLY&#39;, pid, 12.9898)), 0.15, 0.85)
+</code></pre>
+<p>The sine of the plank number times 12.9898 jumps about from plank to plank, which gives each one a brightness between 0.70 and 1.00. Elsewhere, very fine noise stands in for small detail: specks in the mug&#39;s glaze (noise at scale 420, thresholded at 0.72), the sharpened wood of the pencil (scale 900) and the cloth of the book covers (scale 600, with a sheen). These patterns are calculated wherever light lands rather than stored as pixels, so they hold their detail at any distance. That matters in a film whose lenses run from 24 mm to a 100 mm macro a few centimetres from the screen (<a href="/how/cameras-in-code/">cameras in code</a>).</p>
+<p>The full library is in <a href="https://github.com/apoorvdarshan/compilm/blob/main/films/blink/scene/materials.py" rel="noopener">materials.py on GitHub</a>.</p>
+      </div>
+      <section class="faq" aria-labelledby="faq-title">
+        <h2 id="faq-title">Questions</h2>
+        <details>
+          <summary>Does blink use any image textures?</summary>
+          <p>No. Every surface is built from Blender&#39;s procedural nodes, such as noise, wave, Voronoi and brick textures and maths nodes. The only files the build loads are two JetBrains Mono font files.</p>
+        </details>
+        <details>
+          <summary>How does the animation change a material?</summary>
+          <p>Materials read custom properties through Attribute nodes. The animation keys a value such as <code>glow</code> on an object, and any material on that object that reads it follows along.</p>
+        </details>
+        <details>
+          <summary>Can I use these materials in my own Blender scripts?</summary>
+          <p>blink&#39;s code is MIT licensed, so you can copy <code>scene/materials.py</code> into your own project as long as you keep the licence notice. It builds materials through Blender&#39;s Python API, so it runs inside Blender.</p>
+        </details>
+      </section>
+
+    </article>
+    <section class="section wrap" aria-labelledby="related-title">
+      <h2 class="section-title" id="related-title">Related</h2>
+      <ul class="cards">
+        <li><a href="/how/the-laptop-in-code/"><strong>The laptop in code: backlit keys and a live terminal</strong><span>77 keys, a lid on a hinge, a screen with sub-pixels and a terminal where every typed character is its own object.</span></a></li>
+        <li><a href="/how/building-a-city-in-code/"><strong>Building a city at night in code for blink</strong><span>Streets, buildings, lit windows, lamps, cars and a dawn sky, all generated by one Python module.</span></a></li>
+        <li><a href="/how/blender-python-film/"><strong>How blink is built by one Python script in Blender</strong><span>One script, nine scene modules and an empty Blender scene: how blink's build.py puts the whole film together.</span></a></li>
+        <li><a href="/films/blink/"><strong>blink</strong><span>A terminal cursor escapes the laptop for one night: 84 seconds, made entirely in code by Claude Opus 5.5.</span></a></li>
+      </ul>
+    </section>
+    <section class="section wrap cta" aria-labelledby="cta-title">
+      <h2 class="section-title" id="cta-title">Commission a film</h2>
+      <div class="prose">
+        <p>We make short films for launches, entirely in code. Packages start at $149, from a five-second title sting to a 90-second launch film.</p>
+      </div>
+      <div class="actions">
+        <a class="button" href="mailto:apoorvdarshan@gmail.com?subject=Commission%20a%20Compilm%20film">Email us</a>
+        <a class="button button-outline" href="https://www.upwork.com/freelancers/apoorvdarshan">Hire us on Upwork</a>
+        <a href="/work/#packages">See the packages</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <ul class="footer-links footer-pages">
+        <li><a href="/films/">Films</a></li>
+        <li><a href="/work/">Commission</a></li>
+        <li><a href="/how/">How it's made</a></li>
+        <li><a href="/for/">Launch films for</a></li>
+        <li><a href="/guides/">Guides</a></li>
+        <li><a href="/compare/">Compare</a></li>
+        <li><a href="/faq/">FAQ</a></li>
+        <li><a href="/blog/">Blog</a></li>
+      </ul>
+      <ul class="footer-links">
+        <li><a href="https://www.youtube.com/@compilm">YouTube</a></li>
+        <li><a href="https://www.instagram.com/compilmstudio/">Instagram</a></li>
+        <li><a href="https://www.linkedin.com/company/compilm">LinkedIn</a></li>
+        <li><a href="https://x.com/compilmstudio">X</a></li>
+        <li><a href="https://github.com/apoorvdarshan/compilm">GitHub</a></li>
+        <li><a href="https://www.producthunt.com/products/compilm">Product Hunt</a></li>
+        <li><a href="https://ko-fi.com/apoorvdarshan">Ko-fi</a></li>
+      </ul>
+      <p>© 2026 Compilm. Directed by <a href="https://apoorvdarshan.com">Apoorv Darshan</a>.</p>
+    </div>
+  </footer>
+</body>
+</html>

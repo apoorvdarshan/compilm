@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rendering blink in Cycles on an Apple M4 GPU | Compilm</title>
+  <meta name="description" content="blink's render settings in code: Cycles on Metal, 20 samples with adaptive sampling and OpenImageDenoise, AgX, motion blur, bloom and resumable frames.">
+  <link rel="canonical" href="https://compilm.com/how/rendering-in-cycles/">
+  <meta name="theme-color" content="#000000">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/site.webmanifest">
+  <link rel="alternate" type="application/rss+xml" title="Compilm blog" href="/blog/rss.xml">
+  <link rel="preload" href="/fonts/JetBrainsMono-Bold.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/InstrumentSans-Regular.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/styles.css">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Compilm">
+  <meta property="og:url" content="https://compilm.com/how/rendering-in-cycles/">
+  <meta property="og:title" content="Rendering blink in Cycles on an Apple M4 GPU | Compilm">
+  <meta property="og:description" content="blink's render settings in code: Cycles on Metal, 20 samples with adaptive sampling and OpenImageDenoise, AgX, motion blur, bloom and resumable frames.">
+  <meta property="og:image" content="https://compilm.com/og.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:site" content="@compilmstudio">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Home",
+      "item": "https://compilm.com/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "How it's made",
+      "item": "https://compilm.com/how/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "Rendering blink in Cycles on an Apple M4 GPU",
+      "item": "https://compilm.com/how/rendering-in-cycles/"
+    }
+  ]
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "url": "https://compilm.com/how/rendering-in-cycles/",
+  "name": "Rendering blink in Cycles on an Apple M4 GPU",
+  "description": "blink's render settings in code: Cycles on Metal, 20 samples with adaptive sampling and OpenImageDenoise, AgX, motion blur, bloom and resumable frames.",
+  "@type": "Article",
+  "headline": "Rendering blink in Cycles on an Apple M4 GPU",
+  "datePublished": "2026-12-09",
+  "dateModified": "2026-12-09",
+  "image": "https://compilm.com/og.png",
+  "mainEntityOfPage": "https://compilm.com/how/rendering-in-cycles/",
+  "author": {
+    "@type": "Organization",
+    "@id": "https://compilm.com/#organization",
+    "name": "Compilm",
+    "url": "https://compilm.com/"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "@id": "https://compilm.com/#organization",
+    "name": "Compilm",
+    "url": "https://compilm.com/",
+    "logo": {
+      "@type": "ImageObject",
+      "url": "https://compilm.com/icon-512.png"
+    }
+  }
+}
+  </script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to the content</a>
+
+  <header class="site-header wrap">
+    <a class="brand" href="/" aria-label="Compilm home">compilm<span class="cursor" aria-hidden="true"></span></a>
+    <nav class="site-nav" aria-label="Main">
+      <a href="/films/">Films</a>
+      <a href="/work/">Commission</a>
+      <a href="/how/" aria-current="page">How it's made</a>
+      <a href="/guides/">Guides</a>
+      <a href="https://github.com/apoorvdarshan/compilm">GitHub</a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <nav class="breadcrumbs wrap" aria-label="Breadcrumb"><ol><li><a href="/">Home</a></li><li><a href="/how/">How it's made</a></li><li aria-current="page">Rendering blink in Cycles on an Apple M4 GPU</li></ol></nav>
+    <section class="hero hero-article wrap">
+      <h1 class="page-title page-title-article">Rendering blink in Cycles on an Apple M4 GPU</h1>
+      <p class="lede lede-article">The Cycles settings behind blink's 2,016 frames, and the 44-line script that renders them one at a time.</p>
+      <p class="meta">Published 9 December 2026</p>
+    </section>
+
+    <article class="section wrap">
+      <div class="prose article">
+<p>Every frame of <a href="/films/blink/">blink</a> is path-traced by Cycles, Blender&#39;s production renderer, on the GPU of an Apple M4 laptop. The settings live in <code>scene/render_setup.py</code>, which the build runs as its last step (<a href="/how/blender-python-film/">how the build works</a>), and the frames are rendered by <code>render.py</code>, a 44-line script. At these settings a frame took about 7 seconds, and all 2,016 frames took just under four hours.</p>
+<p>The module&#39;s first line sums it up:</p>
+<pre><code class="language-python"># Render settings: Cycles on the Apple GPU, AgX colour, motion blur, a little lens bloom.
+</code></pre>
+<h2>The GPU</h2>
+<pre><code class="language-python">def gpu():
+    prefs = bpy.context.preferences.addons[&#39;cycles&#39;].preferences
+    prefs.compute_device_type = &#39;METAL&#39;
+    prefs.get_devices()
+    for d in prefs.devices:
+        d.use = d.type == &#39;METAL&#39;
+    bpy.context.scene.cycles.device = &#39;GPU&#39;
+</code></pre>
+<p>The compute device is chosen through Blender&#39;s preferences rather than the scene, so <code>render.py</code> calls this function every time it starts. It switches Cycles to Metal, Apple&#39;s GPU interface, enables every Metal device and sets the scene to render on the GPU.</p>
+<h2>Samples and noise</h2>
+<pre><code class="language-python">    c.samples = samples
+    c.use_adaptive_sampling = True
+    c.adaptive_threshold = 0.06
+    c.adaptive_min_samples = 8
+    sc.render.compositor_device = &#39;GPU&#39;
+    c.use_denoising = True
+    c.denoiser = &#39;OPENIMAGEDENOISE&#39;
+    c.denoising_use_gpu = True
+</code></pre>
+<p><code>setup()</code> defaults to 20 samples per pixel. With adaptive sampling on, Cycles stops early in parts of the image that are already less noisy than the threshold of 0.06, while every pixel still gets at least 8 samples. What noise is left is removed by Intel&#39;s Open Image Denoise, which the Blender manual describes as an AI denoiser, running here on the GPU.</p>
+<h2>Light paths</h2>
+<pre><code class="language-python">    c.max_bounces = 8
+    c.diffuse_bounces = 3
+    c.glossy_bounces = 4
+    c.transmission_bounces = 8
+    c.transparent_max_bounces = 8
+    c.volume_bounces = 0
+    c.sample_clamp_direct = 0.0
+    c.sample_clamp_indirect = 6.0
+    c.caustics_reflective = False
+    c.caustics_refractive = False
+    c.blur_glossy = 1.0
+    c.use_light_tree = True
+</code></pre>
+<p>Diffuse light gets 3 bounces and glossy light 4. Transmission, which governs light through the rainy window glass, gets 8. Transparency gets 8 too, and it matters here: the terminal text, the block cursor on the screen and the screen ripple are all emission mixed with a Transparent BSDF, layered on top of the screen. There are no volumes in the scene, and volume bounces are 0.</p>
+<p>The rest are noise controls, and the Blender manual explains each one. Clamping indirect light at 6.0 limits how much a single bounced sample can add to a pixel, which tames fireflies at some cost in accuracy; direct light is left unclamped. Reflective and refractive caustics are switched off, which the manual suggests when caustics are too noisy to be practical with path tracing. Filter Glossy at 1.0 blurs glossy reflections after blurry bounces, again trading a little accuracy for less noise. The light tree samples lights by their distance and estimated intensity, and this scene has 22 street lamps, six car headlight beams and a handful of lights in the room.</p>
+<h2>Lights that don&#39;t show</h2>
+<pre><code class="language-python">    for ob in bpy.data.objects:
+        if ob.type == &#39;LIGHT&#39;:
+            ob.visible_camera = False      # lights never show up as glowing shapes on camera
+            ob.visible_transmission = False
+            ob.visible_glossy = ob.data.type != &#39;AREA&#39;
+</code></pre>
+<p>Every light is hidden from the camera and from rays passing through glass, and area lights are hidden from glossy rays as well, while point and spot lights keep theirs. The film&#39;s visible light sources, such as the lamp heads, the lit windows, the bulbs and the cursor itself, are emissive materials. The lights add illumination around them.</p>
+<h2>Frame, motion and colour</h2>
+<p>The frame is 1920 by 818 pixels, a 2.35:1 frame, at 24 frames a second, saved as 8-bit RGB PNG files. Motion blur is on with a shutter of 0.5, which the manual defines in frames, so each frame blurs over half its length, 1/48 of a second. Persistent data is on: Blender keeps render data in memory after each render, which the manual says makes re-renders and animation renders faster at the cost of extra memory, and <code>render.py</code> renders every frame in one Blender session.</p>
+<p>Colour goes through the AgX view transform with its &quot;AgX - Medium High Contrast&quot; look. The manual describes AgX as a tone mapping transform with 16.5 stops of dynamic range that desaturates very bright colours, the way film responds to light. The look is set inside a <code>try</code>, so the build still runs if that look name isn&#39;t available. Exposure is 0 here and set per shot in <a href="/how/cameras-in-code/">the camera code</a>.</p>
+<h2>Bloom in the compositor</h2>
+<pre><code class="language-python">    for key, val in ((&#39;Type&#39;, &#39;Bloom&#39;), (&#39;Quality&#39;, &#39;High&#39;), (&#39;Threshold&#39;, 1.0), (&#39;Strength&#39;, 0.35), (&#39;Size&#39;, 0.6), (&#39;Saturation&#39;, 1.0)):
+</code></pre>
+<p>After rendering, a Glare node in Bloom mode adds the soft glow around bright areas that light scattering in a lens produces. Only areas brighter than the threshold of 1.0 contribute, and the strength of 0.35 keeps it to &quot;a little lens bloom&quot;, in the module&#39;s words. Each input is set inside a <code>try</code>: if a name or value doesn&#39;t match, the code retries in upper case and otherwise prints a message instead of stopping the build. The compositor runs on the GPU. The vignette is not added here but at the encode (<a href="/how/encoding-for-social/">encoding for sharing</a>).</p>
+<h2>render.py</h2>
+<pre><code class="language-python">skip_existing = bool(args.get(&#39;resume&#39;))
+t_all = time.time()
+for i, f in enumerate(frames):
+    path = os.path.join(out, f&#39;f{f:05d}.png&#39;)
+    if skip_existing and os.path.exists(path):
+        continue
+    sc.frame_set(f)
+    sc.render.filepath = path
+    t = time.time()
+    bpy.ops.render.render(write_still=True)
+    print(f&#39;FRAME {f} {time.time() - t:.1f}s  ({i + 1}/{len(frames)})&#39;, flush=True)
+</code></pre>
+<p>The script takes a list of frames (<code>--frames=397,901</code>) or a range (<code>--range=1-2016</code>, with an optional <code>--step</code>), and can override the samples, the resolution percentage and motion blur for quick tests. Each finished frame is written as its own numbered PNG and its render time is printed. The film&#39;s README uses it twice:</p>
+<pre><code class="language-sh">blender -b blink.blend -P render.py -- --frames=397,901 --percent=50 --samples=24 --out=out/stills   # test frames
+blender -b blink.blend -P render.py -- --range=1-2016 --out=out/frames --resume                     # the film
+</code></pre>
+<p>The first renders two test frames at half size. The second renders the film, and with <code>--resume</code> it skips any frame whose file already exists, so a stopped render carries on where it left off. The <a href="https://github.com/apoorvdarshan/compilm/tree/main/films/blink" rel="noopener">code on GitHub</a> includes both scripts.</p>
+      </div>
+      <section class="faq" aria-labelledby="faq-title">
+        <h2 id="faq-title">Questions</h2>
+        <details>
+          <summary>How long did blink take to render?</summary>
+          <p>About 7 seconds a frame on the GPU of an Apple M4 laptop, and just under four hours for all 2,016 frames.</p>
+        </details>
+        <details>
+          <summary>Can I render blink on a machine without an Apple GPU?</summary>
+          <p><code>render_setup.gpu()</code> asks Cycles for Metal devices, which only Apple hardware has. On other hardware, change that function to your GPU&#39;s back end before rendering.</p>
+        </details>
+        <details>
+          <summary>What happens if a render stops halfway?</summary>
+          <p>Run the same command with <code>--resume</code>. render.py skips every frame whose PNG is already in the output folder and renders only the missing ones.</p>
+        </details>
+      </section>
+      <section class="sources" aria-labelledby="sources-title">
+        <h2 id="sources-title">Sources</h2>
+        <ul>
+          <li><a href="https://docs.blender.org/manual/en/latest/render/cycles/render_settings/sampling.html" rel="noopener">Sampling, Blender Manual</a></li>
+          <li><a href="https://docs.blender.org/manual/en/latest/render/cycles/render_settings/light_paths.html" rel="noopener">Light Paths, Blender Manual</a></li>
+          <li><a href="https://docs.blender.org/manual/en/latest/render/cycles/render_settings/performance.html" rel="noopener">Performance, Blender Manual</a></li>
+          <li><a href="https://docs.blender.org/manual/en/latest/render/cycles/render_settings/motion_blur.html" rel="noopener">Motion Blur, Blender Manual</a></li>
+          <li><a href="https://docs.blender.org/manual/en/latest/render/color_management/displays_views.html" rel="noopener">Displays and Views, Blender Manual</a></li>
+          <li><a href="https://docs.blender.org/manual/en/latest/compositing/types/filter/glare.html" rel="noopener">Glare Node, Blender Manual</a></li>
+        </ul>
+      </section>
+    </article>
+    <section class="section wrap" aria-labelledby="related-title">
+      <h2 class="section-title" id="related-title">Related</h2>
+      <ul class="cards">
+        <li><a href="/how/encoding-for-social/"><strong>Encoding blink: PNG frames to an MP4 for sharing</strong><span>A nine-line shell script turns the rendered frames and the mix into the MP4 that gets uploaded.</span></a></li>
+        <li><a href="/how/cameras-in-code/"><strong>Cameras in code: 20 shots, each a function of time</strong><span>Each of blink's 20 shots is a function that says where the camera is, what it looks at and what is sharp.</span></a></li>
+        <li><a href="/how/blender-python-film/"><strong>How blink is built by one Python script in Blender</strong><span>One script, nine scene modules and an empty Blender scene: how blink's build.py puts the whole film together.</span></a></li>
+        <li><a href="/films/blink/"><strong>blink</strong><span>A terminal cursor escapes the laptop for one night: 84 seconds, made entirely in code by Claude Opus 5.5.</span></a></li>
+      </ul>
+    </section>
+    <section class="section wrap cta" aria-labelledby="cta-title">
+      <h2 class="section-title" id="cta-title">Commission a film</h2>
+      <div class="prose">
+        <p>We make short films for launches, entirely in code. Packages start at $149, from a five-second title sting to a 90-second launch film.</p>
+      </div>
+      <div class="actions">
+        <a class="button" href="mailto:apoorvdarshan@gmail.com?subject=Commission%20a%20Compilm%20film">Email us</a>
+        <a class="button button-outline" href="https://www.upwork.com/freelancers/apoorvdarshan">Hire us on Upwork</a>
+        <a href="/work/#packages">See the packages</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <ul class="footer-links footer-pages">
+        <li><a href="/films/">Films</a></li>
+        <li><a href="/work/">Commission</a></li>
+        <li><a href="/how/">How it's made</a></li>
+        <li><a href="/for/">Launch films for</a></li>
+        <li><a href="/guides/">Guides</a></li>
+        <li><a href="/compare/">Compare</a></li>
+        <li><a href="/faq/">FAQ</a></li>
+        <li><a href="/blog/">Blog</a></li>
+      </ul>
+      <ul class="footer-links">
+        <li><a href="https://www.youtube.com/@compilm">YouTube</a></li>
+        <li><a href="https://www.instagram.com/compilmstudio/">Instagram</a></li>
+        <li><a href="https://www.linkedin.com/company/compilm">LinkedIn</a></li>
+        <li><a href="https://x.com/compilmstudio">X</a></li>
+        <li><a href="https://github.com/apoorvdarshan/compilm">GitHub</a></li>
+        <li><a href="https://www.producthunt.com/products/compilm">Product Hunt</a></li>
+        <li><a href="https://ko-fi.com/apoorvdarshan">Ko-fi</a></li>
+      </ul>
+      <p>© 2026 Compilm. Directed by <a href="https://apoorvdarshan.com">Apoorv Darshan</a>.</p>
+    </div>
+  </footer>
+</body>
+</html>
