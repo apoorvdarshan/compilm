@@ -34,19 +34,32 @@ is a vertical bar in a ring.
 
 ## Build it yourself
 
-You need Blender 5.3 and ffmpeg. The sound needs an ElevenLabs API key. Run everything from this folder:
+You need Blender 5.3 and ffmpeg. The sound needs an ElevenLabs API key (read from a file outside the repository; it is
+never stored in it). Run everything from this folder.
+
+The film is several scenes. The main one (`build.py`) is the forge, the dead world and everything on it; the others are
+built on their own and cut in: the orbit (`build_prologue.py`), the muster, the march, the launch, the entry, the cabin
+and the horde (`build_<name>.py`). Each builds a `.blend` and a cue sheet in `audio/`.
 
 ```sh
-blender -b --factory-startup -P build.py                         # builds vigil.blend and audio/cues.json
+blender -b --factory-startup -P build.py                     # vigil.blend (about 2 minutes) and audio/cues.json
+blender -b --factory-startup -P build_launch.py              # launch.blend and audio/cues_launch.json (and so on)
 blender -b vigil.blend -P render.py -- --frames=169,565 --percent=50 --samples=16 --out=out/stills   # test frames
-mkdir -p out/v1 && cp audio/cues.json out/v1/ && echo 38.0 > out/v1/duration.txt
-blender -b vigil.blend -P render.py -- --range=1-912 --samples=24 --out=out/v1/frames --resume      # the film
-ELEVEN_KEY_FILE=/path/to/key python3 audio/make_audio.py --sfx --music=v1    # sound effects and score, cached in audio/cache
-python3 audio/mix.py v1                                          # out/v1/vigil_mix.wav
-./encode.sh v1                                                   # out/vigil_v1.mp4
+blender -b vigil.blend -P render.py -- --frames=169 --percent=40 --cpu=1 --out=out/stills          # on the CPU, beside a render
 ```
 
-The ElevenLabs key is read from a file outside the repository and never stored in it.
+A version never renders what an earlier one already has. Each version freezes the blends it needs in `out/<version>/`,
+renders only its new frames, and `tools/assemble.py` gathers its whole cut from every version's renders (a table of
+frame ranges per version), so an insert costs only its own frames. The render queue is a chain of detached scripts
+(`tools/pipeline*.sh`, each waiting for the one before), so it survives the shell that started it.
+
+```sh
+python3 tools/assemble.py v18                                # out/v18/all/: the cut, as links to rendered frames
+ELEVEN_KEY_FILE=/path/to/key python3 audio/make_audio.py --sfx --music=v18   # sound effects and the score (cached)
+python3 audio/score_takes.py v18 1                           # another take of the score; keeps the one that follows the picture
+python3 audio/mix.py v18                                     # out/v18/vigil_mix.wav from out/v18/cues.json
+./encode.sh v18                                              # out/vigil_v18.mp4
+```
 
 ## Where things are
 
