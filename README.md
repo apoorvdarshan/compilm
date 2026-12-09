@@ -16,7 +16,7 @@ Website: https://compilm.com · YouTube: [@compilm](https://www.youtube.com/@com
 
 ## Commission a film
 
-We make short films for launches, entirely in code. Email apoorvdarshan@gmail.com with what you're launching and when it ships. More at https://compilm.com/work/
+We make short films for launches, entirely in code. Email apoorvdarshan@gmail.com with what you're launching and when it ships, or [hire us on Upwork](https://www.upwork.com/freelancers/apoorvdarshan). More at https://compilm.com/work/
 
 ## Support
 
@@ -51,6 +51,7 @@ Short links, set in `site/public/_redirects`:
 | `/x` | @compilmstudio on X |
 | `/kofi` | Ko-fi |
 | `/producthunt` | Compilm on Product Hunt |
+| `/upwork` | Hire Compilm on Upwork |
 
 ## Licenses
 
