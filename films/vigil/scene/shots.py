@@ -8,6 +8,7 @@ from .anim import SHOTS, T, F, FPS
 from . import drop as DR
 from . import planet as PL
 from . import pod as PD
+from .walk import ground as WK_ground
 
 SENSOR = 36.0
 TITLE_SHOT = next(n for n, a, b in SHOTS if n.endswith('_title'))
@@ -29,7 +30,7 @@ def hand(t, amp, seed, freq=0.5):
     return Vector((U.fbm(t * freq, seed) * amp, U.fbm(t * freq, seed + 5) * amp, U.fbm(t * freq, seed + 9) * amp * 0.6))
 
 
-def build(ch, FX, coll, rigB=None, rigC=None, st=None):
+def build(ch, FX, coll, rigB=None, rigC=None, st=None, ep=None):
     R = ch.R
     sc = bpy.context.scene
     spout = FX['spout']
@@ -274,6 +275,44 @@ def build(ch, FX, coll, rigB=None, rigC=None, st=None):
 
         shots['S26_eye'] = s26
 
+    # ------------------------------------------------ Act V
+    if ep is not None:
+        from . import epilogue as EP
+        g5 = ep.gait
+        kne = st.kneel
+
+        def hero5(t):
+            if t < EP.T5['walk']:
+                return at(kne.J['pelvis'], t)
+            return g5.pelvis(t)
+
+        def s27(t):
+            u = U.smooth(U.inv(103.0, 107.5, t))
+            base = SD.KNEEL
+            pos = ground(2.4, -16.4, 0.95).lerp(ground(3.6, -16.6, 1.05), u) + hand(t, 0.008, 27)
+            return pos, hero5(t) + Vector((0, 0, 0.45)), 32, 4.0, hero5(t)
+
+        shots['S27_rise'] = s27
+
+        def s28(t):
+            u = U.smooth(U.inv(107.5, 112.6, t))
+            b = EP.BANNER
+            pos = ground(b.x - PL.P0.x - 2.6, b.y - 3.8, 0.55).lerp(ground(b.x - PL.P0.x - 2.2, b.y - 3.3, 0.6), u) + hand(t, 0.008, 28)
+            ban = at(ep.banner, t, (0, 0, 1.2))
+            tgt = ban.lerp(g5.pelvis(t), 0.35)
+            return pos, tgt, 30, 4.0, tgt
+
+        shots['S28_banner'] = s28
+
+        def s29(t):
+            u = U.smooth(U.inv(112.6, 118.0, t))
+            b = EP.BANNER
+            pos = ground(-46.0, -2.0, 2.4).lerp(ground(-44.0, -2.6, 2.5), u)
+            tgt = Vector((b.x, b.y, WK_ground(b.x, b.y) + 2.6))
+            return pos, tgt, 60, 8.0, tgt
+
+        shots['S29_wide'] = s29
+
     cams = {}
     for name, t0, t1 in SHOTS:
         if name.endswith('_title') or name == 'S10_black':
@@ -304,7 +343,8 @@ def build(ch, FX, coll, rigB=None, rigC=None, st=None):
                 'S07_helm': 0.2, 'S08_visor': 0.0, 'S09_lift': 0.3, 'S10_black': 0.0, 'S11_cabin': 0.3, 'S12_descent': 0.0,
                 'S13_meteor': 0.0, 'S14_dust': 1.0, 'S15_hatch': 0.4, 'S16_step': 0.4, 'S17_horizon': 0.2, 'S18_title': 0.0,
                 'S18_pods': 0.3, 'S19_squad': 0.5, 'S20_blade': 0.3, 'S21_line': 0.5, 'S22_machines': 0.4, 'S23_charge': 0.4,
-                'S24_clash': 0.4, 'S25_dawn': 0.5, 'S26_eye': 0.2, 'S27_title': 0.0}
+                'S24_clash': 0.4, 'S25_dawn': 0.5, 'S26_eye': 0.2, 'S27_title': 0.0,
+                'S27_rise': 0.4, 'S28_banner': 0.5, 'S29_wide': -0.35, 'S30_title': 0.0}
     vs = sc.view_settings
     for name, t0, t1 in SHOTS:
         vs.exposure = EXPOSURE[name]

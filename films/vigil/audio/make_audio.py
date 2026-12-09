@@ -76,6 +76,12 @@ SFX = {
     'dawn_wind': ('soft cold wind at dawn over a silent battlefield, faint crackle of dying fires, no music', 12.0, 0.4, True, 1),
     'metal_creak': ('a huge wrecked metal machine creaking and settling, groaning metal', 2.5, 0.5, False, 1),
     'power_up_soft': ('a soft low hum rising as a machine comes back to life, gentle', 2.0, 0.5, False, 1),
+    # Act V, the standard
+    'armour_rise': ('a giant in heavy armour slowly rises from one knee, servos straining, plates shifting and clanking', 2.4, 0.5, False, 1),
+    'blade_retract': ('a long steel blade slides back into an armoured gauntlet, metallic scrape and a final click', 1.2, 0.6, False, 1),
+    'banner_lift': ('a heavy banner pole dragged up out of ash, cloth unfurling and snapping in the wind', 2.0, 0.5, False, 1),
+    'banner_plant': ('a steel pole driven hard into the ground, deep heavy thud with a metallic ring', 1.2, 0.6, False, 1),
+    'banner_flap': ('a heavy cloth banner flapping and snapping in a steady wind, no music', 8.0, 0.4, True, 1),
 }
 
 MUSIC_NEG = ['vocals', 'singing', 'choir', 'lyrics', 'spoken word', 'EDM', 'pop', 'cheerful', 'whimsical', 'cute', 'happy']
@@ -100,7 +106,7 @@ MUSIC_PLANS['v2'] = MUSIC_PLANS['v1'][:6] + [   # every section must be at least
     ('The horizon', 5.0, ['massive grim brass theme', 'full orchestra', 'epic', 'loud', 'war']),
     ('Title', 4.5, ['low drone', 'fading out to silence', 'very quiet']),
 ]
-MUSIC_PLANS['v3'] = MUSIC_PLANS['v2'][:-1] + [
+MUSIC_PLANS['v3'] = MUSIC_PLANS['v2'][:-1] + [   # (MUSIC_PLANS['v4'] follows)
     ('Brothers', 4.0, ['rising french horns', 'hope inside grimness', 'swelling strings']),
     ('The line', 6.0, ['steady marching war drums', 'low strings ostinato', 'building resolve', 'grim']),
     ('Blades', 6.5, ['metallic shimmer', 'rising heroic brass', 'tension', 'growing']),
@@ -109,6 +115,12 @@ MUSIC_PLANS['v3'] = MUSIC_PLANS['v2'][:-1] + [
     ('Dawn', 7.0, ['very quiet', 'solo cello', 'mournful', 'a little hope', 'sparse']),
     ('Vigil', 4.0, ['one soft sustained note', 'gentle swell', 'very quiet']),
     ('Title', 4.5, ['low drone', 'fading out to silence', 'very quiet']),
+]
+MUSIC_PLANS['v4'] = MUSIC_PLANS['v3'][:-1] + [
+    ('Rise', 4.5, ['quiet strings rising', 'a single distant horn', 'hope', 'slow']),
+    ('The standard', 5.1, ['the main theme returns', 'warm low brass', 'building', 'noble and grim']),
+    ('The line endures', 5.4, ['full orchestra', 'triumphant but grim', 'big', 'war drums', 'brass']),
+    ('Title', 4.5, ['final low chord', 'fading out to silence', 'very quiet']),
 ]
 
 

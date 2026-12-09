@@ -1111,7 +1111,7 @@
  {
   "t": 92.0,
   "name": "dawn_wind",
-  "dur": 13.0
+  "dur": 30.0
  },
  {
   "t": 95.2,
@@ -1126,11 +1126,124 @@
   "name": "power_up_soft"
  },
  {
-  "t": 103.0,
+  "t": 103.2,
+  "name": "armour_rise"
+ },
+ {
+  "t": 104.9,
+  "name": "blade_retract"
+ },
+ {
+  "t": 105.78,
+  "name": "footstep"
+ },
+ {
+  "t": 106.58,
+  "name": "footstep"
+ },
+ {
+  "t": 107.38,
+  "name": "footstep"
+ },
+ {
+  "t": 108.0,
+  "name": "banner_lift"
+ },
+ {
+  "t": 108.18,
+  "name": "footstep"
+ },
+ {
+  "t": 108.98,
+  "name": "footstep"
+ },
+ {
+  "t": 109.4,
+  "name": "banner_flap",
+  "dur": 8.599999999999994
+ },
+ {
+  "t": 109.6,
+  "name": "banner_plant"
+ },
+ {
+  "t": 109.78,
+  "name": "footstep"
+ },
+ {
+  "t": 110.58,
+  "name": "footstep"
+ },
+ {
+  "t": 110.6,
+  "name": "meteor_far"
+ },
+ {
+  "t": 111.38,
+  "name": "footstep"
+ },
+ {
+  "t": 111.4,
+  "name": "meteor_far"
+ },
+ {
+  "t": 112.02,
+  "name": "footstep"
+ },
+ {
+  "t": 112.2,
+  "name": "impact_far"
+ },
+ {
+  "t": 112.3,
+  "name": "meteor_far"
+ },
+ {
+  "t": 113.0,
+  "name": "impact_far"
+ },
+ {
+  "t": 113.2,
+  "name": "meteor_far"
+ },
+ {
+  "t": 113.9,
+  "name": "impact_far"
+ },
+ {
+  "t": 114.0,
+  "name": "meteor_far"
+ },
+ {
+  "t": 114.8,
+  "name": "impact_far"
+ },
+ {
+  "t": 114.9,
+  "name": "meteor_far"
+ },
+ {
+  "t": 115.6,
+  "name": "impact_far"
+ },
+ {
+  "t": 115.7,
+  "name": "meteor_far"
+ },
+ {
+  "t": 116.5,
+  "name": "impact_far"
+ },
+ {
+  "t": 117.3,
+  "name": "impact_far"
+ },
+ {
+  "t": 118.0,
   "name": "title_hit"
  },
  {
-  "t": 103.4,
+  "t": 118.4,
   "name": "title_slit"
  }
 ]

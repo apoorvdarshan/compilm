@@ -9,7 +9,7 @@ import bpy
 ROOT = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ROOT)
 
-from scene import util as U, materials, armour, foundry, anim, shots, render_setup, planet, pod, drop, stand  # noqa: E402
+from scene import util as U, materials, armour, foundry, anim, shots, render_setup, planet, pod, drop, stand, epilogue  # noqa: E402
 
 
 def main():
@@ -36,11 +36,14 @@ def main():
     drop.ACT2_END, drop.AMBIENT_END, drop.TITLE_AFTER = 64.0, stand.T3['dawn'], False
     dr = drop.Drop(ch, M, cols['fx'], RB, RC, P, C, W)
     dr.bake(ch.n_frames)
+    stand.AMBIENT_TO, stand.TITLE_HIT = epilogue.T5['end'] - 0.5, False
     stn = stand.Stand(ch, M, cols['fx'], RC, P, W, cols['squad'])
     stn.bake(ch.n_frames)
+    ep = epilogue.Epilogue(ch, M, cols['fx'], stn.kneel, stn.kneel_blade)
+    ep.bake(ch.n_frames)
     ch.bake()
-    shots.build(ch, FX, cols['cameras'], RB, RC, stn)
-    shots.build_title(M, fonts, cols['title'], ch.cue, stand.T3['title'])
+    shots.build(ch, FX, cols['cameras'], RB, RC, stn, ep)
+    shots.build_title(M, fonts, cols['title'], ch.cue, epilogue.T5['title'])
     render_setup.setup()
     os.makedirs(os.path.join(ROOT, 'out'), exist_ok=True)
     with open(os.path.join(ROOT, 'audio', 'cues.json'), 'w') as f:

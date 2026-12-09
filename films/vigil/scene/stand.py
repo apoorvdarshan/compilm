@@ -24,6 +24,8 @@ T3 = {
 SQUAD_X = [-7.8, -5.2, -2.6, 2.6, 5.2, 7.8]
 LINE_Y, CHARGE_Y = -7.0, -12.0
 KNEEL = Vector((PL.P0.x + 0.0, -12.6, 0.0))
+AMBIENT_TO = None      # dawn wind runs to here (default: 2 s after the title)
+TITLE_HIT = True
 
 
 def F(t):
@@ -364,6 +366,7 @@ class Stand:
         # the hero, kneeling, blade planted
         K = armour.build(M, self.rigs_coll, prefix='kneel')
         kb = make_blade(K, M, self.rigs_coll)
+        self.kneel_blade = kb
         kb.scale = (1, 1, 1)
         J = K.J
         pose = {'hip_L': (-1.36, 0, 0), 'knee_L': (1.32, 0, 0), 'ankle_L': (0.04, 0, 0), 'hip_R': (-0.12, 0, 0), 'knee_R': (1.62, 0, 0),
@@ -417,8 +420,9 @@ class Stand:
         c(T3['swing'], 'blade_swing')
         c(T3['flash'] - 0.02, 'clash_impact')
         c(T3['flash'] + 0.05, 'whiteout')
-        c(T3['dawn'], 'dawn_wind', dur=T3['title'] + 2.0 - T3['dawn'])
+        c(T3['dawn'], 'dawn_wind', dur=(AMBIENT_TO or T3['title'] + 2.0) - T3['dawn'])
         c(95.2, 'metal_creak')
         c(T3['eye_on'], 'visor_flicker')
         c(T3['eye_on'] + 0.85, 'power_up_soft')
-        c(T3['title'], 'title_hit')
+        if TITLE_HIT:
+            c(T3['title'], 'title_hit')

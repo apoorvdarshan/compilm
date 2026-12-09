@@ -24,7 +24,7 @@ GAIN_DB = {
     'horde_distant': -6.0, 'meteor_far': -10.0, 'impact_far': -8.0, 'footstep_far': -12.0, 'blade_far': -11.0, 'blade_deploy': -3.0,
     'blade_hum': -18.0, 'machine_step': -2.0, 'machine_roar': -3.0, 'machine_rear': -2.0, 'war_horn': -4.0, 'armour_run': -6.0,
     'blade_raise': -5.0, 'blade_swing': -3.0, 'clash_impact': 0.0, 'whiteout': -8.0, 'dawn_wind': -10.0, 'metal_creak': -9.0,
-    'power_up_soft': -6.0,
+    'power_up_soft': -6.0, 'armour_rise': -5.0, 'blade_retract': -6.0, 'banner_lift': -5.0, 'banner_plant': -3.0, 'banner_flap': -12.0,
 }
 ALIAS = {'footstep_far': 'footstep', 'blade_far': 'blade_deploy'}
 LOOPS = {'foundry_ambience', 'vent_hum', 'dead_wind', 'fire_crackle'}
@@ -58,7 +58,7 @@ def main(version='v1'):
         path = os.path.join(CACHE, src + '.mp3')
         if not os.path.exists(path):
             raise SystemExit(f'missing sound: {src}')
-        if e['name'] in LOOPS or e['name'] in ('blade_hum', 'dawn_wind'):
+        if e['name'] in LOOPS or e['name'] in ('blade_hum', 'dawn_wind', 'banner_flap'):
             inputs += ['-stream_loop', '4', '-i', path]
         else:
             inputs += ['-i', path]
