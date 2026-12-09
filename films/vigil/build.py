@@ -9,7 +9,7 @@ import bpy
 ROOT = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ROOT)
 
-from scene import util as U, materials, armour, foundry, anim, shots, render_setup, planet, pod, drop  # noqa: E402
+from scene import util as U, materials, armour, foundry, anim, shots, render_setup, planet, pod, drop, stand  # noqa: E402
 
 
 def main():
@@ -24,7 +24,7 @@ def main():
     }
     M = materials.build_library()
     materials.build_world_library(M)
-    cols = {k: U.collection(k) for k in ('forge', 'hero', 'fx', 'cameras', 'title', 'world', 'pod', 'cabin', 'cabin_rig', 'walker')}
+    cols = {k: U.collection(k) for k in ('forge', 'hero', 'fx', 'cameras', 'title', 'world', 'pod', 'cabin', 'cabin_rig', 'walker', 'squad')}
     FX = foundry.build(M, cols['forge'])
     W = planet.build(M, cols['world'])
     P = pod.build_pod(M, cols['pod'])
@@ -33,11 +33,14 @@ def main():
     RB = armour.build(M, cols['cabin_rig'], prefix='cabin')
     RC = armour.build(M, cols['walker'], prefix='walker')
     ch = anim.Choreo(R, FX, M, cols['fx'])
+    drop.ACT2_END, drop.AMBIENT_END, drop.TITLE_AFTER = 64.0, stand.T3['dawn'], False
     dr = drop.Drop(ch, M, cols['fx'], RB, RC, P, C, W)
     dr.bake(ch.n_frames)
+    stn = stand.Stand(ch, M, cols['fx'], RC, P, W, cols['squad'])
+    stn.bake(ch.n_frames)
     ch.bake()
-    shots.build(ch, FX, cols['cameras'], RB, RC)
-    shots.build_title(M, fonts, cols['title'], ch.cue, drop.T2['cut2'])
+    shots.build(ch, FX, cols['cameras'], RB, RC, stn)
+    shots.build_title(M, fonts, cols['title'], ch.cue, stand.T3['title'])
     render_setup.setup()
     os.makedirs(os.path.join(ROOT, 'out'), exist_ok=True)
     with open(os.path.join(ROOT, 'audio', 'cues.json'), 'w') as f:

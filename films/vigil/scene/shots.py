@@ -10,6 +10,7 @@ from . import planet as PL
 from . import pod as PD
 
 SENSOR = 36.0
+TITLE_SHOT = next(n for n, a, b in SHOTS if n.endswith('_title'))
 
 
 def make_cam(name, coll):
@@ -28,7 +29,7 @@ def hand(t, amp, seed, freq=0.5):
     return Vector((U.fbm(t * freq, seed) * amp, U.fbm(t * freq, seed + 5) * amp, U.fbm(t * freq, seed + 9) * amp * 0.6))
 
 
-def build(ch, FX, coll, rigB=None, rigC=None):
+def build(ch, FX, coll, rigB=None, rigC=None, st=None):
     R = ch.R
     sc = bpy.context.scene
     spout = FX['spout']
@@ -181,9 +182,101 @@ def build(ch, FX, coll, rigB=None, rigC=None):
 
     shots['S17_horizon'] = s17
 
+    # ------------------------------------------------ Act III and IV
+    if st is not None:
+        from . import stand as SD
+        hg1, hg2 = st.hero_g
+        lead = st.stalks[0]
+
+        def hero_pel(t):
+            return (hg1 if t < SD.T3['charge'] - 0.2 else hg2).pelvis(t)
+
+        def at(obj, t, local=(0, 0, 0)):
+            sc.frame_set(F(t))
+            return obj.matrix_world @ Vector(local)
+
+        def s18(t):
+            u = U.smooth(U.inv(64.0, 68.0, t))
+            pos = ground(1.3, -9.8, 1.25).lerp(ground(1.0, -9.2, 1.3), u) + hand(t, 0.01, 18)
+            head = hero_pel(t) + Vector((0, 0, 0.95))
+            return pos, head + Vector((0, 0, 0.85)), 22, 4.0, head
+
+        shots['S18_pods'] = s18
+
+        def s19(t):
+            u = U.smooth(U.inv(68.0, 74.0, t))
+            pos = ground(2.6, -12.0, 0.75).lerp(ground(2.1, -11.2, 0.8), u) + hand(t, 0.012, 19)
+            tgt = hero_pel(t) + Vector((0, 0.5, 0.55))
+            return pos, tgt, 28, 4.0, hero_pel(t)
+
+        shots['S19_squad'] = s19
+
+        blade_track = {}
+
+        def s20(t):
+            mid = at(st.hero_blade.parent, t, (-0.095, 0.0, -0.80))
+            el = at(st.hero_blade.parent, t, (0, 0, 0))
+            pos = mid + Vector((-0.80, -0.62, 0.12)) + hand(t, 0.003, 20)
+            return pos, mid.lerp(el, 0.25), 50, 2.8, mid
+
+        shots['S20_blade'] = s20
+
+        def s21(t):
+            u = U.smooth(U.inv(77.0, 80.5, t))
+            pos = ground(0.0, -18.0, 0.95).lerp(ground(0.0, -16.2, 1.05), u) + hand(t, 0.01, 21)
+            tgt = ground(0.0, -7.0, 1.55)
+            return pos, tgt, 30, 5.6, tgt
+
+        shots['S21_line'] = s21
+
+        def s22(t):
+            pel = hero_pel(t)
+            body, _ = lead.body(t)
+            pos = pel + Vector((0.95, 2.0, 0.95)) + hand(t, 0.01, 22)
+            tgt = body.lerp(pel + Vector((0, -3.0, 1.0)), 0.35)
+            return pos, tgt, 32, 4.0, body
+
+        shots['S22_machines'] = s22
+
+        def s23(t):
+            pel = hero_pel(t)
+            pos = pel + Vector((2.0, 0.6, 0.2)) + shake(t, 0.035, 23, 7)
+            tgt = pel + Vector((0.0, -1.2, 0.9))
+            return pos, tgt, 26, 4.0, pel
+
+        shots['S23_charge'] = s23
+
+        def s24(t):
+            pel = hero_pel(t)
+            body, _ = lead.body(t)
+            k = 0.4 + 2.0 * U.smooth(U.inv(SD.T3['swing'], SD.T3['flash'], t))
+            pos = hero_pel(SD.T3['clash']) + Vector((0.75, 2.7, -0.55)) + shake(t, 0.03 * k, 24, 9)
+            tgt = (pel + Vector((0, 0, 1.2))).lerp(body, 0.55)
+            return pos, tgt, 24, 4.0, pel
+
+        shots['S24_clash'] = s24
+
+        def s25(t):
+            u = U.smooth(U.inv(92.0, 99.0, t))
+            pos = ground(5.2, -19.6, 1.05).lerp(ground(4.3, -18.2, 1.12), u)
+            tgt = SD.KNEEL + Vector((0, 0, PL.height(0, SD.KNEEL.y) + 1.0))
+            return pos, tgt, 40, 5.6, tgt
+
+        shots['S25_dawn'] = s25
+
+        def s26(t):
+            hm = st.kneel.J['head']
+            visor = at(hm, t, (0.0, -0.215, 0.14))
+            face = (hm.matrix_world.to_3x3() @ Vector((0, -1, 0))).normalized()
+            d = U.lerp(0.62, 0.5, U.smooth(U.inv(99.0, 103.0, t)))
+            pos = visor + face * d + Vector((0.06, 0.0, -0.10)) + hand(t, 0.002, 26, 0.6)
+            return pos, visor, 85, 2.0, visor
+
+        shots['S26_eye'] = s26
+
     cams = {}
     for name, t0, t1 in SHOTS:
-        if name in ('S18_title', 'S10_black'):
+        if name.endswith('_title') or name == 'S10_black':
             continue
         cam = make_cam(name, coll)
         cams[name] = cam
@@ -209,12 +302,20 @@ def build(ch, FX, coll, rigB=None, rigC=None):
     ch.apply_pose(0.0)
     EXPOSURE = {'S01_pour': -0.4, 'S02_hall': 0.2, 'S03_boots': 0.2, 'S04_torso': 0.0, 'S05_shoulder': 0.1, 'S06_hands': 0.1,
                 'S07_helm': 0.2, 'S08_visor': 0.0, 'S09_lift': 0.3, 'S10_black': 0.0, 'S11_cabin': 0.3, 'S12_descent': 0.0,
-                'S13_meteor': 0.0, 'S14_dust': 1.0, 'S15_hatch': 0.4, 'S16_step': 0.4, 'S17_horizon': 0.2, 'S18_title': 0.0}
+                'S13_meteor': 0.0, 'S14_dust': 1.0, 'S15_hatch': 0.4, 'S16_step': 0.4, 'S17_horizon': 0.2, 'S18_title': 0.0,
+                'S18_pods': 0.3, 'S19_squad': 0.5, 'S20_blade': 0.3, 'S21_line': 0.5, 'S22_machines': 0.4, 'S23_charge': 0.4,
+                'S24_clash': 0.4, 'S25_dawn': 0.5, 'S26_eye': 0.2, 'S27_title': 0.0}
     vs = sc.view_settings
     for name, t0, t1 in SHOTS:
         vs.exposure = EXPOSURE[name]
         vs.keyframe_insert('exposure', frame=F(t0) if t0 > 0 else 1)
         vs.keyframe_insert('exposure', frame=F(t1) - 1)
+    if st is not None:   # the clash whites out, then the light dies to black before dawn
+        fl = SD.T3['flash']
+        for (tt, e) in ((fl - 0.05, 0.4), (fl + 0.2, 2.6), (fl + 0.55, 2.6), (SD.T3['dawn'] - 0.25, -9.0), (SD.T3['dawn'] - 1 / FPS, -9.0)):
+            vs.exposure = e
+            vs.keyframe_insert('exposure', frame=F(tt))
+    sc.frame_set(1)
     return cams
 
 
@@ -229,12 +330,12 @@ def build_title(M, fonts, coll, cue, t0):
     blk.data.dof.use_dof = False
     mb = sc.timeline_markers.new('S10_black', frame=F(T['cut']))
     mb.camera = blk
-    cam = make_cam('S18_title', coll)
+    cam = make_cam(TITLE_SHOT, coll)
     cam.location = O + Vector((0, -1.2, 0))
     cam.rotation_euler = (math.radians(90), 0, 0)
     cam.data.lens = 50
     cam.data.dof.use_dof = False
-    m = sc.timeline_markers.new('S18_title', frame=F(t0))
+    m = sc.timeline_markers.new(TITLE_SHOT, frame=F(t0))
     m.camera = cam
     # the slit: a thin bar that opens from the centre
     bar = U.box('title_slit', (1.0, 0.002, 0.0035), loc=O + Vector((0, 0, -0.045)), coll=coll, mat=M['title_ember'])

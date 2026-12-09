@@ -11,7 +11,7 @@ from . import planet as PL
 from .materials import keyed_values
 
 FPS = 24
-DURATION = 68.5
+DURATION = 107.5
 T = {
     'pour_end': 9.6,
     'helm_lock': 24.2,
@@ -29,7 +29,12 @@ SHOTS = [  # (name, start, end)
     # Act II, the drop
     ('S10_black', 33.5, 34.5), ('S11_cabin', 34.5, 38.5), ('S12_descent', 38.5, 43.5), ('S13_meteor', 43.5, 46.2),
     ('S14_dust', 46.2, 48.6), ('S15_hatch', 48.6, 53.2), ('S16_step', 53.2, 59.0), ('S17_horizon', 59.0, 64.0),
-    ('S18_title', 64.0, 68.5),
+    # Act III, the stand
+    ('S18_pods', 64.0, 68.0), ('S19_squad', 68.0, 74.0), ('S20_blade', 74.0, 77.0), ('S21_line', 77.0, 80.5),
+    ('S22_machines', 80.5, 85.0), ('S23_charge', 85.0, 89.5), ('S24_clash', 89.5, 92.0),
+    # Act IV, the vigil
+    ('S25_dawn', 92.0, 99.0), ('S26_eye', 99.0, 103.0),
+    ('S27_title', 103.0, 107.5),
 ]
 
 

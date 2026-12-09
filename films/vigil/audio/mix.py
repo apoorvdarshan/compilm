@@ -21,8 +21,12 @@ GAIN_DB = {
     'klaxon': -4.0, 'cabin_rumble': -5.0, 'harness_lock': -4.0, 'alarm_beeps': -14.0, 'electric_zap': -8.0, 'reentry_roar': -4.0,
     'cloud_whoosh': -6.0, 'meteor_scream': -3.0, 'impact_boom': 0.0, 'debris_rain': -8.0, 'dead_wind': -12.0, 'fire_crackle': -17.0,
     'metal_ticks': -9.0, 'hatch_bolts': -2.0, 'hatch_fly': -6.0, 'hatch_land': -3.0, 'footstep': -3.0, 'servo_step': -12.0,
-    'horde_distant': -6.0,
+    'horde_distant': -6.0, 'meteor_far': -10.0, 'impact_far': -8.0, 'footstep_far': -12.0, 'blade_far': -11.0, 'blade_deploy': -3.0,
+    'blade_hum': -18.0, 'machine_step': -2.0, 'machine_roar': -3.0, 'machine_rear': -2.0, 'war_horn': -4.0, 'armour_run': -6.0,
+    'blade_raise': -5.0, 'blade_swing': -3.0, 'clash_impact': 0.0, 'whiteout': -8.0, 'dawn_wind': -10.0, 'metal_creak': -9.0,
+    'power_up_soft': -6.0,
 }
+ALIAS = {'footstep_far': 'footstep', 'blade_far': 'blade_deploy'}
 LOOPS = {'foundry_ambience', 'vent_hum', 'dead_wind', 'fire_crackle'}
 
 
@@ -50,11 +54,11 @@ def main(version='v1'):
     filters = ["[0:a]aformat=sample_rates=48000:channel_layouts=stereo,volume=0.70[m]"]
     labels = ['[m]']
     for i, e in enumerate(events, start=1):
-        src = src_for(e['name'], e['t'])
+        src = src_for(ALIAS.get(e['name'], e['name']), e['t'])
         path = os.path.join(CACHE, src + '.mp3')
         if not os.path.exists(path):
             raise SystemExit(f'missing sound: {src}')
-        if e['name'] in LOOPS:
+        if e['name'] in LOOPS or e['name'] in ('blade_hum', 'dawn_wind'):
             inputs += ['-stream_loop', '4', '-i', path]
         else:
             inputs += ['-i', path]

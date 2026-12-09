@@ -59,6 +59,23 @@ SFX = {
     'footstep': ('a giant in heavy armour takes one step onto ash and gravel, deep metallic thud with a crunch', 1.0, 0.6, False, 3),
     'servo_step': ('short hydraulic servo whine of an armoured leg moving', 0.7, 0.5, False, 2),
     'horde_distant': ('a vast army on the far horizon at night, distant war horns and the low roar of thousands, ominous, no music', 6.0, 0.5, False, 1),
+    # Act III, the stand; Act IV, the vigil
+    'meteor_far': ('a distant meteor streaking across the sky, faraway rushing roar', 1.6, 0.5, False, 2),
+    'impact_far': ('a distant heavy impact explosion, deep far-off boom and rumble', 2.5, 0.5, False, 2),
+    'blade_deploy': ('a long steel blade slides out of an armoured gauntlet with a hard metallic ring, then ignites with an energy hum', 1.6, 0.6, False, 1),
+    'blade_hum': ('a low steady energy hum of a glowing heated blade, no music', 10.0, 0.4, True, 1),
+    'machine_step': ('a gigantic mechanical spider leg slams into the ground, deep metal impact and hydraulic hiss, heavy', 1.4, 0.6, False, 3),
+    'machine_roar': ('a gigantic war machine shrieks, a distorted metallic screech with deep mechanical groan, terrifying', 3.0, 0.6, False, 2),
+    'machine_rear': ('a colossal machine rears up, hydraulic screech and grinding metal, deep groan', 2.0, 0.6, False, 1),
+    'war_horn': ('a single deep ancient war horn blast echoing across a battlefield', 3.0, 0.6, False, 1),
+    'armour_run': ('several soldiers in heavy armour charging, heavy running footsteps, metal clanking, rhythmic', 4.5, 0.5, False, 1),
+    'blade_raise': ('a heavy blade raised high, metallic whoosh and an energy hum swelling', 0.9, 0.6, False, 1),
+    'blade_swing': ('a massive heavy blade swung down hard, deep whoosh', 0.8, 0.6, False, 1),
+    'clash_impact': ('a gigantic blade cuts through metal, colossal crash, sparks and an energy explosion', 2.5, 0.6, False, 1),
+    'whiteout': ('a high pitched ringing tone like tinnitus after an explosion, fading slowly, muffled', 3.0, 0.5, False, 1),
+    'dawn_wind': ('soft cold wind at dawn over a silent battlefield, faint crackle of dying fires, no music', 12.0, 0.4, True, 1),
+    'metal_creak': ('a huge wrecked metal machine creaking and settling, groaning metal', 2.5, 0.5, False, 1),
+    'power_up_soft': ('a soft low hum rising as a machine comes back to life, gentle', 2.0, 0.5, False, 1),
 }
 
 MUSIC_NEG = ['vocals', 'singing', 'choir', 'lyrics', 'spoken word', 'EDM', 'pop', 'cheerful', 'whimsical', 'cute', 'happy']
@@ -74,13 +91,23 @@ MUSIC_PLANS = {
         ('Title', 4.5, ['low drone', 'fading out to silence', 'very quiet']),
     ],
 }
-MUSIC_PLANS['v2'] = MUSIC_PLANS['v1'][:6] + [   # every section must be at least 3 s
+MUSIC_PLANS['v2'] = MUSIC_PLANS['v1'][:6] + [   # every section must be at least 3 s (MUSIC_PLANS['v3'] follows)
     ('Strapped in', 5.0, ['begins in near silence', 'tense low pulse', 'heartbeat drums', 'dark synth bass', 'building']),
     ('Descent', 5.0, ['roaring full orchestra', 'pounding war drums', 'epic', 'loud', 'relentless']),
     ('Impact', 5.1, ['strings rising to a scream', 'one huge hit', 'then sudden silence', 'low drone']),
     ('Ashes', 4.6, ['desolate', 'very quiet', 'eerie high strings', 'solo cello', 'mournful']),
     ('The step', 5.8, ['slow heavy drum beats', 'low brass rising', 'grim', 'determined', 'growing']),
     ('The horizon', 5.0, ['massive grim brass theme', 'full orchestra', 'epic', 'loud', 'war']),
+    ('Title', 4.5, ['low drone', 'fading out to silence', 'very quiet']),
+]
+MUSIC_PLANS['v3'] = MUSIC_PLANS['v2'][:-1] + [
+    ('Brothers', 4.0, ['rising french horns', 'hope inside grimness', 'swelling strings']),
+    ('The line', 6.0, ['steady marching war drums', 'low strings ostinato', 'building resolve', 'grim']),
+    ('Blades', 6.5, ['metallic shimmer', 'rising heroic brass', 'tension', 'growing']),
+    ('The machines', 4.5, ['dissonant dark brass', 'huge low drums', 'menace', 'loud']),
+    ('Charge', 7.0, ['full orchestra charge', 'fast pounding war drums', 'loudest', 'epic', 'ends on one enormous hit then silence']),
+    ('Dawn', 7.0, ['very quiet', 'solo cello', 'mournful', 'a little hope', 'sparse']),
+    ('Vigil', 4.0, ['one soft sustained note', 'gentle swell', 'very quiet']),
     ('Title', 4.5, ['low drone', 'fading out to silence', 'very quiet']),
 ]
 

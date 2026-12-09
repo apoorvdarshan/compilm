@@ -561,7 +561,7 @@
  {
   "t": 46.2,
   "name": "dead_wind",
-  "dur": 17.799999999999997
+  "dur": 45.8
  },
  {
   "t": 46.35,
@@ -570,7 +570,7 @@
  {
   "t": 46.7,
   "name": "fire_crackle",
-  "dur": 17.299999999999997
+  "dur": 45.3
  },
  {
   "t": 48.6,
@@ -644,18 +644,493 @@
  {
   "t": 59.4,
   "name": "horde_distant",
-  "dur": 4.6
+  "dur": 21.1
  },
  {
   "t": 61.8,
   "name": "power_up"
  },
  {
-  "t": 64.0,
+  "t": 64.3,
+  "name": "meteor_far"
+ },
+ {
+  "t": 65.0,
+  "name": "meteor_far"
+ },
+ {
+  "t": 65.55,
+  "name": "impact_far"
+ },
+ {
+  "t": 65.6,
+  "name": "meteor_far"
+ },
+ {
+  "t": 66.2,
+  "name": "meteor_far"
+ },
+ {
+  "t": 66.25,
+  "name": "impact_far"
+ },
+ {
+  "t": 66.7,
+  "name": "meteor_far"
+ },
+ {
+  "t": 66.85,
+  "name": "impact_far"
+ },
+ {
+  "t": 67.45,
+  "name": "impact_far"
+ },
+ {
+  "t": 67.95,
+  "name": "impact_far"
+ },
+ {
+  "t": 68.65,
+  "name": "servo_step"
+ },
+ {
+  "t": 69.14,
+  "name": "footstep_far"
+ },
+ {
+  "t": 69.38,
+  "name": "footstep"
+ },
+ {
+  "t": 69.45,
+  "name": "servo_step"
+ },
+ {
+  "t": 69.68,
+  "name": "footstep_far"
+ },
+ {
+  "t": 69.81,
+  "name": "footstep_far"
+ },
+ {
+  "t": 70.18,
+  "name": "footstep"
+ },
+ {
+  "t": 70.25,
+  "name": "servo_step"
+ },
+ {
+  "t": 70.33,
+  "name": "footstep_far"
+ },
+ {
+  "t": 70.87,
+  "name": "footstep_far"
+ },
+ {
+  "t": 70.98,
+  "name": "footstep"
+ },
+ {
+  "t": 71.0,
+  "name": "footstep_far"
+ },
+ {
+  "t": 71.05,
+  "name": "servo_step"
+ },
+ {
+  "t": 71.54,
+  "name": "footstep_far"
+ },
+ {
+  "t": 71.78,
+  "name": "footstep"
+ },
+ {
+  "t": 71.85,
+  "name": "servo_step"
+ },
+ {
+  "t": 72.08,
+  "name": "footstep_far"
+ },
+ {
+  "t": 72.21,
+  "name": "footstep_far"
+ },
+ {
+  "t": 72.58,
+  "name": "footstep"
+ },
+ {
+  "t": 72.65,
+  "name": "servo_step"
+ },
+ {
+  "t": 72.73,
+  "name": "footstep_far"
+ },
+ {
+  "t": 73.22,
+  "name": "footstep"
+ },
+ {
+  "t": 73.27,
+  "name": "footstep_far"
+ },
+ {
+  "t": 73.4,
+  "name": "footstep_far"
+ },
+ {
+  "t": 73.94,
+  "name": "footstep_far"
+ },
+ {
+  "t": 74.61,
+  "name": "footstep_far"
+ },
+ {
+  "t": 75.0,
+  "name": "blade_deploy"
+ },
+ {
+  "t": 75.25,
+  "name": "footstep_far"
+ },
+ {
+  "t": 75.3,
+  "name": "blade_hum",
+  "dur": 16.7
+ },
+ {
+  "t": 77.5,
+  "name": "blade_far"
+ },
+ {
+  "t": 77.7,
+  "name": "blade_far"
+ },
+ {
+  "t": 77.9,
+  "name": "blade_far"
+ },
+ {
+  "t": 78.1,
+  "name": "blade_far"
+ },
+ {
+  "t": 78.3,
+  "name": "blade_far"
+ },
+ {
+  "t": 78.5,
+  "name": "blade_far"
+ },
+ {
+  "t": 78.846,
+  "name": "machine_step"
+ },
+ {
+  "t": 78.846,
+  "name": "machine_step"
+ },
+ {
+  "t": 79.496,
+  "name": "machine_step"
+ },
+ {
+  "t": 79.496,
+  "name": "machine_step"
+ },
+ {
+  "t": 80.146,
+  "name": "machine_step"
+ },
+ {
+  "t": 80.146,
+  "name": "machine_step"
+ },
+ {
+  "t": 80.796,
+  "name": "machine_step"
+ },
+ {
+  "t": 80.796,
+  "name": "machine_step"
+ },
+ {
+  "t": 80.8,
+  "name": "machine_roar"
+ },
+ {
+  "t": 81.446,
+  "name": "machine_step"
+ },
+ {
+  "t": 81.446,
+  "name": "machine_step"
+ },
+ {
+  "t": 82.096,
+  "name": "machine_step"
+ },
+ {
+  "t": 82.096,
+  "name": "machine_step"
+ },
+ {
+  "t": 82.746,
+  "name": "machine_step"
+ },
+ {
+  "t": 82.746,
+  "name": "machine_step"
+ },
+ {
+  "t": 83.396,
+  "name": "machine_step"
+ },
+ {
+  "t": 83.396,
+  "name": "machine_step"
+ },
+ {
+  "t": 84.046,
+  "name": "machine_step"
+ },
+ {
+  "t": 84.046,
+  "name": "machine_step"
+ },
+ {
+  "t": 84.6,
+  "name": "war_horn"
+ },
+ {
+  "t": 84.696,
+  "name": "machine_step"
+ },
+ {
+  "t": 84.696,
+  "name": "machine_step"
+ },
+ {
+  "t": 85.0,
+  "name": "armour_run",
+  "dur": 4.4
+ },
+ {
+  "t": 85.05,
+  "name": "servo_step"
+ },
+ {
+  "t": 85.346,
+  "name": "machine_step"
+ },
+ {
+  "t": 85.346,
+  "name": "machine_step"
+ },
+ {
+  "t": 85.53,
+  "name": "footstep_far"
+ },
+ {
+  "t": 85.53,
+  "name": "footstep"
+ },
+ {
+  "t": 85.6,
+  "name": "servo_step"
+ },
+ {
+  "t": 85.83,
+  "name": "footstep_far"
+ },
+ {
+  "t": 85.996,
+  "name": "machine_step"
+ },
+ {
+  "t": 85.996,
+  "name": "machine_step"
+ },
+ {
+  "t": 86.08,
+  "name": "footstep_far"
+ },
+ {
+  "t": 86.08,
+  "name": "footstep"
+ },
+ {
+  "t": 86.15,
+  "name": "servo_step"
+ },
+ {
+  "t": 86.4,
+  "name": "machine_roar"
+ },
+ {
+  "t": 86.63,
+  "name": "footstep"
+ },
+ {
+  "t": 86.646,
+  "name": "machine_step"
+ },
+ {
+  "t": 86.646,
+  "name": "machine_step"
+ },
+ {
+  "t": 86.7,
+  "name": "servo_step"
+ },
+ {
+  "t": 86.83,
+  "name": "footstep_far"
+ },
+ {
+  "t": 87.13,
+  "name": "footstep_far"
+ },
+ {
+  "t": 87.18,
+  "name": "footstep"
+ },
+ {
+  "t": 87.25,
+  "name": "servo_step"
+ },
+ {
+  "t": 87.28,
+  "name": "footstep_far"
+ },
+ {
+  "t": 87.296,
+  "name": "machine_step"
+ },
+ {
+  "t": 87.296,
+  "name": "machine_step"
+ },
+ {
+  "t": 87.73,
+  "name": "footstep"
+ },
+ {
+  "t": 87.8,
+  "name": "servo_step"
+ },
+ {
+  "t": 87.83,
+  "name": "footstep_far"
+ },
+ {
+  "t": 87.946,
+  "name": "machine_step"
+ },
+ {
+  "t": 87.946,
+  "name": "machine_step"
+ },
+ {
+  "t": 88.13,
+  "name": "footstep_far"
+ },
+ {
+  "t": 88.28,
+  "name": "footstep_far"
+ },
+ {
+  "t": 88.28,
+  "name": "footstep"
+ },
+ {
+  "t": 88.35,
+  "name": "servo_step"
+ },
+ {
+  "t": 88.58,
+  "name": "footstep_far"
+ },
+ {
+  "t": 88.596,
+  "name": "machine_step"
+ },
+ {
+  "t": 88.596,
+  "name": "machine_step"
+ },
+ {
+  "t": 88.72,
+  "name": "footstep"
+ },
+ {
+  "t": 89.246,
+  "name": "machine_step"
+ },
+ {
+  "t": 89.246,
+  "name": "machine_step"
+ },
+ {
+  "t": 89.37,
+  "name": "footstep_far"
+ },
+ {
+  "t": 89.6,
+  "name": "machine_rear"
+ },
+ {
+  "t": 89.67,
+  "name": "footstep_far"
+ },
+ {
+  "t": 89.7,
+  "name": "blade_raise"
+ },
+ {
+  "t": 90.35,
+  "name": "blade_swing"
+ },
+ {
+  "t": 90.63,
+  "name": "clash_impact"
+ },
+ {
+  "t": 90.7,
+  "name": "whiteout"
+ },
+ {
+  "t": 92.0,
+  "name": "dawn_wind",
+  "dur": 13.0
+ },
+ {
+  "t": 95.2,
+  "name": "metal_creak"
+ },
+ {
+  "t": 100.4,
+  "name": "visor_flicker"
+ },
+ {
+  "t": 101.25,
+  "name": "power_up_soft"
+ },
+ {
+  "t": 103.0,
   "name": "title_hit"
  },
  {
-  "t": 64.4,
+  "t": 103.4,
   "name": "title_slit"
  }
 ]

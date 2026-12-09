@@ -14,6 +14,7 @@ is a vertical bar in a ring.
 | Version | Length | What happens |
 | --- | --- | --- |
 | v1 | 38 s | **The forge.** Molten metal pours in a vast dark hall. Plates come down on cables and lock onto the figure one by one, each lock throwing sparks; the helm comes down last; the visor flickers alive and the head lifts. |
+| v3 | 107.5 s | **The stand** and **the vigil.** More pods streak down; six soldiers walk up into a line on the crater rim; blades slide out of their forearms and ignite; twelve-metre spider-walkers stalk out of the smoke (legs solved by IK onto planted feet); the line charges and the hero cuts down the first machine in a white-out. Dawn: wrecks smoking, two of the line in the ash, the hero kneeling with the blade planted, visor dark, until it flickers on. |
 | v2 | 68.5 s | **The drop.** A klaxon; strapped into a drop pod; the pod falls burning through clouds of smoke and hits a dead world; dust, debris; the hatch blows and the figure walks out of the crater (two-bone IK keeps the planted feet still) to face a horizon of thousands of red lights. |
 
 ## Build it yourself
@@ -41,6 +42,10 @@ The ElevenLabs key is read from a file outside the repository and never stored i
 | `scene/planet.py` | The dead world: noise terrain with a crater, ruins, fires, burning sky, smoke clouds, falling ash and the enemy lights (geometry nodes driven by scene time) |
 | `scene/pod.py` | The drop pod (hull cut open with a boolean, heat shield, fins, hatch, fire trail) and its cabin |
 | `scene/drop.py` | Act II: the fall, the impact (flash, dust volume, ballistic debris), the hatch, the walk out with leg IK |
+| `scene/walk.py` | Walking for any figure: planned footfalls on the terrain and two-bone leg IK |
+| `scene/machine.py` | The enemy spider-walker: hull, eyes, searchlight, four legs solved by IK, a stalking gait |
+| `scene/stand.py` | Acts III and IV: pods, the squad, blades, machines, the charge, the clash, dawn, the fallen, the kneeling hero |
+| `tools/queue.sh`, `tools/assemble.py`, `tools/finish.sh` | Render versions one after another, reuse frames of unchanged acts, encode when a render ends |
 | `scene/anim.py` | The timeline and choreography: the assembly, cables, sparks (ballistic, bouncing), visor, head lift |
 | `scene/shots.py` | One camera per shot, focus pulls, per-shot exposure, the end title |
 | `scene/materials.py` | Every material, all procedural: worn gunmetal plate, steel, ribbed undersuit, molten metal, sparks |

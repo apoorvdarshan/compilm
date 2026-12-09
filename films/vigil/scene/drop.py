@@ -333,7 +333,7 @@ class Drop:
                 ob.keyframe_insert('hide_render', frame=1)
                 ob.hide_render = False
                 ob.keyframe_insert('hide_render', frame=F(T2['impact']) + 2)
-        for f in range(f0, n + 1):
+        for f in range(f0, min(n, F(ACT2_END)) + 1):
             t = (f - 1) / FPS
             pel = pelvis(t)
             J['root'].location = pel - Vector((0, 0, SKEL_PELVIS))
@@ -365,7 +365,7 @@ class Drop:
         for k, lt in enumerate(self.W['fires']):
             for f in range(F(T2['meteor']) - 2, n + 1, 2):
                 t = (f - 1) / FPS
-                lt.data.energy = 3500 * (0.75 + 0.25 * U.fbm(t * 4.0, 50 + k))
+                lt.data.energy = 3500 * (0.75 + 0.25 * U.fbm(t * 4.0, 50 + k)) * (0.12 if t >= 92.0 else 1.0)
                 lt.data.keyframe_insert('energy', frame=f)
 
     def _sounds(self):
@@ -383,13 +383,17 @@ class Drop:
         c(T2['meteor'], 'meteor_scream')
         c(T2['impact'], 'impact_boom')
         c(T2['impact'] + 0.35, 'debris_rain')
-        c(T2['dust'], 'dead_wind', dur=T2['cut2'] - T2['dust'])
-        c(T2['dust'] + 0.5, 'fire_crackle', dur=T2['cut2'] - T2['dust'] - 0.5)
+        c(T2['dust'], 'dead_wind', dur=AMBIENT_END - T2['dust'])
+        c(T2['dust'] + 0.5, 'fire_crackle', dur=AMBIENT_END - T2['dust'] - 0.5)
         c(T2['hatch_shot'], 'metal_ticks', dur=1.4)
         c(T2['hatch'] + 0.06, 'steam_hiss')
-        c(T2['horizon'] + 0.4, 'horde_distant', dur=T2['cut2'] - T2['horizon'] - 0.4)
+        c(T2['horizon'] + 0.4, 'horde_distant', dur=min(AMBIENT_END, 80.5) - T2['horizon'] - 0.4)
         c(T2['surge'], 'power_up')
-        c(T2['cut2'], 'title_hit')
+        if TITLE_AFTER:
+            c(T2['cut2'], 'title_hit')
 
 
 SKEL_PELVIS = 1.12
+ACT2_END = 64.0        # the walker's Act II keys stop here (Act III takes over)
+AMBIENT_END = 64.0     # the dead world's wind and fires run until here
+TITLE_AFTER = True     # the film ends after Act II

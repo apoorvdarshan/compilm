@@ -312,11 +312,30 @@ def build_world_library(M):
     col = g.ramp(g.math('MULTIPLY', horizon, g.math('ADD', 0.35, g.math('MULTIPLY', toward, 0.9))),
                  [(0.0, (0.004, 0.003, 0.004)), (0.35, (0.05, 0.012, 0.006)), (0.7, (0.4, 0.07, 0.015)), (1.0, (1.0, 0.32, 0.06))])
     dim = g.math('ADD', 0.35, g.math('MULTIPLY', smoke.outputs['Fac'], 1.0))
+    # dawn: a cold pale sky, warm only low in the east (+x), where the sun comes up through the smoke
+    dawn = time_value(g, 'dawn')
+    east = g.math('POWER', g.math('MAXIMUM', sep.outputs[0], 0.0), 3.0)
+    dcol = g.ramp(horizon, [(0.0, (0.020, 0.024, 0.032)), (0.6, (0.11, 0.12, 0.14)), (1.0, (0.30, 0.30, 0.31))])
+    dcol = g.mix(g.math('MULTIPLY', east, horizon), dcol.outputs[0], (1.0, 0.62, 0.36))
+    col_out = g.mix(dawn, col.outputs[0], dcol)
     em = g.node('ShaderNodeEmission')
-    g.link(g.mix(1.0, col.outputs[0], (0, 0, 0), 'MULTIPLY') if False else col.outputs[0], em.inputs['Color'])
-    g.link(g.math('MULTIPLY', dim, 1.0), em.inputs['Strength'])
+    g.link(col_out, em.inputs['Color'])
+    g.link(g.math('MULTIPLY', dim, g.math('ADD', 1.0, g.math('MULTIPLY', dawn, 0.6))), em.inputs['Strength'])
     g.output(em)
     M['sky'] = m
+
+    # ---- arm blade: dark steel with a hot edge ("glow")
+    m, g = new('blade')
+    co = g.coords('Object')
+    sep2 = g.node('ShaderNodeSeparateXYZ')
+    g.link(co, sep2.inputs[0])
+    edge = g.math('MULTIPLY', g.math('SUBTRACT', g.math('ABSOLUTE', sep2.outputs[1]), 0.032), 40.0, clamp=True)
+    tip = g.math('MULTIPLY', g.math('SUBTRACT', g.math('MULTIPLY', sep2.outputs[2], -1.0), 1.0), 6.0, clamp=True)
+    hot = g.math('MAXIMUM', edge, tip)
+    b = g.bsdf(base=(0.18, 0.18, 0.19), metal=1.0, rough=0.22, emit=(1.0, 0.45, 0.12))
+    g.link(g.math('MULTIPLY', g.math('MULTIPLY', hot, g.attr('glow').outputs['Fac']), 9.0), b.inputs['Emission Strength'])
+    g.output(b)
+    M['blade'] = m
 
     # ---- flames: emissive tongues flickering with time, shaped in the plane's own 0..1 coordinates
     m, g = new('flame')
