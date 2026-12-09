@@ -1,8 +1,8 @@
 # Compilm
 
-**Short films made entirely in code. Every film is open source.**
+**Short films made entirely in code.**
 
-Every Compilm film is written as code, rendered frame by frame and released with its source, so anyone can read it, learn from it or render the film themselves.
+Compilm is a film studio. Nothing in a Compilm film is modelled, painted or keyframed by hand: AI writes the code that builds every set, light and camera move, and every frame is rendered one by one. Directed by [Apoorv Darshan](https://apoorvdarshan.com). This repository holds the films and the website.
 
 Website: https://compilm.com · YouTube: [@compilm](https://www.youtube.com/@compilm) · Instagram: [@compilmstudio](https://www.instagram.com/compilmstudio/) · [LinkedIn](https://www.linkedin.com/company/compilm) · X: [@compilmstudio](https://x.com/compilmstudio)
 
@@ -10,9 +10,9 @@ Website: https://compilm.com · YouTube: [@compilm](https://www.youtube.com/@com
 
 | Film | Length | Made by | Code |
 | --- | --- | --- | --- |
-| **blink** (premieres soon) | 84 s | Claude Opus 5.5, directed by [Apoorv Darshan](https://apoorvdarshan.com) | [apoorvdarshan/blink](https://github.com/apoorvdarshan/blink) |
+| **blink** (premieres soon) | 84 s | Claude Opus 5.5, directed by Apoorv Darshan | [`films/blink`](films/blink) |
 
-![blink: a glowing cursor on top of a laptop lid at night](public/images/blink-1920.jpg)
+[![blink: a glowing cursor on top of a laptop lid at night](site/public/images/blink-1920.jpg)](films/blink)
 
 ## Commission a film
 
@@ -22,25 +22,35 @@ We make short films for launches, entirely in code. Email apoorvdarshan@gmail.co
 
 If you'd like to see more films, you can [buy us a coffee on Ko-fi](https://ko-fi.com/apoorvdarshan).
 
-## This repository
+## What's in this repository
 
-The website at https://compilm.com. It is plain HTML and CSS in `public/`, served as static assets by a Cloudflare Worker.
+| Folder | What it is |
+| --- | --- |
+| [`films/blink`](films/blink) | blink: the Blender scene, animation, cameras, sound and encode scripts. Its README explains how to build and render it. |
+| [`site`](site) | The website at https://compilm.com: plain HTML and CSS, served as static assets by a Cloudflare Worker. |
+
+Each new film gets its own folder in `films/`.
+
+### The website
 
 ```sh
+cd site
 npm install
 npm run dev       # local preview
 npm run deploy    # deploy to compilm.com
 ```
 
-Short links, set in `public/_redirects`:
+Short links, set in `site/public/_redirects`:
 
 | Link | Goes to |
 | --- | --- |
-| `/youtube` | the films on YouTube |
+| `/youtube` | the Compilm YouTube channel |
 | `/github` | this repository |
 | `/instagram` | @compilmstudio |
 | `/linkedin` | the Compilm LinkedIn page |
 | `/x` | @compilmstudio on X |
 | `/kofi` | Ko-fi |
 
-The fonts are JetBrains Mono and Instrument Sans, used under the SIL Open Font License (`public/fonts/`).
+## Licenses
+
+blink's code is MIT licensed (`films/blink/LICENSE`). The fonts are JetBrains Mono and Instrument Sans, used under the SIL Open Font License (`films/blink/LICENSES/`, `site/public/fonts/`).

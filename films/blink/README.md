@@ -1,6 +1,6 @@
 # blink
 
-**An 84-second animated short made entirely in code by Claude Opus 5.5.**
+**An 84-second animated short made entirely in code by Claude Opus 5.5.** A [Compilm](../../README.md) film.
 
 A terminal cursor waits for its programmer to go to bed. Then it pushes out of the laptop screen into the real room,
 explores the desk, squeezes out under the window, flies over the city at night and races home before dawn. When the
@@ -35,9 +35,10 @@ by hand, and the only thing downloaded is a font.
 
 ## Build it yourself
 
-You need Blender 5.3 and ffmpeg. The sound needs an ElevenLabs API key.
+You need Blender 5.3 and ffmpeg. The sound needs an ElevenLabs API key. Run everything from this folder:
 
 ```sh
+git clone https://github.com/apoorvdarshan/compilm.git && cd compilm/films/blink
 blender -b --factory-startup -P build.py                         # builds blink.blend and audio/cues.json
 blender -b blink.blend -P render.py -- --frames=397,901 --percent=50 --samples=24 --out=out/stills   # test frames
 blender -b blink.blend -P render.py -- --range=1-2016 --out=out/frames --resume                     # the film
