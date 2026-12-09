@@ -4,7 +4,7 @@
 
 Every Compilm film is written as code, rendered frame by frame and released with its source, so anyone can read it, learn from it or render the film themselves.
 
-Website: https://compilm.com · YouTube: [@compilm](https://www.youtube.com/@compilm) · Instagram: [@compilmstudio](https://www.instagram.com/compilmstudio/) · [LinkedIn](https://www.linkedin.com/company/compilm)
+Website: https://compilm.com · YouTube: [@compilm](https://www.youtube.com/@compilm) · Instagram: [@compilmstudio](https://www.instagram.com/compilmstudio/) · [LinkedIn](https://www.linkedin.com/company/compilm) · X: [@compilmstudio](https://x.com/compilmstudio)
 
 ## Films
 
@@ -40,7 +40,7 @@ Short links, set in `public/_redirects`:
 | `/github` | this repository |
 | `/instagram` | @compilmstudio |
 | `/linkedin` | the Compilm LinkedIn page |
-| `/x` | @apoorvdarshan on X |
+| `/x` | @compilmstudio on X |
 | `/kofi` | Ko-fi |
 
 The fonts are JetBrains Mono and Instrument Sans, used under the SIL Open Font License (`public/fonts/`).
