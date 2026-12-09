@@ -1,0 +1,43 @@
+[
+ {
+  "t": 0.0,
+  "name": "horde_distant",
+  "dur": 7.0
+ },
+ {
+  "t": 0.2,
+  "name": "machine_roar"
+ },
+ {
+  "t": 1.4,
+  "name": "machine_step"
+ },
+ {
+  "t": 2.3,
+  "name": "machine_step"
+ },
+ {
+  "t": 3.5,
+  "name": "war_horn"
+ },
+ {
+  "t": 3.9,
+  "name": "machine_step"
+ },
+ {
+  "t": 4.6,
+  "name": "machine_step"
+ },
+ {
+  "t": 5.3,
+  "name": "machine_step"
+ },
+ {
+  "t": 5.9,
+  "name": "machine_roar"
+ },
+ {
+  "t": 6.1,
+  "name": "machine_step"
+ }
+]

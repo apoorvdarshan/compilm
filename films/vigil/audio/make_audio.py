@@ -226,6 +226,13 @@ _v12 = _merge(_v12, 'The ranks', 'The host', ['near silence at first, one low he
                                               'swelling strings', 'deep war drums', 'building to one enormous chord'])
 MUSIC_PLANS['v12'] = _v12
 MUSIC_PLANS['v13'] = [(n, d + 3.0 if n == 'The rain' else d, st) for n, d, st in _v12]   # the cabin inside the entry
+_v14 = []
+for _row in MUSIC_PLANS['v13']:
+    _v14.append(_row)
+    if _row[0] == 'The horizon':
+        _v14.append(('The horde', 7.0, ['dissonant dark brass', 'huge low drums in a mechanical rhythm', 'menace', 'grinding']))
+_v14 = _merge(_v14, 'The step', 'The horizon', ['slow heavy drum beats', 'low brass rising', 'grim', 'building to a massive grim brass theme'])
+MUSIC_PLANS['v14'] = _v14
 
 
 def key():
