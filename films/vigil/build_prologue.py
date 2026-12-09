@@ -93,6 +93,13 @@ def main():
         m = sc.timeline_markers.new(name, frame=F(a) if a > 0 else 1)
         m.camera = cam
     sc.camera = bpy.data.objects['P1_void']
+    # "Compilm presents", over the stars as they come up
+    font = bpy.data.fonts.load(os.path.join(ROOT, 'assets', 'JetBrainsMono-Regular.woff2'))
+    card = U.text('presents', 'Compilm presents', font, 0.0105, loc=(0, 0.072, -0.6), coll=cams, mat=M['title_white'], align='CENTER')
+    card.parent = bpy.data.objects['P1_void']
+    for (tt, g) in ((0.6, 0.0), (1.4, 1.0), (3.4, 1.0), (4.3, 0.0)):
+        card['glow'] = g
+        card.keyframe_insert('["glow"]', frame=F(tt))
     render_setup.setup(samples=32)
     sc.cycles.use_denoising = False      # stars and window lights are single pixels; a denoiser smears them
     sc.render.use_motion_blur = True

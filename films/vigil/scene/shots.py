@@ -379,7 +379,7 @@ def build(ch, FX, coll, rigB=None, rigC=None, st=None, ep=None, bt=None):
     ch.apply_pose(0.0)
     EXPOSURE = {'S01_pour': -0.4, 'S02_hall': 0.2, 'S03_boots': 0.2, 'S04_torso': 0.0, 'S05_shoulder': 0.1, 'S06_hands': 0.1,
                 'S07_helm': 0.2, 'S08_visor': 0.0, 'S09_lift': 0.3, 'S10_black': 0.0, 'S11_cabin': 0.3, 'S12_descent': 0.0,
-                'S13_meteor': 0.0, 'S14_dust': 1.0, 'S15_hatch': 0.4, 'S16_step': 0.4, 'S17_horizon': 0.2, 'S18_title': 0.0,
+                'S13_meteor': 0.0, 'S14_dust': 1.7, 'S15_hatch': 0.4, 'S16_step': 0.4, 'S17_horizon': 0.2, 'S18_title': 0.0,
                 'S18_pods': 0.3, 'S19_squad': 0.5, 'S20_blade': 0.3, 'S21_line': 0.5, 'S22_machines': 0.4, 'S23_charge': 0.4,
                 'S24_clash': 0.4, 'S25_dawn': 0.5, 'S26_eye': 0.2, 'S27_title': 0.0,
                 'S27_rise': 0.4, 'S28_banner': 0.5, 'S29_wide': -0.35, 'S30_title': 0.0,
