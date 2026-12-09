@@ -31,7 +31,7 @@ GAIN_DB = {
     'bay_door_open': -3.0, 'bay_doors': -7.0, 'clamp_release': -4.0, 'clamp_far': -12.0, 'pod_drop': -5.0, 'booster_ignite': -2.0,
     'booster_far': -11.0, 'pods_rain': -6.0,
     'hall_ambience': -12.0, 'host_breath': -12.0, 'visors_wave': -5.0, 'host_rise': -7.0, 'host_stamp': -1.0,
-    'dusk_wind': -11.0, 'plasma_build': -4.0, 'march_host': -5.0, 'banner_fall': -3.0,
+    'dusk_wind': -11.0, 'plasma_build': -4.0, 'march_host': -5.0, 'banner_fall': -3.0, 'fleet_drone': -7.0,
 }
 ALIAS = {'footstep_far': 'footstep', 'blade_far': 'blade_deploy', 'clamp_far': 'clamp_release', 'booster_far': 'booster_ignite'}
 LOOPS = {'foundry_ambience', 'vent_hum', 'dead_wind', 'fire_crackle'}

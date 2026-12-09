@@ -14,6 +14,7 @@ is a vertical bar in a ring.
 | Version | Length | What happens |
 | --- | --- | --- |
 | v1 | 38 s | **The forge.** Molten metal pours in a vast dark hall. Plates come down on cables and lock onto the figure one by one, each lock throwing sparks; the helm comes down last; the visor flickers alive and the head lifts. |
+| v20 | 228 s | **The fleet.** The warship is no longer alone: sixteen of its sisters fly in formation round it (instances of it, moving with it), and before the push into the hangar a wide finds the whole armada strung out over the burning world. |
 | v19 | 224.5 s | **The machine falls.** After the hero's cut, the white-out dies to black; out of the dark an ember glow comes up on him and on the lead machine still reared over him, and it goes over backwards, its legs buckling, and crashes into the ash where its wreck lies at dawn, its eyes going out. |
 | v18 | 221 s | **The standard falls.** At the end of the battle the bearer still holds the banner high; the lead machine's foot comes down on him and throws him into the ash, his visor stuttering out, and the standard topples and falls (a free copy takes over from the one in his fist at the instant it leaves it). Low in the ash beside it, its emblem lit by the fires. Then the hero's charge. The clash is re-rendered with the bearer down, and the lead machine's rearing now runs on the machines' own clock. |
 | v17 | 217 s | **The last of them.** Before the title, high behind the seven on the rim, rising: the plain of red lights to the end of the world, few against many. The last wide at dawn is re-rendered so the reinforcements come down again (since the battle went in, their timing had been left behind). |
@@ -87,7 +88,7 @@ python3 audio/mix.py v18                                     # out/v18/vigil_mix
 | `scene/muster.py`, `build_muster.py` | The muster, its own scene: the hall, the hero's armour posed once and baked into a body and a head, four hundred soldiers set out by geometry nodes, the wave that wakes them (visors read it per instance) |
 | `scene/launch.py`, `build_launch.py` | The launch, its own scene: racks of bays under the belly (doors, lamps, clamps, lit shafts), 96 pods that fall, light their boosters and catch fire in the air, a rain of hundreds more for the wide, the ground seen from just above it |
 | `scene/space.py`, `build_prologue.py` | The prologue, built as its own scene: star field, the burning planet and its atmosphere, the warship |
-| `tools/pipeline.sh` … `tools/pipeline16.sh` | Render every version in order (resumable, detached) and encode each one when its frames are complete |
+| `tools/pipeline.sh` … `tools/pipeline17.sh` | Render every version in order (resumable, detached) and encode each one when its frames are complete |
 | `tools/queue.sh`, `tools/assemble.py`, `tools/finish.sh` | Render versions one after another, reuse frames of unchanged acts, encode when a render ends |
 | `scene/anim.py` | The timeline and choreography: the assembly, cables, sparks (ballistic, bouncing), visor, head lift |
 | `scene/shots.py` | One camera per shot, focus pulls, per-shot exposure, the end title |

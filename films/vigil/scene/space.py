@@ -205,7 +205,7 @@ def build_ship(M, coll):
     return root
 
 
-def build(M, coll):
+def build(M, coll, ship_coll=None):
     materials(M)
     planet = U.sphere('planet', PLANET_R, loc=PLANET_C, coll=coll, mat=M['planet'], segs=128, rings=64)
     atmo = U.sphere('atmo', PLANET_R * 1.012, loc=PLANET_C, coll=coll, mat=M['atmo'], segs=128, rings=64)
@@ -225,5 +225,5 @@ def build(M, coll):
     U.link(glow, coll)
     glow.rotation_euler = (0, 0, 0)                      # pointing straight up from below (-Z is its direction; flipped below)
     glow.rotation_euler = Vector((0, 0.3, 1.0)).normalized().to_track_quat('-Z', 'Y').to_euler()
-    ship = build_ship(M, coll)
+    ship = build_ship(M, ship_coll or coll)
     return ship
