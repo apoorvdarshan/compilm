@@ -49,6 +49,12 @@ SOURCES = {
             (2077, 2261, 'v2/frames', 925), (2262, 2319, 'v6/frames', 1110), (2320, 2688, 'v2/frames', 1168), (2689, 3300, 'v3/frames', 1537),
             (3301, 3636, 'v6/frames', 2149), (3637, 3960, 'v3/frames', 2149), (3961, 4190, 'v4/frames', 2473), (4191, 4320, 'v7/frames', 3039),
             (4321, 4560, 'v10/frames', 3169), (4561, 4668, 'v4/frames', 2833)],
+    # v13: inside the cabin (its own scene, 3 s) cut into the middle of the entry; the descent re-rendered in fire
+    'v13': [(1, 336, 'v5/prologue', 1), (337, 1140, 'v10/frames', 1), (1141, 1380, 'v9/muster', 1), (1381, 1404, 'v2/frames', 805),
+            (1405, 1572, 'v12/march', 1), (1573, 1668, 'v2/frames', 829), (1669, 1932, 'v8/launch', 1), (1933, 2004, 'v11/entry', 1),
+            (2005, 2076, 'v13/cabin', 1), (2077, 2148, 'v11/entry', 73), (2149, 2333, 'v13/frames', 925), (2334, 2391, 'v6/frames', 1110),
+            (2392, 2760, 'v2/frames', 1168), (2761, 3372, 'v3/frames', 1537), (3373, 3708, 'v6/frames', 2149), (3709, 4032, 'v3/frames', 2149),
+            (4033, 4262, 'v4/frames', 2473), (4263, 4392, 'v7/frames', 3039), (4393, 4632, 'v10/frames', 3169), (4633, 4740, 'v4/frames', 2833)],
 }
 
 

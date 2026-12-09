@@ -225,6 +225,7 @@ for _row in MUSIC_PLANS['v11']:
 _v12 = _merge(_v12, 'The ranks', 'The host', ['near silence at first, one low held note', 'then the main theme on massive low brass',
                                               'swelling strings', 'deep war drums', 'building to one enormous chord'])
 MUSIC_PLANS['v12'] = _v12
+MUSIC_PLANS['v13'] = [(n, d + 3.0 if n == 'The rain' else d, st) for n, d, st in _v12]   # the cabin inside the entry
 
 
 def key():

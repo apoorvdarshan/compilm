@@ -141,6 +141,11 @@ class Drop:
     def _pod(self, n):
         P = self.P
         root, trail, sheath, hull_objs = P['root'], P['trail'], P['sheath'], [o for o in bpy.data.objects if o.name.startswith('pod_') and o.type == 'MESH']
+        from . import entry as EN
+        EN.materials(self.M)
+        bow, wake, blight = EN.dress_pod(self.M, self.coll, root)
+        trail.data.materials.clear()
+        trail.data.materials.append(self.M['fire_trail'])
         prev = None
         for f in range(F(T2['descent']) - 2, F(T2['impact'] + 0.3) + 1):
             t = (f - 1) / FPS
@@ -153,10 +158,20 @@ class Drop:
             root.keyframe_insert('location', frame=f)
             root.keyframe_insert('rotation_euler', frame=f)
             fire = 1.0 if t < T2['impact'] else 0.0
-            trail['glow'] = fire * (0.85 + 0.15 * U.noise1(t * 11, 9))
-            sheath['glow'] = fire * (0.25 + 0.12 * U.noise1(t * 13, 10))
+            trail['glow'] = fire * (0.9 + 0.2 * U.noise1(t * 11, 9))
+            sheath['glow'] = 0.0
             for o in (trail, sheath):
                 o.keyframe_insert('["glow"]', frame=f)
+            # the fire of entry, as in the entry: the plasma bow, the torn wake, the light that sets the smoke alight
+            bow['glow'] = fire * (0.6 + 0.2 * U.fbm(t * 9.0, 2))
+            bow.scale = (1.0 + 0.08 * U.fbm(t * 13, 3), 1.0 + 0.08 * U.fbm(t * 13, 4), 1.1)
+            wake['glow'] = fire * (0.85 + 0.3 * U.fbm(t * 7, 5))
+            wake.scale = (1.0, 1.0, 7.0 * (1.0 + 0.12 * U.fbm(t * 6, 6)))
+            blight.data.energy = fire * 3.0e4 * (0.8 + 0.4 * U.fbm(t * 11, 7))
+            for o in (bow, wake):
+                o.keyframe_insert('["glow"]', frame=f)
+                o.keyframe_insert('scale', frame=f)
+            blight.data.keyframe_insert('energy', frame=f)
         for o in (trail, sheath):
             o.hide_render = True
             o.keyframe_insert('hide_render', frame=1)
