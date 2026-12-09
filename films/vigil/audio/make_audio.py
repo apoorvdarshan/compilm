@@ -113,6 +113,8 @@ SFX = {
     'dusk_wind': ('a cold wind rising over a burnt plain as night falls, distant fires crackling, a low rumble far away, no music', 10.5, 0.4, False, 1),
     # the entry
     'plasma_build': ('a capsule hits the upper atmosphere, a rising roar of plasma and fire building around it, violent buffeting, crackling', 3.5, 0.5, False, 1),
+    # the march
+    'march_host': ('hundreds of soldiers in heavy armour marching in step down a vast metal hangar deck, thunderous synchronized metal footfalls, echo', 7.5, 0.5, False, 1),
 }
 
 MUSIC_NEG = ['vocals', 'singing', 'choir', 'lyrics', 'spoken word', 'EDM', 'pop', 'cheerful', 'whimsical', 'cute', 'happy']
@@ -210,8 +212,19 @@ _v10 = _merge(_v10, 'Impact', 'Ashes', ['strings rising to a scream', 'one huge 
 _v10 = _merge(_v10, 'The standard', 'The line endures', ['the main theme returns', 'warm low brass building to full orchestra',
                                                           'triumphant but grim'])
 MUSIC_PLANS['v10'] = _v10
+MUSIC_PLANS['v12'] = None   # set below
 MUSIC_PLANS['v11'] = [(n, 9.5, ['huge epic brass theme', 'full orchestra', 'thundering drums building into a roar', 'majestic and grim'])
                       if n == 'The rain' else (n, d, st) for n, d, st in _v10]
+_v12 = []
+for _row in MUSIC_PLANS['v11']:
+    if _row[0] == 'Strapped in':                              # the klaxon's black and the march, then the cabin
+        _v12 += [('The march', 8.0, ['driving war drums in a march rhythm', 'low brass ostinato', 'an alarm-like dissonant horn', 'building']),
+                 ('Strapped in', 4.0, _row[2])]
+    else:
+        _v12.append(_row)
+_v12 = _merge(_v12, 'The ranks', 'The host', ['near silence at first, one low held note', 'then the main theme on massive low brass',
+                                              'swelling strings', 'deep war drums', 'building to one enormous chord'])
+MUSIC_PLANS['v12'] = _v12
 
 
 def key():

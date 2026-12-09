@@ -43,6 +43,12 @@ SOURCES = {
             (1501, 1764, 'v8/launch', 1), (1765, 1908, 'v11/entry', 1), (1909, 2093, 'v2/frames', 925), (2094, 2151, 'v6/frames', 1110),
             (2152, 2520, 'v2/frames', 1168), (2521, 3132, 'v3/frames', 1537), (3133, 3468, 'v6/frames', 2149), (3469, 3792, 'v3/frames', 2149),
             (3793, 4022, 'v4/frames', 2473), (4023, 4152, 'v7/frames', 3039), (4153, 4392, 'v10/frames', 3169), (4393, 4500, 'v4/frames', 2833)],
+    # v12: the march (its own scene, 7 s) after the klaxon, before the cabin; everything after it moves on by 168
+    'v12': [(1, 336, 'v5/prologue', 1), (337, 1140, 'v10/frames', 1), (1141, 1380, 'v9/muster', 1), (1381, 1404, 'v2/frames', 805),
+            (1405, 1572, 'v12/march', 1), (1573, 1668, 'v2/frames', 829), (1669, 1932, 'v8/launch', 1), (1933, 2076, 'v11/entry', 1),
+            (2077, 2261, 'v2/frames', 925), (2262, 2319, 'v6/frames', 1110), (2320, 2688, 'v2/frames', 1168), (2689, 3300, 'v3/frames', 1537),
+            (3301, 3636, 'v6/frames', 2149), (3637, 3960, 'v3/frames', 2149), (3961, 4190, 'v4/frames', 2473), (4191, 4320, 'v7/frames', 3039),
+            (4321, 4560, 'v10/frames', 3169), (4561, 4668, 'v4/frames', 2833)],
 }
 
 

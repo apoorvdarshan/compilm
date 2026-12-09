@@ -1,0 +1,25 @@
+[
+ {
+  "t": 0.0,
+  "name": "klaxon"
+ },
+ {
+  "t": 0.0,
+  "name": "march_host",
+  "dur": 7.0
+ },
+ {
+  "t": 0.2,
+  "name": "alarm_beeps",
+  "dur": 6.8
+ },
+ {
+  "t": 3.6,
+  "name": "klaxon"
+ },
+ {
+  "t": 3.5,
+  "name": "hangar_roar",
+  "dur": 3.5
+ }
+]
