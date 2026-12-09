@@ -95,6 +95,7 @@ SFX = {
     'body_fall': ('a soldier in heavy armour falls hard onto ashy ground, metal clatter and thud', 1.3, 0.6, False, 1),
     'stomp_close': ('a gigantic metal foot slams into the ground right next to us, enormous impact, dirt and gravel spraying', 1.6, 0.6, False, 2),
     'battle_din': ('a chaotic battle in the distance, metal clashing, energy blasts, giant machines groaning, no music, no voices', 14.0, 0.4, False, 1),
+    'march_far': ('a squad of soldiers in heavy armour marching in step in the distance, rhythmic heavy footfalls, wind, no music', 6.0, 0.5, False, 1),
 }
 
 MUSIC_NEG = ['vocals', 'singing', 'choir', 'lyrics', 'spoken word', 'EDM', 'pop', 'cheerful', 'whimsical', 'cute', 'happy']
@@ -150,6 +151,7 @@ for name, d, st in MUSIC_PLANS['v4']:
     else:
         _main6.append((name, d, st))
 MUSIC_PLANS['v6'] = MUSIC_PLANS['v5'][:3] + _main6
+MUSIC_PLANS['v7'] = MUSIC_PLANS['v6']   # same cut, same score
 
 
 def key():

@@ -19,6 +19,10 @@ SOURCES = {
     'v6': [(1, 336, 'v5/prologue', 1), (337, 1140, 'v1/frames', 1), (1141, 1445, 'v2/frames', 805), (1446, 1503, 'v6/frames', 1110),
            (1504, 1872, 'v2/frames', 1168), (1873, 2484, 'v3/frames', 1537), (2485, 2820, 'v6/frames', 2149), (2821, 3144, 'v3/frames', 2149),
            (3145, 3612, 'v4/frames', 2473)],
+    # v7: v6 with the last wide re-rendered (the line arrives out of the dawn)
+    'v7': [(1, 336, 'v5/prologue', 1), (337, 1140, 'v1/frames', 1), (1141, 1445, 'v2/frames', 805), (1446, 1503, 'v6/frames', 1110),
+           (1504, 1872, 'v2/frames', 1168), (1873, 2484, 'v3/frames', 1537), (2485, 2820, 'v6/frames', 2149), (2821, 3144, 'v3/frames', 2149),
+           (3145, 3374, 'v4/frames', 2473), (3375, 3504, 'v7/frames', 3039), (3505, 3612, 'v4/frames', 2833)],
 }
 
 

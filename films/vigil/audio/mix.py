@@ -27,6 +27,7 @@ GAIN_DB = {
     'power_up_soft': -6.0, 'armour_rise': -5.0, 'blade_retract': -6.0, 'banner_lift': -5.0, 'banner_plant': -3.0, 'banner_flap': -12.0,
     'space_drone': -8.0, 'ship_engines': -6.0, 'ship_pass': -3.0, 'hangar_roar': -5.0, 'cut_boom': -3.0,
     'machine_collapse': -1.0, 'laser_bolt': -4.0, 'bolt_impact': -3.0, 'body_fall': -4.0, 'stomp_close': -2.0, 'battle_din': -11.0,
+    'march_far': -13.0,
 }
 ALIAS = {'footstep_far': 'footstep', 'blade_far': 'blade_deploy'}
 LOOPS = {'foundry_ambience', 'vent_hum', 'dead_wind', 'fire_crackle'}

@@ -72,7 +72,24 @@ class Epilogue:
         self._banner_objects()
         self._hero(n)
         self._reinforcements()
+        self._line_arrives()
         self._sounds()
+
+    def _line_arrives(self):
+        """In the last wide: six soldiers walk out of the dawn haze towards the planted standard, visors lit."""
+        from . import armour
+        from .stand import show_between
+        coll = bpy.data.collections.get('squad') or self.coll
+        t0, t1 = T5['wide'] - 0.6, T5['title']
+        for k in range(6):
+            R = armour.build(self.M, coll, prefix=f'rein{k}', emblem=(k % 2 == 0))
+            armour.set_glow(R, 1.0)
+            a = (PL.P0.x + 31.0 + 2.6 * k, -15.5 + 1.9 * k)
+            b = (PL.P0.x + 9.0 + 1.5 * k, -14.0 + 1.1 * k)
+            g = WK.PathGait(a, b, t0 + 0.15 * k, 0.55, 0.9, 'R' if k % 2 else 'L')
+            for f in range(F(t0) - 1, F(t1) + 1):
+                WK.key_walk_path(R, g, (f - 1) / FPS, f)
+            show_between(f'rein{k}', T5['wide'], T5['title'])
 
     def _banner_objects(self):
         root, parts = _banner_set(self.M, self.coll)
@@ -220,4 +237,5 @@ class Epilogue:
         c(T5['grab'], 'banner_lift')
         c(T5['plant'], 'banner_plant')
         c(T5['upright'], 'banner_flap', dur=T5['title'] - T5['upright'])
+        c(T5['wide'] + 0.3, 'march_far', dur=T5['title'] - T5['wide'] - 0.3)
         c(T5['title'], 'title_hit')
