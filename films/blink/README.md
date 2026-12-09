@@ -61,4 +61,4 @@ The ElevenLabs key is read from a file outside the repository and never stored i
 | `audio/make_audio.py` | ElevenLabs sound effects and the score |
 | `audio/mix.py` | Places every sound on its frame and masters the mix |
 
-JetBrains Mono is used under the SIL Open Font License (`LICENSES/`).
+The code is MIT licensed (`LICENSE`). JetBrains Mono is used under the SIL Open Font License (`LICENSES/`).
