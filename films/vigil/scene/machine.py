@@ -153,8 +153,10 @@ class Stalk:
         for leg, (up, lo, knee) in W['legs'].items():
             H = mw @ Vector((HIPS[leg][0], HIPS[leg][1], -0.1))
             P, _ = self.foot(leg, t)
-            if leg in self.stomps:     # lift the foot high, slam it down at a point, hold it there, then let it go back
-                tl, ts, pt, tr = self.stomps[leg]
+            stomps = self.stomps.get(leg, [])
+            if isinstance(stomps, tuple):
+                stomps = [stomps]
+            for tl, ts, pt, tr in stomps:   # lift the foot high, slam it down at a point, hold it there, then let it go back
                 high = Vector((pt.x, pt.y, pt.z + 4.5))
                 if tl <= t < ts - 0.35:
                     P = P.lerp(high, U.smooth(U.inv(tl, ts - 0.35, t)))

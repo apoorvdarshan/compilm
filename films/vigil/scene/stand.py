@@ -297,7 +297,7 @@ class Stand:
     # ------------------------------------------------------------ the machines
     def _machines(self):
         M = self.M
-        specs = [(-0.8, -91.5, 3.0, 1.3, (T3['clash'] + 0.1, T3['clash'] + 0.75)), (-30, -112, 2.8, 1.4, None), (-15, -127, 3.1, 1.25, None),
+        specs = [(-0.8, -91.5, 3.0, 1.3, (machine_clock(T3['clash'] + 0.1), machine_clock(T3['clash'] + 0.75))), (-30, -112, 2.8, 1.4, None), (-15, -127, 3.1, 1.25, None),
                  (14, -104, 2.9, 1.35, None), (27, -121, 3.0, 1.3, None), (43, -133, 2.7, 1.45, None), (-46, -129, 2.9, 1.3, None)]
         halts = MACHINE_HALTS
         self.stalks = []

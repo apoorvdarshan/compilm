@@ -12,11 +12,12 @@ from . import machine as MC
 from . import stand as SD
 
 FPS = 24
-AT, DUR = 89.5, 14.0
+AT, DUR = 89.5, 18.0
 B = {'run5': 89.7, 'cut': 91.0, 'fall3': 91.2, 'crash3': 92.4, 'fire': 93.4, 'hit': 93.55, 'down0': 94.3, 'raise2': 95.8,
-     'stomp_bearer': 97.2, 'stomp_hero': 99.6, 'look': 101.0, 'end': 103.5}
+     'stomp_bearer': 97.2, 'stomp_hero': 99.6, 'look': 101.0, 'strike': 103.55, 'hit_b': 104.55, 'release': 104.62, 'land': 105.3,
+     'end': 107.5}
 SHOTS = [('B1_firstblood', 89.5, 92.5), ('B2_beam', 92.5, 95.5), ('B3_standard', 95.5, 98.5), ('B4_under', 98.5, 101.0),
-         ('B5_regroup', 101.0, 103.5)]
+         ('B5_regroup', 101.0, 103.5), ('B6_strike', 103.5, 105.7), ('B7_fallen', 105.7, 107.5)]
 
 
 def F(t):
@@ -33,6 +34,7 @@ BEARER = gp(-2.6, -13.0)
 HERO = gp(0.0, -12.0)
 STOMP_BEARER = gp(-3.9, -14.3)
 STOMP_HERO = gp(1.4, -12.9)
+BEARER_HIT = gp(-2.05, -13.75)                 # where the lead machine's foot comes down on the bearer
 
 
 SHIFT = 0.0     # how much earlier inserts have pushed the battle on
@@ -55,7 +57,8 @@ def configure():
     s = SHIFT
     SD.MACHINE_HALTS.update({0: AT - s, 1: 93.2, 3: 91.0})
     SD.MACHINE_SURGES.update({3: (AT - s, 6.2)})
-    SD.MACHINE_STOMPS.update({0: {'FL': (96.3, B['stomp_bearer'] - s, STOMP_BEARER, 99.2), 'FR': (98.7, B['stomp_hero'] - s, STOMP_HERO, 101.6)}})
+    SD.MACHINE_STOMPS.update({0: {'FL': [(96.3, B['stomp_bearer'] - s, STOMP_BEARER, 99.2), (B['strike'] - s, B['hit_b'] - s, BEARER_HIT, B['hit_b'] - s + 1.3)],
+                                  'FR': (98.7, B['stomp_hero'] - s, STOMP_HERO, 101.6)}})
 
 
 class Battle:
@@ -69,6 +72,7 @@ class Battle:
         self._first_blood()
         self._beam()
         self._standard()
+        self._bearer_falls()
         self._hero()
         self._dust()
         self._sounds()
@@ -249,9 +253,10 @@ class Battle:
             t = (f - 1) / FPS
             r = U.smooth(U.inv(B['raise2'], B['raise2'] + 0.7, t))
             stag = math.exp(-max(0.0, t - B['stomp_bearer']) * 3.0) * (1.0 if t > B['stomp_bearer'] else 0.0)
-            lower = U.smooth(U.inv(102.6 + SHIFT, 103.4 + SHIFT, t))
-            sx = U.lerp(-0.5, -2.75, r * (1 - lower))
-            ex = U.lerp(-1.3, -0.15, r * (1 - lower))
+            if t >= B['hit_b']:
+                break                                  # from here he falls (see _bearer_falls)
+            sx = U.lerp(-0.5, -2.75, r)
+            ex = U.lerp(-1.3, -0.15, r)
             J['shoulder_L'].rotation_euler = (sx, -0.15, 0)
             J['elbow_L'].rotation_euler = (ex, 0, 0)
             R.banner_grip.rotation_euler = (-((sx + ex) - (-1.8)), 0, 0)   # the pole stays upright as the arm goes up
@@ -259,6 +264,87 @@ class Battle:
             J['spine'].rotation_euler = (0.12 * stag * math.sin(18 * (t - B['stomp_bearer'])), 0, 0.1 * stag)
             for nm in ('shoulder_L', 'elbow_L', 'spine'):
                 J[nm].keyframe_insert('rotation_euler', frame=f)
+
+    # ------------------------------------------------------------ B6/B7: the lead machine's foot comes down on the bearer; the standard falls
+    def _bearer_falls(self):
+        from . import epilogue as EP
+        R = self.sq[2]
+        J = R.J
+        sc = bpy.context.scene
+        th, tr, tl = B['hit_b'], B['release'], B['land']
+        sc.frame_set(F(th))
+        start = J['root'].matrix_world.translation.copy()
+        push = (start - BEARER_HIT)
+        push.z = 0.0
+        push.normalize()
+        yaw = math.atan2(-push.x, push.y)
+        lying = (Euler((0, 0, yaw)).to_quaternion() @ Euler((-math.pi / 2, 0, 0)).to_quaternion())    # thrown back, face up
+        land = start + push * 3.4
+        land.z = WK.ground(land.x, land.y) + 0.28
+        J['root'].rotation_mode = 'QUATERNION'
+        J['root'].rotation_quaternion = Quaternion()
+        J['root'].keyframe_insert('rotation_quaternion', frame=1)
+        limp = {'shoulder_L': Euler((-2.2, -0.6, 0)), 'elbow_L': Euler((-0.4, 0, 0)), 'shoulder_R': Euler((-0.3, 0.7, 0)),
+                'elbow_R': Euler((-0.9, 0, 0)), 'hip_L': Euler((-0.6, 0, 0)), 'knee_L': Euler((0.9, 0, 0)), 'hip_R': Euler((0.15, 0, 0)),
+                'knee_R': Euler((0.25, 0, 0)), 'head': Euler((0.3, 0, 0.4)), 'spine': Euler((0.1, 0, 0))}
+        start_pose = {nm: Euler(J[nm].rotation_euler) for nm in limp}
+        for f in range(F(th), F(SD.T3['dawn']) + 1):
+            t = (f - 1) / FPS
+            u = U.ease_out(U.inv(th, tl, t), 2)
+            arc = 1.3 * math.sin(math.pi * U.inv(th, tl, t))
+            p = start.lerp(land, u)
+            p.z += arc
+            J['root'].location = p
+            J['root'].rotation_quaternion = Quaternion().slerp(lying, U.smooth(U.inv(th, tl - 0.1, t)))
+            J['root'].keyframe_insert('location', frame=f)
+            J['root'].keyframe_insert('rotation_quaternion', frame=f)
+            k = U.smooth(U.inv(th, tl + 0.3, t))
+            for nm, e in limp.items():
+                a = start_pose[nm]
+                J[nm].rotation_euler = (U.lerp(a.x, e.x, k), U.lerp(a.y, e.y, k), U.lerp(a.z, e.z, k))
+                J[nm].keyframe_insert('rotation_euler', frame=f)
+        for o in R.glows:                                     # his visor stutters out; the back unit goes dark
+            keys = ((th, 1.0), (th + 0.12, 0.2), (th + 0.3, 0.9), (tl + 0.5, 0.0)) if 'visor' in o.name else ((th, 0.1), (tl, 0.0))
+            for (tt, v) in keys:
+                o['glow'] = v
+                o.keyframe_insert('["glow"]', frame=F(tt))
+        # the standard: the one in his fist goes, a free one takes its place where it was and falls into the ash
+        p_ = R.prefix
+        held = [bpy.data.objects[f'{p_}_{nm}'] for nm in ('pole', 'crossbar', 'finial', 'banner')]
+        sc.frame_set(F(tr))
+        grip_w = R.banner_grip.matrix_world.copy()
+        root, parts = EP._banner_set(self.M, self.coll)
+        for ob in [root] + parts:
+            ob.name = 'bt_' + ob.name
+        base0 = grip_w @ Vector((0, 0, -0.6))
+        q0 = grip_w.to_quaternion()
+        fall_dir = (push + Vector((0.35, 0.0, 0.0))).normalized()
+        down_yaw = math.atan2(fall_dir.x, -fall_dir.y)
+        q1 = Euler((0, 0, down_yaw + math.pi)).to_quaternion() @ Euler((math.radians(-90), 0, 0)).to_quaternion()   # lying, top away from him
+        base1 = base0 + fall_dir * 1.1
+        base1.z = WK.ground(base1.x, base1.y) + 0.04
+        self.banner_land = base1 + q1 @ Vector((0, 0, 2.4))
+        tb = B['land'] + 0.25
+        for f in range(F(tr), F(tb) + 8):
+            t = (f - 1) / FPS
+            u = U.ease_in(U.inv(tr, tb, t), 2)                  # it topples, faster and faster
+            bounce = 0.06 * math.sin(math.pi * U.inv(tb, tb + 0.3, t)) if t > tb else 0.0
+            root.location = base0.lerp(base1, U.smooth(U.inv(tr, tb, t))) + Vector((0, 0, bounce))
+            root.rotation_quaternion = q0.slerp(q1, u)
+            root.keyframe_insert('location', frame=f)
+            root.keyframe_insert('rotation_quaternion', frame=f)
+        SD.show_objects(parts, tr, SD.T3['dawn'])
+        for ob in held:
+            ob.hide_render = False
+            ob.keyframe_insert('hide_render', frame=F(tr) - 1)
+            ob.hide_render = True
+            ob.keyframe_insert('hide_render', frame=F(tr))
+        sc.frame_set(1)
+        self.cue(th - 0.05, 'stomp_close')
+        self.cue(th + 0.1, 'bolt_impact')
+        self.cue(tl, 'body_fall')
+        self.cue(tb, 'banner_fall')
+        self.cue(th + 0.15, 'visor_flicker')
 
     # ------------------------------------------------------------ B4/B5: the hero under the lead machine
     def _hero(self):

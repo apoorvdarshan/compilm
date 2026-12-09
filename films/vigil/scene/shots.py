@@ -349,7 +349,22 @@ def build(ch, FX, coll, rigB=None, rigC=None, st=None, ep=None, bt=None, cd=None
             pos = BT.gp(6.8, -10.4).lerp(BT.gp(6.2, -10.8), u) + Vector((0, 0, 1.3)) + hand(t, 0.01, 35)
             return pos, BT.gp(-0.6, -13.2) + Vector((0, 0, 3.0)), 24, 4.0, BT.HERO + Vector((0, 0, 1.4))
 
-        shots.update({'B1_firstblood': b1, 'B2_beam': b2, 'B3_standard': b3, 'B4_under': b4, 'B5_regroup': b5})
+        def b6(t):
+            # from the side: the standard high, the lead machine's foot coming down on him, and he is gone
+            u = U.smooth(U.inv(*span('B6_strike'), t))
+            k = math.exp(-max(0.0, t - BT.B['hit_b']) * 3.5) * (1.0 if t > BT.B['hit_b'] else 0.0)
+            pos = BT.BEARER + Vector((3.4, -3.1, 1.2)) + Vector((-0.25, 0.15, 0.0)) * u + shake(t, 0.015 + 0.12 * k, 36, 11)
+            return pos, BT.BEARER + Vector((-0.7, 0.7, 2.2)), 28, 4.0, BT.BEARER + Vector((0, 0, 1.6))
+
+        def b7(t):
+            # low in the ash beside the fallen standard
+            u = U.smooth(U.inv(*span('B7_fallen'), t))
+            L = bt.banner_land
+            pos = L + Vector((1.25, -1.7, 0.42)).lerp(Vector((1.05, -1.45, 0.38)), u) + hand(t, 0.006, 37)
+            return pos, L + Vector((0, 0, 0.06)), 40, 2.8, L
+
+        shots.update({'B1_firstblood': b1, 'B2_beam': b2, 'B3_standard': b3, 'B4_under': b4, 'B5_regroup': b5, 'B6_strike': b6,
+                      'B7_fallen': b7})
 
     # ------------------------------------------------ the oath (inserted before the machines)
     if any(nm == 'O1_raise' for nm, a, b in SHOTS):
@@ -487,7 +502,7 @@ def build(ch, FX, coll, rigB=None, rigC=None, st=None, ep=None, bt=None, cd=None
                 'S24_clash': 0.4, 'S25_dawn': 0.5, 'S26_eye': 0.2, 'S27_title': 0.0,
                 'S27_rise': 0.4, 'S28_banner': 0.5, 'S29_wide': -0.35, 'S30_title': 0.0,
                 'B1_firstblood': 0.4, 'B2_beam': 0.4, 'B3_standard': 0.5, 'B4_under': 0.5, 'B5_regroup': 0.4,
-                'S31_dusk': 0.3, 'S32_lights': 0.4, 'S33_watch': 0.5, 'F1_brother': 0.5, 'F2_field': 0.4, 'O1_raise': 0.4, 'O2_ready': 0.4, 'S34_last': 0.6}
+                'S31_dusk': 0.3, 'S32_lights': 0.4, 'S33_watch': 0.5, 'F1_brother': 0.5, 'F2_field': 0.4, 'O1_raise': 0.4, 'O2_ready': 0.4, 'S34_last': 0.6, 'B6_strike': 0.4, 'B7_fallen': 0.5}
     EXPOSURE_END = {'S31_dusk': 1.2}
     vs = sc.view_settings
     for name, t0, t1 in SHOTS:
