@@ -111,6 +111,8 @@ SFX = {
     'host_stamp': ('hundreds of soldiers in heavy armour stamp once in perfect unison, one colossal metallic boom echoing in a vast hall', 2.5, 0.6, False, 1),
     # the coda
     'dusk_wind': ('a cold wind rising over a burnt plain as night falls, distant fires crackling, a low rumble far away, no music', 10.5, 0.4, False, 1),
+    # the entry
+    'plasma_build': ('a capsule hits the upper atmosphere, a rising roar of plasma and fire building around it, violent buffeting, crackling', 3.5, 0.5, False, 1),
 }
 
 MUSIC_NEG = ['vocals', 'singing', 'choir', 'lyrics', 'spoken word', 'EDM', 'pop', 'cheerful', 'whimsical', 'cute', 'happy']
@@ -208,6 +210,8 @@ _v10 = _merge(_v10, 'Impact', 'Ashes', ['strings rising to a scream', 'one huge 
 _v10 = _merge(_v10, 'The standard', 'The line endures', ['the main theme returns', 'warm low brass building to full orchestra',
                                                           'triumphant but grim'])
 MUSIC_PLANS['v10'] = _v10
+MUSIC_PLANS['v11'] = [(n, 9.5, ['huge epic brass theme', 'full orchestra', 'thundering drums building into a roar', 'majestic and grim'])
+                      if n == 'The rain' else (n, d, st) for n, d, st in _v10]
 
 
 def key():

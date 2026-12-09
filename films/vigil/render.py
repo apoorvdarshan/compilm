@@ -14,7 +14,10 @@ argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 args = dict(a.lstrip('-').split('=', 1) if '=' in a else (a.lstrip('-'), '1') for a in argv)
 
 sc = bpy.context.scene
-render_setup.gpu()
+if args.get('cpu'):           # test stills on the CPU, so they never take GPU memory from a running render
+    sc.cycles.device = 'CPU'
+else:
+    render_setup.gpu()
 if 'samples' in args:
     sc.cycles.samples = int(args['samples'])
 if 'percent' in args:

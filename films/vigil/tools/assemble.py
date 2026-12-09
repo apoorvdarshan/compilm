@@ -38,6 +38,11 @@ SOURCES = {
             (1501, 1764, 'v8/launch', 1), (1765, 1949, 'v2/frames', 925), (1950, 2007, 'v6/frames', 1110), (2008, 2376, 'v2/frames', 1168),
             (2377, 2988, 'v3/frames', 1537), (2989, 3324, 'v6/frames', 2149), (3325, 3648, 'v3/frames', 2149), (3649, 3878, 'v4/frames', 2473),
             (3879, 4008, 'v7/frames', 3039), (4009, 4248, 'v10/frames', 3169), (4249, 4356, 'v4/frames', 2833)],
+    # v11: the entry (its own scene, 6 s) between the launch and the descent; everything after it moves on by 144
+    'v11': [(1, 336, 'v5/prologue', 1), (337, 1140, 'v10/frames', 1), (1141, 1380, 'v9/muster', 1), (1381, 1500, 'v2/frames', 805),
+            (1501, 1764, 'v8/launch', 1), (1765, 1908, 'v11/entry', 1), (1909, 2093, 'v2/frames', 925), (2094, 2151, 'v6/frames', 1110),
+            (2152, 2520, 'v2/frames', 1168), (2521, 3132, 'v3/frames', 1537), (3133, 3468, 'v6/frames', 2149), (3469, 3792, 'v3/frames', 2149),
+            (3793, 4022, 'v4/frames', 2473), (4023, 4152, 'v7/frames', 3039), (4153, 4392, 'v10/frames', 3169), (4393, 4500, 'v4/frames', 2833)],
 }
 
 
