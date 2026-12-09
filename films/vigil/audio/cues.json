@@ -1349,7 +1349,7 @@
  {
   "t": 106.0,
   "name": "dawn_wind",
-  "dur": 30.0
+  "dur": 40.0
  },
  {
   "t": 109.2,
@@ -1458,7 +1458,7 @@
  {
   "t": 123.9,
   "name": "banner_flap",
-  "dur": 8.099999999999994
+  "dur": 18.099999999999994
  },
  {
   "t": 124.1,
@@ -1467,14 +1467,61 @@
  {
   "t": 126.9,
   "name": "march_far",
-  "dur": 5.100000000000006
+  "dur": 15.100000000000005
  },
  {
   "t": 132.0,
+  "name": "dusk_wind",
+  "dur": 10.0
+ },
+ {
+  "t": 133.33,
+  "name": "footstep"
+ },
+ {
+  "t": 134.08,
+  "name": "footstep"
+ },
+ {
+  "t": 134.83,
+  "name": "footstep"
+ },
+ {
+  "t": 135.2,
+  "name": "war_horn"
+ },
+ {
+  "t": 135.58,
+  "name": "footstep"
+ },
+ {
+  "t": 135.6,
+  "name": "horde_distant",
+  "dur": 6.400000000000006
+ },
+ {
+  "t": 136.18,
+  "name": "footstep"
+ },
+ {
+  "t": 139.3,
+  "name": "power_up_soft"
+ },
+ {
+  "t": 139.7,
+  "name": "blade_deploy"
+ },
+ {
+  "t": 140.0,
+  "name": "blade_hum",
+  "dur": 2.0000000000000115
+ },
+ {
+  "t": 142.0,
   "name": "title_hit"
  },
  {
-  "t": 132.4,
+  "t": 142.4,
   "name": "title_slit"
  }
 ]

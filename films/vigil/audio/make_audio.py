@@ -109,6 +109,8 @@ SFX = {
     'visors_wave': ('a rolling cascade of hundreds of electronic power-up hums spreading outward through a vast hall, rising', 3.5, 0.5, False, 1),
     'host_rise': ('hundreds of armoured soldiers lift their heads at once, a vast rolling rustle of metal plates and servos', 2.8, 0.5, False, 1),
     'host_stamp': ('hundreds of soldiers in heavy armour stamp once in perfect unison, one colossal metallic boom echoing in a vast hall', 2.5, 0.6, False, 1),
+    # the coda
+    'dusk_wind': ('a cold wind rising over a burnt plain as night falls, distant fires crackling, a low rumble far away, no music', 10.5, 0.4, False, 1),
 }
 
 MUSIC_NEG = ['vocals', 'singing', 'choir', 'lyrics', 'spoken word', 'EDM', 'pop', 'cheerful', 'whimsical', 'cute', 'happy']
@@ -195,6 +197,17 @@ _v9 = _merge(_v9, 'Brothers', 'The line', ['rising french horns', 'hope inside g
                                             'building resolve'])
 _v9 = _merge(_v9, 'Dawn', 'Vigil', ['very quiet', 'solo cello', 'mournful', 'fading to one soft sustained note'])
 MUSIC_PLANS['v9'] = _v9
+_v10 = []
+for _row in _v9:
+    if _row[0] == 'Title':
+        _v10 += [('Nightfall', 3.5, ['the warmth drains away', 'low strings darkening', 'a cold wind of sound', 'ominous']),
+                 ('The watch', 6.5, ['the enemy theme on huge dark brass', 'war drums building', 'the main theme answers, defiant',
+                                     'one enormous final hit'])]
+    _v10.append(_row)
+_v10 = _merge(_v10, 'Impact', 'Ashes', ['strings rising to a scream', 'one huge hit', 'then desolate silence', 'eerie high strings'])
+_v10 = _merge(_v10, 'The standard', 'The line endures', ['the main theme returns', 'warm low brass building to full orchestra',
+                                                          'triumphant but grim'])
+MUSIC_PLANS['v10'] = _v10
 
 
 def key():

@@ -35,7 +35,7 @@ def hand(t, amp, seed, freq=0.5):
     return Vector((U.fbm(t * freq, seed) * amp, U.fbm(t * freq, seed + 5) * amp, U.fbm(t * freq, seed + 9) * amp * 0.6))
 
 
-def build(ch, FX, coll, rigB=None, rigC=None, st=None, ep=None, bt=None):
+def build(ch, FX, coll, rigB=None, rigC=None, st=None, ep=None, bt=None, cd=None):
     R = ch.R
     sc = bpy.context.scene
     spout = FX['spout']
@@ -351,6 +351,36 @@ def build(ch, FX, coll, rigB=None, rigC=None, st=None, ep=None, bt=None):
 
         shots.update({'B1_firstblood': b1, 'B2_beam': b2, 'B3_standard': b3, 'B4_under': b4, 'B5_regroup': b5})
 
+    # ------------------------------------------------ the coda (inserted before the title)
+    if cd is not None:
+        yaw = cd.gait.yaw
+        fwd = Vector((math.sin(yaw), -math.cos(yaw), 0.0))          # the way he faces at the rim: out over the plain
+        right = Vector((-math.cos(yaw), -math.sin(yaw), 0.0))       # his right hand side
+        base = Vector((cd.stop2.x, cd.stop2.y, WK_ground(cd.stop2.x, cd.stop2.y)))
+
+        def c1(t):
+            # low, from the west: him and the standard against the dying light, the six coming up behind them
+            u = U.smooth(U.inv(*span('S31_dusk'), t))
+            pos = base + Vector((-10.0, 9.0, 1.6)) + Vector((1.2, -0.9, 0.0)) * u + hand(t, 0.03, 41)
+            return pos, base + Vector((10.0, -3.0, 2.5)), 26, 8.0, base + Vector((0, 0, 1.5))
+
+        def c2(t):
+            # over his right shoulder at the horizon, as the lights come back
+            u = U.smooth(U.inv(*span('S32_lights'), t))
+            pos = base - fwd * 1.7 + right * 0.8 + Vector((0, 0, 2.05)) + fwd * 0.25 * u + hand(t, 0.01, 42)
+            return pos, base + fwd * 320.0 + Vector((60.0, 0, 2.0)), 50, 5.6, base + fwd * 320.0
+
+        def c3(t):
+            # the reverse: low in front of him, looking up; his visor flares, the blade comes out
+            u = U.smooth(U.inv(*span('S33_watch'), t))
+            k = U.smooth(U.inv(cd_C['blade'], cd_C['blade'] + 0.4, t)) * math.exp(-max(0.0, t - cd_C['blade'] - 0.3) * 4.0)
+            pos = base + fwd * 2.9 + right * 0.9 + Vector((0, 0, 1.2)) - fwd * 0.3 * u + hand(t, 0.008, 43) + shake(t, 0.01 * k, 44, 9)
+            helm = base + Vector((0, 0, 2.0))
+            return pos, helm + Vector((0, 0, -0.32)), 30, 2.8, helm
+
+        from .coda import C as cd_C
+        shots.update({'S31_dusk': c1, 'S32_lights': c2, 'S33_watch': c3})
+
     cams = {}
     for name, t0, t1 in SHOTS:
         if name.endswith('_title') or name == 'S10_black':
@@ -383,11 +413,14 @@ def build(ch, FX, coll, rigB=None, rigC=None, st=None, ep=None, bt=None):
                 'S18_pods': 0.3, 'S19_squad': 0.5, 'S20_blade': 0.3, 'S21_line': 0.5, 'S22_machines': 0.4, 'S23_charge': 0.4,
                 'S24_clash': 0.4, 'S25_dawn': 0.5, 'S26_eye': 0.2, 'S27_title': 0.0,
                 'S27_rise': 0.4, 'S28_banner': 0.5, 'S29_wide': -0.35, 'S30_title': 0.0,
-                'B1_firstblood': 0.4, 'B2_beam': 0.4, 'B3_standard': 0.5, 'B4_under': 0.5, 'B5_regroup': 0.4}
+                'B1_firstblood': 0.4, 'B2_beam': 0.4, 'B3_standard': 0.5, 'B4_under': 0.5, 'B5_regroup': 0.4,
+                'S31_dusk': 0.3, 'S32_lights': 0.4, 'S33_watch': 0.5}
+    EXPOSURE_END = {'S31_dusk': 1.2}
     vs = sc.view_settings
     for name, t0, t1 in SHOTS:
         vs.exposure = EXPOSURE[name]
         vs.keyframe_insert('exposure', frame=F(t0) if t0 > 0 else 1)
+        vs.exposure = EXPOSURE_END.get(name, EXPOSURE[name])      # (the dusk opens up as the light goes)
         vs.keyframe_insert('exposure', frame=F(t1) - 1)
     if st is not None:   # the clash whites out, then the light dies to black before dawn
         fl = SD.T3['flash']

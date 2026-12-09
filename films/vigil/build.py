@@ -9,7 +9,7 @@ import bpy
 ROOT = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ROOT)
 
-from scene import util as U, materials, armour, foundry, anim, shots, render_setup, planet, pod, drop, stand, epilogue, battle  # noqa: E402
+from scene import util as U, materials, armour, foundry, anim, shots, render_setup, planet, pod, drop, stand, epilogue, battle, coda  # noqa: E402
 
 
 def main():
@@ -37,6 +37,11 @@ def main():
     stand.apply_insert(battle.AT, battle.DUR)
     epilogue.apply_insert(battle.AT, battle.DUR)
     battle.configure()
+    # the coda, the vigil at nightfall, goes where the title was; the title moves to the very end
+    coda.configure()
+    anim.apply_insert(coda.AT, coda.DUR, coda.SHOTS)
+    stand.apply_insert(coda.AT, coda.DUR)
+    epilogue.apply_insert(coda.AT, coda.DUR)
     drop.DAWN = stand.T3['dawn']
     ch = anim.Choreo(R, FX, M, cols['fx'])
     drop.ACT2_END, drop.AMBIENT_END, drop.TITLE_AFTER = 64.0, stand.T3['dawn'], False
@@ -47,10 +52,12 @@ def main():
     stn.bake(ch.n_frames)
     ep = epilogue.Epilogue(ch, M, cols['fx'], stn.kneel, stn.kneel_blade)
     ep.bake(ch.n_frames)
+    cd = coda.Coda(ch, M, cols['fx'], ep)
+    cd.bake(ch.n_frames)
     bt = battle.Battle(ch, M, cols['fx'], stn)
     bt.bake()
     ch.bake()
-    shots.build(ch, FX, cols['cameras'], RB, RC, stn, ep, bt)
+    shots.build(ch, FX, cols['cameras'], RB, RC, stn, ep, bt, cd)
     shots.build_title(M, fonts, cols['title'], ch.cue, epilogue.T5['title'])
     render_setup.setup()
     os.makedirs(os.path.join(ROOT, 'out'), exist_ok=True)

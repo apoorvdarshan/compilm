@@ -134,18 +134,30 @@ def build_library():
     g.output(mix)
     M['molten'] = m
 
-    # ---- foundry iron: dark, oily, rusted where water runs
+    # ---- foundry iron: dark, oily, rusted where water runs: soft-edged rust in long runs down the metal, grime low down
     m, g = new('iron')
     co = g.coords('Object')
-    rust_n = g.noise(g.mapping(co, scale=(1, 1, 3.0)), scale=2.2, detail=8, rough=0.7)
-    rust = g.math('GREATER_THAN', rust_n.outputs['Fac'], 0.56)
-    base = g.mix(g.noise(co, scale=12, detail=4).outputs['Fac'], (0.020, 0.019, 0.018), (0.045, 0.040, 0.036))
-    col = g.mix(g.math('MULTIPLY', rust, 0.85), base, (0.10, 0.040, 0.018))
+    runs = g.noise(g.mapping(co, scale=(2.6, 2.6, 0.30)), scale=1.6, detail=8, rough=0.62)      # stretched down the height
+    fine = g.noise(co, scale=16, detail=6, rough=0.6)
+    rust = g.math('MULTIPLY', g.math('SUBTRACT', runs.outputs['Fac'], 0.50), 1.0 / 0.26, clamp=True)
+    rust = g.math('MULTIPLY', rust, g.math('ADD', 0.45, g.math('MULTIPLY', fine.outputs['Fac'], 0.6)))
+    base = g.mix(g.noise(co, scale=12, detail=4).outputs['Fac'], (0.020, 0.019, 0.018), (0.042, 0.038, 0.035))
+    col = g.mix(g.math('MULTIPLY', rust, 0.75), base, (0.062, 0.030, 0.016))
+    sep = g.node('ShaderNodeSeparateXYZ')                                   # big plates: seams every 2.4 m across, 1.6 m up
+    g.link(co, sep.inputs[0])
+
+    def seam(v, size):
+        f = g.math('FRACT', g.math('DIVIDE', v, size))
+        return g.math('GREATER_THAN', g.math('ABSOLUTE', g.math('SUBTRACT', f, 0.5)), 0.487)
+
+    seams = g.math('MAXIMUM', seam(sep.outputs[0], 2.4), g.math('MAXIMUM', seam(sep.outputs[1], 2.4), seam(sep.outputs[2], 1.6)))
+    col = g.mix(g.math('MULTIPLY', seams, 0.8), col, (0.008, 0.008, 0.008))
     edge, bev_n = edge_mask(g, 0.02, 25.0)
-    col = g.mix(g.math('MULTIPLY', edge, 0.5), col, (0.20, 0.19, 0.18))
-    rough = g.mix(rust, (0.55, 0.55, 0.55), (0.88, 0.88, 0.88))
-    g.output(g.bsdf(base=col, metal=g.math('SUBTRACT', 0.8, g.math('MULTIPLY', rust, 0.7)), rough=rough,
-                    normal=g.bump(rust_n.outputs['Fac'], 0.2, 0.004, bev_n)))
+    col = g.mix(g.math('MULTIPLY', edge, 0.4), col, (0.16, 0.15, 0.14))
+    rough = g.mix(rust, (0.52, 0.52, 0.52), (0.86, 0.86, 0.86))
+    height = g.math('SUBTRACT', g.math('MULTIPLY', runs.outputs['Fac'], 0.3), g.math('MULTIPLY', seams, 0.5))
+    g.output(g.bsdf(base=col, metal=g.math('SUBTRACT', 0.8, g.math('MULTIPLY', rust, 0.6)), rough=rough,
+                    normal=g.bump(height, 0.3, 0.004, bev_n)))
     M['iron'] = m
 
     # ---- foundry floor: dark cast concrete, oil-slick patches that catch the glow, scattered grit
@@ -373,7 +385,12 @@ def build_world_library(M):
     ph = g.math('ADD', g.math('MULTIPLY', t, 3.0), g.math('MULTIPLY', oi.outputs['Random'], 60.0))
     fl = g.math('ADD', 0.55, g.math('MULTIPLY', g.math('SINE', ph), 0.45))
     em = g.node('ShaderNodeEmission', Color=(1.0, 0.08, 0.03))
-    g.link(g.math('MULTIPLY', g.math('MULTIPLY', fl, 40.0), g.attr('glow', 'INSTANCER').outputs['Fac']), em.inputs['Strength'])
+    fade = g.node('ShaderNodeValue')                     # 1: all lit; keyed down to 0 they go out, and come back one by one
+    fade.label = 'enemy_fade'
+    fade.outputs[0].default_value = 1.0
+    on = g.math('MULTIPLY', g.math('SUBTRACT', g.math('MULTIPLY', fade.outputs[0], 1.15), oi.outputs['Random']), 12.0, clamp=True)
+    k = g.math('MULTIPLY', g.math('MULTIPLY', fl, 40.0), g.attr('glow', 'INSTANCER').outputs['Fac'])
+    g.link(g.math('MULTIPLY', k, on), em.inputs['Strength'])
     g.output(em)
     M['enemy_light'] = m
 

@@ -33,6 +33,11 @@ SOURCES = {
            (1501, 1764, 'v8/launch', 1), (1765, 1949, 'v2/frames', 925), (1950, 2007, 'v6/frames', 1110), (2008, 2376, 'v2/frames', 1168),
            (2377, 2988, 'v3/frames', 1537), (2989, 3324, 'v6/frames', 2149), (3325, 3648, 'v3/frames', 2149), (3649, 3878, 'v4/frames', 2473),
            (3879, 4008, 'v7/frames', 3039), (4009, 4116, 'v4/frames', 2833)],
+    # v10: the forge re-rendered (new iron), and the coda (nightfall, the vigil) before the title, which moves to the end
+    'v10': [(1, 336, 'v5/prologue', 1), (337, 1140, 'v10/frames', 1), (1141, 1380, 'v9/muster', 1), (1381, 1500, 'v2/frames', 805),
+            (1501, 1764, 'v8/launch', 1), (1765, 1949, 'v2/frames', 925), (1950, 2007, 'v6/frames', 1110), (2008, 2376, 'v2/frames', 1168),
+            (2377, 2988, 'v3/frames', 1537), (2989, 3324, 'v6/frames', 2149), (3325, 3648, 'v3/frames', 2149), (3649, 3878, 'v4/frames', 2473),
+            (3879, 4008, 'v7/frames', 3039), (4009, 4248, 'v10/frames', 3169), (4249, 4356, 'v4/frames', 2833)],
 }
 
 
