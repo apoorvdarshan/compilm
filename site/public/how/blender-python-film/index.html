@@ -103,7 +103,7 @@
 
     <article class="section wrap">
       <div class="prose article">
-<p><a href="/films/blink/">blink</a> has no project file that someone opened and edited. Its sets, lights, cameras and every keyframe come from running one Python script inside Blender 5.3. That script, <code>build.py</code>, starts from an empty scene, calls the nine modules in the <code>scene/</code> folder in a fixed order and saves two files: <code>blink.blend</code>, which is then rendered frame by frame, and <code>audio/cues.json</code>, the cue sheet the sound mix reads. This page walks through the script and how the modules fit together.</p>
+<p>Nobody assembled <a href="/films/blink/">blink</a> by hand in Blender&#39;s interface. Its sets, lights, cameras and every keyframe come from running one Python script inside Blender 5.3. That script, <code>build.py</code>, starts from an empty scene, calls the nine modules in the <code>scene/</code> folder in a fixed order and saves two files: <code>blink.blend</code>, which is then rendered frame by frame, and <code>audio/cues.json</code>, the cue sheet the sound mix reads. This page walks through the script and how the modules fit together.</p>
 <h2>One command</h2>
 <p>The whole build is a single line, run from the film&#39;s folder:</p>
 <pre><code class="language-sh">blender -b --factory-startup -P build.py                         # builds blink.blend and audio/cues.json
@@ -191,7 +191,7 @@
 </tr>
 </tbody></table></div>
 <p><code>build.py</code> itself is 46 lines, and <code>anim.py</code> is the longest module at about 800. With <code>render.py</code>, the picture side comes to about 2,700 lines of Python; the three audio scripts bring the total to about 3,000.</p>
-<p>The modules share numbers directly rather than copying them. The desk top is <code>DESK_TOP = 0.75</code> in <code>room.py</code>, the laptop&#39;s base sits at the same height, and <code>anim.py</code> imports <code>DESK_TOP</code> to put the cursor on the desk. <code>shots.py</code> imports the shot list and the table of beats from <code>anim.py</code>, so the film&#39;s timeline is written in one place.</p>
+<p>The modules import each other&#39;s numbers. <code>room.py</code> defines the desk top as <code>DESK_TOP = 0.75</code>, and <code>anim.py</code> imports it to put the cursor on the desk. <code>shots.py</code> imports the shot list and the table of beats from <code>anim.py</code>, so the film&#39;s timeline is written in one place.</p>
 <h2>Modelling with numbers</h2>
 <p>Nothing is imported from a model library. Solid objects come from a handful of helpers in <code>util.py</code>: <code>box()</code>, <code>cylinder()</code>, <code>sphere()</code>, <code>plane()</code>, <code>lathe()</code> for turned shapes, <code>curve_tube()</code> for anything bent, and <code>text()</code>. Sizes are in metres. The mug, for example, is a profile of seven points turned around its axis:</p>
 <pre><code class="language-python">    mug_r, mug_h = 0.041, 0.096
@@ -200,7 +200,7 @@
 </code></pre>
 <p>Read the points in order and they trace the outside wall up to the rim, back down the inside and across to the centre of the floor: a mug 82 mm wide and 96 mm tall. Its handle is a <code>curve_tube()</code> through four points, and the coffee is a thin cylinder. The only files the build loads from disk are two JetBrains Mono fonts, used for the terminal, the key legends and the title.</p>
 <h2>Same code, same film</h2>
-<p>Nothing in the build calls a random number generator. Where something needs variety, such as which windows are lit, the rhythm of the typing or a camera&#39;s handheld drift, the code uses <code>hash1</code>, a small integer hash in <code>util.py</code>, fed with fixed numbers. So the same code builds the same city and the same performance every time it runs, and a change to the film is always a change to the code.</p>
+<p>The build&#39;s Python never calls a random number generator. Where something needs variety, such as which windows are lit, the rhythm of the typing or a camera&#39;s handheld drift, the code uses <code>hash1</code>, a small integer hash in <code>util.py</code>, fed with fixed numbers. So the same code builds the same city and the same performance every time it runs, and a change to the film is always a change to the code.</p>
 <h2>What the build leaves behind</h2>
 <p><code>blink.blend</code> goes to <code>render.py</code>, which renders it one frame at a time (<a href="/how/rendering-in-cycles/">rendering in Cycles</a>). <code>audio/cues.json</code> goes to <code>audio/mix.py</code>, which places every sound on its frame (<a href="/how/sound-cue-sheet/">the sound cue sheet</a>). The <code>.blend</code> file is not kept in the repository: <code>.gitignore</code> lists <code>*.blend</code>, along with the <code>out/</code> folder of renders and the audio cache. Anyone with Blender 5.3 can rebuild the picture from <a href="https://github.com/apoorvdarshan/compilm/tree/main/films/blink" rel="noopener">the code on GitHub</a>.</p>
       </div>

@@ -137,7 +137,7 @@
                     s = 1 + 0.25 * math.sin(math.pi * u)
                     sx, sz = 1 / math.sqrt(s), s
 </code></pre>
-<p><code>u</code> runs from 0 to 1 across a hop. The position slides straight from one key to the next, and <code>4 * hgt * u * (1 - u)</code> adds a parabola that peaks at the hop&#39;s height halfway across. The cursor turns part of the way towards where it is heading. It stretches up to 25% taller in mid-air while its width and depth shrink to one over the square root of that, so width times depth times height stays at 1 and its volume never changes. After each landing, <code>wobble()</code> squashes it and lets it settle. The five hops land on H, E, L, L and O.</p>
+<p><code>u</code> runs from 0 to 1 across a hop. The position slides straight from one key to the next, and <code>4 * hgt * u * (1 - u)</code> adds a parabola that peaks at the hop&#39;s height halfway across. The cursor turns part of the way towards where it is heading. It stretches up to 25% taller in mid-air while its width and depth shrink to one over the square root of that, so width times depth times height stays at 1 and its volume never changes. After each landing, <code>wobble()</code> squashes it and lets it settle. The five hops land on H, E, L, L and O, and each landing types its letter on <a href="/how/the-laptop-in-code/">the laptop&#39;s screen</a>.</p>
 <h2>The flight: a spline with a timetable</h2>
 <p>From the jump at 45.0 seconds until it is back in front of the screen at 68.95, the cursor follows a <code>Path</code> through 33 waypoints, each a time and a position. The class threads a Catmull-Rom curve through the points, samples it 40 times per segment to measure the distance along it, then fits a monotone cubic that maps time to distance:</p>
 <pre><code class="language-python">        self.s_of_t = monotone(self.t, self.wp_s)
@@ -162,9 +162,9 @@
                 t = (f - 1) / FPS
                 o.location = (x0 + c[&#39;dir&#39;] * c[&#39;speed&#39;] * (t - 47.0), c[&#39;lane_y&#39;], CT.STREET_Z + 0.05)
 </code></pre>
-<p>Because <code>build.py</code> makes new keyframes linear, two keys give each car a constant speed for the whole film.</p>
+<p>Because <a href="/how/blender-python-film/">build.py</a> makes new keyframes linear, two keys give each car a constant speed for the whole film.</p>
 <h2>Rhythm from a hash</h2>
-<p>The programmer&#39;s typing is uneven, like real typing, but uneven in the same way every build:</p>
+<p>The programmer&#39;s typing is uneven, but the same in every build:</p>
 <pre><code class="language-python">                t += (1 / cps) * (0.55 + 0.9 * U.hash1(seed * 977 + i * 31))
 </code></pre>
 <p>Each gap between keystrokes is between 0.55 and 1.45 times the average for that command. The terminal&#39;s own cursor follows the keystrokes: it stays lit for 0.53 seconds after the last key, then turns off and on every 0.53 seconds, and it is dark while the cursor is out exploring.</p>

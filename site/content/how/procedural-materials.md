@@ -1,6 +1,6 @@
 ---
 title: "Procedural materials in blink: node graphs, no textures"
-description: "How every surface in blink is a Blender node graph written in Python: walnut, brushed aluminium, rain on glass and a glowing cursor, with no image textures."
+description: "How every surface in blink is a node graph written in Python: walnut, brushed aluminium, rain on glass and a glowing cursor, with no image textures."
 path: /how/procedural-materials/
 section: how
 summary: "Walnut grain, brushed metal and rain on glass, each built node by node in Python, with no image textures."
@@ -39,7 +39,7 @@ def new(name):
 
 With `g` in hand, `g.math('MULTIPLY', a, 0.6)` adds a Math node, sets its operation, wires `a` into the first input and types 0.6 into the second. `g.ramp()` builds a colour ramp from a list of stops, and `g.bsdf()` creates a Principled BSDF with short names for its inputs, so `rough=` means Roughness and `coat=` means Coat Weight.
 
-`build_library()` returns the materials in one dictionary, and the rest of the build asks for them by name. A few materials that belong to a single module are made where they are used, with the same `new()` helper: the city's plain concrete and apartment glow, the flat cursor on the screen, the screen ripple and the end-title lettering.
+`build_library()` returns the materials in one dictionary, and the rest of the build asks for them by name. A few materials that belong to a single module are made where they are used, with the same `new()` helper, such as the city's plain concrete, the flat cursor on the screen and the end-title lettering.
 
 ## Walnut desk
 
@@ -73,7 +73,7 @@ The laptop is "lightly brushed space grey", in the words of the code's comment:
     b = g.bsdf(base=(0.36, 0.37, 0.39), metal=1.0, rough=rough, aniso=0.6, normal=g.bump(brush.outputs['Fac'], 0.03, 0.0005))
 ```
 
-Squeezing a noise texture 400 times along one axis turns it into fine parallel lines: the brushing. The lines vary the roughness between 0.26 and 0.38 and add a bump a fraction of a millimetre deep. The surface is fully metallic, with an anisotropy of 0.6 that stretches its highlights.
+Squeezing a noise texture 400 times along one axis turns it into fine parallel lines: the brushing. The lines vary the roughness between 0.26 and 0.38 and add a very shallow bump. The surface is fully metallic, with an anisotropy of 0.6 that stretches its highlights.
 
 ## Rain on the window
 
@@ -90,15 +90,10 @@ The glass itself is perfectly clear: full transmission, zero roughness, thin-wal
 
 ## A cursor that glows from inside
 
-The hero of the film is a material too:
-
 ```python
     lw = g.node('ShaderNodeLayerWeight', Blend=0.35)
     edge = g.ramp(lw.outputs['Facing'], [(0.0, (1.0, 1.0, 1.0)), (0.55, (0.80, 1.0, 0.92)), (1.0, (0.45, 1.0, 0.78))])
     glow = g.attr('glow')
-    em = g.node('ShaderNodeEmission')
-    g.link(edge, em.inputs['Color'])
-    g.link(g.math('MULTIPLY', glow.outputs['Fac'], 1.7), em.inputs['Strength'])
 ```
 
 The Layer Weight node's Facing output runs a ramp from white to mint, so the block is white where it faces the camera and turns mint green towards its edges. The emission's strength is the cursor's `glow` times 1.7, and the same `glow` blends between that emission and a glossy, coated shell. When the cursor blinks off, it becomes a pale frosted block instead of vanishing. `character.py` puts a small point light inside it and stops the block casting shadows, "so its inner light can get out".

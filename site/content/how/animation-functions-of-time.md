@@ -71,7 +71,7 @@ def wobble(t, freq=4.0, damp=6.0):
                     sx, sz = 1 / math.sqrt(s), s
 ```
 
-`u` runs from 0 to 1 across a hop. The position slides straight from one key to the next, and `4 * hgt * u * (1 - u)` adds a parabola that peaks at the hop's height halfway across. The cursor turns part of the way towards where it is heading. It stretches up to 25% taller in mid-air while its width and depth shrink to one over the square root of that, so width times depth times height stays at 1 and its volume never changes. After each landing, `wobble()` squashes it and lets it settle. The five hops land on H, E, L, L and O.
+`u` runs from 0 to 1 across a hop. The position slides straight from one key to the next, and `4 * hgt * u * (1 - u)` adds a parabola that peaks at the hop's height halfway across. The cursor turns part of the way towards where it is heading. It stretches up to 25% taller in mid-air while its width and depth shrink to one over the square root of that, so width times depth times height stays at 1 and its volume never changes. After each landing, `wobble()` squashes it and lets it settle. The five hops land on H, E, L, L and O, and each landing types its letter on [the laptop's screen](/how/the-laptop-in-code/).
 
 ## The flight: a spline with a timetable
 
@@ -115,11 +115,11 @@ The six cars in the street below are simpler still. Each gets two keyframes, at 
                 o.location = (x0 + c['dir'] * c['speed'] * (t - 47.0), c['lane_y'], CT.STREET_Z + 0.05)
 ```
 
-Because `build.py` makes new keyframes linear, two keys give each car a constant speed for the whole film.
+Because [build.py](/how/blender-python-film/) makes new keyframes linear, two keys give each car a constant speed for the whole film.
 
 ## Rhythm from a hash
 
-The programmer's typing is uneven, like real typing, but uneven in the same way every build:
+The programmer's typing is uneven, but the same in every build:
 
 ```python
                 t += (1 / cps) * (0.55 + 0.9 * U.hash1(seed * 977 + i * 31))

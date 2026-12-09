@@ -22,7 +22,7 @@ faq:
     a: "The score is one Eleven Music composition planned section by section, and the 46 sound effects come from the ElevenLabs sound effects API. A script places all 71 sound events on their frames."
 ---
 
-blink is the first Compilm film: 84 seconds about a terminal cursor that gets one night away from the screen. It was made entirely in code by Claude Opus 5.5 and directed by Apoorv Darshan. Nothing in it was modelled, painted or keyframed by hand. About 3,000 lines of Python build the room, the city and every camera move in Blender 5.3, and each of its 2,016 frames was rendered on its own.
+blink is the first Compilm film: 84 seconds about a terminal cursor that gets one night away from the screen. It was made entirely in code by Claude Opus 5.5 and directed by Apoorv Darshan. Nothing in it was modelled, painted or keyframed by hand. About 2,700 lines of Python build the room, the city and every camera move in Blender 5.3, about 300 more make the sound, and each of its 2,016 frames was rendered on its own.
 
 ## The story
 
@@ -53,8 +53,8 @@ There is no dialogue. The cursor is a small glowing block, and it acts through h
 |---|---|
 | Length | 84 seconds at 24 fps, 2,016 frames |
 | Resolution | 1920×818 (2.35:1) |
-| Code | About 3,000 lines of Python driving Blender 5.3 |
-| Shots | 20, each with its own camera that pulls its own focus |
+| Code | About 3,000 lines of Python: about 2,700 for the picture in Blender 5.3, about 300 for the sound |
+| Shots | 20, each with its own camera; 19 pull their own focus |
 | Materials | Procedural node graphs only, no image textures |
 | Downloaded assets | One font, JetBrains Mono |
 | Renderer | Cycles on the GPU of an Apple M4 laptop |
@@ -68,7 +68,7 @@ There is no dialogue. The cursor is a small glowing block, and it acts through h
 
 The code builds everything on screen: the laptop with its backlit keyboard, the desk, the mug, rain on the window, and a city with lit windows, wet streets and cars. The overall structure is explained in [making a film with Blender and Python](/how/blender-python-film/), and two of the biggest pieces have their own pages: [the laptop](/how/the-laptop-in-code/) and [the city](/how/building-a-city-in-code/). The wood, plaster, aluminium and asphalt are all [procedural materials](/how/procedural-materials/), built from node graphs rather than photographs.
 
-Every move is [a function of time](/how/animation-functions-of-time/). Given a moment in the film, the code works out where the cursor, the pencil and the cars should be, and writes the answer as keyframes. Each shot's camera does the same for its position, lens and focus distance, which is how [every camera pulls its own focus](/how/cameras-in-code/).
+Every move is [a function of time](/how/animation-functions-of-time/). Given a moment in the film, the code works out where the cursor, the pencil and the cars should be, and writes the answer as keyframes. Each shot's camera does the same for its position, lens and focus distance, which is how [the cameras pull their own focus](/how/cameras-in-code/).
 
 Cycles then path-traces each frame ([rendering in Cycles](/how/rendering-in-cycles/)). The score was [planned section by section against the edit](/how/scoring-with-eleven-music/). The Blender build also writes a cue sheet, and `audio/mix.py` uses it to place all 71 sound events on their frames with ffmpeg and normalise the loudness ([the sound cue sheet](/how/sound-cue-sheet/)). Last, the frames and the mix are [encoded into the final video](/how/encoding-for-social/).
 

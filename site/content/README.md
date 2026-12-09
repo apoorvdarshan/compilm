@@ -63,9 +63,9 @@ and every frame is rendered one by one. Directed by Apoorv Darshan. Website http
 - Story: a terminal cursor waits for its programmer to go to bed. Then it pushes out of the laptop screen,
   explores the desk, squeezes out under the window, flies over the city at night and races home before
   dawn. When the programmer comes back and types `git status`, something new is there.
-- About 3,000 lines of Python drive Blender 5.3. Every material is a procedural node graph (no image
+- About 3,000 lines of Python in all: about 2,700 build the picture in Blender 5.3, about 300 make the sound. Every material is a procedural node graph (no image
   textures). The only downloaded asset is a font (JetBrains Mono). Every move is a function of time.
-  20 shots, each with its own camera that pulls its own focus.
+  20 shots, each with its own camera; all but the end title camera pull their own focus.
 - Rendered in Cycles on the GPU of an Apple M4 laptop: 20 samples with adaptive sampling and
   OpenImageDenoise, AgX colour, motion blur, lens bloom in the compositor. About 7 seconds a frame,
   just under four hours for all 2,016 frames.

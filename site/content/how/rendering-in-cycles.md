@@ -29,7 +29,7 @@ sources:
     url: https://docs.blender.org/manual/en/latest/compositing/types/filter/glare.html
 ---
 
-Every frame of [blink](/films/blink/) is path-traced by Cycles, Blender's production renderer, on the GPU of an Apple M4 laptop. The settings live in `scene/render_setup.py`, which the build runs as its last step ([how the build works](/how/blender-python-film/)), and the frames are rendered by `render.py`, a 44-line script. At these settings a frame took about 7 seconds, and all 2,016 frames took just under four hours.
+Every frame of [blink](/films/blink/) is path-traced by Cycles, Blender's path-tracing renderer, on the GPU of an Apple M4 laptop. The settings live in `scene/render_setup.py`, which the build runs as its last step ([how the build works](/how/blender-python-film/)), and the frames are rendered by `render.py`, a 44-line script. At these settings a frame took about 7 seconds, and all 2,016 frames took just under four hours.
 
 The module's first line sums it up:
 

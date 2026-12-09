@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Procedural materials in blink: node graphs, no textures | Compilm</title>
-  <meta name="description" content="How every surface in blink is a Blender node graph written in Python: walnut, brushed aluminium, rain on glass and a glowing cursor, with no image textures.">
+  <meta name="description" content="How every surface in blink is a node graph written in Python: walnut, brushed aluminium, rain on glass and a glowing cursor, with no image textures.">
   <link rel="canonical" href="https://compilm.com/how/procedural-materials/">
   <meta name="theme-color" content="#000000">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -18,7 +18,7 @@
   <meta property="og:site_name" content="Compilm">
   <meta property="og:url" content="https://compilm.com/how/procedural-materials/">
   <meta property="og:title" content="Procedural materials in blink: node graphs, no textures | Compilm">
-  <meta property="og:description" content="How every surface in blink is a Blender node graph written in Python: walnut, brushed aluminium, rain on glass and a glowing cursor, with no image textures.">
+  <meta property="og:description" content="How every surface in blink is a node graph written in Python: walnut, brushed aluminium, rain on glass and a glowing cursor, with no image textures.">
   <meta property="og:image" content="https://compilm.com/og.png">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:site" content="@compilmstudio">
@@ -53,7 +53,7 @@
   "@context": "https://schema.org",
   "url": "https://compilm.com/how/procedural-materials/",
   "name": "Procedural materials in blink: node graphs, no textures",
-  "description": "How every surface in blink is a Blender node graph written in Python: walnut, brushed aluminium, rain on glass and a glowing cursor, with no image textures.",
+  "description": "How every surface in blink is a node graph written in Python: walnut, brushed aluminium, rain on glass and a glowing cursor, with no image textures.",
   "@type": "Article",
   "headline": "Procedural materials in blink: node graphs, no textures",
   "datePublished": "2026-12-09",
@@ -116,7 +116,7 @@
     return m, G(m)
 </code></pre>
 <p>With <code>g</code> in hand, <code>g.math(&#39;MULTIPLY&#39;, a, 0.6)</code> adds a Math node, sets its operation, wires <code>a</code> into the first input and types 0.6 into the second. <code>g.ramp()</code> builds a colour ramp from a list of stops, and <code>g.bsdf()</code> creates a Principled BSDF with short names for its inputs, so <code>rough=</code> means Roughness and <code>coat=</code> means Coat Weight.</p>
-<p><code>build_library()</code> returns the materials in one dictionary, and the rest of the build asks for them by name. A few materials that belong to a single module are made where they are used, with the same <code>new()</code> helper: the city&#39;s plain concrete and apartment glow, the flat cursor on the screen, the screen ripple and the end-title lettering.</p>
+<p><code>build_library()</code> returns the materials in one dictionary, and the rest of the build asks for them by name. A few materials that belong to a single module are made where they are used, with the same <code>new()</code> helper, such as the city&#39;s plain concrete, the flat cursor on the screen and the end-title lettering.</p>
 <h2>Walnut desk</h2>
 <p>The desk is walnut veneer under a satin varnish, in thirteen lines:</p>
 <pre><code class="language-python">    m, g = new(&#39;wood_desk&#39;)
@@ -140,7 +140,7 @@
     rough = g.math(&#39;MULTIPLY_ADD&#39;, brush.outputs[&#39;Fac&#39;], 0.12, 0.26)
     b = g.bsdf(base=(0.36, 0.37, 0.39), metal=1.0, rough=rough, aniso=0.6, normal=g.bump(brush.outputs[&#39;Fac&#39;], 0.03, 0.0005))
 </code></pre>
-<p>Squeezing a noise texture 400 times along one axis turns it into fine parallel lines: the brushing. The lines vary the roughness between 0.26 and 0.38 and add a bump a fraction of a millimetre deep. The surface is fully metallic, with an anisotropy of 0.6 that stretches its highlights.</p>
+<p>Squeezing a noise texture 400 times along one axis turns it into fine parallel lines: the brushing. The lines vary the roughness between 0.26 and 0.38 and add a very shallow bump. The surface is fully metallic, with an anisotropy of 0.6 that stretches its highlights.</p>
 <h2>Rain on the window</h2>
 <pre><code class="language-python">    vor = g.node(&#39;ShaderNodeTexVoronoi&#39;, Scale=260.0, Randomness=1.0, _feature=&#39;SMOOTH_F1&#39;)
     vor.inputs[&#39;Smoothness&#39;].default_value = 1.0
@@ -151,13 +151,9 @@
 </code></pre>
 <p>The glass itself is perfectly clear: full transmission, zero roughness, thin-walled, with an index of refraction of 1.33. The rain exists only in the surface normal. A Voronoi texture in smooth F1 mode turns its distance into a field of small rounded domes, one per drop. A larger noise, thresholded at 0.47, leaves patches of the glass dry. A second Voronoi at scale 900 adds a mist of much smaller droplets. The combined height goes into a Bump node, and the bent normals make each drop bend the lights behind the glass, which is what the comment above this material means by &quot;refracts the city behind&quot;. The same material is on both panes of the sash window.</p>
 <h2>A cursor that glows from inside</h2>
-<p>The hero of the film is a material too:</p>
 <pre><code class="language-python">    lw = g.node(&#39;ShaderNodeLayerWeight&#39;, Blend=0.35)
     edge = g.ramp(lw.outputs[&#39;Facing&#39;], [(0.0, (1.0, 1.0, 1.0)), (0.55, (0.80, 1.0, 0.92)), (1.0, (0.45, 1.0, 0.78))])
     glow = g.attr(&#39;glow&#39;)
-    em = g.node(&#39;ShaderNodeEmission&#39;)
-    g.link(edge, em.inputs[&#39;Color&#39;])
-    g.link(g.math(&#39;MULTIPLY&#39;, glow.outputs[&#39;Fac&#39;], 1.7), em.inputs[&#39;Strength&#39;])
 </code></pre>
 <p>The Layer Weight node&#39;s Facing output runs a ramp from white to mint, so the block is white where it faces the camera and turns mint green towards its edges. The emission&#39;s strength is the cursor&#39;s <code>glow</code> times 1.7, and the same <code>glow</code> blends between that emission and a glossy, coated shell. When the cursor blinks off, it becomes a pale frosted block instead of vanishing. <code>character.py</code> puts a small point light inside it and stops the block casting shadows, &quot;so its inner light can get out&quot;.</p>
 <h2>Materials that listen to the animation</h2>

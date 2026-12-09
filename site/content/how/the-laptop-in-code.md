@@ -1,6 +1,6 @@
 ---
 title: "The laptop in code: backlit keys and a live terminal"
-description: "How scene/laptop.py builds blink's laptop: 77 bevelled keys, a backlight that wakes under the cursor, an 80-column terminal and RGB sub-pixels for one shot."
+description: "How laptop.py builds blink's laptop: 77 bevelled keys, a backlight that wakes under the cursor, an 80-column terminal and RGB sub-pixels for one shot."
 path: /how/the-laptop-in-code/
 section: how
 summary: "77 keys, a lid on a hinge, a screen with sub-pixels and a terminal where every typed character is its own object."
@@ -37,7 +37,7 @@ The keyboard is a table of rows, each a list of keys with their widths in key un
     ('home', [('caps', 1.75)] + [(c, 1) for c in "ASDFGHJKL;'"] + [('enter', 1.75)]),
 ```
 
-Six rows like this one, from the function keys to the space bar, add up to 77 keys, and every row comes to 14.5 units, the width of the keyboard well. A unit is 18.7 mm, a keycap is 15.8 mm across, and the function row is a shallower 10.6 mm. Each key becomes up to three objects: a bevelled box for the cap, a thin box just beneath it for the backlight that bleeds around its edges, and its legend as a text object parented to the key. Single characters are centred; longer labels such as `caps` and `enter` are smaller, in lower case and set in the corner.
+Six rows like this one, from the function keys to the space bar, add up to 77 keys, and every row comes to 14.5 units, the width of the keyboard well. A unit is 18.7 mm, a keycap is 15.8 mm across, and the function row is only 10.6 mm deep. Each key becomes up to three objects: a bevelled box for the cap, a thin box just beneath it for the backlight that bleeds around its edges, and its legend as a text object parented to the key. Single characters are centred; longer labels such as `caps` and `enter` are smaller, in lower case and set in the corner.
 
 ## A backlight that wakes under the cursor
 
@@ -93,7 +93,7 @@ At a glow of zero the character is fully transparent. The animation steps its gl
 
 ## The flat cursor and the ripple
 
-The terminal's block cursor, built in `character.py`, is a plane 98% of a cell in size. It sits at the insertion point, which moves as text is typed, and blinks on a 0.53-second rhythm. While the cursor is out exploring, the block stays dark: the terminal has lost its cursor. When the cursor pushes against the glass from inside, at 12.5 and 13.35 seconds, and again when it pops out and when it dives back, rainbow rings spread across the screen from that spot:
+The terminal's block cursor, built in `character.py`, is a plane 98% of a cell in size. It sits at the insertion point and blinks on a 0.53-second rhythm. While the cursor is out exploring, the block stays dark. When the cursor pushes against the glass from inside, at 12.5 and 13.35 seconds, and again when it pops out and when it dives back, rainbow rings spread across the screen from that spot:
 
 ```python
     ring = g.math('MULTIPLY', g.math('SINE', g.math('MULTIPLY', d, 60.0)), g.math('SUBTRACT', 1.0, g.math('MULTIPLY', d, 2.0), clamp=True))

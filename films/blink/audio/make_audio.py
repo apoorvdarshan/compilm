@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generate every sound in the film with ElevenLabs: sound effects (text to SFX) and the score (Eleven Music).
 
-Usage:  ELEVEN_KEY_FILE=/path/to/key python3 audio/make_audio.py [--sfx] [--music] [--force name]
+Usage:  ELEVEN_KEY_FILE=/path/to/key python3 audio/make_audio.py [--sfx] [--music] [--force=name]
 The key is read from a file (never passed on the command line or stored in the repo).
 Results are cached in audio/cache/, so re-running costs nothing.
 """

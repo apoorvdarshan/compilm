@@ -31,7 +31,7 @@ The strength of motion graphics is explanation. It is a natural way to show an i
 
 In a code-made film, nobody models, paints or keyframes anything by hand. AI writes code for every set, every light and every camera move, and the renderer produces the frames one at a time.
 
-Our first film, [blink](/films/blink/), is about 3,000 lines of Python driving Blender 5.3. Its materials are procedural node graphs with no image textures, every move is a function of time, and Cycles path-traces each of its 2,016 frames. The code still writes keyframes, but nobody places them: functions of time work out the values. [Animation as functions of time](/how/animation-functions-of-time/) shows how.
+Our first film, [blink](/films/blink/), is about 3,000 lines of Python, most of it driving Blender 5.3. Its materials are procedural node graphs with no image textures, every move is a function of time, and Cycles path-traces each of its 2,016 frames. The code still writes keyframes, but nobody places them: functions of time work out the values. [Animation as functions of time](/how/animation-functions-of-time/) shows how.
 
 The strength of a code-made film is story and light: a character, a place and a camera moving through it, with depth of field and motion blur, rendered rather than drawn.
 

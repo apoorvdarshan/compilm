@@ -23,7 +23,7 @@ You iterate by changing the prompt or the references and generating again. Whate
 
 ## How a code-made film works
 
-In a Compilm film, the AI's job is writing code: the code that builds the sets, places the lights and moves the camera. Nothing is modelled, painted or keyframed by hand, and the frames come from a renderer, one at a time. For [blink](/films/blink/), that code is about 3,000 lines of Python driving Blender 5.3, rendered in Cycles.
+In a Compilm film, the AI's job is writing code: the code that builds the sets, places the lights and moves the camera. Nothing is modelled, painted or keyframed by hand, and the frames come from a renderer, one at a time. For [blink](/films/blink/), that code is about 3,000 lines of Python, most of it driving Blender 5.3, with Cycles rendering the frames.
 
 The code is the source of the film. An object is where it is because a line of code puts it there. To change the film, you change the code and render again.
 

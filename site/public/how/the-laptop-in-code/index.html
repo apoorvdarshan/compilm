@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>The laptop in code: backlit keys and a live terminal | Compilm</title>
-  <meta name="description" content="How scene/laptop.py builds blink's laptop: 77 bevelled keys, a backlight that wakes under the cursor, an 80-column terminal and RGB sub-pixels for one shot.">
+  <meta name="description" content="How laptop.py builds blink's laptop: 77 bevelled keys, a backlight that wakes under the cursor, an 80-column terminal and RGB sub-pixels for one shot.">
   <link rel="canonical" href="https://compilm.com/how/the-laptop-in-code/">
   <meta name="theme-color" content="#000000">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -18,7 +18,7 @@
   <meta property="og:site_name" content="Compilm">
   <meta property="og:url" content="https://compilm.com/how/the-laptop-in-code/">
   <meta property="og:title" content="The laptop in code: backlit keys and a live terminal | Compilm">
-  <meta property="og:description" content="How scene/laptop.py builds blink's laptop: 77 bevelled keys, a backlight that wakes under the cursor, an 80-column terminal and RGB sub-pixels for one shot.">
+  <meta property="og:description" content="How laptop.py builds blink's laptop: 77 bevelled keys, a backlight that wakes under the cursor, an 80-column terminal and RGB sub-pixels for one shot.">
   <meta property="og:image" content="https://compilm.com/og.png">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:site" content="@compilmstudio">
@@ -53,7 +53,7 @@
   "@context": "https://schema.org",
   "url": "https://compilm.com/how/the-laptop-in-code/",
   "name": "The laptop in code: backlit keys and a live terminal",
-  "description": "How scene/laptop.py builds blink's laptop: 77 bevelled keys, a backlight that wakes under the cursor, an 80-column terminal and RGB sub-pixels for one shot.",
+  "description": "How laptop.py builds blink's laptop: 77 bevelled keys, a backlight that wakes under the cursor, an 80-column terminal and RGB sub-pixels for one shot.",
   "@type": "Article",
   "headline": "The laptop in code: backlit keys and a live terminal",
   "datePublished": "2026-12-09",
@@ -115,7 +115,7 @@ SCREEN = dict(w=0.285, h=0.180, cz=0.111)  # display area, centre height on the 
 <p>The keyboard is a table of rows, each a list of keys with their widths in key units:</p>
 <pre><code class="language-python">    (&#39;home&#39;, [(&#39;caps&#39;, 1.75)] + [(c, 1) for c in &quot;ASDFGHJKL;&#39;&quot;] + [(&#39;enter&#39;, 1.75)]),
 </code></pre>
-<p>Six rows like this one, from the function keys to the space bar, add up to 77 keys, and every row comes to 14.5 units, the width of the keyboard well. A unit is 18.7 mm, a keycap is 15.8 mm across, and the function row is a shallower 10.6 mm. Each key becomes up to three objects: a bevelled box for the cap, a thin box just beneath it for the backlight that bleeds around its edges, and its legend as a text object parented to the key. Single characters are centred; longer labels such as <code>caps</code> and <code>enter</code> are smaller, in lower case and set in the corner.</p>
+<p>Six rows like this one, from the function keys to the space bar, add up to 77 keys, and every row comes to 14.5 units, the width of the keyboard well. A unit is 18.7 mm, a keycap is 15.8 mm across, and the function row is only 10.6 mm deep. Each key becomes up to three objects: a bevelled box for the cap, a thin box just beneath it for the backlight that bleeds around its edges, and its legend as a text object parented to the key. Single characters are centred; longer labels such as <code>caps</code> and <code>enter</code> are smaller, in lower case and set in the corner.</p>
 <h2>A backlight that wakes under the cursor</h2>
 <p>The legend and the ring beneath each key glow with the key&#39;s <code>glow</code> property: the legend emits at six times its value and the ring at 0.9 times. Every key starts at zero, so the keyboard is dark. When the cursor lands on a key, <code>anim.py</code> keys a short envelope for it:</p>
 <pre><code class="language-python">            for (dt, dz, gl) in ((-0.05, 0.0, 0.0), (0.0, -0.0008, 1.0), (0.18, -0.0006, 1.0), (0.45, 0.0, 0.7), (2.0, 0.0, 0.0)):
@@ -145,7 +145,7 @@ LINE_H = 0.0071
 </code></pre>
 <p>At a glow of zero the character is fully transparent. The animation steps its glow from 0 to 1 between two neighbouring frames, so a letter appears on exactly the frame it is typed. Colours come from the same material function: a cyan <code>~</code> and a green <code>$</code> for the prompt, near-white for typed text, blue for output and red for <code>world/</code>.</p>
 <h2>The flat cursor and the ripple</h2>
-<p>The terminal&#39;s block cursor, built in <code>character.py</code>, is a plane 98% of a cell in size. It sits at the insertion point, which moves as text is typed, and blinks on a 0.53-second rhythm. While the cursor is out exploring, the block stays dark: the terminal has lost its cursor. When the cursor pushes against the glass from inside, at 12.5 and 13.35 seconds, and again when it pops out and when it dives back, rainbow rings spread across the screen from that spot:</p>
+<p>The terminal&#39;s block cursor, built in <code>character.py</code>, is a plane 98% of a cell in size. It sits at the insertion point and blinks on a 0.53-second rhythm. While the cursor is out exploring, the block stays dark. When the cursor pushes against the glass from inside, at 12.5 and 13.35 seconds, and again when it pops out and when it dives back, rainbow rings spread across the screen from that spot:</p>
 <pre><code class="language-python">    ring = g.math(&#39;MULTIPLY&#39;, g.math(&#39;SINE&#39;, g.math(&#39;MULTIPLY&#39;, d, 60.0)), g.math(&#39;SUBTRACT&#39;, 1.0, g.math(&#39;MULTIPLY&#39;, d, 2.0), clamp=True))
 </code></pre>
 <p>A sine of the distance from the centre makes the rings, fading towards the edge, and their colour cycles from pink through green to blue. The animation grows the plane and fades the rings over 0.9 seconds after each push. How those moments are timed is covered in <a href="/how/animation-functions-of-time/">animation as functions of time</a>, and the materials in <a href="/how/procedural-materials/">procedural materials</a>. The module is <a href="https://github.com/apoorvdarshan/compilm/blob/main/films/blink/scene/laptop.py" rel="noopener">laptop.py on GitHub</a>.</p>

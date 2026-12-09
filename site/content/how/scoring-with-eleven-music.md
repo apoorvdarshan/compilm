@@ -1,6 +1,6 @@
 ---
 title: "Scoring blink with Eleven Music, section by section"
-description: "How blink's score was planned in Python: 11 sections timed to the edit, styles for each one, a single Eleven Music composition, and takes ranked by loudness."
+description: "How blink's score was planned in Python: 11 sections timed to the edit, styles for each, a single Eleven Music composition, and takes ranked by loudness."
 path: /how/scoring-with-eleven-music/
 section: how
 summary: "An 84-second score written as a composition plan in Python, then generated, compared and chosen by its loudness."

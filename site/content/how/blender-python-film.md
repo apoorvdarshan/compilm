@@ -19,7 +19,7 @@ sources:
     url: https://docs.blender.org/manual/en/latest/advanced/command_line/arguments.html
 ---
 
-[blink](/films/blink/) has no project file that someone opened and edited. Its sets, lights, cameras and every keyframe come from running one Python script inside Blender 5.3. That script, `build.py`, starts from an empty scene, calls the nine modules in the `scene/` folder in a fixed order and saves two files: `blink.blend`, which is then rendered frame by frame, and `audio/cues.json`, the cue sheet the sound mix reads. This page walks through the script and how the modules fit together.
+Nobody assembled [blink](/films/blink/) by hand in Blender's interface. Its sets, lights, cameras and every keyframe come from running one Python script inside Blender 5.3. That script, `build.py`, starts from an empty scene, calls the nine modules in the `scene/` folder in a fixed order and saves two files: `blink.blend`, which is then rendered frame by frame, and `audio/cues.json`, the cue sheet the sound mix reads. This page walks through the script and how the modules fit together.
 
 ## One command
 
@@ -93,7 +93,7 @@ Then the build writes its two outputs and reports what it made:
 
 `build.py` itself is 46 lines, and `anim.py` is the longest module at about 800. With `render.py`, the picture side comes to about 2,700 lines of Python; the three audio scripts bring the total to about 3,000.
 
-The modules share numbers directly rather than copying them. The desk top is `DESK_TOP = 0.75` in `room.py`, the laptop's base sits at the same height, and `anim.py` imports `DESK_TOP` to put the cursor on the desk. `shots.py` imports the shot list and the table of beats from `anim.py`, so the film's timeline is written in one place.
+The modules import each other's numbers. `room.py` defines the desk top as `DESK_TOP = 0.75`, and `anim.py` imports it to put the cursor on the desk. `shots.py` imports the shot list and the table of beats from `anim.py`, so the film's timeline is written in one place.
 
 ## Modelling with numbers
 
@@ -109,7 +109,7 @@ Read the points in order and they trace the outside wall up to the rim, back dow
 
 ## Same code, same film
 
-Nothing in the build calls a random number generator. Where something needs variety, such as which windows are lit, the rhythm of the typing or a camera's handheld drift, the code uses `hash1`, a small integer hash in `util.py`, fed with fixed numbers. So the same code builds the same city and the same performance every time it runs, and a change to the film is always a change to the code.
+The build's Python never calls a random number generator. Where something needs variety, such as which windows are lit, the rhythm of the typing or a camera's handheld drift, the code uses `hash1`, a small integer hash in `util.py`, fed with fixed numbers. So the same code builds the same city and the same performance every time it runs, and a change to the film is always a change to the code.
 
 ## What the build leaves behind
 

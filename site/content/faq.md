@@ -16,7 +16,7 @@ faq:
   - q: "Who directs Compilm films?"
     a: "Compilm films are directed by Apoorv Darshan. AI writes the code that builds them."
   - q: "Which AI made blink?"
-    a: "Claude Opus 5.5 made blink entirely in code, and Apoorv Darshan directed it. The film's code is about 3,000 lines of Python that build it in Blender 5.3."
+    a: "Claude Opus 5.5 made blink entirely in code, and Apoorv Darshan directed it. The film's code is about 3,000 lines of Python: most of it builds the film in Blender 5.3, and the rest makes the sound."
   - q: "How much does a film cost?"
     a: "A title sting is $149, a teaser $499 and a launch film $1,499. Longer films and series are quoted after a brief. Prices are in US dollars."
   - q: "How does payment work?"

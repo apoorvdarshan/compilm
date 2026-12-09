@@ -279,7 +279,7 @@
 <p>Because focus is a point rather than a distance, a focus pull is just a different point. In the pencil shot it is one line:</p>
 <pre><code class="language-python">        focus = pen if T[&#39;bump&#39;] &lt; t &lt; T[&#39;fall&#39;] + 0.1 else c
 </code></pre>
-<p>From the moment the cursor bumps the pencil until just after the pencil falls off the desk, focus rides on the pencil, then returns to the cursor. In S03, a 100 mm lens about 4 to 5 cm from the screen holds the cursor&#39;s home on the screen sharp until it pops out, then follows it into the room. In S15, focus stays on the flying cursor until it dives into the screen, then settles on the cell where it reappears as the terminal&#39;s cursor.</p>
+<p>From the moment the cursor bumps the pencil until just after the pencil falls off the desk, focus rides on the pencil, then returns to the cursor. In S03, a 100 mm lens about 4 to 5 cm from the screen holds the cursor&#39;s home on the screen sharp until it pops out, then follows it into the room. In S15, focus stays on the flying cursor until it dives into the screen, then settles on the cell where it reappears as <a href="/how/the-laptop-in-code/">the terminal&#39;s cursor</a>.</p>
 <h2>Handheld, but repeatable</h2>
 <p>Most shots add a little drift, as if the camera were held:</p>
 <pre><code class="language-python">    def hand(t, amp=0.002, seed=1, freq=0.6):
@@ -291,7 +291,7 @@
 <pre><code class="language-python">        pos = c - f * back + Vector((0, 0, up)) + r * side + hand(t, 0.006, seed, 1.5)
         return pos, c + f * lead, c
 </code></pre>
-<p><code>f</code> is the cursor&#39;s direction of travel, so the camera sits <code>back</code> metres behind it, a little above and optionally to one side, and aims <code>lead</code> metres ahead of it. S12, over the roofs, sways from side to side with <code>0.08 * math.sin(t * 0.7)</code> and lowers its aim by 16 cm, which the code explains as &quot;keep the city in the frame, not just sky&quot;. S14 chases the cursor home, then eases into a fixed position outside the window between 66.6 and 67.25 seconds to watch it shoot back inside. The flight path itself is described in <a href="/how/animation-functions-of-time/">animation as functions of time</a>.</p>
+<p><code>f</code> is the cursor&#39;s direction of travel, so the camera sits <code>back</code> metres behind it, a little above and optionally to one side, and aims <code>lead</code> metres ahead of it. S12, over <a href="/how/building-a-city-in-code/">the city&#39;s roofs</a>, sways from side to side with <code>0.08 * math.sin(t * 0.7)</code> and lowers its aim by 16 cm, which the code explains as &quot;keep the city in the frame, not just sky&quot;. S14 chases the cursor home, then eases into a fixed position outside the window between 66.6 and 67.25 seconds to watch it shoot back inside. The flight path itself is described in <a href="/how/animation-functions-of-time/">animation as functions of time</a>.</p>
 <h2>Cuts are markers</h2>
 <pre><code class="language-python">        m = sc.timeline_markers.new(name, frame=F(t0) if t0 &gt; 0 else 1)
         m.camera = cam

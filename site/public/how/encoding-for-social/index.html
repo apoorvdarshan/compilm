@@ -103,7 +103,7 @@
 
     <article class="section wrap">
       <div class="prose article">
-<p>Rendering leaves <a href="/films/blink/">blink</a> as 2,016 numbered PNG files and its sound as a WAV file. <code>encode.sh</code>, nine lines of shell, turns them into the MP4 that gets uploaded and shared: 1920 by 818 pixels at 24 frames a second, with H.264 video and AAC audio. This is the whole script:</p>
+<p>After rendering and mixing, <a href="/films/blink/">blink</a> is 2,016 numbered PNG files and one WAV file. <code>encode.sh</code>, nine lines of shell, turns them into the MP4 that gets uploaded and shared: 1920 by 818 pixels at 24 frames a second, with H.264 video and AAC audio. This is the whole script:</p>
 <pre><code class="language-sh">#!/bin/sh
 # Final encode: rendered frames + mixed sound -&gt; out/blink.mp4 (1920x818, 24 fps, H.264 + AAC)
 set -e

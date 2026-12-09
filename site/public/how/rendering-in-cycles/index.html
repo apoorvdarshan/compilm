@@ -103,7 +103,7 @@
 
     <article class="section wrap">
       <div class="prose article">
-<p>Every frame of <a href="/films/blink/">blink</a> is path-traced by Cycles, Blender&#39;s production renderer, on the GPU of an Apple M4 laptop. The settings live in <code>scene/render_setup.py</code>, which the build runs as its last step (<a href="/how/blender-python-film/">how the build works</a>), and the frames are rendered by <code>render.py</code>, a 44-line script. At these settings a frame took about 7 seconds, and all 2,016 frames took just under four hours.</p>
+<p>Every frame of <a href="/films/blink/">blink</a> is path-traced by Cycles, Blender&#39;s path-tracing renderer, on the GPU of an Apple M4 laptop. The settings live in <code>scene/render_setup.py</code>, which the build runs as its last step (<a href="/how/blender-python-film/">how the build works</a>), and the frames are rendered by <code>render.py</code>, a 44-line script. At these settings a frame took about 7 seconds, and all 2,016 frames took just under four hours.</p>
 <p>The module&#39;s first line sums it up:</p>
 <pre><code class="language-python"># Render settings: Cycles on the Apple GPU, AgX colour, motion blur, a little lens bloom.
 </code></pre>

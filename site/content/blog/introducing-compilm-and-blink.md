@@ -26,9 +26,9 @@ The credit reads: made entirely in code by Claude Opus 5.5, directed by Apoorv D
 
 ## How we made it, in short
 
-**The picture.** About 3,000 lines of Python build the whole film in Blender 5.3: the laptop and its backlit keyboard, the desk, the mug, the rain on the window, and a city with lit windows, wet streets and cars. Every material is a procedural node graph, with no image textures. The only thing downloaded is a font, JetBrains Mono.
+**The picture.** About 2,700 lines of Python build the whole picture in Blender 5.3: the laptop and its backlit keyboard, the desk, the mug, the rain on the window, and a city with lit windows, wet streets and cars. Every material is a procedural node graph, with no image textures. The only thing downloaded is a font, JetBrains Mono.
 
-**The motion.** Every move is a function of time. The film has 20 shots, and each has its own camera that pulls its own focus.
+**The motion.** Every move is a function of time. The film has 20 shots, each with its own camera, and every camera but the end title's pulls its own focus.
 
 **The render.** Cycles rendered every frame on the GPU of an Apple M4 laptop: 20 samples with adaptive sampling and OpenImageDenoise, AgX colour, motion blur and lens bloom in the compositor. That took about 7 seconds a frame, just under four hours for all 2,016 frames.
 

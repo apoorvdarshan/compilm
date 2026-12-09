@@ -29,7 +29,7 @@ sources:
     url: https://ffmpeg.org/ffmpeg.html
 ---
 
-Rendering leaves [blink](/films/blink/) as 2,016 numbered PNG files and its sound as a WAV file. `encode.sh`, nine lines of shell, turns them into the MP4 that gets uploaded and shared: 1920 by 818 pixels at 24 frames a second, with H.264 video and AAC audio. This is the whole script:
+After rendering and mixing, [blink](/films/blink/) is 2,016 numbered PNG files and one WAV file. `encode.sh`, nine lines of shell, turns them into the MP4 that gets uploaded and shared: 1920 by 818 pixels at 24 frames a second, with H.264 video and AAC audio. This is the whole script:
 
 ```sh
 #!/bin/sh

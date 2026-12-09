@@ -280,7 +280,7 @@ def build_library():
     g.output(add)
     M['screen'] = m
 
-    # ---- terminal text colours (emissive). Each multiplies by the "bright" object property of the screen.
+    # ---- terminal text colours (emissive). Each multiplies by the "glow" property of its own character.
     def text_mat(name, rgb, k):
         mm, gx = new(name)
         em = gx.node('ShaderNodeEmission')

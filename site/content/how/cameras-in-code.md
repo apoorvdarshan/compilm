@@ -85,7 +85,7 @@ Because focus is a point rather than a distance, a focus pull is just a differen
         focus = pen if T['bump'] < t < T['fall'] + 0.1 else c
 ```
 
-From the moment the cursor bumps the pencil until just after the pencil falls off the desk, focus rides on the pencil, then returns to the cursor. In S03, a 100 mm lens about 4 to 5 cm from the screen holds the cursor's home on the screen sharp until it pops out, then follows it into the room. In S15, focus stays on the flying cursor until it dives into the screen, then settles on the cell where it reappears as the terminal's cursor.
+From the moment the cursor bumps the pencil until just after the pencil falls off the desk, focus rides on the pencil, then returns to the cursor. In S03, a 100 mm lens about 4 to 5 cm from the screen holds the cursor's home on the screen sharp until it pops out, then follows it into the room. In S15, focus stays on the flying cursor until it dives into the screen, then settles on the cell where it reappears as [the terminal's cursor](/how/the-laptop-in-code/).
 
 ## Handheld, but repeatable
 
@@ -107,7 +107,7 @@ For the flight, the camera's position comes from the cursor's own velocity:
         return pos, c + f * lead, c
 ```
 
-`f` is the cursor's direction of travel, so the camera sits `back` metres behind it, a little above and optionally to one side, and aims `lead` metres ahead of it. S12, over the roofs, sways from side to side with `0.08 * math.sin(t * 0.7)` and lowers its aim by 16 cm, which the code explains as "keep the city in the frame, not just sky". S14 chases the cursor home, then eases into a fixed position outside the window between 66.6 and 67.25 seconds to watch it shoot back inside. The flight path itself is described in [animation as functions of time](/how/animation-functions-of-time/).
+`f` is the cursor's direction of travel, so the camera sits `back` metres behind it, a little above and optionally to one side, and aims `lead` metres ahead of it. S12, over [the city's roofs](/how/building-a-city-in-code/), sways from side to side with `0.08 * math.sin(t * 0.7)` and lowers its aim by 16 cm, which the code explains as "keep the city in the frame, not just sky". S14 chases the cursor home, then eases into a fixed position outside the window between 66.6 and 67.25 seconds to watch it shoot back inside. The flight path itself is described in [animation as functions of time](/how/animation-functions-of-time/).
 
 ## Cuts are markers
 

@@ -22,7 +22,7 @@ by hand, and the only thing downloaded is a font.
 
 - **Picture:** Python that builds the whole film in Blender 5.3: the laptop and its backlit keyboard, the desk, the
   mug, the rain on the window, a city with lit windows, wet streets and cars. Every material is a procedural node
-  graph, every move is a function of time, and each of the 20 cameras pulls its own focus. Cycles path-traces every
+  graph, every move is a function of time, and each of the 20 shots has its own camera, and all but the end title's pull their own focus. Cycles path-traces every
   frame on the GPU of an Apple M4.
 - **Sound:** ElevenLabs. The score is one Eleven Music composition planned section by section against the edit, and
   all 46 sound effects, including the cursor's little chirps, come from text prompts. The Blender build writes a cue
@@ -60,7 +60,7 @@ The ElevenLabs key is read from a file outside the repository and never stored i
 | `scene/laptop.py` | The laptop: backlit keyboard, lid, a screen with RGB sub-pixels, the terminal |
 | `scene/room.py` | Desk, wall, rainy window, sills, props, fairy lights, practical lights |
 | `scene/city.py` | The street, buildings with lit windows, lamps, cars, rooftops, the sky |
-| `scene/materials.py` | Every material, all procedural |
+| `scene/materials.py` | Most materials, all procedural (`city.py`, `character.py` and `shots.py` add a few of their own) |
 | `audio/make_audio.py` | ElevenLabs sound effects and the score |
 | `audio/mix.py` | Places every sound on its frame and masters the mix |
 

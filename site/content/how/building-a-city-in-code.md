@@ -16,7 +16,7 @@ faq:
     a: "The sky blends from night towards dawn colours between 59.5 and 66.5 seconds, each building dims its windows at its own moment between 60.6 and 66.6 seconds, and the street lamps switch off at 64.5 seconds."
 ---
 
-When the cursor in [blink](/films/blink/) squeezes out under the window, it is six floors above a wet street. Everything it then flies over is built by `scene/city.py`, about 240 lines of Python: the facade of its own building, the street, a row of low buildings opposite, five rows of skyline, 22 street lamps, six cars and the sky. Nothing in the city is modelled by hand or downloaded. The layout starts with four numbers:
+When the cursor in [blink](/films/blink/) squeezes out under the window, it is six floors above a wet street. Everything it then flies over is built by `scene/city.py`, about 240 lines of Python: the facade of the building the room is in, the street, a row of low buildings opposite, five rows of skyline, 22 street lamps, six cars and the sky. Nothing in the city is modelled by hand or downloaded. The layout starts with four numbers:
 
 ```python
 STREET_Z = -18.0          # six floors below the room
@@ -25,13 +25,13 @@ STREET_Y0, STREET_Y1 = 3.6, 13.6
 OPP_Y = 16.0              # front face of the buildings across the street
 ```
 
-The room's floor is at height zero, so the street is 18 metres down, at 3 metres a floor. It is 10 metres wide, running from 3.6 to 13.6 metres out from the room, and the buildings opposite begin at 16.
+The room's floor is at height zero, so the street is 18 metres down, at 3 metres a floor. It runs from 3.6 to 13.6 metres out from the room, and the buildings opposite begin at 16.
 
 ![The cursor on the laptop lid, with the lit windows of the city blurred into warm and cool discs behind the rain](/images/blink/still-901.jpg)
 
 ## Buildings from hashed numbers
 
-Every building comes from one function, `building()`: a box with the facade material on its walls and a roof material on any face that points up, four parapets around the roof and, on detailed buildings, a few air-conditioning units with fans and sometimes a water tank on four legs. Sizes come from `U.hash1`, a fixed integer hash, so the same city appears in every build. The row across the street shows how it is used:
+Every building comes from one function, `building()`: a box with the facade material on its walls and a roof material on any face that points up, four parapets around the roof and, on detailed buildings, a few air-conditioning units with fans and sometimes a water tank on four legs. Sizes come from `U.hash1`, a fixed integer hash, so the same city appears in every build. Here is the row across the street:
 
 ```python
     while x < 70:
@@ -43,7 +43,7 @@ Every building comes from one function, `building()`: a box with the facade mate
             h = 24 + U.hash1(i) * 8
 ```
 
-These buildings are 10 to 20 metres wide and 9 to 16 metres tall, low enough to see over from the sixth floor. The one in the middle, which the cursor flies over, is fixed at 13 metres, and every fifth building is a tower of 24 to 32 metres. Behind them, five more rows make the skyline:
+These buildings are 10 to 20 metres wide and 9 to 16 metres tall, low enough to see over from the sixth floor. Any building centred in the stretch the cursor flies over is fixed at 13 metres, and every fifth building is a tower of 24 to 32 metres. Behind them, five more rows make the skyline:
 
 | Row | Distance from the room | Heights |
 |---|---|---|
@@ -53,7 +53,7 @@ These buildings are 10 to 20 metres wide and 9 to 16 metres tall, low enough to 
 | 4 | 150 m | 40 to 120 m |
 | 5 | 210 m | 40 to 140 m |
 
-The hash leaves some lots empty, only the first two skyline rows get rooftop details, and some towers over 60 metres carry a red beacon. Ten more buildings stand on the near side of the street, to the left and right of the room's own building, for the flight to pass.
+The hash leaves some lots empty, only the first two skyline rows get rooftop details, and some towers over 60 metres carry a red beacon. Ten more buildings stand on the near side of the street, either side of the room's own building.
 
 ## Windows that aren't geometry
 
@@ -75,7 +75,7 @@ The wall is divided into cells 3.1 metres wide and 3.2 metres tall, and the midd
 
 Windows whose value is above 0.64 are lit. The same value, multiplied up and wrapped, also picks a colour on a ramp from warm orange to cool blue, sets a brightness between 0.4 and 2.0, and gives some lit windows curtains, so they glow only at their edges. The glass has a roughness of 0.05 against the concrete's 0.85, so the panes catch reflections as well.
 
-The room's own building is treated differently, because the camera sees it close up as the cursor leaves. Its facade has real window planes on a grid 3.2 metres wide and 3 metres tall, ten floors by thirteen columns, with one gap left for the room itself (`continue  # that's us`). A hash decides which are lit; the lit ones get a warm or cool tint and their own brightness, and every window gets a frame and a sill.
+The room's own building is made differently. Its facade has real window planes on a grid 3.2 metres wide and 3 metres tall, ten floors by thirteen columns, with one gap left for the room itself (`continue  # that's us`). A hash decides which are lit; the lit ones get a warm or cool tint and their own brightness, and every window gets a frame and a sill.
 
 ## A wet street
 
