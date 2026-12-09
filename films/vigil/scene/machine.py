@@ -95,12 +95,22 @@ def knee_ik(H, P):
 class Stalk:
     """A walker's path: starts at (x, y0) at t0 and stalks towards +y at `speed`, stepping every `period` seconds."""
 
-    def __init__(self, W, x, y0, t0, speed=3.0, period=1.3, rear=None):
+    def __init__(self, W, x, y0, t0, speed=3.0, period=1.3, rear=None, halt=None, stomps=None, surge=None):
         self.W, self.x, self.y0, self.t0, self.speed, self.period = W, x, y0, t0, speed, period
-        self.rear = rear  # (t_start, t_end): rears up on its back legs
+        self.rear = rear      # (t_start, t_end): rears up on its back legs
+        self.halt = halt      # after this time it stops advancing and treads in place
+        self.stomps = stomps or {}   # leg: (t_lift, t_slam, world point, t_release)
+        self.surge = surge    # (time, new speed): it quickens from then on
+
+    def ypos(self, t):
+        if self.halt is not None:
+            t = min(t, self.halt)
+        if self.surge and t > self.surge[0]:
+            return self.y0 + self.speed * (self.surge[0] - self.t0) + self.surge[1] * (t - self.surge[0])
+        return self.y0 + self.speed * (t - self.t0)
 
     def body(self, t):
-        y = self.y0 + self.speed * (t - self.t0)
+        y = self.ypos(t)
         gz = WK.ground(self.x, y)
         bob = 0.18 * math.sin(4 * math.pi * (t - self.t0) / self.period)
         sway = 0.12 * math.sin(2 * math.pi * (t - self.t0) / self.period)
@@ -120,7 +130,7 @@ class Stalk:
         u = c - k
         def target(kk):
             tm = self.t0 + (kk - PHASE[leg] + 0.5) * P + P * 0.5
-            y = self.y0 + self.speed * (tm - self.t0) + oy
+            y = self.ypos(tm) + oy
             x = self.x + ox
             return Vector((x, y, WK.ground(x, y)))
         a, b = target(k - 1), target(k)
@@ -143,6 +153,20 @@ class Stalk:
         for leg, (up, lo, knee) in W['legs'].items():
             H = mw @ Vector((HIPS[leg][0], HIPS[leg][1], -0.1))
             P, _ = self.foot(leg, t)
+            if leg in self.stomps:     # lift the foot high, slam it down at a point, hold it there, then let it go back
+                tl, ts, pt, tr = self.stomps[leg]
+                high = Vector((pt.x, pt.y, pt.z + 4.5))
+                if tl <= t < ts - 0.35:
+                    P = P.lerp(high, U.smooth(U.inv(tl, ts - 0.35, t)))
+                elif ts - 0.35 <= t < ts:
+                    P = high.lerp(pt, U.ease_in(U.inv(ts - 0.35, ts, t), 3))
+                elif ts <= t < tr:
+                    P = pt.copy()
+                elif tr <= t < tr + 0.8:
+                    u = U.smooth(U.inv(tr, tr + 0.8, t))
+                    q = pt.lerp(P, u)
+                    q.z += math.sin(math.pi * u) * 1.2
+                    P = q
             if self.rear and leg in ('FL', 'FR'):
                 r = U.smooth(U.inv(self.rear[0], self.rear[1], t))
                 P = P.lerp(H + Vector((HIPS[leg][0] * 1.5, 5.5, -3.0)), r)

@@ -365,7 +365,7 @@ class Drop:
         for k, lt in enumerate(self.W['fires']):
             for f in range(F(T2['meteor']) - 2, n + 1, 2):
                 t = (f - 1) / FPS
-                lt.data.energy = 3500 * (0.75 + 0.25 * U.fbm(t * 4.0, 50 + k)) * (0.12 if t >= 92.0 else 1.0)
+                lt.data.energy = 3500 * (0.75 + 0.25 * U.fbm(t * 4.0, 50 + k)) * (0.12 if t >= DAWN else 1.0)
                 lt.data.keyframe_insert('energy', frame=f)
 
     def _sounds(self):
@@ -397,3 +397,4 @@ SKEL_PELVIS = 1.12
 ACT2_END = 64.0        # the walker's Act II keys stop here (Act III takes over)
 AMBIENT_END = 64.0     # the dead world's wind and fires run until here
 TITLE_AFTER = True     # the film ends after Act II
+DAWN = 92.0            # fires burn low from here

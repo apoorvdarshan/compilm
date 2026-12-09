@@ -44,6 +44,24 @@ def F(t):
     return int(round(t * FPS)) + 1
 
 
+def apply_insert(at, dur, new_shots):
+    """Insert `new_shots` (already timed from `at`) and push every later shot `dur` seconds on."""
+    global DURATION
+    out = []
+    for name, a, b in SHOTS:
+        if a >= at:
+            out.append((name, a + dur, b + dur))
+        else:
+            out.append((name, a, b))
+    i = next(k for k, (n, a, b) in enumerate(out) if a >= at + dur)
+    out[i:i] = new_shots
+    SHOTS[:] = out
+    for k, v in T.items():
+        if v >= at:
+            T[k] = v + dur
+    DURATION += dur
+
+
 # assembly: (unit, parts, lock time, approach, distance, duration, size)
 #   approach: a world direction it comes from, or 'clamp' (opens wide above its place and clamps shut)
 def _units():

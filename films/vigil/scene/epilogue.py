@@ -12,6 +12,12 @@ from . import stand as SD
 FPS = 24
 T5 = {'rise': 103.2, 'stood': 104.4, 'sheathe': 104.3, 'walk': 104.5, 'reach': 108.0, 'grab': 108.5, 'upright': 109.9, 'plant': 110.1,
       'release': 110.6, 'pods': 110.6, 'wide': 112.6, 'title': 118.0, 'end': 122.5}
+def apply_insert(at, dur):
+    for k, v in T5.items():
+        if v >= at:
+            T5[k] = v + dur
+
+
 BANNER = Vector((PL.P0.x + 4.4, -11.6, 0.0))      # where the bearer's banner fell (outside the earlier dawn shots)
 LYING_YAW = math.radians(-53.1)                    # the pole points away, (0.8, 0.6), so none of it shows in those shots
 
@@ -131,7 +137,7 @@ class Epilogue:
                     ex = U.lerp(ex, -1.3, hold)
                     J['shoulder_L'].rotation_euler = (sx, U.lerp(math.radians(-9), -0.15, hold), 0)
                     J['elbow_L'].rotation_euler = (ex, 0, 0)
-                    look = U.smooth(U.inv(110.4, 111.6, t))
+                    look = U.smooth(U.inv(T5['release'] - 0.2, T5['release'] + 1.0, t))
                     J['head'].rotation_euler = (math.radians(-2) + 0.25 * bend - 0.08 * look, 0, -0.5 * look)
                     for nm in ('spine', 'shoulder_L', 'elbow_L', 'head'):
                         J[nm].keyframe_insert('rotation_euler', frame=f)

@@ -15,6 +15,9 @@ SOURCES = {
     'v4': [(1, 804, 'v1/frames', 1), (805, 1536, 'v2/frames', 805), (1537, 2472, 'v3/frames', 1537), (2473, 2940, 'v4/frames', 2473)],
     'v5': [(1, 336, 'v5/prologue', 1), (337, 1140, 'v1/frames', 1), (1141, 1872, 'v2/frames', 805), (1873, 2808, 'v3/frames', 1537),
            (2809, 3276, 'v4/frames', 2473)],
+    # v6: the prologue, then the main film with the battle inserted after the charge (later frames move on by 336)
+    'v6': [(1, 336, 'v5/prologue', 1), (337, 1140, 'v1/frames', 1), (1141, 1872, 'v2/frames', 805), (1873, 2484, 'v3/frames', 1537),
+           (2485, 2820, 'v6/frames', 2149), (2821, 3144, 'v3/frames', 2149), (3145, 3612, 'v4/frames', 2473)],
 }
 
 

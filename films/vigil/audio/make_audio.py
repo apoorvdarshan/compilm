@@ -88,6 +88,13 @@ SFX = {
     'ship_pass': ('a gigantic starship passing overhead, a huge slow rushing roar with deep rumble and metal groans', 5.0, 0.5, False, 1),
     'hangar_roar': ('the roar of a furnace heard through an opening hangar, growing louder, fire and metal', 3.8, 0.5, False, 1),
     'cut_boom': ('a deep cinematic boom with a metallic ring, short', 1.5, 0.6, False, 1),
+    # the battle
+    'machine_collapse': ('a colossal war machine collapses and crashes into the ground, huge metal crash, groaning, debris, rumble', 3.5, 0.6, False, 1),
+    'laser_bolt': ('a powerful energy bolt fired from a machine, a sharp crackling zap and rising whine', 1.0, 0.6, False, 1),
+    'bolt_impact': ('an energy bolt strikes armour, a violent metallic explosion of sparks', 1.4, 0.6, False, 1),
+    'body_fall': ('a soldier in heavy armour falls hard onto ashy ground, metal clatter and thud', 1.3, 0.6, False, 1),
+    'stomp_close': ('a gigantic metal foot slams into the ground right next to us, enormous impact, dirt and gravel spraying', 1.6, 0.6, False, 2),
+    'battle_din': ('a chaotic battle in the distance, metal clashing, energy blasts, giant machines groaning, no music, no voices', 14.0, 0.4, False, 1),
 }
 
 MUSIC_NEG = ['vocals', 'singing', 'choir', 'lyrics', 'spoken word', 'EDM', 'pop', 'cheerful', 'whimsical', 'cute', 'happy']
@@ -128,11 +135,21 @@ MUSIC_PLANS['v4'] = MUSIC_PLANS['v3'][:-1] + [   # (MUSIC_PLANS['v5'] follows)
     ('The line endures', 5.4, ['full orchestra', 'triumphant but grim', 'big', 'war drums', 'brass']),
     ('Title', 4.5, ['final low chord', 'fading out to silence', 'very quiet']),
 ]
+MUSIC_PLANS['v6'] = None   # set below
 MUSIC_PLANS['v5'] = [
     ('The void', 5.0, MUSIC_BASE + ['vast dark space ambience', 'deep sub drone', 'distant shimmer', 'very quiet', 'slow']),
     ('The fleet', 5.0, ['huge slow low brass swell', 'majestic', 'grim', 'growing']),
     ('The forge-ship', 4.0, ['rising tension', 'metallic percussion', 'anvil hits', 'building to a cut']),
 ] + MUSIC_PLANS['v4']
+_main6 = []
+for name, d, st in MUSIC_PLANS['v4']:
+    if name == 'Charge':
+        _main6 += [('Charge', 4.5, ['full orchestra charge', 'fast pounding war drums', 'loud', 'epic']),
+                   ('Battle', 7.0, ['chaotic relentless battle music', 'huge war drums', 'dissonant brass', 'loudest']),
+                   ('Last stand', 9.5, ['heroic brass over the chaos', 'building', 'enormous', 'ends on one colossal hit then silence'])]
+    else:
+        _main6.append((name, d, st))
+MUSIC_PLANS['v6'] = MUSIC_PLANS['v5'][:3] + _main6
 
 
 def key():

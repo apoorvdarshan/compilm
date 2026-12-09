@@ -9,7 +9,7 @@ import bpy
 ROOT = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ROOT)
 
-from scene import util as U, materials, armour, foundry, anim, shots, render_setup, planet, pod, drop, stand, epilogue  # noqa: E402
+from scene import util as U, materials, armour, foundry, anim, shots, render_setup, planet, pod, drop, stand, epilogue, battle  # noqa: E402
 
 
 def main():
@@ -32,6 +32,12 @@ def main():
     R = armour.build(M, cols['hero'])
     RB = armour.build(M, cols['cabin_rig'], prefix='cabin')
     RC = armour.build(M, cols['walker'], prefix='walker')
+    # the battle is inserted after the charge: every later beat moves on by its length
+    anim.apply_insert(battle.AT, battle.DUR, battle.SHOTS)
+    stand.apply_insert(battle.AT, battle.DUR)
+    epilogue.apply_insert(battle.AT, battle.DUR)
+    battle.configure()
+    drop.DAWN = stand.T3['dawn']
     ch = anim.Choreo(R, FX, M, cols['fx'])
     drop.ACT2_END, drop.AMBIENT_END, drop.TITLE_AFTER = 64.0, stand.T3['dawn'], False
     dr = drop.Drop(ch, M, cols['fx'], RB, RC, P, C, W)
@@ -41,8 +47,10 @@ def main():
     stn.bake(ch.n_frames)
     ep = epilogue.Epilogue(ch, M, cols['fx'], stn.kneel, stn.kneel_blade)
     ep.bake(ch.n_frames)
+    bt = battle.Battle(ch, M, cols['fx'], stn)
+    bt.bake()
     ch.bake()
-    shots.build(ch, FX, cols['cameras'], RB, RC, stn, ep)
+    shots.build(ch, FX, cols['cameras'], RB, RC, stn, ep, bt)
     shots.build_title(M, fonts, cols['title'], ch.cue, epilogue.T5['title'])
     render_setup.setup()
     os.makedirs(os.path.join(ROOT, 'out'), exist_ok=True)

@@ -25,7 +25,17 @@ SQUAD_X = [-7.8, -5.2, -2.6, 2.6, 5.2, 7.8]
 LINE_Y, CHARGE_Y = -7.0, -12.0
 KNEEL = Vector((PL.P0.x + 0.0, -12.6, 0.0))
 AMBIENT_TO = None      # dawn wind runs to here (default: 2 s after the title)
+
+
+def apply_insert(at, dur):
+    """Make room for an inserted scene: every beat from `at` on happens `dur` seconds later."""
+    for k, v in T3.items():
+        if v >= at:
+            T3[k] = v + dur
 TITLE_HIT = True
+MACHINE_HALTS = {}      # machine index: time it stops advancing
+MACHINE_STOMPS = {}     # machine index: {leg: (t_lift, t_slam, world point, t_release)}
+MACHINE_SURGES = {}     # machine index: (time, new speed)
 
 
 def F(t):
@@ -207,8 +217,16 @@ class Stand:
             wm.vertex_group = 'flutter'
         sub = cloth.modifiers.new('smooth', 'SUBSURF')
         sub.levels, sub.render_levels = 0, 1
+        grip = bpy.data.objects.new(f'{p}_grip', None)   # between the fist and the banner, so it can be kept upright
+        U.link(grip, self.rigs_coll)
+        grip.location = fist
+        grip.rotation_mode = 'XYZ'
+        bpy.context.view_layer.update()
+        U.parent_keep(grip, wrist)
+        bpy.context.view_layer.update()
         for ob in (pole, bar, fin, cloth):
-            U.parent_keep(ob, wrist)
+            U.parent_keep(ob, grip)
+        R.banner_grip = grip
         sc.frame_set(1)
 
     # ------------------------------------------------------------ the hero: steps up to the line, blade, charge, the cut
@@ -262,10 +280,11 @@ class Stand:
         M = self.M
         specs = [(-0.8, -91.5, 3.0, 1.3, (T3['clash'] + 0.1, T3['clash'] + 0.75)), (-30, -112, 2.8, 1.4, None), (-15, -127, 3.1, 1.25, None),
                  (14, -104, 2.9, 1.35, None), (27, -121, 3.0, 1.3, None), (43, -133, 2.7, 1.45, None), (-46, -129, 2.9, 1.3, None)]
+        halts = MACHINE_HALTS
         self.stalks = []
         for k, (dx, y0, sp, per, rear) in enumerate(specs):
             Wm = MC.build(M, self.coll, f'm{k}')
-            st = MC.Stalk(Wm, PL.P0.x + dx, y0, 64.0, sp, per, rear)
+            st = MC.Stalk(Wm, PL.P0.x + dx, y0, 64.0, sp, per, rear, halt=halts.get(k), stomps=MACHINE_STOMPS.get(k), surge=MACHINE_SURGES.get(k))
             for f in range(F(63.9), F(T3['dawn']) + 1):
                 st.key((f - 1) / FPS, f)
             show_between(f'm{k}', 64.0, T3['dawn'])
@@ -421,7 +440,7 @@ class Stand:
         c(T3['flash'] - 0.02, 'clash_impact')
         c(T3['flash'] + 0.05, 'whiteout')
         c(T3['dawn'], 'dawn_wind', dur=(AMBIENT_TO or T3['title'] + 2.0) - T3['dawn'])
-        c(95.2, 'metal_creak')
+        c(T3['dawn'] + 3.2, 'metal_creak')
         c(T3['eye_on'], 'visor_flicker')
         c(T3['eye_on'] + 0.85, 'power_up_soft')
         if TITLE_HIT:
