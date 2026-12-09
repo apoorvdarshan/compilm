@@ -2,7 +2,7 @@
  {
   "t": 0.0,
   "name": "foundry_ambience",
-  "dur": 34.5
+  "dur": 33.5
  },
  {
   "t": 0.0,
@@ -508,7 +508,154 @@
   "name": "title_hit"
  },
  {
-  "t": 33.9,
+  "t": 33.75,
+  "name": "klaxon"
+ },
+ {
+  "t": 34.5,
+  "name": "cabin_rumble",
+  "dur": 4.2
+ },
+ {
+  "t": 34.7,
+  "name": "alarm_beeps",
+  "dur": 3.8
+ },
+ {
+  "t": 34.85,
+  "name": "harness_lock"
+ },
+ {
+  "t": 36.6,
+  "name": "sparks_burst"
+ },
+ {
+  "t": 36.62,
+  "name": "electric_zap"
+ },
+ {
+  "t": 38.5,
+  "name": "reentry_roar",
+  "dur": 7.5
+ },
+ {
+  "t": 39.91,
+  "name": "cloud_whoosh"
+ },
+ {
+  "t": 41.665,
+  "name": "cloud_whoosh"
+ },
+ {
+  "t": 43.244,
+  "name": "cloud_whoosh"
+ },
+ {
+  "t": 43.5,
+  "name": "meteor_scream"
+ },
+ {
+  "t": 46.0,
+  "name": "impact_boom"
+ },
+ {
+  "t": 46.2,
+  "name": "dead_wind",
+  "dur": 17.799999999999997
+ },
+ {
+  "t": 46.35,
+  "name": "debris_rain"
+ },
+ {
+  "t": 46.7,
+  "name": "fire_crackle",
+  "dur": 17.299999999999997
+ },
+ {
+  "t": 48.6,
+  "name": "metal_ticks",
+  "dur": 1.4
+ },
+ {
+  "t": 50.0,
+  "name": "hatch_bolts"
+ },
+ {
+  "t": 50.06,
+  "name": "steam_hiss"
+ },
+ {
+  "t": 50.08,
+  "name": "hatch_fly"
+ },
+ {
+  "t": 50.583,
+  "name": "hatch_land"
+ },
+ {
+  "t": 54.05,
+  "name": "servo_step"
+ },
+ {
+  "t": 54.78,
+  "name": "footstep"
+ },
+ {
+  "t": 54.85,
+  "name": "servo_step"
+ },
+ {
+  "t": 55.58,
+  "name": "footstep"
+ },
+ {
+  "t": 55.65,
+  "name": "servo_step"
+ },
+ {
+  "t": 56.38,
+  "name": "footstep"
+ },
+ {
+  "t": 56.45,
+  "name": "servo_step"
+ },
+ {
+  "t": 57.18,
+  "name": "footstep"
+ },
+ {
+  "t": 57.25,
+  "name": "servo_step"
+ },
+ {
+  "t": 57.98,
+  "name": "footstep"
+ },
+ {
+  "t": 58.05,
+  "name": "servo_step"
+ },
+ {
+  "t": 58.58,
+  "name": "footstep"
+ },
+ {
+  "t": 59.4,
+  "name": "horde_distant",
+  "dur": 4.6
+ },
+ {
+  "t": 61.8,
+  "name": "power_up"
+ },
+ {
+  "t": 64.0,
+  "name": "title_hit"
+ },
+ {
+  "t": 64.4,
   "name": "title_slit"
  }
 ]

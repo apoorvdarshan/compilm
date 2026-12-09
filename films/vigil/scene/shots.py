@@ -5,6 +5,9 @@ import bpy
 from mathutils import Vector
 from . import util as U
 from .anim import SHOTS, T, F, FPS
+from . import drop as DR
+from . import planet as PL
+from . import pod as PD
 
 SENSOR = 36.0
 
@@ -14,7 +17,7 @@ def make_cam(name, coll):
     cd.sensor_width = SENSOR
     cd.dof.use_dof = True
     cd.clip_start = 0.01
-    cd.clip_end = 400
+    cd.clip_end = 4000
     ob = bpy.data.objects.new(name, cd)
     U.link(ob, coll)
     return ob
@@ -25,7 +28,7 @@ def hand(t, amp, seed, freq=0.5):
     return Vector((U.fbm(t * freq, seed) * amp, U.fbm(t * freq, seed + 5) * amp, U.fbm(t * freq, seed + 9) * amp * 0.6))
 
 
-def build(ch, FX, coll):
+def build(ch, FX, coll, rigB=None, rigC=None):
     R = ch.R
     sc = bpy.context.scene
     spout = FX['spout']
@@ -106,9 +109,81 @@ def build(ch, FX, coll):
         return pos, tgt, 30, 4.0, Vector((0, 0, 1.9))
     shots['S09_lift'] = s09
 
+    # ------------------------------------------------ Act II
+    def shake(t, amp, seed, freq=9.0):
+        return Vector((U.fbm(t * freq, seed) * amp, U.fbm(t * freq, seed + 3) * amp, U.fbm(t * freq, seed + 6) * amp))
+
+    def ground(x, y, up):
+        return PL.P0 + Vector((x, y, PL.height(x, y) + up))
+
+    I = DR.impact_point()
+
+    def s11(t):
+        O = PD.CABIN
+        u = U.smooth(U.inv(34.5, 38.5, t))
+        k = 0.6 + 0.8 * u
+        pos = O + Vector((0.22, -1.02, 1.92)).lerp(Vector((0.16, -0.86, 2.0)), u) + shake(t, 0.006 * k, 11, 14)
+        tgt = O + Vector((0.0, -0.18, 2.12)) + shake(t, 0.004 * k, 12, 11)
+        return pos, tgt, 24, 2.4, O + Vector((0, -0.2, 2.15))
+    shots['S11_cabin'] = s11
+
+    def s12(t):
+        p, r = DR.pod_state(t)
+        side = DR.PATH.cross(Vector((0, 0, 1))).normalized()
+        pos = p + side * 17.0 - DR.PATH * 6.0 + Vector((0, 0, -2.0)) + shake(t, 0.12, 13, 6)
+        tgt = p + DR.PATH * 1.5
+        return pos, tgt, 35, 5.6, p
+
+    shots['S12_descent'] = s12
+
+    def s13(t):
+        pos = ground(34.0, -60.0, 1.7)
+        pod = DR.pod_state(min(t, DR.T2['impact']))[0]
+        tgt = pod.lerp(I + Vector((0, 0, 4.0)), 0.55 + 0.45 * U.smooth(U.inv(45.3, 46.1, t)))
+        k = math.exp(-max(0.0, t - DR.T2['impact']) * 2.5) * (1.0 if t > DR.T2['impact'] else 0.0)
+        return pos + shake(t, 0.25 * k, 14, 12), tgt, 26, 8.0, I
+
+    shots['S13_meteor'] = s13
+
+    def s14(t):
+        u = U.smooth(U.inv(46.2, 48.6, t))
+        k = math.exp(-max(0.0, t - DR.T2['impact']) * 1.2)
+        pos = ground(13.0, -25.0, 1.6).lerp(ground(12.0, -23.0, 1.7), u) + shake(t, 0.08 * k, 15, 10)
+        return pos, I + Vector((0, 0, 1.8)), 35, 5.6, I
+
+    shots['S14_dust'] = s14
+
+    def s15(t):
+        u = U.smooth(U.inv(48.6, 53.2, t))
+        k = math.exp(-max(0.0, t - DR.T2['hatch']) * 2.0) * (1.0 if t > DR.T2['hatch'] else 0.0)
+        pos = ground(2.4, -7.4, 1.25).lerp(ground(2.1, -6.6, 1.3), u) + shake(t, 0.05 * k, 16, 12)
+        tgt = I + Vector((0, -1.0, 1.95))
+        return pos, tgt, 40, 4.0, tgt
+
+    shots['S15_hatch'] = s15
+
+    def s16(t):
+        u = U.smooth(U.inv(53.2, 59.0, t))
+        pel = DR.pelvis(t)
+        pos = ground(-2.1, -7.0, 0.55).lerp(ground(-2.3, -7.8, 0.6), u)
+        tgt = pel + Vector((0, 0, 0.45))
+        return pos, tgt, 28, 4.0, pel
+
+    shots['S16_step'] = s16
+
+    def s17(t):
+        pel = DR.pelvis(t)
+        pull = U.smooth(U.inv(59.6, 61.4, t))
+        pos = pel + Vector((0.6, 2.05, 1.32)) + hand(t, 0.01, 17)
+        far = PL.P0 + Vector((-30.0, -420.0, 8.0))
+        focus = (pel + Vector((0.3, 0, 0.9))).lerp(far, pull)
+        return pos, far, 40, 4.0, focus
+
+    shots['S17_horizon'] = s17
+
     cams = {}
     for name, t0, t1 in SHOTS:
-        if name == 'S10_title':
+        if name in ('S18_title', 'S10_black'):
             continue
         cam = make_cam(name, coll)
         cams[name] = cam
@@ -133,7 +208,8 @@ def build(ch, FX, coll):
     sc.camera = cams['S01_pour']
     ch.apply_pose(0.0)
     EXPOSURE = {'S01_pour': -0.4, 'S02_hall': 0.2, 'S03_boots': 0.2, 'S04_torso': 0.0, 'S05_shoulder': 0.1, 'S06_hands': 0.1,
-                'S07_helm': 0.2, 'S08_visor': 0.0, 'S09_lift': 0.3, 'S10_title': 0.0}
+                'S07_helm': 0.2, 'S08_visor': 0.0, 'S09_lift': 0.3, 'S10_black': 0.0, 'S11_cabin': 0.3, 'S12_descent': 0.0,
+                'S13_meteor': 0.0, 'S14_dust': 1.0, 'S15_hatch': 0.4, 'S16_step': 0.4, 'S17_horizon': 0.2, 'S18_title': 0.0}
     vs = sc.view_settings
     for name, t0, t1 in SHOTS:
         vs.exposure = EXPOSURE[name]
@@ -142,18 +218,23 @@ def build(ch, FX, coll):
     return cams
 
 
-def build_title(M, fonts, coll, cue):
-    """End title on its own black set: a visor slit opens, then the name."""
+def build_title(M, fonts, coll, cue, t0):
+    """End title on its own black set: a visor slit opens, then the name. Also the black for the cut after the forge."""
     sc = bpy.context.scene
     O = Vector((1000, 0, 0))
     U.box('title_room', (6, 6, 6), loc=O, coll=coll, mat=M['pure_black'])
-    t0 = T['cut']
-    cam = make_cam('S10_title', coll)
+    blk = make_cam('S10_black', coll)
+    blk.location = O + Vector((0, -1.2, 0))
+    blk.rotation_euler = (math.radians(90), 0, 0)
+    blk.data.dof.use_dof = False
+    mb = sc.timeline_markers.new('S10_black', frame=F(T['cut']))
+    mb.camera = blk
+    cam = make_cam('S18_title', coll)
     cam.location = O + Vector((0, -1.2, 0))
     cam.rotation_euler = (math.radians(90), 0, 0)
     cam.data.lens = 50
     cam.data.dof.use_dof = False
-    m = sc.timeline_markers.new('S10_title', frame=F(t0))
+    m = sc.timeline_markers.new('S18_title', frame=F(t0))
     m.camera = cam
     # the slit: a thin bar that opens from the centre
     bar = U.box('title_slit', (1.0, 0.002, 0.0035), loc=O + Vector((0, 0, -0.045)), coll=coll, mat=M['title_ember'])

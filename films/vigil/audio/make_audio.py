@@ -39,6 +39,26 @@ SFX = {
     'servo_heavy': ('heavy armoured giant slowly raising its head, deep servo motors grinding and whining, hydraulic', 2.4, 0.5, False, 1),
     'title_hit': ('massive cinematic impact boom, deep sub bass tail, metallic reverb, then silence', 4.0, 0.5, False, 1),
     'title_slit': ('soft electric hum swelling as a thin bar of light turns on', 1.6, 0.5, False, 1),
+    # Act II, the drop
+    'klaxon': ('a deep military klaxon alarm blaring twice inside a metal hangar, echoing', 2.5, 0.6, False, 1),
+    'cabin_rumble': ('violent rumbling and shaking inside a small steel capsule during atmospheric re-entry, rattling metal, deep roar', 4.6, 0.5, False, 1),
+    'harness_lock': ('heavy mechanical harness clamps locking onto armour, two hydraulic clunks', 1.2, 0.6, False, 1),
+    'alarm_beeps': ('urgent electronic warning beeps inside a cramped cockpit, repeating', 4.0, 0.6, False, 1),
+    'electric_zap': ('electrical short circuit zap and crackle from a panel', 0.8, 0.6, False, 1),
+    'reentry_roar': ('deep thunderous roar of a capsule falling through the atmosphere, wind and fire, rumbling, no music', 8.0, 0.5, False, 1),
+    'cloud_whoosh': ('fast heavy whoosh passing through clouds, wind', 1.5, 0.5, False, 2),
+    'meteor_scream': ('a falling meteor screaming through the sky, a rising whistle and roar approaching fast', 2.6, 0.6, False, 1),
+    'impact_boom': ('colossal ground impact explosion, earth-shaking boom, debris, long deep rumble', 5.0, 0.6, False, 1),
+    'debris_rain': ('rocks and dirt raining down onto the ground after an explosion', 3.5, 0.5, False, 1),
+    'dead_wind': ('desolate wind blowing over a dead ash plain at night, distant low rumble, no music', 20.0, 0.4, True, 1),
+    'fire_crackle': ('distant fires crackling and burning in the wind, no music', 15.0, 0.4, True, 1),
+    'metal_ticks': ('hot metal ticking and creaking as it cools', 1.5, 0.5, False, 1),
+    'hatch_bolts': ('four explosive bolts firing in rapid succession, sharp metallic bangs', 1.2, 0.6, False, 1),
+    'hatch_fly': ('a heavy metal door blown off its frame, whoosh', 0.8, 0.5, False, 1),
+    'hatch_land': ('a heavy steel door slams down onto ash covered ground, deep thud and scrape', 1.5, 0.6, False, 1),
+    'footstep': ('a giant in heavy armour takes one step onto ash and gravel, deep metallic thud with a crunch', 1.0, 0.6, False, 3),
+    'servo_step': ('short hydraulic servo whine of an armoured leg moving', 0.7, 0.5, False, 2),
+    'horde_distant': ('a vast army on the far horizon at night, distant war horns and the low roar of thousands, ominous, no music', 6.0, 0.5, False, 1),
 }
 
 MUSIC_NEG = ['vocals', 'singing', 'choir', 'lyrics', 'spoken word', 'EDM', 'pop', 'cheerful', 'whimsical', 'cute', 'happy']
@@ -54,6 +74,15 @@ MUSIC_PLANS = {
         ('Title', 4.5, ['low drone', 'fading out to silence', 'very quiet']),
     ],
 }
+MUSIC_PLANS['v2'] = MUSIC_PLANS['v1'][:6] + [   # every section must be at least 3 s
+    ('Strapped in', 5.0, ['begins in near silence', 'tense low pulse', 'heartbeat drums', 'dark synth bass', 'building']),
+    ('Descent', 5.0, ['roaring full orchestra', 'pounding war drums', 'epic', 'loud', 'relentless']),
+    ('Impact', 5.1, ['strings rising to a scream', 'one huge hit', 'then sudden silence', 'low drone']),
+    ('Ashes', 4.6, ['desolate', 'very quiet', 'eerie high strings', 'solo cello', 'mournful']),
+    ('The step', 5.8, ['slow heavy drum beats', 'low brass rising', 'grim', 'determined', 'growing']),
+    ('The horizon', 5.0, ['massive grim brass theme', 'full orchestra', 'epic', 'loud', 'war']),
+    ('Title', 4.5, ['low drone', 'fading out to silence', 'very quiet']),
+]
 
 
 def key():

@@ -18,8 +18,12 @@ GAIN_DB = {
     'foundry_ambience': -13.0, 'molten_pour': -9.0, 'clank_small': -6.0, 'clank_med': -4.0, 'clank_heavy': -2.0, 'clank_helm': -1.0,
     'sparks_burst': -10.0, 'sparks_small': -13.0, 'sparks_rain': -9.0, 'servo_short': -15.0, 'winch': -12.0, 'steam_hiss': -7.0,
     'vent_hum': -16.0, 'visor_flicker': -5.0, 'power_up': -2.0, 'servo_heavy': -5.0, 'title_hit': -1.0, 'title_slit': -10.0,
+    'klaxon': -4.0, 'cabin_rumble': -5.0, 'harness_lock': -4.0, 'alarm_beeps': -14.0, 'electric_zap': -8.0, 'reentry_roar': -4.0,
+    'cloud_whoosh': -6.0, 'meteor_scream': -3.0, 'impact_boom': 0.0, 'debris_rain': -8.0, 'dead_wind': -12.0, 'fire_crackle': -17.0,
+    'metal_ticks': -9.0, 'hatch_bolts': -2.0, 'hatch_fly': -6.0, 'hatch_land': -3.0, 'footstep': -3.0, 'servo_step': -12.0,
+    'horde_distant': -6.0,
 }
-LOOPS = {'foundry_ambience', 'vent_hum'}
+LOOPS = {'foundry_ambience', 'vent_hum', 'dead_wind', 'fire_crackle'}
 
 
 def src_for(name, t):

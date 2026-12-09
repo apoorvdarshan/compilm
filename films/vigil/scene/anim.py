@@ -7,10 +7,11 @@ import bpy
 from mathutils import Vector, Matrix, Euler
 from . import util as U
 from . import foundry as FD
+from . import planet as PL
 from .materials import keyed_values
 
 FPS = 24
-DURATION = 38.0
+DURATION = 68.5
 T = {
     'pour_end': 9.6,
     'helm_lock': 24.2,
@@ -21,9 +22,14 @@ T = {
     'cut': 33.5,
 }
 SHOTS = [  # (name, start, end)
+    # Act I, the forge
     ('S01_pour', 0.0, 4.5), ('S02_hall', 4.5, 9.5), ('S03_boots', 9.5, 12.4), ('S04_torso', 12.4, 16.4),
     ('S05_shoulder', 16.4, 19.4), ('S06_hands', 19.4, 22.0), ('S07_helm', 22.0, 26.4), ('S08_visor', 26.4, 30.0),
-    ('S09_lift', 30.0, 33.5), ('S10_title', 33.5, 38.0),
+    ('S09_lift', 30.0, 33.5),
+    # Act II, the drop
+    ('S10_black', 33.5, 34.5), ('S11_cabin', 34.5, 38.5), ('S12_descent', 38.5, 43.5), ('S13_meteor', 43.5, 46.2),
+    ('S14_dust', 46.2, 48.6), ('S15_hatch', 48.6, 53.2), ('S16_step', 53.2, 59.0), ('S17_horizon', 59.0, 64.0),
+    ('S18_title', 64.0, 68.5),
 ]
 
 
@@ -145,7 +151,7 @@ class Choreo:
         self._glows()
         self._forge()
         self._sparks()
-        self.cue(0.0, 'foundry_ambience', dur=DURATION - 3.5)
+        self.cue(0.0, 'foundry_ambience', dur=T['cut'])
         self.cue(0.0, 'molten_pour', dur=T['pour_end'])
         self.cue(T['cut'], 'title_hit')
 
@@ -330,7 +336,10 @@ class Choreo:
                         vel += g * (dt / 4)
                         vel *= 0.995
                         pos += vel * (dt / 4)
-                        floor = FD.DAIS_TOP if (abs(pos.x) < 1.6 and abs(pos.y) < 1.6) else 0.0
+                        if pos.x > 2500:   # on the dead world: the terrain
+                            floor = PL.P0.z + PL.height(pos.x - PL.P0.x, pos.y - PL.P0.y)
+                        else:
+                            floor = FD.DAIS_TOP if (abs(pos.x) < 1.6 and abs(pos.y) < 1.6) else 0.0
                         if pos.z < floor and vel.z < 0:
                             pos.z = floor
                             vel.z *= -0.35

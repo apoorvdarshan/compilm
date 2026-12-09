@@ -14,6 +14,7 @@ is a vertical bar in a ring.
 | Version | Length | What happens |
 | --- | --- | --- |
 | v1 | 38 s | **The forge.** Molten metal pours in a vast dark hall. Plates come down on cables and lock onto the figure one by one, each lock throwing sparks; the helm comes down last; the visor flickers alive and the head lifts. |
+| v2 | 68.5 s | **The drop.** A klaxon; strapped into a drop pod; the pod falls burning through clouds of smoke and hits a dead world; dust, debris; the hatch blows and the figure walks out of the crater (two-bone IK keeps the planted feet still) to face a horizon of thousands of red lights. |
 
 ## Build it yourself
 
@@ -37,6 +38,9 @@ The ElevenLabs key is read from a file outside the repository and never stored i
 | --- | --- |
 | `scene/armour.py` | The armoured figure: a joint hierarchy with every plate a separate object, so plates can arrive one by one |
 | `scene/foundry.py` | The forge: hall, molten channel, furnace, crucible and its pour, gantry, dais, haze, lights |
+| `scene/planet.py` | The dead world: noise terrain with a crater, ruins, fires, burning sky, smoke clouds, falling ash and the enemy lights (geometry nodes driven by scene time) |
+| `scene/pod.py` | The drop pod (hull cut open with a boolean, heat shield, fins, hatch, fire trail) and its cabin |
+| `scene/drop.py` | Act II: the fall, the impact (flash, dust volume, ballistic debris), the hatch, the walk out with leg IK |
 | `scene/anim.py` | The timeline and choreography: the assembly, cables, sparks (ballistic, bouncing), visor, head lift |
 | `scene/shots.py` | One camera per shot, focus pulls, per-shot exposure, the end title |
 | `scene/materials.py` | Every material, all procedural: worn gunmetal plate, steel, ribbed undersuit, molten metal, sparks |
