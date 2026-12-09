@@ -10,9 +10,10 @@ from . import walk as WK
 from . import stand as SD
 
 FPS = 24
-T5 = {'rise': 103.2, 'stood': 104.7, 'sheathe': 104.9, 'walk': 105.0, 'reach': 107.5, 'grab': 108.0, 'upright': 109.4, 'plant': 109.6,
-      'release': 110.1, 'pods': 110.6, 'wide': 112.6, 'title': 118.0, 'end': 122.5}
-BANNER = Vector((PL.P0.x + 6.0, -11.0, 0.0))      # where the bearer's banner fell (out of the earlier dawn shots)
+T5 = {'rise': 103.2, 'stood': 104.4, 'sheathe': 104.3, 'walk': 104.5, 'reach': 108.0, 'grab': 108.5, 'upright': 109.9, 'plant': 110.1,
+      'release': 110.6, 'pods': 110.6, 'wide': 112.6, 'title': 118.0, 'end': 122.5}
+BANNER = Vector((PL.P0.x + 4.4, -11.6, 0.0))      # where the bearer's banner fell (outside the earlier dawn shots)
+LYING_YAW = math.radians(-53.1)                    # the pole points away, (0.8, 0.6), so none of it shows in those shots
 
 
 def F(t):
@@ -73,7 +74,7 @@ class Epilogue:
         gz = WK.ground(BANNER.x, BANNER.y)
         # lying in the ash: pole horizontal, pointing away from the hero's approach, cloth flat on the ground
         self.lying = Matrix.LocRotScale(Vector((BANNER.x, BANNER.y, gz + 0.04)),
-                                        (Euler((0, 0, math.radians(35))).to_quaternion() @ Euler((math.radians(-90), 0, 0)).to_quaternion()), (1, 1, 1))
+                                        (Euler((0, 0, LYING_YAW)).to_quaternion() @ Euler((math.radians(-90), 0, 0)).to_quaternion()), (1, 1, 1))
         root.matrix_world = self.lying
         root.keyframe_insert('location', frame=1)
         root.keyframe_insert('rotation_quaternion', frame=1)
@@ -97,7 +98,7 @@ class Epilogue:
         root_stand = Vector((kx, ky, gz + 0.11 + 0.97 - WK.SKEL_PELVIS))
         # where the hero stops: beside the pole's base, the base in front and to the left
         stop = BANNER + Vector((-0.75, -0.55, 0))
-        g = WK.PathGait((kx, ky), (stop.x, stop.y), T5['walk'], 0.8, 0.7, 'R', yaw_from=0.0)
+        g = WK.PathGait((kx, ky), (stop.x, stop.y), T5['walk'], 0.6, 0.75, 'R', yaw_from=0.0)
         self.gait = g
         self.stop = stop
         # the planted banner: upright, its base a little into the ash, just in front-left of where the hero stands

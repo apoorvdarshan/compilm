@@ -297,10 +297,10 @@ def build(ch, FX, coll, rigB=None, rigC=None, st=None, ep=None):
         def s28(t):
             u = U.smooth(U.inv(107.5, 112.6, t))
             b = EP.BANNER
-            pos = ground(b.x - PL.P0.x - 2.6, b.y - 3.8, 0.55).lerp(ground(b.x - PL.P0.x - 2.2, b.y - 3.3, 0.6), u) + hand(t, 0.008, 28)
-            ban = at(ep.banner, t, (0, 0, 1.2))
-            tgt = ban.lerp(g5.pelvis(t), 0.35)
-            return pos, tgt, 30, 4.0, tgt
+            pos = ground(b.x - PL.P0.x - 1.6, b.y - 6.6, 1.0).lerp(ground(b.x - PL.P0.x - 1.3, b.y - 6.0, 1.05), u) + hand(t, 0.008, 28)
+            ban = at(ep.banner, t, (0, 0, 1.6))
+            tgt = ban.lerp(g5.pelvis(t), 0.4)
+            return pos, tgt, 28, 4.0, tgt
 
         shots['S28_banner'] = s28
 

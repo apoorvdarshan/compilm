@@ -1130,65 +1130,53 @@
   "name": "armour_rise"
  },
  {
-  "t": 104.9,
+  "t": 104.3,
   "name": "blade_retract"
  },
  {
-  "t": 105.78,
+  "t": 105.08,
   "name": "footstep"
  },
  {
-  "t": 106.58,
+  "t": 105.68,
   "name": "footstep"
  },
  {
-  "t": 107.38,
+  "t": 106.28,
   "name": "footstep"
  },
  {
-  "t": 108.0,
+  "t": 106.88,
+  "name": "footstep"
+ },
+ {
+  "t": 107.48,
+  "name": "footstep"
+ },
+ {
+  "t": 107.96,
+  "name": "footstep"
+ },
+ {
+  "t": 108.5,
   "name": "banner_lift"
  },
  {
-  "t": 108.18,
-  "name": "footstep"
- },
- {
-  "t": 108.98,
-  "name": "footstep"
- },
- {
-  "t": 109.4,
+  "t": 109.9,
   "name": "banner_flap",
-  "dur": 8.599999999999994
+  "dur": 8.099999999999994
  },
  {
-  "t": 109.6,
+  "t": 110.1,
   "name": "banner_plant"
- },
- {
-  "t": 109.78,
-  "name": "footstep"
- },
- {
-  "t": 110.58,
-  "name": "footstep"
  },
  {
   "t": 110.6,
   "name": "meteor_far"
  },
  {
-  "t": 111.38,
-  "name": "footstep"
- },
- {
   "t": 111.4,
   "name": "meteor_far"
- },
- {
-  "t": 112.02,
-  "name": "footstep"
  },
  {
   "t": 112.2,
