@@ -16,7 +16,9 @@ Website: https://compilm.com · YouTube: [@compilm](https://www.youtube.com/@com
 
 ## Commission a film
 
-We make short films for launches, entirely in code. Email apoorvdarshan@gmail.com with what you're launching and when it ships, or [hire us on Upwork](https://www.upwork.com/freelancers/apoorvdarshan). More at https://compilm.com/work/
+We make short films for launches, entirely in code. Email apoorvdarshan@gmail.com with what you're launching and when it ships, or [hire us on Upwork](https://www.upwork.com/freelancers/apoorvdarshan).
+
+Packages: a title sting for $149, a teaser for $499, a launch film for $1,499, or a custom film by quote. Details at https://compilm.com/work/#packages More at https://compilm.com/work/
 
 ## Support
 
