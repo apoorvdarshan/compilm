@@ -1349,7 +1349,7 @@
  {
   "t": 106.0,
   "name": "dawn_wind",
-  "dur": 40.0
+  "dur": 45.0
  },
  {
   "t": 109.2,
@@ -1416,112 +1416,120 @@
   "name": "impact_far"
  },
  {
-  "t": 117.2,
-  "name": "armour_rise"
- },
- {
   "t": 117.3,
   "name": "impact_far"
  },
  {
-  "t": 118.3,
+  "t": 117.3,
+  "name": "metal_creak"
+ },
+ {
+  "t": 119.6,
+  "name": "metal_ticks"
+ },
+ {
+  "t": 122.2,
+  "name": "armour_rise"
+ },
+ {
+  "t": 123.3,
   "name": "blade_retract"
  },
  {
-  "t": 119.08,
+  "t": 124.08,
   "name": "footstep"
  },
  {
-  "t": 119.68,
+  "t": 124.68,
   "name": "footstep"
  },
  {
-  "t": 120.28,
+  "t": 125.28,
   "name": "footstep"
  },
  {
-  "t": 120.88,
+  "t": 125.88,
   "name": "footstep"
  },
  {
-  "t": 121.48,
+  "t": 126.48,
   "name": "footstep"
  },
  {
-  "t": 121.96,
+  "t": 126.96,
   "name": "footstep"
  },
  {
-  "t": 122.5,
+  "t": 127.5,
   "name": "banner_lift"
  },
  {
-  "t": 123.9,
+  "t": 128.9,
   "name": "banner_flap",
   "dur": 18.099999999999994
  },
  {
-  "t": 124.1,
+  "t": 129.1,
   "name": "banner_plant"
  },
  {
-  "t": 126.9,
+  "t": 131.9,
   "name": "march_far",
   "dur": 15.100000000000005
  },
  {
-  "t": 132.0,
+  "t": 137.0,
   "name": "dusk_wind",
   "dur": 10.0
  },
  {
-  "t": 133.33,
+  "t": 138.33,
   "name": "footstep"
  },
  {
-  "t": 134.08,
+  "t": 139.08,
   "name": "footstep"
  },
  {
-  "t": 134.83,
+  "t": 139.83,
   "name": "footstep"
  },
  {
-  "t": 135.2,
+  "t": 140.2,
   "name": "war_horn"
  },
  {
-  "t": 135.58,
+  "t": 140.58,
   "name": "footstep"
  },
  {
-  "t": 135.6,
+  "t": 140.6,
   "name": "horde_distant",
   "dur": 6.400000000000006
  },
  {
-  "t": 136.18,
+  "t": 141.18,
   "name": "footstep"
  },
  {
-  "t": 139.3,
+  "t": 144.3,
   "name": "power_up_soft"
  },
  {
-  "t": 139.7,
+  "t": 144.7,
   "name": "blade_deploy"
  },
  {
-  "t": 140.0,
+  "t": 145.0,
   "name": "blade_hum",
   "dur": 2.0000000000000115
  },
  {
-  "t": 142.0,
+  "t": 147.0,
   "name": "title_hit"
  },
  {
-  "t": 142.4,
+  "t": 147.4,
   "name": "title_slit"
  }
 ]

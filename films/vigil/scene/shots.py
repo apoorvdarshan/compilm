@@ -351,6 +351,45 @@ def build(ch, FX, coll, rigB=None, rigC=None, st=None, ep=None, bt=None, cd=None
 
         shots.update({'B1_firstblood': b1, 'B2_beam': b2, 'B3_standard': b3, 'B4_under': b4, 'B5_regroup': b5})
 
+    # ------------------------------------------------ the fallen (inserted before the rise)
+    if any(nm == 'F1_brother' for nm, a, b in SHOTS):
+        from . import fallen as FL
+        sc.frame_set(F(FL.AT) + 1)
+        bpy.context.view_layer.update()
+        h0 = bpy.data.objects['fallen0_head'].matrix_world.translation.copy()
+        r0 = bpy.data.objects['fallen0_root'].matrix_world.translation.copy()
+        hk = bpy.data.objects['kneel_head'].matrix_world.translation.copy()
+        p0 = bpy.data.objects['fallen0_pelvis'].matrix_world.translation.copy()
+        away = (h0 - p0)
+        away.z = 0.0
+        away.normalize()                                   # beyond the top of his head, away from his body
+        side = away.cross(Vector((0, 0, 1)))
+
+        # a soft cold light over him, only while these two shots last (nothing else is ever rendered at these times)
+        key = U.area_light('fallen_key', 1.4, 0.0, (0.80, 0.86, 1.0), h0 + Vector((-0.6, -1.0, 1.6)), (0, 0, 0), coll, size_y=1.0)
+        key.rotation_euler = (h0 - key.location).to_track_quat('-Z', 'Y').to_euler()
+        a0, b0 = span('F1_brother')[0], span('F2_field')[1]
+        for (tt, e) in ((a0 - 0.05, 0.0), (a0, 90.0), (b0, 90.0), (b0 + 0.05, 0.0)):
+            key.data.energy = e
+            key.data.keyframe_insert('energy', frame=F(tt))
+
+        def f1(t):
+            # close on him in the ash, from the side his visor faces, ash falling on him; a slow push
+            u = U.smooth(U.inv(*span('F1_brother'), t))
+            pos = h0 + Vector((-1.3, -2.5, 1.25)).lerp(Vector((-1.1, -2.15, 1.1)), u) + hand(t, 0.004, 51)
+            return pos, h0 + Vector((0.3, -0.45, -0.1)), 35, 2.8, h0
+
+        def f2(t):
+            # low across the field from him to the kneeling one against the sun; the focus goes from the dead to the living
+            u = U.smooth(U.inv(*span('F2_field'), t))
+            a, b = span('F2_field')
+            pull = U.smooth(U.inv(a + 0.5, a + 1.7, t))
+            pos = r0 + Vector((-1.9, -1.5, 0.55)) + Vector((0.15, 0.1, 0.02)) * u + hand(t, 0.006, 52)
+            focus = h0.lerp(hk, pull)
+            return pos, hk + Vector((0, 0, -0.35)), 40, 2.2, focus
+
+        shots.update({'F1_brother': f1, 'F2_field': f2})
+
     # ------------------------------------------------ the coda (inserted before the title)
     if cd is not None:
         yaw = cd.gait.yaw
@@ -418,7 +457,7 @@ def build(ch, FX, coll, rigB=None, rigC=None, st=None, ep=None, bt=None, cd=None
                 'S24_clash': 0.4, 'S25_dawn': 0.5, 'S26_eye': 0.2, 'S27_title': 0.0,
                 'S27_rise': 0.4, 'S28_banner': 0.5, 'S29_wide': -0.35, 'S30_title': 0.0,
                 'B1_firstblood': 0.4, 'B2_beam': 0.4, 'B3_standard': 0.5, 'B4_under': 0.5, 'B5_regroup': 0.4,
-                'S31_dusk': 0.3, 'S32_lights': 0.4, 'S33_watch': 0.5}
+                'S31_dusk': 0.3, 'S32_lights': 0.4, 'S33_watch': 0.5, 'F1_brother': 0.5, 'F2_field': 0.4}
     EXPOSURE_END = {'S31_dusk': 1.2}
     vs = sc.view_settings
     for name, t0, t1 in SHOTS:

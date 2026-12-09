@@ -9,7 +9,7 @@ import bpy
 ROOT = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ROOT)
 
-from scene import util as U, materials, armour, foundry, anim, shots, render_setup, planet, pod, drop, stand, epilogue, battle, coda  # noqa: E402
+from scene import util as U, materials, armour, foundry, anim, shots, render_setup, planet, pod, drop, stand, epilogue, battle, coda, fallen  # noqa: E402
 
 
 def main():
@@ -37,6 +37,11 @@ def main():
     stand.apply_insert(battle.AT, battle.DUR)
     epilogue.apply_insert(battle.AT, battle.DUR)
     battle.configure()
+    # the fallen: two shots of the brothers who did not rise, just before he does
+    fallen.configure()
+    anim.apply_insert(fallen.AT, fallen.DUR, fallen.SHOTS)
+    stand.apply_insert(fallen.AT, fallen.DUR)
+    epilogue.apply_insert(fallen.AT, fallen.DUR)
     # the coda, the vigil at nightfall, goes where the title was; the title moves to the very end
     coda.configure()
     anim.apply_insert(coda.AT, coda.DUR, coda.SHOTS)
@@ -52,6 +57,7 @@ def main():
     stn.bake(ch.n_frames)
     ep = epilogue.Epilogue(ch, M, cols['fx'], stn.kneel, stn.kneel_blade)
     ep.bake(ch.n_frames)
+    fallen.cues(ch)
     cd = coda.Coda(ch, M, cols['fx'], ep)
     cd.bake(ch.n_frames)
     bt = battle.Battle(ch, M, cols['fx'], stn)

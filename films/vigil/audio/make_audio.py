@@ -233,6 +233,8 @@ for _row in MUSIC_PLANS['v13']:
         _v14.append(('The horde', 7.0, ['dissonant dark brass', 'huge low drums in a mechanical rhythm', 'menace', 'grinding']))
 _v14 = _merge(_v14, 'The step', 'The horizon', ['slow heavy drum beats', 'low brass rising', 'grim', 'building to a massive grim brass theme'])
 MUSIC_PLANS['v14'] = _v14
+MUSIC_PLANS['v15'] = [(n, d + 5.0, ['very quiet', 'solo cello', 'a mournful lament', 'fading to one soft sustained note']) if n == 'Dawn' else (n, d, st)
+                      for n, d, st in _v14]
 
 
 def key():
