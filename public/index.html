@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Compilm: short films made entirely in code</title>
+  <meta name="description" content="Compilm makes short films entirely in code: every frame is rendered from code an AI wrote, and every film is open source. The first film is blink.">
+  <link rel="canonical" href="https://compilm.apoorvdarshan.com/">
+  <meta name="theme-color" content="#000000">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/site.webmanifest">
+  <link rel="preload" href="/fonts/JetBrainsMono-Bold.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/InstrumentSans-Regular.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/styles.css">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Compilm">
+  <meta property="og:url" content="https://compilm.apoorvdarshan.com/">
+  <meta property="og:title" content="Compilm: short films made entirely in code">
+  <meta property="og:description" content="Every frame is rendered from code an AI wrote, and every film is open source.">
+  <meta property="og:image" content="https://compilm.apoorvdarshan.com/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="compilm, with a block cursor. Short films made entirely in code. Every film is open source.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:creator" content="@apoorvdarshan">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    "name": "Compilm",
+    "url": "https://compilm.apoorvdarshan.com/",
+    "logo": "https://compilm.apoorvdarshan.com/icon-512.png",
+    "description": "A studio that makes short films entirely in code. Every film is open source.",
+    "founder": { "@type": "Person", "name": "Apoorv Darshan", "url": "https://apoorvdarshan.com" },
+    "sameAs": ["https://www.instagram.com/compilmstudio/", "https://github.com/apoorvdarshan/compilm"]
+  }
+  </script>
+</head>
+<body>
+  <a class="skip" href="#films">Skip to the films</a>
+
+  <header class="site-header wrap">
+    <a class="brand" href="/" aria-label="Compilm home">compilm<span class="cursor" aria-hidden="true"></span></a>
+    <nav class="site-nav" aria-label="Main">
+      <a href="#films">Films</a>
+      <a href="/work/">Commission</a>
+      <a href="#support">Support</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero wrap">
+      <h1 class="wordmark"><span class="typed">compilm</span><span class="cursor" aria-hidden="true"></span></h1>
+      <p class="lede">Short films made entirely in code. Every film is open source.</p>
+    </section>
+
+    <section class="section wrap" id="films" aria-labelledby="films-title">
+      <h2 class="section-title" id="films-title">Films</h2>
+
+      <article class="film" id="blink">
+        <figure class="film-frame">
+          <picture>
+            <source type="image/webp" srcset="/images/blink-960.webp 960w, /images/blink-1920.webp 1920w" sizes="(min-width: 1308px) 1180px, 100vw">
+            <img src="/images/blink-1920.jpg" srcset="/images/blink-960.jpg 960w, /images/blink-1920.jpg 1920w" sizes="(min-width: 1308px) 1180px, 100vw"
+                 width="1920" height="818" alt="A glowing white cursor stands on top of a laptop lid at night, with city lights blurred behind a rainy window.">
+          </picture>
+        </figure>
+        <div class="film-head">
+          <h3 class="film-title">blink</h3>
+          <p class="film-status">Premieres soon</p>
+        </div>
+        <div class="prose">
+          <p>A terminal cursor waits for its programmer to go to bed. Then it pushes out of the laptop screen, explores the desk, squeezes out under the window, flies over the city at night and races home before dawn.</p>
+          <p class="credits">84 seconds. Made entirely in code by Claude Opus 5.5, directed by Apoorv Darshan. Sound by ElevenLabs.</p>
+        </div>
+        <div class="actions">
+          <a class="button" href="https://github.com/apoorvdarshan/blink">Read the code</a>
+        </div>
+      </article>
+    </section>
+
+    <section class="section wrap" id="how" aria-labelledby="how-title">
+      <h2 class="section-title" id="how-title">How a film is made</h2>
+      <div class="facts">
+        <div>
+          <h3>Written, not drawn</h3>
+          <p>Every object, light and camera move is Python. Nothing is modelled, painted or keyframed by hand.</p>
+        </div>
+        <div>
+          <h3>Rendered frame by frame</h3>
+          <p>Blender's Cycles renderer path-traces every frame. blink is 2,016 of them.</p>
+        </div>
+        <div>
+          <h3>Open source</h3>
+          <p>Each film's code is public. Read it, learn from it, or render the film yourself.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section wrap" id="commission" aria-labelledby="commission-title">
+      <h2 class="section-title" id="commission-title">Commission a film</h2>
+      <div class="prose">
+        <p>Launching something? We make short films for launches, entirely in code, the same way we made blink. Tell us what you're launching and when it ships.</p>
+      </div>
+      <div class="actions">
+        <a class="button" href="mailto:apoorvdarshan@gmail.com?subject=Commission%20a%20Compilm%20film">Email us</a>
+        <a href="/work/">How it works</a>
+      </div>
+    </section>
+
+    <section class="section wrap" id="support" aria-labelledby="support-title">
+      <h2 class="section-title" id="support-title">Support the studio</h2>
+      <div class="prose">
+        <p>Films take a long time to make and hours to render. If you'd like to see more of them, you can buy us a coffee.</p>
+      </div>
+      <div class="actions">
+        <a class="button" href="https://ko-fi.com/apoorvdarshan">Buy us a coffee on Ko-fi</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <ul class="footer-links">
+        <li><a href="https://www.instagram.com/compilmstudio/">Instagram</a></li>
+        <li><a href="https://x.com/apoorvdarshan">X</a></li>
+        <li><a href="https://github.com/apoorvdarshan/compilm">GitHub</a></li>
+        <li><a href="https://ko-fi.com/apoorvdarshan">Ko-fi</a></li>
+      </ul>
+      <p>© 2026 Compilm. Directed by <a href="https://apoorvdarshan.com">Apoorv Darshan</a>.</p>
+    </div>
+  </footer>
+</body>
+</html>

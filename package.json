@@ -1,0 +1,12 @@
+{
+  "name": "compilm",
+  "private": true,
+  "description": "The Compilm website",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "4.170.0"
+  }
+}
