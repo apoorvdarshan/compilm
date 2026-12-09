@@ -4,7 +4,7 @@
 
 Every Compilm film is written as code, rendered frame by frame and released with its source, so anyone can read it, learn from it or render the film themselves.
 
-Website: https://compilm.com · YouTube: [@compilm](https://www.youtube.com/@compilm) · Instagram: [@compilmstudio](https://www.instagram.com/compilmstudio/)
+Website: https://compilm.com · YouTube: [@compilm](https://www.youtube.com/@compilm) · Instagram: [@compilmstudio](https://www.instagram.com/compilmstudio/) · [LinkedIn](https://www.linkedin.com/company/compilm)
 
 ## Films
 
@@ -39,6 +39,7 @@ Short links, set in `public/_redirects`:
 | `/youtube` | the films on YouTube |
 | `/github` | this repository |
 | `/instagram` | @compilmstudio |
+| `/linkedin` | the Compilm LinkedIn page |
 | `/x` | @apoorvdarshan on X |
 | `/kofi` | Ko-fi |
 
