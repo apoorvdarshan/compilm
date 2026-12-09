@@ -351,6 +351,19 @@ img {
   margin-top: auto;
   align-self: flex-start;
 }
+.button-outline {
+  padding: 12px 21px;
+  background: transparent;
+  color: var(--white);
+  border: 1px solid var(--white);
+}
+.button-outline:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+.contact-email {
+  color: var(--white);
+  font-weight: 600;
+}
 .button-disabled,
 .button-disabled:hover {
   background: transparent;
