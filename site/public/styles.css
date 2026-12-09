@@ -351,6 +351,13 @@ img {
   margin-top: auto;
   align-self: flex-start;
 }
+.button-disabled,
+.button-disabled:hover {
+  background: transparent;
+  color: var(--ash);
+  border: 1px solid var(--rule);
+  cursor: default;
+}
 .fine-print {
   margin: 26px 0 0;
   max-width: 62ch;
