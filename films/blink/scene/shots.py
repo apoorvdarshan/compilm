@@ -304,11 +304,11 @@ def build_title(M, fonts, coll):
         blk['glow'] = on
         blk.keyframe_insert('location', frame=f)
         blk.keyframe_insert('["glow"]', frame=f)
-    sub = U.text('title_sub', 'a short film made entirely in code', fonts['regular'], 0.024, loc=(O.x, O.y, O.z - 0.098), rot=(math.radians(90), 0, 0), coll=coll, mat=M['title_grey'], align='CENTER')
+    sub = U.text('title_sub', 'a Compilm film', fonts['regular'], 0.024, loc=(O.x, O.y, O.z - 0.098), rot=(math.radians(90), 0, 0), coll=coll, mat=M['title_grey'], align='CENTER')
     for (tt, v) in ((80.4, 0.0), (81.1, 1.0), (82.9, 1.0), (83.6, 0.0)):
         sub['glow'] = v
         sub.keyframe_insert('["glow"]', frame=F(tt))
-    by = U.text('title_by', 'by Claude Opus 5.5', fonts['regular'], 0.024, loc=(O.x, O.y, O.z - 0.140), rot=(math.radians(90), 0, 0), coll=coll, mat=M['title_grey'], align='CENTER')
+    by = U.text('title_by', 'made entirely in code by Claude Opus 5.5', fonts['regular'], 0.024, loc=(O.x, O.y, O.z - 0.140), rot=(math.radians(90), 0, 0), coll=coll, mat=M['title_grey'], align='CENTER')
     for (tt, v) in ((81.0, 0.0), (81.7, 1.0), (82.9, 1.0), (83.6, 0.0)):
         by['glow'] = v
         by.keyframe_insert('["glow"]', frame=F(tt))
