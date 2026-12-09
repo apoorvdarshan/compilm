@@ -1,0 +1,46 @@
+# vigil (working title)
+
+Compilm's second film, made entirely in code: a short war film about heavy armoured soldiers, grim and epic.
+Nothing is modelled, painted or keyframed by hand. Python builds every set, plate, light and camera move in
+Blender 5.3; every move is a function of time; Cycles renders each frame; ElevenLabs makes the score and the
+sound effects; ffmpeg cuts the sound onto its frames and encodes the film.
+
+The armour is an original design: a faceted great-helm with one horizontal visor slit, a keeled cuirass,
+lamellar shoulders of stacked slats, a back unit of glowing radiator fins and a ribbed undersuit. The emblem
+is a vertical bar in a ring.
+
+## Versions
+
+| Version | Length | What happens |
+| --- | --- | --- |
+| v1 | 38 s | **The forge.** Molten metal pours in a vast dark hall. Plates come down on cables and lock onto the figure one by one, each lock throwing sparks; the helm comes down last; the visor flickers alive and the head lifts. |
+
+## Build it yourself
+
+You need Blender 5.3 and ffmpeg. The sound needs an ElevenLabs API key. Run everything from this folder:
+
+```sh
+blender -b --factory-startup -P build.py                         # builds vigil.blend and audio/cues.json
+blender -b vigil.blend -P render.py -- --frames=169,565 --percent=50 --samples=16 --out=out/stills   # test frames
+mkdir -p out/v1 && cp audio/cues.json out/v1/ && echo 38.0 > out/v1/duration.txt
+blender -b vigil.blend -P render.py -- --range=1-912 --samples=24 --out=out/v1/frames --resume      # the film
+ELEVEN_KEY_FILE=/path/to/key python3 audio/make_audio.py --sfx --music=v1    # sound effects and score, cached in audio/cache
+python3 audio/mix.py v1                                          # out/v1/vigil_mix.wav
+./encode.sh v1                                                   # out/vigil_v1.mp4
+```
+
+The ElevenLabs key is read from a file outside the repository and never stored in it.
+
+## Where things are
+
+| File | What it does |
+| --- | --- |
+| `scene/armour.py` | The armoured figure: a joint hierarchy with every plate a separate object, so plates can arrive one by one |
+| `scene/foundry.py` | The forge: hall, molten channel, furnace, crucible and its pour, gantry, dais, haze, lights |
+| `scene/anim.py` | The timeline and choreography: the assembly, cables, sparks (ballistic, bouncing), visor, head lift |
+| `scene/shots.py` | One camera per shot, focus pulls, per-shot exposure, the end title |
+| `scene/materials.py` | Every material, all procedural: worn gunmetal plate, steel, ribbed undersuit, molten metal, sparks |
+| `audio/make_audio.py` | ElevenLabs sound effects (with variants) and the score, planned section by section |
+| `audio/mix.py` | Places every sound on its frame from the cue sheet and masters the mix |
+
+The code is MIT licensed (`LICENSE`). JetBrains Mono is used under the SIL Open Font License (`LICENSES/`).

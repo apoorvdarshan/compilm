@@ -1,0 +1,42 @@
+# Builds the whole film from code into vigil.blend (and the sound cue sheet, audio/cues.json).
+#   blender -b --factory-startup -P build.py
+import os
+import sys
+import json
+import time
+import bpy
+
+ROOT = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, ROOT)
+
+from scene import util as U, materials, armour, foundry, anim, shots, render_setup  # noqa: E402
+
+
+def main():
+    t0 = time.time()
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    bpy.context.preferences.edit.keyframe_new_interpolation_type = 'LINEAR'
+    sc = bpy.context.scene
+    sc.name = 'vigil'
+    fonts = {
+        'regular': bpy.data.fonts.load(os.path.join(ROOT, 'assets', 'JetBrainsMono-Regular.woff2')),
+        'bold': bpy.data.fonts.load(os.path.join(ROOT, 'assets', 'JetBrainsMono-Bold.woff2')),
+    }
+    M = materials.build_library()
+    cols = {k: U.collection(k) for k in ('forge', 'hero', 'fx', 'cameras', 'title')}
+    FX = foundry.build(M, cols['forge'])
+    R = armour.build(M, cols['hero'])
+    ch = anim.Choreo(R, FX, M, cols['fx'])
+    ch.bake()
+    shots.build(ch, FX, cols['cameras'])
+    shots.build_title(M, fonts, cols['title'], ch.cue)
+    render_setup.setup()
+    os.makedirs(os.path.join(ROOT, 'out'), exist_ok=True)
+    with open(os.path.join(ROOT, 'audio', 'cues.json'), 'w') as f:
+        json.dump(sorted(ch.cues, key=lambda c: c['t']), f, indent=1)
+    sc.frame_set(1)
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(ROOT, 'vigil.blend'))
+    print(f'BUILD OK in {time.time() - t0:.1f}s  objects={len(bpy.data.objects)}  frames={sc.frame_end}  cues={len(ch.cues)}')
+
+
+main()

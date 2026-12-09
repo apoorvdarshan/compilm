@@ -1,0 +1,514 @@
+[
+ {
+  "t": 0.0,
+  "name": "foundry_ambience",
+  "dur": 34.5
+ },
+ {
+  "t": 0.0,
+  "name": "molten_pour",
+  "dur": 9.6
+ },
+ {
+  "t": 8.85,
+  "name": "servo_short"
+ },
+ {
+  "t": 9.3,
+  "name": "servo_short"
+ },
+ {
+  "t": 9.9,
+  "name": "clank_med"
+ },
+ {
+  "t": 9.92,
+  "name": "sparks_burst"
+ },
+ {
+  "t": 9.95,
+  "name": "servo_short"
+ },
+ {
+  "t": 10.25,
+  "name": "servo_short"
+ },
+ {
+  "t": 10.35,
+  "name": "clank_med"
+ },
+ {
+  "t": 10.37,
+  "name": "sparks_burst"
+ },
+ {
+  "t": 10.8,
+  "name": "clank_med"
+ },
+ {
+  "t": 10.8,
+  "name": "servo_short"
+ },
+ {
+  "t": 10.82,
+  "name": "sparks_burst"
+ },
+ {
+  "t": 10.95,
+  "name": "servo_short"
+ },
+ {
+  "t": 11.1,
+  "name": "servo_short"
+ },
+ {
+  "t": 11.1,
+  "name": "clank_med"
+ },
+ {
+  "t": 11.12,
+  "name": "sparks_burst"
+ },
+ {
+  "t": 11.28,
+  "name": "servo_short"
+ },
+ {
+  "t": 11.45,
+  "name": "clank_small"
+ },
+ {
+  "t": 11.47,
+  "name": "sparks_small"
+ },
+ {
+  "t": 11.6,
+  "name": "clank_small"
+ },
+ {
+  "t": 11.62,
+  "name": "sparks_small"
+ },
+ {
+  "t": 11.75,
+  "name": "servo_short"
+ },
+ {
+  "t": 11.85,
+  "name": "clank_med"
+ },
+ {
+  "t": 11.87,
+  "name": "sparks_burst"
+ },
+ {
+  "t": 12.03,
+  "name": "clank_med"
+ },
+ {
+  "t": 12.05,
+  "name": "sparks_burst"
+ },
+ {
+  "t": 12.3,
+  "name": "servo_short"
+ },
+ {
+  "t": 12.42,
+  "name": "servo_short"
+ },
+ {
+  "t": 12.5,
+  "name": "clank_med"
+ },
+ {
+  "t": 12.52,
+  "name": "sparks_burst"
+ },
+ {
+  "t": 12.6,
+  "name": "servo_short"
+ },
+ {
+  "t": 12.72,
+  "name": "servo_short"
+ },
+ {
+  "t": 12.75,
+  "name": "servo_short"
+ },
+ {
+  "t": 12.85,
+  "name": "clank_small"
+ },
+ {
+  "t": 12.87,
+  "name": "sparks_small"
+ },
+ {
+  "t": 12.97,
+  "name": "clank_small"
+ },
+ {
+  "t": 12.99,
+  "name": "sparks_small"
+ },
+ {
+  "t": 13.15,
+  "name": "clank_small"
+ },
+ {
+  "t": 13.17,
+  "name": "sparks_small"
+ },
+ {
+  "t": 13.25,
+  "name": "servo_short"
+ },
+ {
+  "t": 13.27,
+  "name": "clank_small"
+ },
+ {
+  "t": 13.29,
+  "name": "sparks_small"
+ },
+ {
+  "t": 13.3,
+  "name": "clank_small"
+ },
+ {
+  "t": 13.32,
+  "name": "sparks_small"
+ },
+ {
+  "t": 13.4,
+  "name": "winch"
+ },
+ {
+  "t": 13.47,
+  "name": "servo_short"
+ },
+ {
+  "t": 13.65,
+  "name": "clank_small"
+ },
+ {
+  "t": 13.67,
+  "name": "sparks_small"
+ },
+ {
+  "t": 13.69,
+  "name": "servo_short"
+ },
+ {
+  "t": 13.87,
+  "name": "clank_small"
+ },
+ {
+  "t": 13.89,
+  "name": "sparks_small"
+ },
+ {
+  "t": 14.09,
+  "name": "clank_small"
+ },
+ {
+  "t": 14.11,
+  "name": "sparks_small"
+ },
+ {
+  "t": 14.8,
+  "name": "servo_short"
+ },
+ {
+  "t": 14.85,
+  "name": "clank_heavy"
+ },
+ {
+  "t": 14.87,
+  "name": "sparks_burst"
+ },
+ {
+  "t": 15.2,
+  "name": "winch"
+ },
+ {
+  "t": 15.4,
+  "name": "servo_short"
+ },
+ {
+  "t": 15.45,
+  "name": "clank_med"
+ },
+ {
+  "t": 15.47,
+  "name": "sparks_burst"
+ },
+ {
+  "t": 15.85,
+  "name": "clank_small"
+ },
+ {
+  "t": 15.87,
+  "name": "sparks_small"
+ },
+ {
+  "t": 15.95,
+  "name": "servo_short"
+ },
+ {
+  "t": 16.15,
+  "name": "clank_heavy"
+ },
+ {
+  "t": 16.17,
+  "name": "sparks_burst"
+ },
+ {
+  "t": 16.4,
+  "name": "servo_short"
+ },
+ {
+  "t": 16.5,
+  "name": "clank_med"
+ },
+ {
+  "t": 16.5,
+  "name": "vent_hum",
+  "dur": 17.0
+ },
+ {
+  "t": 16.52,
+  "name": "sparks_burst"
+ },
+ {
+  "t": 16.52,
+  "name": "servo_short"
+ },
+ {
+  "t": 16.67,
+  "name": "servo_short"
+ },
+ {
+  "t": 16.79,
+  "name": "servo_short"
+ },
+ {
+  "t": 16.94,
+  "name": "servo_short"
+ },
+ {
+  "t": 17.0,
+  "name": "clank_small"
+ },
+ {
+  "t": 17.02,
+  "name": "sparks_small"
+ },
+ {
+  "t": 17.06,
+  "name": "servo_short"
+ },
+ {
+  "t": 17.12,
+  "name": "clank_small"
+ },
+ {
+  "t": 17.14,
+  "name": "sparks_small"
+ },
+ {
+  "t": 17.21,
+  "name": "servo_short"
+ },
+ {
+  "t": 17.27,
+  "name": "clank_small"
+ },
+ {
+  "t": 17.29,
+  "name": "sparks_small"
+ },
+ {
+  "t": 17.33,
+  "name": "servo_short"
+ },
+ {
+  "t": 17.39,
+  "name": "clank_small"
+ },
+ {
+  "t": 17.41,
+  "name": "sparks_small"
+ },
+ {
+  "t": 17.54,
+  "name": "clank_small"
+ },
+ {
+  "t": 17.56,
+  "name": "sparks_small"
+ },
+ {
+  "t": 17.66,
+  "name": "clank_small"
+ },
+ {
+  "t": 17.68,
+  "name": "sparks_small"
+ },
+ {
+  "t": 17.81,
+  "name": "clank_med"
+ },
+ {
+  "t": 17.83,
+  "name": "sparks_burst"
+ },
+ {
+  "t": 17.85,
+  "name": "servo_short"
+ },
+ {
+  "t": 17.93,
+  "name": "clank_med"
+ },
+ {
+  "t": 17.95,
+  "name": "sparks_burst"
+ },
+ {
+  "t": 18.03,
+  "name": "servo_short"
+ },
+ {
+  "t": 18.4,
+  "name": "clank_small"
+ },
+ {
+  "t": 18.4,
+  "name": "servo_short"
+ },
+ {
+  "t": 18.42,
+  "name": "sparks_small"
+ },
+ {
+  "t": 18.58,
+  "name": "clank_small"
+ },
+ {
+  "t": 18.58,
+  "name": "servo_short"
+ },
+ {
+  "t": 18.6,
+  "name": "sparks_small"
+ },
+ {
+  "t": 18.85,
+  "name": "clank_small"
+ },
+ {
+  "t": 18.87,
+  "name": "sparks_small"
+ },
+ {
+  "t": 19.03,
+  "name": "clank_small"
+ },
+ {
+  "t": 19.05,
+  "name": "sparks_small"
+ },
+ {
+  "t": 19.15,
+  "name": "servo_short"
+ },
+ {
+  "t": 19.42,
+  "name": "servo_short"
+ },
+ {
+  "t": 19.7,
+  "name": "clank_med"
+ },
+ {
+  "t": 19.72,
+  "name": "sparks_burst"
+ },
+ {
+  "t": 19.95,
+  "name": "servo_short"
+ },
+ {
+  "t": 19.97,
+  "name": "clank_med"
+ },
+ {
+  "t": 19.99,
+  "name": "sparks_burst"
+ },
+ {
+  "t": 20.5,
+  "name": "servo_short"
+ },
+ {
+  "t": 20.7,
+  "name": "clank_med"
+ },
+ {
+  "t": 20.72,
+  "name": "sparks_burst"
+ },
+ {
+  "t": 21.25,
+  "name": "clank_med"
+ },
+ {
+  "t": 21.27,
+  "name": "sparks_burst"
+ },
+ {
+  "t": 22.05,
+  "name": "winch"
+ },
+ {
+  "t": 24.2,
+  "name": "clank_helm"
+ },
+ {
+  "t": 24.22,
+  "name": "sparks_burst"
+ },
+ {
+  "t": 24.28,
+  "name": "steam_hiss"
+ },
+ {
+  "t": 26.9,
+  "name": "visor_flicker"
+ },
+ {
+  "t": 27.6,
+  "name": "power_up"
+ },
+ {
+  "t": 30.6,
+  "name": "servo_heavy"
+ },
+ {
+  "t": 30.9,
+  "name": "sparks_rain",
+  "dur": 2.4
+ },
+ {
+  "t": 33.5,
+  "name": "title_hit"
+ },
+ {
+  "t": 33.9,
+  "name": "title_slit"
+ }
+]

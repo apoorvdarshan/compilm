@@ -1,0 +1,86 @@
+#!/usr/bin/env python3
+"""Mix the score and every sound effect onto the picture, using the cue sheet the Blender build writes.
+
+    python3 audio/mix.py v1  ->  out/v1/vigil_mix.wav   (cues from out/v1/cues.json, score from audio/cache/score_v1.mp3)
+"""
+import json
+import os
+import subprocess
+import sys
+import zlib
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, 'audio'))
+import make_audio as A  # noqa: E402
+
+CACHE = A.CACHE
+GAIN_DB = {
+    'foundry_ambience': -13.0, 'molten_pour': -9.0, 'clank_small': -6.0, 'clank_med': -4.0, 'clank_heavy': -2.0, 'clank_helm': -1.0,
+    'sparks_burst': -10.0, 'sparks_small': -13.0, 'sparks_rain': -9.0, 'servo_short': -15.0, 'winch': -12.0, 'steam_hiss': -7.0,
+    'vent_hum': -16.0, 'visor_flicker': -5.0, 'power_up': -2.0, 'servo_heavy': -5.0, 'title_hit': -1.0, 'title_slit': -10.0,
+}
+LOOPS = {'foundry_ambience', 'vent_hum'}
+
+
+def src_for(name, t):
+    """Pick a variant deterministically from the cue's time, so repeated sounds don't repeat exactly."""
+    prompt, dur, infl, loop, variants = A.SFX[name]
+    if variants == 1:
+        return name
+    return f'{name}_{zlib.crc32(f"{name}{t}".encode()) % variants + 1}'
+
+
+def main(version='v1'):
+    vdir = os.path.join(ROOT, 'out', version)
+    cues = json.load(open(os.path.join(vdir, 'cues.json')))
+    duration = float(open(os.path.join(vdir, 'duration.txt')).read()) if os.path.exists(os.path.join(vdir, 'duration.txt')) else 38.0
+    score = os.path.join(CACHE, f'score_{version}.mp3')
+    events = []
+    for c in cues:
+        if c.get('count'):
+            for i in range(c['count']):
+                events.append(dict(t=c['t'] + i * c['gap'], name=c['name']))
+        else:
+            events.append(c)
+    inputs = ['-i', score]
+    filters = ["[0:a]aformat=sample_rates=48000:channel_layouts=stereo,volume=0.70[m]"]
+    labels = ['[m]']
+    for i, e in enumerate(events, start=1):
+        src = src_for(e['name'], e['t'])
+        path = os.path.join(CACHE, src + '.mp3')
+        if not os.path.exists(path):
+            raise SystemExit(f'missing sound: {src}')
+        if e['name'] in LOOPS:
+            inputs += ['-stream_loop', '4', '-i', path]
+        else:
+            inputs += ['-i', path]
+        dur = e.get('dur')
+        chain = f'[{i}:a]aformat=sample_rates=48000:channel_layouts=stereo'
+        if dur:
+            fade = min(2.0, dur * 0.2) if e['name'] in LOOPS or 'ambience' in e['name'] or 'pour' in e['name'] else 0.15
+            chain += f',atrim=0:{dur + 0.2:.3f},afade=t=in:d={min(0.8, fade):.3f},afade=t=out:st={max(0.0, dur + 0.2 - fade):.3f}:d={fade:.3f}'
+        ms = max(0, int(round(e['t'] * 1000)))
+        chain += f',adelay={ms}:all=1,volume={GAIN_DB.get(e["name"], -8.0):.1f}dB[s{i}]'
+        filters.append(chain)
+        labels.append(f'[s{i}]')
+    filters.append(''.join(labels) + f'amix=inputs={len(labels)}:normalize=0:dropout_transition=0,atrim=0:{duration}[out]')
+    graph_file = os.path.join(vdir, 'mix_graph.txt')
+    with open(graph_file, 'w') as f:
+        f.write(';\n'.join(filters))
+    raw = os.path.join(vdir, 'mix_raw.wav')
+    cmd = ['ffmpeg', '-y', '-loglevel', 'error'] + inputs + ['-/filter_complex', graph_file, '-map', '[out]', '-ar', '48000', '-ac', '2',
+                                                              '-c:a', 'pcm_f32le', raw]
+    subprocess.run(cmd, check=True)
+    # master: one static gain to -16 LUFS integrated (keeps the dynamics), then a true-peak limiter
+    meas = subprocess.run(['ffmpeg', '-hide_banner', '-i', raw, '-af', 'ebur128', '-f', 'null', '-'], capture_output=True, text=True).stderr
+    integ = float([l for l in meas.splitlines() if l.strip().startswith('I:')][-1].split()[1])
+    gain = -16.0 - integ
+    out = os.path.join(vdir, 'vigil_mix.wav')
+    subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', raw, '-af', f'volume={gain:.2f}dB,alimiter=limit=0.84:attack=2:release=60:level=disabled',
+                    '-ar', '48000', '-ac', '2', '-c:a', 'pcm_s24le', out], check=True)
+    os.remove(raw)
+    print('wrote', out, len(events), 'sound events', duration, 's', f'(measured {integ:.1f} LUFS, gain {gain:+.1f} dB)')
+
+
+if __name__ == '__main__':
+    main(sys.argv[1] if len(sys.argv) > 1 else 'v1')
