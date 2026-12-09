@@ -1,7 +1,7 @@
 {
   "name": "Compilm",
   "short_name": "Compilm",
-  "description": "Short films made entirely in code. Every film is open source.",
+  "description": "Short films made entirely in code.",
   "start_url": "/",
   "display": "browser",
   "background_color": "#000000",
