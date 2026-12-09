@@ -12,7 +12,7 @@ from . import epilogue as EP
 from .materials import keyed_values
 
 FPS = 24
-DUR = 10.0
+DUR = 13.5
 AT = None
 SHOTS = []
 C = {}
@@ -26,7 +26,8 @@ def configure():
     """After any earlier inserts: the coda takes the title's place."""
     global AT
     AT = EP.T5['title']
-    SHOTS[:] = [('S31_dusk', AT, AT + 3.5), ('S32_lights', AT + 3.5, AT + 6.5), ('S33_watch', AT + 6.5, AT + DUR)]
+    SHOTS[:] = [('S31_dusk', AT, AT + 3.5), ('S32_lights', AT + 3.5, AT + 6.5), ('S33_watch', AT + 6.5, AT + 10.0),
+                ('S34_last', AT + 10.0, AT + DUR)]
     C.update(night0=AT + 0.2, night1=AT + 3.3, turn=AT + 0.6, lights=AT + 3.6, lights_full=AT + 6.6, look=AT + 6.8, flare=AT + 7.3,
              blade=AT + 7.7)
 
@@ -113,4 +114,5 @@ class Coda:
         c(C['lights'], 'horde_distant', dur=AT + DUR - C['lights'])
         c(C['flare'], 'power_up_soft')
         c(C['blade'], 'blade_deploy')
-        c(C['blade'] + 0.3, 'blade_hum', dur=AT + DUR - C['blade'] - 0.3)
+        c(C['blade'] + 0.3, 'blade_hum', dur=AT + 10.0 - C['blade'] - 0.3)
+        c(AT + 10.0, 'horde_distant', dur=DUR - 10.0)

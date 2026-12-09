@@ -440,8 +440,15 @@ def build(ch, FX, coll, rigB=None, rigC=None, st=None, ep=None, bt=None, cd=None
             helm = base + Vector((0, 0, 2.0))
             return pos, helm + Vector((0, 0, -0.32)), 30, 2.8, helm
 
+        def c4(t):
+            # the last of them: high behind the seven on the rim, rising, the plain of red lights to the end of the world
+            u = U.smooth(U.inv(*span('S34_last'), t))
+            pos = base - fwd * U.lerp(10.0, 15.0, u) + right * U.lerp(-5.5, -6.2, u) + Vector((0, 0, U.lerp(3.0, 6.0, u))) + hand(t, 0.03, 44)
+            tgt = base - right * 5.0 + fwd * 300.0 + Vector((0, 0, U.lerp(-6.0, -15.0, u)))
+            return pos, tgt, 26, 20.0, base
+
         from .coda import C as cd_C
-        shots.update({'S31_dusk': c1, 'S32_lights': c2, 'S33_watch': c3})
+        shots.update({'S31_dusk': c1, 'S32_lights': c2, 'S33_watch': c3, 'S34_last': c4})
 
     cams = {}
     for name, t0, t1 in SHOTS:
@@ -480,7 +487,7 @@ def build(ch, FX, coll, rigB=None, rigC=None, st=None, ep=None, bt=None, cd=None
                 'S24_clash': 0.4, 'S25_dawn': 0.5, 'S26_eye': 0.2, 'S27_title': 0.0,
                 'S27_rise': 0.4, 'S28_banner': 0.5, 'S29_wide': -0.35, 'S30_title': 0.0,
                 'B1_firstblood': 0.4, 'B2_beam': 0.4, 'B3_standard': 0.5, 'B4_under': 0.5, 'B5_regroup': 0.4,
-                'S31_dusk': 0.3, 'S32_lights': 0.4, 'S33_watch': 0.5, 'F1_brother': 0.5, 'F2_field': 0.4, 'O1_raise': 0.4, 'O2_ready': 0.4}
+                'S31_dusk': 0.3, 'S32_lights': 0.4, 'S33_watch': 0.5, 'F1_brother': 0.5, 'F2_field': 0.4, 'O1_raise': 0.4, 'O2_ready': 0.4, 'S34_last': 0.6}
     EXPOSURE_END = {'S31_dusk': 1.2}
     vs = sc.view_settings
     for name, t0, t1 in SHOTS:

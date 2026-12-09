@@ -236,8 +236,12 @@ MUSIC_PLANS['v14'] = _v14
 MUSIC_PLANS['v16'] = None   # set below
 MUSIC_PLANS['v15'] = [(n, d + 5.0, ['very quiet', 'solo cello', 'a mournful lament', 'fading to one soft sustained note']) if n == 'Dawn' else (n, d, st)
                       for n, d, st in _v14]
+MUSIC_PLANS['v17'] = None   # set below
 MUSIC_PLANS['v16'] = [(n, d + 4.0, ['metallic shimmer', 'rising heroic brass', 'a defiant swell as the blades go up together', 'tension'])
                       if n == 'Blades' else (n, d, st) for n, d, st in MUSIC_PLANS['v15']]
+MUSIC_PLANS['v17'] = [(n, d + 3.5, ['the enemy theme on huge dark brass', 'war drums building', 'the main theme answers, defiant',
+                                    'one enormous hit, then a vast held chord over the plain']) if n == 'The watch' else (n, d, st)
+                      for n, d, st in MUSIC_PLANS['v16']]
 
 
 def key():
