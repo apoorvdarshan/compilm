@@ -9,7 +9,7 @@ import bpy
 ROOT = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ROOT)
 
-from scene import util as U, materials, armour, foundry, anim, shots, render_setup, planet, pod, drop, stand, epilogue, battle, coda, fallen, oath  # noqa: E402
+from scene import util as U, materials, armour, foundry, anim, shots, render_setup, planet, pod, drop, stand, epilogue, battle, coda, fallen, oath, fall  # noqa: E402
 
 
 def main():
@@ -43,6 +43,11 @@ def main():
     stand.apply_insert(battle.AT, battle.DUR)
     epilogue.apply_insert(battle.AT, battle.DUR)
     battle.configure()
+    # the machine falls: between the white-out and the dawn
+    fall.configure()
+    anim.apply_insert(fall.AT, fall.DUR, fall.SHOTS)
+    stand.apply_insert(fall.AT, fall.DUR)
+    epilogue.apply_insert(fall.AT, fall.DUR)
     # the fallen: two shots of the brothers who did not rise, just before he does
     fallen.configure()
     anim.apply_insert(fallen.AT, fallen.DUR, fallen.SHOTS)
@@ -62,6 +67,7 @@ def main():
     stn = stand.Stand(ch, M, cols['fx'], RC, P, W, cols['squad'])
     stn.bake(ch.n_frames)
     oath.Oath(ch, stn).bake()
+    fall.Fall(ch, M, cols['fx'], stn).bake()
     ep = epilogue.Epilogue(ch, M, cols['fx'], stn.kneel, stn.kneel_blade)
     ep.bake(ch.n_frames)
     fallen.cues(ch)

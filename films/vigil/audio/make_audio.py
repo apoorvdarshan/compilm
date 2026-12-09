@@ -239,6 +239,7 @@ MUSIC_PLANS['v15'] = [(n, d + 5.0, ['very quiet', 'solo cello', 'a mournful lame
                       for n, d, st in _v14]
 MUSIC_PLANS['v17'] = None   # set below
 MUSIC_PLANS['v18'] = None   # set below
+MUSIC_PLANS['v19'] = None   # set below
 MUSIC_PLANS['v16'] = [(n, d + 4.0, ['metallic shimmer', 'rising heroic brass', 'a defiant swell as the blades go up together', 'tension'])
                       if n == 'Blades' else (n, d, st) for n, d, st in MUSIC_PLANS['v15']]
 MUSIC_PLANS['v17'] = [(n, d + 3.5, ['the enemy theme on huge dark brass', 'war drums building', 'the main theme answers, defiant',
@@ -246,6 +247,8 @@ MUSIC_PLANS['v17'] = [(n, d + 3.5, ['the enemy theme on huge dark brass', 'war d
                       for n, d, st in MUSIC_PLANS['v16']]
 MUSIC_PLANS['v18'] = [(n, d + 4.0, ['heroic brass over the chaos', 'then a terrible fall: the music breaks off', 'grief turning to fury',
                                     'building', 'enormous']) if n == 'Last stand' else (n, d, st) for n, d, st in MUSIC_PLANS['v17']]
+MUSIC_PLANS['v19'] = [(n, d + 3.5, ['heroic brass over the chaos', 'a terrible fall', 'grief to fury', 'the killing blow',
+                                    'one colossal crash, then silence']) if n == 'Last stand' else (n, d, st) for n, d, st in MUSIC_PLANS['v18']]
 
 
 def key():

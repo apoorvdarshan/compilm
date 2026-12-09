@@ -366,6 +366,19 @@ def build(ch, FX, coll, rigB=None, rigC=None, st=None, ep=None, bt=None, cd=None
         shots.update({'B1_firstblood': b1, 'B2_beam': b2, 'B3_standard': b3, 'B4_under': b4, 'B5_regroup': b5, 'B6_strike': b6,
                       'B7_fallen': b7})
 
+    # ------------------------------------------------ the machine falls (inserted after the white-out)
+    if any(nm == 'X1_falls' for nm, a, b in SHOTS):
+        from . import stand as SDx
+        hp = st.hero_g[1].pelvis(SDx.T3['flash'])
+
+        def x1(t):
+            # low behind him: the light collapses, and the machine reared over him goes over backwards into the ash
+            u = U.smooth(U.inv(*span('X1_falls'), t))
+            pos = hp + Vector((3.3, 4.6, -0.35)).lerp(Vector((3.0, 4.2, -0.3)), u) + hand(t, 0.01, 71)
+            return pos, hp + Vector((-1.2, -6.0, 3.6)), 24, 6.0, hp
+
+        shots.update({'X1_falls': x1})
+
     # ------------------------------------------------ the oath (inserted before the machines)
     if any(nm == 'O1_raise' for nm, a, b in SHOTS):
         from . import stand as SDo
@@ -502,7 +515,7 @@ def build(ch, FX, coll, rigB=None, rigC=None, st=None, ep=None, bt=None, cd=None
                 'S24_clash': 0.4, 'S25_dawn': 0.5, 'S26_eye': 0.2, 'S27_title': 0.0,
                 'S27_rise': 0.4, 'S28_banner': 0.5, 'S29_wide': -0.35, 'S30_title': 0.0,
                 'B1_firstblood': 0.4, 'B2_beam': 0.4, 'B3_standard': 0.5, 'B4_under': 0.5, 'B5_regroup': 0.4,
-                'S31_dusk': 0.3, 'S32_lights': 0.4, 'S33_watch': 0.5, 'F1_brother': 0.5, 'F2_field': 0.4, 'O1_raise': 0.4, 'O2_ready': 0.4, 'S34_last': 0.6, 'B6_strike': 0.4, 'B7_fallen': 0.5}
+                'S31_dusk': 0.3, 'S32_lights': 0.4, 'S33_watch': 0.5, 'F1_brother': 0.5, 'F2_field': 0.4, 'O1_raise': 0.4, 'O2_ready': 0.4, 'S34_last': 0.6, 'B6_strike': 0.4, 'B7_fallen': 0.5, 'X1_falls': 0.0}
     EXPOSURE_END = {'S31_dusk': 1.2}
     vs = sc.view_settings
     for name, t0, t1 in SHOTS:
@@ -510,11 +523,17 @@ def build(ch, FX, coll, rigB=None, rigC=None, st=None, ep=None, bt=None, cd=None
         vs.keyframe_insert('exposure', frame=F(t0) if t0 > 0 else 1)
         vs.exposure = EXPOSURE_END.get(name, EXPOSURE[name])      # (the dusk opens up as the light goes)
         vs.keyframe_insert('exposure', frame=F(t1) - 1)
-    if st is not None:   # the clash whites out, then the light dies to black before dawn
+    if st is not None:   # the clash whites out, then the light dies to black before dawn (or before the machine falls)
         fl = SD.T3['flash']
-        for (tt, e) in ((fl - 0.05, 0.4), (fl + 0.2, 2.6), (fl + 0.55, 2.6), (SD.T3['dawn'] - 0.25, -9.0), (SD.T3['dawn'] - 1 / FPS, -9.0)):
+        black = next((a for nm, a, b in SHOTS if nm == 'X1_falls'), SD.T3['dawn'])
+        for (tt, e) in ((fl - 0.05, 0.4), (fl + 0.2, 2.6), (fl + 0.55, 2.6), (black - 0.25, -9.0), (black - 1 / FPS, -9.0)):
             vs.exposure = e
             vs.keyframe_insert('exposure', frame=F(tt))
+        if black != SD.T3['dawn']:   # and the fall comes up out of the dark
+            a, b = span('X1_falls')
+            for (tt, e) in ((a, -9.0), (a + 0.25, -3.0), (a + 1.0, -0.1), (b - 1 / FPS, EXPOSURE['X1_falls'])):
+                vs.exposure = e
+                vs.keyframe_insert('exposure', frame=F(tt))
     sc.frame_set(1)
     return cams
 
