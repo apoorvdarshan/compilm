@@ -96,6 +96,13 @@ SFX = {
     'stomp_close': ('a gigantic metal foot slams into the ground right next to us, enormous impact, dirt and gravel spraying', 1.6, 0.6, False, 2),
     'battle_din': ('a chaotic battle in the distance, metal clashing, energy blasts, giant machines groaning, no music, no voices', 14.0, 0.4, False, 1),
     'march_far': ('a squad of soldiers in heavy armour marching in step in the distance, rhythmic heavy footfalls, wind, no music', 6.0, 0.5, False, 1),
+    # the launch
+    'bay_door_open': ('a massive armoured hatch unlocks and swings open right above us, heavy hydraulic hiss and a deep metal clunk', 1.8, 0.6, False, 2),
+    'bay_doors': ('a long row of huge armoured hatches opening one after another along a starship hull, a rolling series of heavy metal clunks and hydraulics', 3.5, 0.5, False, 1),
+    'clamp_release': ('heavy magnetic docking clamps release a metal capsule, a loud metallic snap and a pneumatic burst', 1.0, 0.6, False, 2),
+    'pod_drop': ('a heavy metal capsule drops away fast, a deep falling whoosh', 1.6, 0.6, False, 2),
+    'booster_ignite': ('a rocket booster ignites with a violent roaring blast that tears away into the distance', 2.5, 0.6, False, 2),
+    'pods_rain': ('dozens of rocket boosters roaring in the distance, a rolling thunder of engines and fiery whooshes falling away', 4.0, 0.5, False, 1),
 }
 
 MUSIC_NEG = ['vocals', 'singing', 'choir', 'lyrics', 'spoken word', 'EDM', 'pop', 'cheerful', 'whimsical', 'cute', 'happy']
@@ -152,6 +159,13 @@ for name, d, st in MUSIC_PLANS['v4']:
         _main6.append((name, d, st))
 MUSIC_PLANS['v6'] = MUSIC_PLANS['v5'][:3] + _main6
 MUSIC_PLANS['v7'] = MUSIC_PLANS['v6']   # same cut, same score
+_v8 = []
+for _row in MUSIC_PLANS['v7']:
+    _v8.append(_row)
+    if _row[0] == 'Strapped in':
+        _v8 += [('Release', 7.5, ['taut low strings', 'pounding war drums building', 'rising brass', 'tension mounting']),
+                ('The rain', 3.5, ['huge epic brass theme', 'full orchestra', 'thundering drums', 'majestic and grim'])]
+MUSIC_PLANS['v8'] = _v8
 
 
 def key():

@@ -28,8 +28,10 @@ GAIN_DB = {
     'space_drone': -8.0, 'ship_engines': -6.0, 'ship_pass': -3.0, 'hangar_roar': -5.0, 'cut_boom': -3.0,
     'machine_collapse': -1.0, 'laser_bolt': -4.0, 'bolt_impact': -3.0, 'body_fall': -4.0, 'stomp_close': -2.0, 'battle_din': -11.0,
     'march_far': -13.0,
+    'bay_door_open': -3.0, 'bay_doors': -7.0, 'clamp_release': -4.0, 'clamp_far': -12.0, 'pod_drop': -5.0, 'booster_ignite': -2.0,
+    'booster_far': -11.0, 'pods_rain': -6.0,
 }
-ALIAS = {'footstep_far': 'footstep', 'blade_far': 'blade_deploy'}
+ALIAS = {'footstep_far': 'footstep', 'blade_far': 'blade_deploy', 'clamp_far': 'clamp_release', 'booster_far': 'booster_ignite'}
 LOOPS = {'foundry_ambience', 'vent_hum', 'dead_wind', 'fire_crackle'}
 
 

@@ -17,7 +17,7 @@ import make_audio as A  # noqa: E402
 
 TARGET = {
     'The void': -38, 'The fleet': -28, 'The forge-ship': -24, 'Embers': -38, 'The hall': -30, 'Forging': -22, 'The crown': -18,
-    'Silence': -42, 'Awakening': -16, 'Strapped in': -28, 'Descent': -17, 'Impact': -22, 'Ashes': -36, 'The step': -26,
+    'Silence': -42, 'Awakening': -16, 'Strapped in': -28, 'Release': -22, 'The rain': -16, 'Descent': -17, 'Impact': -22, 'Ashes': -36, 'The step': -26,
     'The horizon': -18, 'Brothers': -24, 'The line': -24, 'Blades': -21, 'The machines': -19, 'Charge': -16, 'Battle': -15,
     'Last stand': -15, 'Dawn': -34, 'Vigil': -38, 'Rise': -30, 'The standard': -24, 'The line endures': -18, 'Title': -36,
 }
