@@ -1,0 +1,30 @@
+[
+ {
+  "t": 0.0,
+  "name": "hall_ambience",
+  "dur": 10.0
+ },
+ {
+  "t": 0.1,
+  "name": "host_breath",
+  "dur": 3.6
+ },
+ {
+  "t": 3.75,
+  "name": "visor_flicker"
+ },
+ {
+  "t": 3.95,
+  "name": "visors_wave",
+  "dur": 3.2
+ },
+ {
+  "t": 4.45,
+  "name": "host_rise",
+  "dur": 2.6
+ },
+ {
+  "t": 8.23,
+  "name": "host_stamp"
+ }
+]

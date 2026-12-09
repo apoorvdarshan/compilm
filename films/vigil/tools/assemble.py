@@ -28,6 +28,11 @@ SOURCES = {
            (1525, 1709, 'v2/frames', 925), (1710, 1767, 'v6/frames', 1110), (1768, 2136, 'v2/frames', 1168), (2137, 2748, 'v3/frames', 1537),
            (2749, 3084, 'v6/frames', 2149), (3085, 3408, 'v3/frames', 2149), (3409, 3638, 'v4/frames', 2473), (3639, 3768, 'v7/frames', 3039),
            (3769, 3876, 'v4/frames', 2833)],
+    # v9: v8 with the muster (its own scene, 10 s) cut in after the forge; everything after it moves on by 240
+    'v9': [(1, 336, 'v5/prologue', 1), (337, 1140, 'v1/frames', 1), (1141, 1380, 'v9/muster', 1), (1381, 1500, 'v2/frames', 805),
+           (1501, 1764, 'v8/launch', 1), (1765, 1949, 'v2/frames', 925), (1950, 2007, 'v6/frames', 1110), (2008, 2376, 'v2/frames', 1168),
+           (2377, 2988, 'v3/frames', 1537), (2989, 3324, 'v6/frames', 2149), (3325, 3648, 'v3/frames', 2149), (3649, 3878, 'v4/frames', 2473),
+           (3879, 4008, 'v7/frames', 3039), (4009, 4116, 'v4/frames', 2833)],
 }
 
 

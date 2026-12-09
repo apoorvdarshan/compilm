@@ -14,6 +14,7 @@ is a vertical bar in a ring.
 | Version | Length | What happens |
 | --- | --- | --- |
 | v1 | 38 s | **The forge.** Molten metal pours in a vast dark hall. Plates come down on cables and lock onto the figure one by one, each lock throwing sparks; the helm comes down last; the visor flickers alive and the head lifts. |
+| v9 | 171.5 s | **The muster.** Cut in after the forge, its own scene: a vast dark hall in the warship where the host stands in ranks, four hundred strong, heads bowed and visors dark, against a cold light in the haze. The new soldier stands at the centre of the front rank, and from him a wave runs out through the host: each visor flickers alight and each head lifts as it passes (geometry nodes, a function of time and distance). Then the host stamps once, as one. |
 | v8 | 161.5 s | **The launch.** Cut in between the cabin and the descent, built as its own scene: under the warship's belly a bay's doors swing open, its pod drops past the camera and its booster flares; the release runs away down the racks in a wave of blue fire. Inside the hero's bay the clamps let go and the pod falls towards the veins of fire below. Then a wide: three warships pour a rain of pods into the burning atmosphere. |
 | v7 | 150.5 s | **The line endures.** In the last wide, six soldiers walk out of the dawn haze towards the planted standard, visors lit, against the sun. Only that shot is re-rendered. Opens with "Compilm presents" over the stars; the score is the take whose loudness best follows the picture. |
 | v6 | 150.5 s | **The battle.** Inserted between the charge and the cut: a soldier severs a walker's leg and it comes down in the ash; a red bolt throws another soldier down; the standard-bearer holds the banner high while a foot slams down beside him; a foot crashes down beside the hero under the lead machine's belly. Everything after it moves 14 s on and is reused, so only the battle is rendered. |
@@ -52,9 +53,10 @@ The ElevenLabs key is read from a file outside the repository and never stored i
 | `scene/stand.py` | Acts III and IV: pods, the squad, blades, machines, the charge, the clash, dawn, the fallen, the kneeling hero |
 | `scene/epilogue.py` | Act V: rising from the kneel, the walk to the banner, lifting and planting it, the reinforcements |
 | `scene/battle.py` | The inserted battle: the severed leg and the collapse, the bolt, the raised banner, the stomps |
+| `scene/muster.py`, `build_muster.py` | The muster, its own scene: the hall, the hero's armour posed once and baked into a body and a head, four hundred soldiers set out by geometry nodes, the wave that wakes them (visors read it per instance) |
 | `scene/launch.py`, `build_launch.py` | The launch, its own scene: racks of bays under the belly (doors, lamps, clamps, lit shafts), 96 pods that fall, light their boosters and catch fire in the air, a rain of hundreds more for the wide, the ground seen from just above it |
 | `scene/space.py`, `build_prologue.py` | The prologue, built as its own scene: star field, the burning planet and its atmosphere, the warship |
-| `tools/pipeline.sh` … `tools/pipeline5.sh` | Render every version in order (resumable, detached) and encode each one when its frames are complete |
+| `tools/pipeline.sh` … `tools/pipeline6.sh` | Render every version in order (resumable, detached) and encode each one when its frames are complete |
 | `tools/queue.sh`, `tools/assemble.py`, `tools/finish.sh` | Render versions one after another, reuse frames of unchanged acts, encode when a render ends |
 | `scene/anim.py` | The timeline and choreography: the assembly, cables, sparks (ballistic, bouncing), visor, head lift |
 | `scene/shots.py` | One camera per shot, focus pulls, per-shot exposure, the end title |

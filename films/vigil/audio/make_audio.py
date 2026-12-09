@@ -103,6 +103,12 @@ SFX = {
     'pod_drop': ('a heavy metal capsule drops away fast, a deep falling whoosh', 1.6, 0.6, False, 2),
     'booster_ignite': ('a rocket booster ignites with a violent roaring blast that tears away into the distance', 2.5, 0.6, False, 2),
     'pods_rain': ('dozens of rocket boosters roaring in the distance, a rolling thunder of engines and fiery whooshes falling away', 4.0, 0.5, False, 1),
+    # the muster
+    'hall_ambience': ('a vast dark metal hall inside a warship, deep distant machinery hum and faint air handling, very low, no music', 10.5, 0.4, False, 1),
+    'host_breath': ('hundreds of soldiers in heavy armour standing perfectly still in a huge hall, faint servo hums, slow mechanical breathing, eerie and quiet', 4.0, 0.5, False, 1),
+    'visors_wave': ('a rolling cascade of hundreds of electronic power-up hums spreading outward through a vast hall, rising', 3.5, 0.5, False, 1),
+    'host_rise': ('hundreds of armoured soldiers lift their heads at once, a vast rolling rustle of metal plates and servos', 2.8, 0.5, False, 1),
+    'host_stamp': ('hundreds of soldiers in heavy armour stamp once in perfect unison, one colossal metallic boom echoing in a vast hall', 2.5, 0.6, False, 1),
 }
 
 MUSIC_NEG = ['vocals', 'singing', 'choir', 'lyrics', 'spoken word', 'EDM', 'pop', 'cheerful', 'whimsical', 'cute', 'happy']
@@ -166,6 +172,29 @@ for _row in MUSIC_PLANS['v7']:
         _v8 += [('Release', 7.5, ['taut low strings', 'pounding war drums building', 'rising brass', 'tension mounting']),
                 ('The rain', 3.5, ['huge epic brass theme', 'full orchestra', 'thundering drums', 'majestic and grim'])]
 MUSIC_PLANS['v8'] = _v8
+_v9 = []
+for _row in MUSIC_PLANS['v8']:
+    if _row[0] == 'Strapped in':
+        _v9 += [('The ranks', 3.5, ['near silence', 'one low held note', 'a distant slow heartbeat drum']),
+                ('The host', 6.5, ['the main theme on massive low brass', 'swelling strings', 'deep war drums', 'building to one enormous chord'])]
+    _v9.append(_row)
+
+
+def _merge(plan, first, second, styles):
+    """Eleven Music takes at most 30 sections: fold `second` into `first` (their lengths add up)."""
+    out = []
+    for name, d, st in plan:
+        if name == second and out and out[-1][0] == first:
+            out[-1] = (first, round(out[-1][1] + d, 3), styles)
+        else:
+            out.append((name, d, st))
+    return out
+
+
+_v9 = _merge(_v9, 'Brothers', 'The line', ['rising french horns', 'hope inside grimness', 'steady marching war drums', 'low strings ostinato',
+                                            'building resolve'])
+_v9 = _merge(_v9, 'Dawn', 'Vigil', ['very quiet', 'solo cello', 'mournful', 'fading to one soft sustained note'])
+MUSIC_PLANS['v9'] = _v9
 
 
 def key():
