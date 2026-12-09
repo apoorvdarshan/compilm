@@ -4,7 +4,7 @@
 
 Compilm is a film studio. Nothing in a Compilm film is modelled, painted or keyframed by hand: AI writes the code that builds every set, light and camera move, and every frame is rendered one by one. Directed by [Apoorv Darshan](https://apoorvdarshan.com). This repository holds the films and the website.
 
-Website: https://compilm.com · YouTube: [@compilm](https://www.youtube.com/@compilm) · Instagram: [@compilmstudio](https://www.instagram.com/compilmstudio/) · [LinkedIn](https://www.linkedin.com/company/compilm) · X: [@compilmstudio](https://x.com/compilmstudio)
+Website: https://compilm.com · YouTube: [@compilm](https://www.youtube.com/@compilm) · Instagram: [@compilmstudio](https://www.instagram.com/compilmstudio/) · [LinkedIn](https://www.linkedin.com/company/compilm) · X: [@compilmstudio](https://x.com/compilmstudio) · [Product Hunt](https://www.producthunt.com/products/compilm)
 
 ## Films
 
@@ -50,6 +50,7 @@ Short links, set in `site/public/_redirects`:
 | `/linkedin` | the Compilm LinkedIn page |
 | `/x` | @compilmstudio on X |
 | `/kofi` | Ko-fi |
+| `/producthunt` | Compilm on Product Hunt |
 
 ## Licenses
 
