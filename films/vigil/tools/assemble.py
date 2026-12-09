@@ -1,17 +1,20 @@
 #!/usr/bin/env python3
-"""Gather a version's frames from the versions that rendered them (unchanged acts are not rendered twice).
+"""Gather a version's frames from the renders that made them (unchanged acts are never rendered twice).
 
-    python3 tools/assemble.py v3   ->  out/v3/all/f00001.png ... (symlinks), reports any missing frames
+    python3 tools/assemble.py v5   ->  out/v5/all/f00001.png ... (symlinks); reports any missing frames
 """
 import os
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SOURCES = {  # version: [(first frame, last frame, rendered in), ...]
-    'v1': [(1, 912, 'v1')],
-    'v2': [(1, 804, 'v1'), (805, 1644, 'v2')],
-    'v3': [(1, 804, 'v1'), (805, 1536, 'v2'), (1537, 2580, 'v3')],
-    'v4': [(1, 804, 'v1'), (805, 1536, 'v2'), (1537, 2472, 'v3'), (2473, 2940, 'v4')],
+# version: [(first output frame, last output frame, source folder, its first source frame), ...]
+SOURCES = {
+    'v1': [(1, 912, 'v1/frames', 1)],
+    'v2': [(1, 804, 'v1/frames', 1), (805, 1644, 'v2/frames', 805)],
+    'v3': [(1, 804, 'v1/frames', 1), (805, 1536, 'v2/frames', 805), (1537, 2580, 'v3/frames', 1537)],
+    'v4': [(1, 804, 'v1/frames', 1), (805, 1536, 'v2/frames', 805), (1537, 2472, 'v3/frames', 1537), (2473, 2940, 'v4/frames', 2473)],
+    'v5': [(1, 336, 'v5/prologue', 1), (337, 1140, 'v1/frames', 1), (1141, 1872, 'v2/frames', 805), (1873, 2808, 'v3/frames', 1537),
+           (2809, 3276, 'v4/frames', 2473)],
 }
 
 
@@ -19,9 +22,9 @@ def main(v):
     out = os.path.join(ROOT, 'out', v, 'all')
     os.makedirs(out, exist_ok=True)
     missing = []
-    for a, b, src in SOURCES[v]:
+    for a, b, src, s0 in SOURCES[v]:
         for f in range(a, b + 1):
-            p = os.path.join(ROOT, 'out', src, 'frames', f'f{f:05d}.png')
+            p = os.path.join(ROOT, 'out', src, f'f{f - a + s0:05d}.png')
             dst = os.path.join(out, f'f{f:05d}.png')
             if os.path.lexists(dst):
                 os.remove(dst)

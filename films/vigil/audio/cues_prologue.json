@@ -1,0 +1,25 @@
+[
+ {
+  "t": 0.0,
+  "name": "space_drone",
+  "dur": 14.0
+ },
+ {
+  "t": 5.0,
+  "name": "ship_engines",
+  "dur": 9.0
+ },
+ {
+  "t": 6.4,
+  "name": "ship_pass"
+ },
+ {
+  "t": 10.2,
+  "name": "hangar_roar",
+  "dur": 3.8
+ },
+ {
+  "t": 13.85,
+  "name": "cut_boom"
+ }
+]

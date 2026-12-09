@@ -14,6 +14,7 @@ is a vertical bar in a ring.
 | Version | Length | What happens |
 | --- | --- | --- |
 | v1 | 38 s | **The forge.** Molten metal pours in a vast dark hall. Plates come down on cables and lock onto the figure one by one, each lock throwing sparks; the helm comes down last; the visor flickers alive and the head lifts. |
+| v5 | 136.5 s | **The prologue.** In orbit over the burning world: stars, the planet's night side laced with fire, a warship two kilometres long (thousands of lit windows scattered by geometry nodes) sliding overhead; the camera pushes into a glowing hangar on its flank, which becomes the forge. Then all of v4. |
 | v4 | 122.5 s | **The standard.** At dawn the hero rises, pulls the blade from the ash and sheathes it, walks to the fallen banner (path walking: the body turns to its heading), lifts it upright and plants it on the crater rim while reinforcements streak across the pale sky. An extreme wide: one figure and one standard on the rim at sunrise. |
 | v3 | 107.5 s | **The stand** and **the vigil.** More pods streak down; six soldiers walk up into a line on the crater rim; blades slide out of their forearms and ignite; twelve-metre spider-walkers stalk out of the smoke (legs solved by IK onto planted feet); the line charges and the hero cuts down the first machine in a white-out. Dawn: wrecks smoking, two of the line in the ash, the hero kneeling with the blade planted, visor dark, until it flickers on. |
 | v2 | 68.5 s | **The drop.** A klaxon; strapped into a drop pod; the pod falls burning through clouds of smoke and hits a dead world; dust, debris; the hatch blows and the figure walks out of the crater (two-bone IK keeps the planted feet still) to face a horizon of thousands of red lights. |
@@ -47,6 +48,8 @@ The ElevenLabs key is read from a file outside the repository and never stored i
 | `scene/machine.py` | The enemy spider-walker: hull, eyes, searchlight, four legs solved by IK, a stalking gait |
 | `scene/stand.py` | Acts III and IV: pods, the squad, blades, machines, the charge, the clash, dawn, the fallen, the kneeling hero |
 | `scene/epilogue.py` | Act V: rising from the kneel, the walk to the banner, lifting and planting it, the reinforcements |
+| `scene/space.py`, `build_prologue.py` | The prologue, built as its own scene: star field, the burning planet and its atmosphere, the warship |
+| `tools/pipeline.sh`, `tools/pipeline2.sh` | Render every version in order (resumable, detached) and encode each one when its frames are complete |
 | `tools/queue.sh`, `tools/assemble.py`, `tools/finish.sh` | Render versions one after another, reuse frames of unchanged acts, encode when a render ends |
 | `scene/anim.py` | The timeline and choreography: the assembly, cables, sparks (ballistic, bouncing), visor, head lift |
 | `scene/shots.py` | One camera per shot, focus pulls, per-shot exposure, the end title |

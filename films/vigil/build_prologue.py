@@ -1,0 +1,117 @@
+# Builds the prologue (in orbit over the burning world) into prologue.blend, and audio/cues_prologue.json.
+#   blender -b --factory-startup -P build_prologue.py
+import os
+import sys
+import json
+import math
+import time
+import bpy
+from mathutils import Vector
+
+ROOT = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, ROOT)
+
+from scene import util as U, materials, render_setup, space  # noqa: E402
+
+FPS = 24
+SHOTS = [('P1_void', 0.0, 5.0), ('P2_fleet', 5.0, 10.0), ('P3_flank', 10.0, 14.0)]
+EXPOSURE = {'P1_void': 0.2, 'P2_fleet': 0.3, 'P3_flank': 0.0}
+
+
+def F(t):
+    return int(round(t * FPS)) + 1
+
+
+def make_cam(name, coll):
+    cd = bpy.data.cameras.new(name)
+    cd.sensor_width = 36.0
+    cd.clip_start = 0.5
+    cd.clip_end = 80000
+    cd.dof.use_dof = False
+    ob = bpy.data.objects.new(name, cd)
+    U.link(ob, coll)
+    return ob
+
+
+def main():
+    t0 = time.time()
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    bpy.context.preferences.edit.keyframe_new_interpolation_type = 'LINEAR'
+    sc = bpy.context.scene
+    sc.name = 'prologue'
+    n = F(space.DURATION) - 1
+    sc.frame_start, sc.frame_end = 1, n
+    sc.render.fps = FPS
+    M = materials.build_library()
+    coll = U.collection('orbit')
+    ship = space.build(M, coll)
+    for f in (1, n):
+        t = (f - 1) / FPS
+        ship.location = (0, space.ship_y(t), 0)
+        ship.keyframe_insert('location', frame=f)
+    fade = M['_starfade']
+    for (tt, v) in ((0.0, 0.0), (0.3, 0.0), (2.8, 1.0)):
+        fade.outputs[0].default_value = v
+        fade.outputs[0].keyframe_insert('default_value', frame=F(tt))
+    planet = bpy.data.objects['planet']
+    for (tt, a) in ((0.0, 0.0), (space.DURATION, 0.012)):
+        planet.rotation_euler = (0, 0, a)
+        planet.keyframe_insert('rotation_euler', frame=F(tt))
+    cams = U.collection('cameras')
+
+    def hangar(t):
+        return Vector((152.0, -120.0 + space.ship_y(t), -10.0))
+
+    def p1(t):
+        u = U.smooth(U.inv(0.0, 5.0, t))
+        pos = Vector((-3000, 0, 600)).lerp(Vector((-2950, 150, 560)), u)
+        return pos, Vector((0, 9000, -1700)), 35
+
+    def p2(t):
+        u = U.smooth(U.inv(5.0, 10.0, t))
+        pos = Vector((60, -600, -270)).lerp(Vector((50, -560, -262)), u)
+        return pos + Vector((0, 0, 0)), pos + Vector((-10, 380, 640)), 18
+
+    def p3(t):
+        u = U.ease_in_out(U.inv(10.0, 14.0, t))
+        h = hangar(t)
+        pos = h + Vector((1300, 260, 300)).lerp(Vector((150, 0, 8)), u)
+        return pos, h + Vector((0, 0, 4)), U.lerp(35, 28, u)
+
+    fns = {'P1_void': p1, 'P2_fleet': p2, 'P3_flank': p3}
+    for name, a, b in SHOTS:
+        cam = make_cam(name, cams)
+        for f in range(max(1, F(a) - 1), F(b) + 2):
+            t = (f - 1) / FPS
+            pos, tgt, lens = fns[name](t)
+            cam.location = pos
+            cam.rotation_euler = (tgt - pos).to_track_quat('-Z', 'Y').to_euler()
+            cam.data.lens = lens
+            cam.keyframe_insert('location', frame=f)
+            cam.keyframe_insert('rotation_euler', frame=f)
+            cam.data.keyframe_insert('lens', frame=f)
+        m = sc.timeline_markers.new(name, frame=F(a) if a > 0 else 1)
+        m.camera = cam
+    sc.camera = bpy.data.objects['P1_void']
+    render_setup.setup(samples=32)
+    sc.cycles.use_denoising = False      # stars and window lights are single pixels; a denoiser smears them
+    sc.render.use_motion_blur = True
+    vs = sc.view_settings
+    for name, a, b in SHOTS:
+        vs.exposure = EXPOSURE[name]
+        vs.keyframe_insert('exposure', frame=F(a) if a > 0 else 1)
+        vs.keyframe_insert('exposure', frame=F(b) - 1)
+    # the push into the hangar ends in its light, which becomes the forge's molten pour
+    for (tt, e) in ((12.6, 0.0), (13.7, 2.2), (13.95, 3.5)):
+        vs.exposure = e
+        vs.keyframe_insert('exposure', frame=F(tt))
+    cues = [dict(t=0.0, name='space_drone', dur=space.DURATION), dict(t=5.0, name='ship_engines', dur=9.0), dict(t=6.4, name='ship_pass'),
+            dict(t=10.2, name='hangar_roar', dur=3.8), dict(t=13.85, name='cut_boom')]
+    with open(os.path.join(ROOT, 'audio', 'cues_prologue.json'), 'w') as f:
+        json.dump(cues, f, indent=1)
+    sc.frame_set(1)
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(ROOT, 'prologue.blend'))
+    print(f'BUILD OK in {time.time() - t0:.1f}s  objects={len(bpy.data.objects)}  frames={sc.frame_end}')
+
+
+main()

@@ -82,6 +82,12 @@ SFX = {
     'banner_lift': ('a heavy banner pole dragged up out of ash, cloth unfurling and snapping in the wind', 2.0, 0.5, False, 1),
     'banner_plant': ('a steel pole driven hard into the ground, deep heavy thud with a metallic ring', 1.2, 0.6, False, 1),
     'banner_flap': ('a heavy cloth banner flapping and snapping in a steady wind, no music', 8.0, 0.4, True, 1),
+    # the prologue, in orbit
+    'space_drone': ('deep ominous space ambience, a vast low drone and faint distant metallic resonance, no music', 14.0, 0.4, False, 1),
+    'ship_engines': ('the enormous engines of a colossal starship, deep low throbbing rumble, felt more than heard', 9.0, 0.5, False, 1),
+    'ship_pass': ('a gigantic starship passing overhead, a huge slow rushing roar with deep rumble and metal groans', 5.0, 0.5, False, 1),
+    'hangar_roar': ('the roar of a furnace heard through an opening hangar, growing louder, fire and metal', 3.8, 0.5, False, 1),
+    'cut_boom': ('a deep cinematic boom with a metallic ring, short', 1.5, 0.6, False, 1),
 }
 
 MUSIC_NEG = ['vocals', 'singing', 'choir', 'lyrics', 'spoken word', 'EDM', 'pop', 'cheerful', 'whimsical', 'cute', 'happy']
@@ -116,12 +122,17 @@ MUSIC_PLANS['v3'] = MUSIC_PLANS['v2'][:-1] + [   # (MUSIC_PLANS['v4'] follows)
     ('Vigil', 4.0, ['one soft sustained note', 'gentle swell', 'very quiet']),
     ('Title', 4.5, ['low drone', 'fading out to silence', 'very quiet']),
 ]
-MUSIC_PLANS['v4'] = MUSIC_PLANS['v3'][:-1] + [
+MUSIC_PLANS['v4'] = MUSIC_PLANS['v3'][:-1] + [   # (MUSIC_PLANS['v5'] follows)
     ('Rise', 4.5, ['quiet strings rising', 'a single distant horn', 'hope', 'slow']),
     ('The standard', 5.1, ['the main theme returns', 'warm low brass', 'building', 'noble and grim']),
     ('The line endures', 5.4, ['full orchestra', 'triumphant but grim', 'big', 'war drums', 'brass']),
     ('Title', 4.5, ['final low chord', 'fading out to silence', 'very quiet']),
 ]
+MUSIC_PLANS['v5'] = [
+    ('The void', 5.0, MUSIC_BASE + ['vast dark space ambience', 'deep sub drone', 'distant shimmer', 'very quiet', 'slow']),
+    ('The fleet', 5.0, ['huge slow low brass swell', 'majestic', 'grim', 'growing']),
+    ('The forge-ship', 4.0, ['rising tension', 'metallic percussion', 'anvil hits', 'building to a cut']),
+] + MUSIC_PLANS['v4']
 
 
 def key():
