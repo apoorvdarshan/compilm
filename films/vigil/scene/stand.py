@@ -36,6 +36,25 @@ TITLE_HIT = True
 MACHINE_HALTS = {}      # machine index: time it stops advancing
 MACHINE_STOMPS = {}     # machine index: {leg: (t_lift, t_slam, world point, t_release)}
 MACHINE_SURGES = {}     # machine index: (time, new speed)
+MACHINE_WARP = []       # [(at, dur)]: inserts during which the machines hold still and after which they carry on as before
+
+
+def machine_clock(t):
+    """The machines' own time at scene time t: held through every insert in MACHINE_WARP."""
+    for at, dur in sorted(MACHINE_WARP, reverse=True):
+        if t >= at + dur:
+            t -= dur
+        elif t >= at:
+            t = at
+    return t
+
+
+def scene_time(tm):
+    """The scene time at which the machines' clock reads tm (an event at an insert's start happens after it)."""
+    for at, dur in sorted(MACHINE_WARP):
+        if tm >= at:
+            tm += dur
+    return tm
 
 
 def F(t):
@@ -256,7 +275,7 @@ class Stand:
             ex = U.lerp(ex, -0.1, s)
             J['shoulder_R'].rotation_euler = (sx, math.radians(9) + 0.35 * s, -0.3 * s)
             J['elbow_R'].rotation_euler = (ex, 0, 0)
-            look = U.smooth(U.inv(88.4, 89.4, t))
+            look = U.smooth(U.inv(T3['charge'] + 3.4, T3['charge'] + 4.4, t))
             J['head'].rotation_euler = (math.radians(-2) - 0.38 * look, 0, math.radians(5.6) * (1 - U.smooth(U.inv(64.0, 66.0, t))))
             J['spine'].rotation_euler = (J['spine'].rotation_euler.x + 0.15 * s - 0.08 * r, 0, J['spine'].rotation_euler.z + 0.35 * s - 0.2 * r)
             for nm in ('shoulder_R', 'elbow_R', 'head', 'spine'):
@@ -286,7 +305,7 @@ class Stand:
             Wm = MC.build(M, self.coll, f'm{k}')
             st = MC.Stalk(Wm, PL.P0.x + dx, y0, 64.0, sp, per, rear, halt=halts.get(k), stomps=MACHINE_STOMPS.get(k), surge=MACHINE_SURGES.get(k))
             for f in range(F(63.9), F(T3['dawn']) + 1):
-                st.key((f - 1) / FPS, f)
+                st.key(machine_clock((f - 1) / FPS), f)
             show_between(f'm{k}', 64.0, T3['dawn'])
             for e in Wm['eyes']:
                 for f in range(F(64.0), F(T3['dawn']) + 1, 3):
@@ -295,10 +314,10 @@ class Stand:
                     e.keyframe_insert('["glow"]', frame=f)
             self.stalks.append(st)
         lead = self.stalks[0]
-        for tl, leg in lead.plants(78.0, T3['clash'] + 0.1):
-            self.cue(tl, 'machine_step')
+        for tl, leg in lead.plants(machine_clock(78.0), machine_clock(T3['clash'] + 0.1)):
+            self.cue(scene_time(tl), 'machine_step')
         self.cue(T3['machines'] + 0.3, 'machine_roar')
-        self.cue(86.4, 'machine_roar')
+        self.cue(T3['charge'] + 1.4, 'machine_roar')
 
     # ------------------------------------------------------------ the clash: the cut, then light
     def _clash(self):

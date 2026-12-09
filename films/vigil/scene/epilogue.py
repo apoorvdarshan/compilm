@@ -200,8 +200,9 @@ class Epilogue:
     def _reinforcements(self):
         src = bpy.data.objects['pod_hull']
         trail_src = bpy.data.objects['pod_trail']
-        for k, (x, y, ti) in enumerate(((160, -40, 111.6), (240, 30, 112.4), (120, 70, 113.3), (300, -90, 114.2), (200, 110, 115.0),
-                                        (350, 10, 115.9), (140, -120, 116.7))):
+        for k, (x, y, dt) in enumerate(((160, -40, 1.0), (240, 30, 1.8), (120, 70, 2.7), (300, -90, 3.6), (200, 110, 4.4),
+                                        (350, 10, 5.3), (140, -120, 6.1))):
+            ti = T5['pods'] + dt                                  # (after the release, wherever inserts have put it)
             I = PL.P0 + Vector((x, y, PL.height(x, y)))
             path = Vector((-0.35 if k % 2 else -0.15, 0.45, 0.83)).normalized()
             root = bpy.data.objects.new(f'rpod{k}_root', None)

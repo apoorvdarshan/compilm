@@ -237,7 +237,7 @@ def build(ch, FX, coll, rigB=None, rigC=None, st=None, ep=None, bt=None, cd=None
 
         def s22(t):
             pel = hero_pel(t)
-            body, _ = lead.body(t)
+            body, _ = lead.body(SD.machine_clock(t))
             pos = pel + Vector((0.95, 2.0, 0.95)) + hand(t, 0.01, 22)
             tgt = body.lerp(pel + Vector((0, -3.0, 1.0)), 0.35)
             return pos, tgt, 32, 4.0, body
@@ -254,7 +254,7 @@ def build(ch, FX, coll, rigB=None, rigC=None, st=None, ep=None, bt=None, cd=None
 
         def s24(t):
             pel = hero_pel(t)
-            body, _ = lead.body(t)
+            body, _ = lead.body(SD.machine_clock(t))
             k = 0.4 + 2.0 * U.smooth(U.inv(SD.T3['swing'], SD.T3['flash'], t))
             pos = hero_pel(SD.T3['clash']) + Vector((0.75, 2.7, -0.55)) + shake(t, 0.03 * k, 24, 9)
             tgt = (pel + Vector((0, 0, 1.2))).lerp(body, 0.55)
@@ -350,6 +350,29 @@ def build(ch, FX, coll, rigB=None, rigC=None, st=None, ep=None, bt=None, cd=None
             return pos, BT.gp(-0.6, -13.2) + Vector((0, 0, 3.0)), 24, 4.0, BT.HERO + Vector((0, 0, 1.4))
 
         shots.update({'B1_firstblood': b1, 'B2_beam': b2, 'B3_standard': b3, 'B4_under': b4, 'B5_regroup': b5})
+
+    # ------------------------------------------------ the oath (inserted before the machines)
+    if any(nm == 'O1_raise' for nm, a, b in SHOTS):
+        from . import stand as SDo
+        hx, ly = PL.P0.x, SDo.LINE_Y
+
+        def gnd(x, y, z):
+            return Vector((x, y, WK_ground(x, y) + z))
+
+        def o1(t):
+            # low behind the line: seven against the burning horizon, the blades going up together
+            u = U.smooth(U.inv(*span('O1_raise'), t))
+            pos = gnd(hx + 7.0, ly + 15.5, 1.0).lerp(gnd(hx + 6.6, ly + 14.4, 1.05), u) + hand(t, 0.02, 61)
+            return pos, gnd(hx - 1.0, ly - 40.0, 6.5), 24, 8.0, gnd(hx, ly, 1.5)
+
+        def o2(t):
+            # in front of him, low, looking up: the blade high against the sky, then down to the ready
+            u = U.smooth(U.inv(*span('O2_ready'), t))
+            helm = gnd(hx, ly, 2.05)
+            pos = gnd(hx + 1.15, ly - 3.3, 0.85).lerp(gnd(hx + 1.0, ly - 3.0, 0.9), u) + hand(t, 0.008, 62)
+            return pos, helm + Vector((0, 0, 0.18)), 38, 2.8, helm
+
+        shots.update({'O1_raise': o1, 'O2_ready': o2})
 
     # ------------------------------------------------ the fallen (inserted before the rise)
     if any(nm == 'F1_brother' for nm, a, b in SHOTS):
@@ -457,7 +480,7 @@ def build(ch, FX, coll, rigB=None, rigC=None, st=None, ep=None, bt=None, cd=None
                 'S24_clash': 0.4, 'S25_dawn': 0.5, 'S26_eye': 0.2, 'S27_title': 0.0,
                 'S27_rise': 0.4, 'S28_banner': 0.5, 'S29_wide': -0.35, 'S30_title': 0.0,
                 'B1_firstblood': 0.4, 'B2_beam': 0.4, 'B3_standard': 0.5, 'B4_under': 0.5, 'B5_regroup': 0.4,
-                'S31_dusk': 0.3, 'S32_lights': 0.4, 'S33_watch': 0.5, 'F1_brother': 0.5, 'F2_field': 0.4}
+                'S31_dusk': 0.3, 'S32_lights': 0.4, 'S33_watch': 0.5, 'F1_brother': 0.5, 'F2_field': 0.4, 'O1_raise': 0.4, 'O2_ready': 0.4}
     EXPOSURE_END = {'S31_dusk': 1.2}
     vs = sc.view_settings
     for name, t0, t1 in SHOTS:

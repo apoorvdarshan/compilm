@@ -35,11 +35,27 @@ STOMP_BEARER = gp(-3.9, -14.3)
 STOMP_HERO = gp(1.4, -12.9)
 
 
+SHIFT = 0.0     # how much earlier inserts have pushed the battle on
+
+
+def shift(dur):
+    """An insert before the battle: every beat of it happens `dur` seconds later."""
+    global AT, SHIFT
+    AT += dur
+    SHIFT += dur
+    for k in B:
+        B[k] += dur
+    SHOTS[:] = [(n, a + dur, b + dur) for n, a, b in SHOTS]
+
+
 def configure():
     """Machine behaviour the stand module needs before it bakes the walkers."""
-    SD.MACHINE_HALTS.update({0: AT, 1: 93.2, 3: 91.0})
-    SD.MACHINE_SURGES.update({3: (AT, 6.2)})
-    SD.MACHINE_STOMPS.update({0: {'FL': (96.3, B['stomp_bearer'], STOMP_BEARER, 99.2), 'FR': (98.7, B['stomp_hero'], STOMP_HERO, 101.6)}})
+    # the machines keep their own clock (inserts before the battle pause them: see stand.MACHINE_WARP), so they are
+    # configured in it: the battle's own times less whatever has been inserted before it
+    s = SHIFT
+    SD.MACHINE_HALTS.update({0: AT - s, 1: 93.2, 3: 91.0})
+    SD.MACHINE_SURGES.update({3: (AT - s, 6.2)})
+    SD.MACHINE_STOMPS.update({0: {'FL': (96.3, B['stomp_bearer'] - s, STOMP_BEARER, 99.2), 'FR': (98.7, B['stomp_hero'] - s, STOMP_HERO, 101.6)}})
 
 
 class Battle:
@@ -77,7 +93,7 @@ class Battle:
         J = R.J
         start = (PL.P0.x + 7.8, -13.0)
         m3 = self.st.stalks[3]
-        fl_foot, _ = m3.foot('FL', B['cut'])
+        fl_foot, _ = m3.foot('FL', SD.machine_clock(B['cut']))
         goal = (fl_foot.x - 0.9, fl_foot.y + 1.6)
         g = WK.PathGait(start, goal, B['run5'], 0.4, 0.9, 'R', yaw_from=0.0)
         tc = B['cut']
@@ -105,7 +121,7 @@ class Battle:
         sc.frame_set(F(tc))
         K0 = knee.location.copy()
         P0f = fl_foot.copy()
-        body0, rot0 = m3.body(tc)
+        body0, rot0 = m3.body(SD.machine_clock(tc))
         out = Vector((-1.0, 0.25, 0)).normalized()
         gz = WK.ground(body0.x, body0.y)
         hip_local = Vector((MC.HIPS['FL'][0], MC.HIPS['FL'][1], -0.1))
@@ -136,7 +152,7 @@ class Battle:
                     lo2.location = top
                     lo2.rotation_quaternion = (P0f - top).to_track_quat('Z', 'Y')
                 else:
-                    Pf, _ = m3.foot(leg, tc)
+                    Pf, _ = m3.foot(leg, SD.machine_clock(tc))
                     K = MC.knee_ik(H, Pf)
                     up2.location = H
                     up2.rotation_quaternion = (K - H).to_track_quat('Z', 'Y')
@@ -233,7 +249,7 @@ class Battle:
             t = (f - 1) / FPS
             r = U.smooth(U.inv(B['raise2'], B['raise2'] + 0.7, t))
             stag = math.exp(-max(0.0, t - B['stomp_bearer']) * 3.0) * (1.0 if t > B['stomp_bearer'] else 0.0)
-            lower = U.smooth(U.inv(102.6, 103.4, t))
+            lower = U.smooth(U.inv(102.6 + SHIFT, 103.4 + SHIFT, t))
             sx = U.lerp(-0.5, -2.75, r * (1 - lower))
             ex = U.lerp(-1.3, -0.15, r * (1 - lower))
             J['shoulder_L'].rotation_euler = (sx, -0.15, 0)

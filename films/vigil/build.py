@@ -9,7 +9,7 @@ import bpy
 ROOT = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ROOT)
 
-from scene import util as U, materials, armour, foundry, anim, shots, render_setup, planet, pod, drop, stand, epilogue, battle, coda, fallen  # noqa: E402
+from scene import util as U, materials, armour, foundry, anim, shots, render_setup, planet, pod, drop, stand, epilogue, battle, coda, fallen, oath  # noqa: E402
 
 
 def main():
@@ -32,6 +32,12 @@ def main():
     R = armour.build(M, cols['hero'])
     RB = armour.build(M, cols['cabin_rig'], prefix='cabin')
     RC = armour.build(M, cols['walker'], prefix='walker')
+    # the oath: the line raises its blades before the machines come out of the smoke (the machines wait for it)
+    oath.configure()
+    anim.apply_insert(oath.AT, oath.DUR, oath.SHOTS)
+    stand.apply_insert(oath.AT, oath.DUR)
+    epilogue.apply_insert(oath.AT, oath.DUR)
+    battle.shift(oath.DUR)
     # the battle is inserted after the charge: every later beat moves on by its length
     anim.apply_insert(battle.AT, battle.DUR, battle.SHOTS)
     stand.apply_insert(battle.AT, battle.DUR)
@@ -55,6 +61,7 @@ def main():
     stand.AMBIENT_TO, stand.TITLE_HIT = epilogue.T5['end'] - 0.5, False
     stn = stand.Stand(ch, M, cols['fx'], RC, P, W, cols['squad'])
     stn.bake(ch.n_frames)
+    oath.Oath(ch, stn).bake()
     ep = epilogue.Epilogue(ch, M, cols['fx'], stn.kneel, stn.kneel_blade)
     ep.bake(ch.n_frames)
     fallen.cues(ch)

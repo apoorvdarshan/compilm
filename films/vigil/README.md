@@ -14,6 +14,7 @@ is a vertical bar in a ring.
 | Version | Length | What happens |
 | --- | --- | --- |
 | v1 | 38 s | **The forge.** Molten metal pours in a vast dark hall. Plates come down on cables and lock onto the figure one by one, each lock throwing sparks; the helm comes down last; the visor flickers alive and the head lifts. |
+| v16 | 213.5 s | **The oath.** The line has formed on the rim and the machines are coming out of the smoke: before they do, the seven raise their blades to the burning sky together, hold them there, and bring them back down to the ready. The machines keep their own clock and wait through it, so everything after is reused frame for frame. The reinforcements' streaks across the dawn sky now follow the epilogue wherever inserts put it. |
 | v15 | 209.5 s | **The fallen.** At dawn, after his visor comes back on and before he rises: one of the brothers who did not, lying in the ash with ash falling on him; then low across the field from the dead to the kneeling one against the low sun, the focus going from one to the other. |
 | v14 | 204.5 s | **The horde.** After the horizon, before the pods of the line, its own scene on the dead world: the red lights are eyes. Through a gap in the ruins, past the fires, a long lens finds a wall of spider-walkers under the burning sky; then out on the plain the front of them strides on, legs stabbing the ash. A flipbook again: one walker's stride baked into 32 meshes, and geometry nodes carry 170 of them forward, drop each onto the terrain by ray cast and pick its pose. |
 | v13 | 197.5 s | **The burn inside.** Cut into the middle of the entry, its own scene: the same cabin and the same soldier as before the launch, as the pod meets the air; it shakes itself apart round him, the lamps strobe, the walls glow with the heat outside, his visor burns brighter. The descent through the smoke is re-rendered in fire to match the entry: the plasma bow, the torn wake round the hull, a light at the shield that sets the cloud it falls through alight, and a trail torn by noise instead of a white tube. |
@@ -62,13 +63,14 @@ The ElevenLabs key is read from a file outside the repository and never stored i
 | `build_cabin.py` | The burn inside, its own scene: the cabin and its soldier, the shaking, the strobe, the heat coming through |
 | `scene/march.py`, `build_march.py` | The march, its own scene: the launch deck with its rows of open pods and turning beacons, a stride baked into 24 meshes, the host walked down the deck by geometry nodes |
 | `scene/entry.py`, `build_entry.py` | The entry, its own scene: the pod, the plasma bow, the wake of fire (noise torn along it), sparks in geometry nodes, other pods burning far off |
+| `scene/oath.py` | The oath: the blades raised and lowered over the line, inserted before the machines (which hold still through it, `stand.MACHINE_WARP`) |
 | `scene/fallen.py` | The fallen: two shots inserted before the rise (cameras and a soft key light in `scene/shots.py`) |
 | `scene/coda.py` | The coda: nightfall (the dawn run backwards, the sun set), the enemy's lights coming back one by one, the hero's last steps, the visor and the blade |
 | `scene/battle.py` | The inserted battle: the severed leg and the collapse, the bolt, the raised banner, the stomps |
 | `scene/muster.py`, `build_muster.py` | The muster, its own scene: the hall, the hero's armour posed once and baked into a body and a head, four hundred soldiers set out by geometry nodes, the wave that wakes them (visors read it per instance) |
 | `scene/launch.py`, `build_launch.py` | The launch, its own scene: racks of bays under the belly (doors, lamps, clamps, lit shafts), 96 pods that fall, light their boosters and catch fire in the air, a rain of hundreds more for the wide, the ground seen from just above it |
 | `scene/space.py`, `build_prologue.py` | The prologue, built as its own scene: star field, the burning planet and its atmosphere, the warship |
-| `tools/pipeline.sh` … `tools/pipeline12.sh` | Render every version in order (resumable, detached) and encode each one when its frames are complete |
+| `tools/pipeline.sh` … `tools/pipeline13.sh` | Render every version in order (resumable, detached) and encode each one when its frames are complete |
 | `tools/queue.sh`, `tools/assemble.py`, `tools/finish.sh` | Render versions one after another, reuse frames of unchanged acts, encode when a render ends |
 | `scene/anim.py` | The timeline and choreography: the assembly, cables, sparks (ballistic, bouncing), visor, head lift |
 | `scene/shots.py` | One camera per shot, focus pulls, per-shot exposure, the end title |
