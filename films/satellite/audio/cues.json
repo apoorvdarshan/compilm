@@ -1,0 +1,240 @@
+[
+ {
+  "t": 0.0,
+  "name": "craft_hum",
+  "dur": 80.0
+ },
+ {
+  "t": 0.6,
+  "name": "radio_busy",
+  "dur": 26.0
+ },
+ {
+  "t": 9.0,
+  "name": "telemetry_beep",
+  "db": -7.0
+ },
+ {
+  "t": 11.0,
+  "name": "telemetry_beep",
+  "db": -7.0
+ },
+ {
+  "t": 13.0,
+  "name": "telemetry_beep",
+  "db": -7.0
+ },
+ {
+  "t": 15.0,
+  "name": "telemetry_beep",
+  "db": -7.0
+ },
+ {
+  "t": 17.0,
+  "name": "telemetry_beep",
+  "db": -7.0
+ },
+ {
+  "t": 19.0,
+  "name": "telemetry_beep",
+  "db": -7.0
+ },
+ {
+  "t": 21.0,
+  "name": "telemetry_beep",
+  "db": -7.0
+ },
+ {
+  "t": 23.0,
+  "name": "telemetry_beep",
+  "db": -7.0
+ },
+ {
+  "t": 23.3,
+  "name": "radio_cut"
+ },
+ {
+  "t": 24.5,
+  "name": "radio_thin",
+  "dur": 14.0
+ },
+ {
+  "t": 25.0,
+  "name": "telemetry_beep",
+  "db": -7.0
+ },
+ {
+  "t": 27.0,
+  "name": "telemetry_beep",
+  "db": -7.0
+ },
+ {
+  "t": 29.0,
+  "name": "telemetry_beep",
+  "db": -7.0
+ },
+ {
+  "t": 31.0,
+  "name": "telemetry_beep",
+  "db": -7.0
+ },
+ {
+  "t": 31.6,
+  "name": "radio_cut"
+ },
+ {
+  "t": 33.0,
+  "name": "telemetry_beep",
+  "db": -7.0
+ },
+ {
+  "t": 35.0,
+  "name": "radio_static",
+  "dur": 9.600000000000001
+ },
+ {
+  "t": 35.0,
+  "name": "telemetry_beep",
+  "db": -7.0
+ },
+ {
+  "t": 36.2,
+  "name": "radio_cut"
+ },
+ {
+  "t": 37.0,
+  "name": "telemetry_beep",
+  "db": -7.0
+ },
+ {
+  "t": 39.0,
+  "name": "telemetry_beep",
+  "db": -7.0
+ },
+ {
+  "t": 41.0,
+  "name": "telemetry_beep",
+  "db": -7.0
+ },
+ {
+  "t": 43.0,
+  "name": "telemetry_beep",
+  "db": -7.0
+ },
+ {
+  "t": 44.0,
+  "name": "radio_cut"
+ },
+ {
+  "t": 45.0,
+  "name": "telemetry_beep",
+  "db": 0.0
+ },
+ {
+  "t": 47.0,
+  "name": "telemetry_beep",
+  "db": 0.0
+ },
+ {
+  "t": 49.0,
+  "name": "telemetry_beep",
+  "db": 0.0
+ },
+ {
+  "t": 51.0,
+  "name": "telemetry_beep",
+  "db": 0.0
+ },
+ {
+  "t": 53.0,
+  "name": "telemetry_beep",
+  "db": 0.0
+ },
+ {
+  "t": 55.0,
+  "name": "telemetry_beep",
+  "db": 0.0
+ },
+ {
+  "t": 57.0,
+  "name": "telemetry_beep",
+  "db": 0.0
+ },
+ {
+  "t": 58.4,
+  "name": "dish_servo",
+  "dur": 2.8
+ },
+ {
+  "t": 59.0,
+  "name": "telemetry_beep",
+  "db": 0.0
+ },
+ {
+  "t": 61.0,
+  "name": "telemetry_beep",
+  "db": 0.0
+ },
+ {
+  "t": 61.3,
+  "name": "dish_servo",
+  "dur": 3.4
+ },
+ {
+  "t": 63.0,
+  "name": "telemetry_beep",
+  "db": 0.0
+ },
+ {
+  "t": 65.0,
+  "name": "telemetry_beep",
+  "db": 0.0
+ },
+ {
+  "t": 67.0,
+  "name": "telemetry_beep",
+  "db": 0.0
+ },
+ {
+  "t": 69.0,
+  "name": "telemetry_beep",
+  "db": 0.0
+ },
+ {
+  "t": 70.6,
+  "name": "thermal_creak"
+ },
+ {
+  "t": 71.0,
+  "name": "telemetry_beep",
+  "db": 0.0
+ },
+ {
+  "t": 73.0,
+  "name": "telemetry_beep",
+  "db": 0.0
+ },
+ {
+  "t": 73.4,
+  "name": "thermal_creak"
+ },
+ {
+  "t": 75.0,
+  "name": "telemetry_beep",
+  "db": 0.0
+ },
+ {
+  "t": 76.2,
+  "name": "answer_blip"
+ },
+ {
+  "t": 77.0,
+  "name": "telemetry_beep",
+  "db": 0.0
+ },
+ {
+  "t": 79.0,
+  "name": "telemetry_beep",
+  "db": 0.0
+ }
+]

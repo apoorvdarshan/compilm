@@ -32,11 +32,11 @@ def _creases(g, p, scale, seed):
 def _foil_height(g, p, s=1.0):
     """Crumpled foil: big soft billows, folds at three scales, and fine crinkle."""
     bill = g.noise(p, scale=2.2 * s, detail=2.0, rough=0.5)
-    h = g.math('MULTIPLY', bill.outputs['Fac'], 1.2)
-    for scale, w, seed in ((5.0, 0.55, 1.0), (13.0, 0.35, 2.0), (34.0, 0.18, 3.0)):
+    h = g.math('MULTIPLY', bill.outputs['Fac'], 1.4)
+    for scale, w, seed in ((5.0, 0.6, 1.0), (13.0, 0.3, 2.0), (34.0, 0.1, 3.0)):
         h = g.math('MULTIPLY_ADD', _creases(g, p, scale * s, seed), w, h)
-    fine = g.noise(p, scale=110.0 * s, detail=6.0, rough=0.6)
-    return g.math('MULTIPLY_ADD', fine.outputs['Fac'], 0.06, h), bill
+    fine = g.noise(p, scale=110.0 * s, detail=4.0, rough=0.5)
+    return g.math('MULTIPLY_ADD', fine.outputs['Fac'], 0.025, h), bill
 
 
 def mat_gold():
@@ -44,9 +44,9 @@ def mat_gold():
     m, g = N.new('mli_gold')
     p = g.coords('Object')
     h, bill = _foil_height(g, p)
-    nrm = g.bump(h, strength=0.9, distance=0.012)
+    nrm = g.bump(h, strength=0.8, distance=0.012)
     tone = g.ramp(bill.outputs['Fac'], [(0.0, (0.62, 0.30, 0.07)), (0.5, (0.90, 0.56, 0.20)), (1.0, (1.0, 0.72, 0.34))])
-    rough = g.math('MULTIPLY_ADD', g.noise(p, scale=9.0, detail=3.0).outputs['Fac'], 0.25, 0.12)
+    rough = g.math('MULTIPLY_ADD', g.noise(p, scale=9.0, detail=3.0).outputs['Fac'], 0.22, 0.16)
     g.output(g.bsdf(base=tone.outputs['Color'], metal=1.0, rough=rough, normal=nrm, aniso=0.3))
     return m
 
@@ -123,7 +123,8 @@ def materials():
              white=mat_flat('white_paint', (0.80, 0.80, 0.78), rough=0.55, grain=0.12),
              black=mat_flat('black_anodised', (0.012, 0.012, 0.014), rough=0.4),
              nozzle=mat_flat('nozzle', (0.42, 0.40, 0.38), metal=1.0, rough=0.38, grain=0.1),
-             glass=mat_flat('lens', (0.01, 0.012, 0.02), rough=0.02))
+             glass=mat_flat('lens', (0.01, 0.012, 0.02), rough=0.02),
+             tape=mat_flat('alu_tape', (0.80, 0.81, 0.83), metal=1.0, rough=0.3, grain=0.05))
 
 
 # ------------------------------------------------------------------ geometry
@@ -277,7 +278,7 @@ def build(coll):
     parts.append(U.box('patch', (0.3, 0.3, 0.03), loc=(-0.3, -0.3, -bz / 2 - 0.03), coll=coll, mat=M['white'], bevel=0.004))
     # silver tape across the blanket seams
     for z in (-0.4, 0.45):
-        parts.append(U.box(f'tape_{z}', (bx + 0.08, by - 0.02, 0.035), loc=(0, 0, z), coll=coll, mat=M['silver']))
+        parts.append(U.box(f'tape_{z}', (bx + 0.08, by - 0.02, 0.035), loc=(0, 0, z), coll=coll, mat=M['tape']))
     for p in parts:
         if p.parent is None:
             p.parent = root

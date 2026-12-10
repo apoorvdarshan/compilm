@@ -76,9 +76,40 @@ def surface_material(sun):
     # out through the suburbs, strung along highways, with wide dark country between. A density field says how
     # likely each tiny point is to be lit; nothing is a smooth blob.
     pop = g.noise(p, scale=7.0, detail=6.0, rough=0.55)
-    popm = g.ramp(pop.outputs['Fac'], [(0.0, (0, 0, 0)), (0.53, (0, 0, 0)), (0.70, (1, 1, 1)), (1.0, (1, 1, 1))])
-    pop_c = g.math('ADD', popm.outputs['Color'], g.math('MULTIPLY', coast.outputs['Color'], 0.7), clamp=True)  # people live on coasts
+    popm = g.ramp(pop.outputs['Fac'], [(0.0, (0, 0, 0)), (0.5, (0, 0, 0)), (0.68, (1, 1, 1)), (1.0, (1, 1, 1))])
+    # people live on the coasts: a band just inland of every shore, so the lights trace the coastline as they do
+    shore = g.ramp(cont.outputs['Fac'], [(0.0, (0, 0, 0)), (0.538, (0, 0, 0)), (0.545, (1, 1, 1)), (0.556, (0.8, 0.8, 0.8)), (0.585, (0, 0, 0)), (1.0, (0, 0, 0))])
+    pop_c = g.math('MAXIMUM', g.math('MULTIPLY', popm.outputs['Color'], 0.85), g.math('MULTIPLY', shore.outputs['Color'], 1.0))
     blackout = _val(g, 'blackout', 0.0)
+    flick_t = _val(g, 'flick_t', 0.0)
+
+    def grid_key(pos):
+        """The moment (in blackout units) at which the grid under pos fails: a wave out from the first city, each
+        region (a grid of about 1,000 km) with its own offset, and the last city held on to the end."""
+        q = g.vmath('NORMALIZE', pos).outputs[0]
+        reg = g.node('ShaderNodeTexVoronoi', _feature='F1', _voronoi_dimensions='3D')
+        g.link(_warp(g, q, 3.0, 0.08), reg.inputs['Vector'])
+        reg.inputs['Scale'].default_value = 6.5
+        rr = g.node('ShaderNodeSeparateColor')
+        g.link(reg.outputs['Color'], rr.inputs[0])
+        d_first = g.vmath('DOT_PRODUCT', q, (0.0, 0.0, 1.0))
+        STATE.setdefault('points', {}).setdefault('first', []).append(d_first.inputs[1])
+        wave = g.math('DIVIDE', g.math('ARCCOSINE', g.math('MINIMUM', d_first.outputs['Value'], 1.0)), math.radians(16.0), clamp=True)
+        key = g.math('MULTIPLY_ADD', wave, 0.7, g.math('MULTIPLY', rr.outputs[0], 0.3))
+        # the country round the first city goes first, whatever its region
+        near = g.math('SUBTRACT', 1.0, g.math('DIVIDE', g.math('SUBTRACT', 1.0, d_first.outputs['Value']), 1.0 - math.cos(400.0 / R)), clamp=True)
+        key = g.math('MULTIPLY_ADD', near, -0.45, key)
+        return key
+
+    def alive(key, pos, seed):
+        """Lit until the blackout passes its key; near the moment the light flickers, as a failing grid does."""
+        fl = g.node('ShaderNodeTexNoise', _noise_dimensions='4D')
+        g.link(pos, fl.inputs['Vector'])
+        g.link(g.math('ADD', flick_t, seed), fl.inputs['W'])
+        fl.inputs['Scale'].default_value = 900.0
+        fl.inputs['Detail'].default_value = 0.0
+        jitter = g.math('MULTIPLY', g.math('SUBTRACT', fl.outputs['Fac'], 0.5), 0.06)
+        return g.math('GREATER_THAN', g.math('ADD', key, jitter), blackout)
 
     def towns(scale, r0, r1, seed):
         vor = g.node('ShaderNodeTexVoronoi', _feature='F1', _voronoi_dimensions='4D')
@@ -91,23 +122,51 @@ def surface_material(sun):
         radius = g.math('MULTIPLY_ADD', g.math('POWER', rnd.outputs[1], 3.0), r1, r0)   # a few big ones, many small
         t = g.math('SUBTRACT', 1.0, g.math('DIVIDE', vor.outputs['Distance'], radius), clamp=True)
         dens = g.math('POWER', t, 1.4)
-        alive = g.math('GREATER_THAN', rnd.outputs[0], blackout)        # each town has its own moment to go dark
-        return g.math('MULTIPLY', dens, alive)
+        # each town goes dark with its region, a little before or after its neighbours
+        key = g.math('MULTIPLY_ADD', rnd.outputs[0], 0.05, grid_key(vor.outputs['Position']))
+        return g.math('MULTIPLY', dens, alive(key, vor.outputs['Position'], seed))
 
-    big = towns(110.0, 0.10, 0.42, 1.3)
-    small = g.math('MULTIPLY', towns(520.0, 0.10, 0.30, 7.9), 0.8)
-    # highways: straight runs along the edges of large random cells (cities sit near the junctions), broken into
-    # stretches so they never close into a grid, and only where people live
+    big = towns(110.0, 0.13, 0.5, 1.3)
+    small = g.math('MULTIPLY', towns(520.0, 0.12, 0.32, 7.9), 0.9)
+    # highways: runs along the edges of large random cells, bent by a warp so they wander as real roads do
+    # (around hills, along valleys), broken into stretches so they never close into a grid, only where people live
     ve = g.node('ShaderNodeTexVoronoi', _feature='DISTANCE_TO_EDGE', _voronoi_dimensions='3D')
-    g.link(p, ve.inputs['Vector'])
+    g.link(_warp(g, p, 260.0, 0.0035), ve.inputs['Vector'])
     ve.inputs['Scale'].default_value = 110.0
     ve.inputs['Randomness'].default_value = 1.0
     hw = g.ramp(ve.outputs['Distance'], [(0.0, (1, 1, 1)), (0.0045, (0.5, 0.5, 0.5)), (0.011, (0, 0, 0)), (1.0, (0, 0, 0))])
-    hw_on = g.math('GREATER_THAN', g.noise(p, scale=70.0, detail=2.0).outputs['Fac'], g.math('MULTIPLY_ADD', blackout, 0.5, 0.47))
-    hwv = g.math('MULTIPLY', g.math('MULTIPLY', hw.outputs['Color'], 0.55), hw_on)
-    hw_on2 = g.math('GREATER_THAN', g.noise(p, scale=70.0, detail=2.0).outputs['Fac'], g.math('MULTIPLY_ADD', blackout, 0.4, 0.55))
-    dens = g.math('MAXIMUM', g.math('MAXIMUM', big, small), g.math('MULTIPLY', g.math('MULTIPLY', hw.outputs['Color'], 0.3), hw_on2))
+    road_alive = alive(grid_key(p), p, 3.3)
+    hw_on = g.math('GREATER_THAN', g.noise(p, scale=70.0, detail=2.0).outputs['Fac'], 0.47)
+    hwv = g.math('MULTIPLY', g.math('MULTIPLY', g.math('MULTIPLY', hw.outputs['Color'], 0.55), hw_on), road_alive)
+    hw_on2 = g.math('GREATER_THAN', g.noise(p, scale=70.0, detail=2.0).outputs['Fac'], 0.55)
+    dens = g.math('MAXIMUM', g.math('MAXIMUM', big, small), g.math('MULTIPLY', g.math('MULTIPLY', g.math('MULTIPLY', hw.outputs['Color'], 0.3), hw_on2), road_alive))
     dens = g.math('MULTIPLY', g.math('MULTIPLY', dens, pop_c), land.outputs['Color'])
+    # the coast road: a thin broken string of lights just inland of the shore, so coastlines show at night as they do
+    strand = g.ramp(cont.outputs['Fac'], [(0.0, (0, 0, 0)), (0.5435, (0, 0, 0)), (0.5455, (1, 1, 1)), (0.5495, (0.25, 0.25, 0.25)), (0.553, (0, 0, 0)), (1.0, (0, 0, 0))])
+    brk = g.math('GREATER_THAN', g.noise(p, scale=160.0, detail=2.0).outputs['Fac'], 0.46)
+    coast_road = g.math('MULTIPLY', g.math('MULTIPLY', strand.outputs['Color'], brk), g.math('MULTIPLY', road_alive, 0.42))
+    dens = g.math('MAXIMUM', dens, coast_road)
+    # two cities the story needs, placed where the cameras look: the first to go dark, and the last
+    for name, radius, key in (('first', 38.0, 0.035), ('last', 42.0, 1.3)):
+        dv = g.vmath('SUBTRACT', p, (0.0, 0.0, 1.0))
+        STATE.setdefault('points', {}).setdefault(name, []).append(dv.inputs[1])
+        r_ = g.math('DIVIDE', g.vmath('LENGTH', dv.outputs[0]).outputs['Value'], radius / R, clamp=True)
+        core = g.math('POWER', g.math('SUBTRACT', 1.0, r_), 1.6)
+        # not a disc: its edge broken by a noise, as suburbs run out along roads
+        edge = g.noise(p, scale=2600.0, detail=3.0, rough=0.6)
+        cd = g.math('MULTIPLY', core, g.math('MULTIPLY_ADD', edge.outputs['Fac'], 1.6, -0.2), clamp=True)
+        # and not uniform inside: dense districts, dark parks and rivers, the radial roads out of it
+        dist = g.ramp(g.noise(p, scale=900.0, detail=4.0, rough=0.6).outputs['Fac'], [(0.0, (0.12, 0.12, 0.12)), (0.42, (0.3, 0.3, 0.3)), (0.58, (1, 1, 1)), (1.0, (1, 1, 1))])
+        cd = g.math('MULTIPLY', cd, g.math('MAXIMUM', dist.outputs['Color'], g.math('MULTIPLY', hw.outputs['Color'], 0.9)))
+        dens = g.math('MAXIMUM', dens, g.math('MULTIPLY', cd, alive(key, p, 11.0 if name == 'first' else 13.0)))
+    # the one light that comes on at the end: a single small town, about 2 km across, alone in the dark
+    d_one = g.vmath('SUBTRACT', p, (0.0, 0.0, 1.0))           # (a distance, not a dot: float precision at 1 km)
+    STATE['points'].setdefault('one', []).append(d_one.inputs[1])
+    r_one = g.math('DIVIDE', g.vmath('LENGTH', d_one.outputs[0]).outputs['Value'], 2.6 / R, clamp=True)
+    one = g.math('POWER', g.math('SUBTRACT', 1.0, g.math('MULTIPLY', r_one, r_one)), 2.0)
+    one = g.math('MULTIPLY', one, g.math('MULTIPLY', _val(g, 'one_light', 0.0), 6.0))
+    STATE['one'] = one
+
     # the points themselves (cells of about 700 m): lit with probability = density
     sp = g.node('ShaderNodeTexVoronoi', _feature='F1', _voronoi_dimensions='3D')
     g.link(p, sp.inputs['Vector'])
@@ -118,7 +177,8 @@ def surface_material(sun):
     dot = g.ramp(sp.outputs['Distance'], [(0.0, (1, 1, 1)), (0.12, (0.5, 0.5, 0.5)), (0.3, (0, 0, 0)), (1.0, (0, 0, 0))])
     lit = g.math('LESS_THAN', srnd.outputs[0], g.math('MULTIPLY', dens, 1.15))
     spark = g.math('MULTIPLY', g.math('MULTIPLY', dot.outputs['Color'], lit), g.math('MULTIPLY_ADD', g.math('POWER', srnd.outputs[1], 3.0), 2.4, 0.25))
-    glow = g.math('MULTIPLY_ADD', dens, 0.025, spark)                    # plus the faint glow of scattered light
+    glow = g.math('MULTIPLY_ADD', dens, 0.014, spark)                    # plus the faint glow of scattered light
+    glow = g.math('ADD', glow, one)
     cities, roadv = big, hwv
     # only on the night side: fade in across the terminator
     sd01 = g.math('MULTIPLY_ADD', _sun_dot(g, sun), 0.5, 0.5)     # the dot is in [-1, 1]; ramps take [0, 1]
@@ -177,7 +237,14 @@ def atmo_material(sun):
     g.link(pd, sc_node.inputs['Scale'])
     # sun at the tangent point
     vn = g.node('ShaderNodeVectorTransform', _vector_type='NORMAL', _convert_from='OBJECT', _convert_to='WORLD')
-    g.link(g.vmath('NORMALIZE', tangent.outputs[0]).outputs[0], vn.inputs[0])
+    # (for a ray that ends on the ground the tangent point lies deep inside the planet: the light that matters is
+    # the light on the ground it ends on, so take the sun there instead)
+    hits0 = g.math('LESS_THAN', b, R)
+    where = g.node('ShaderNodeMix', _data_type='VECTOR')
+    g.link(hits0, where.inputs[0])
+    g.link(g.vmath('NORMALIZE', tangent.outputs[0]).outputs[0], where.inputs[4])
+    g.link(g.vmath('NORMALIZE', P).outputs[0], where.inputs[5])
+    g.link(where.outputs[1], vn.inputs[0])
     d = g.vmath('DOT_PRODUCT', vn.outputs[0], tuple(sun))
     STATE.setdefault('sun_dots', []).append(d)
     sd01 = g.math('MULTIPLY_ADD', d.outputs['Value'], 0.5, 0.5)
@@ -228,28 +295,59 @@ def atmo_material(sun):
 
 
 def build(coll, sun, cam=None):
-    """sun: unit vector towards the sun. cam: if given, the Earth follows it (no parallax)."""
+    """sun: unit vector towards the sun. cam: if given, the Earth follows it (no parallax; for the look tests).
+
+    root: at the Earth's centre, turned about the orbit normal as the satellite flies (keyed by the film);
+    globe (its child): which part of the planet lies under the orbit."""
     STATE.clear()
     root = bpy.data.objects.new('earth', None)
     U.link(root, coll)
+    globe = bpy.data.objects.new('earth_globe', None)
+    U.link(globe, coll)
+    globe.parent = root
     surf = icosphere('earth_surface', R, 7, coll, surface_material(sun))
     cl = icosphere('earth_clouds', R + CLOUDS, 6, coll, cloud_material(sun))
     at = icosphere('earth_atmo', R + ATMO, 6, coll, atmo_material(sun))
     for o in (surf, cl, at):
-        o.parent = root
+        o.parent = globe
     at.visible_shadow = False
     at.visible_diffuse = False
     at.visible_glossy = False
     cl.visible_glossy = False
+    root.location = (0.0, 0.0, -(R + ALT))
     if cam is not None:
         c = root.constraints.new('COPY_LOCATION')
         c.target = cam
         c.use_offset = True
-        root.location = (0.0, 0.0, -(R + ALT))
-    else:
-        root.location = (0.0, 0.0, -(R + ALT))
     STATE['root'] = root
+    STATE['globe'] = globe
+    STATE['surface'] = surf
     return root
+
+
+def to_globe(world_point):
+    """A world-space point on (or near) the Earth, as a unit vector in the globe's own space (the shaders' space)."""
+    surf = STATE['surface']
+    return (surf.matrix_world.inverted() @ Vector(world_point)).normalized()
+
+
+def set_point(name, unit_vec):
+    """Place one of the shader's marked points ('first', 'last', 'one') on the globe."""
+    for sock in STATE.get('points', {}).get(name, []):
+        sock.default_value = tuple(unit_vec)
+
+
+def ray_hit(origin, direction, radius=R):
+    """Where a world-space ray first meets the Earth (None if it misses)."""
+    c = STATE['root'].matrix_world.translation
+    o = Vector(origin) - c
+    d = Vector(direction).normalized()
+    b = o.dot(d)
+    disc = b * b - (o.dot(o) - radius * radius)
+    if disc < 0:
+        return None
+    t = -b - math.sqrt(disc)
+    return Vector(origin) + d * t
 
 
 def set_value(label, v, frame=None):
