@@ -379,6 +379,24 @@ def build(ch, FX, coll, rigB=None, rigC=None, st=None, ep=None, bt=None, cd=None
 
         shots.update({'X1_falls': x1})
 
+    # ------------------------------------------------ the nod (inserted after the six)
+    if any(nm == 'S29c_nod' for nm, a, b in SHOTS):
+        a29c, b29c = span('S29c_nod')
+        sc.frame_set(F(a29c))
+        nd_head = bpy.data.objects['kneel_head'].matrix_world.translation.copy()
+        nd_six = sum((bpy.data.objects[f'rein{k}_pelvis'].matrix_world.translation for k in range(6)), Vector()) / 6
+        sc.frame_set(1)
+        nd_d = Vector((nd_six.x - nd_head.x, nd_six.y - nd_head.y, 0)).normalized()
+        nd_side = Vector((nd_d.y, -nd_d.x, 0))
+
+        def s29c(t):
+            # in front of him, between him and them, the low sun behind us gold on his helm: he turns to them and bows his head
+            u = U.smooth(U.inv(a29c, b29c, t))
+            pos = nd_head + nd_d * U.lerp(2.5, 2.2, u) - nd_side * 1.0 + Vector((0, 0, -0.3)) + hand(t, 0.005, 68)   # (the standard is on his other side)
+            return pos, nd_head + Vector((0, 0, -0.05)), 60, 2.8, nd_head
+
+        shots.update({'S29c_nod': s29c})
+
     # ------------------------------------------------ the six (inserted after the dawn wide, before the nightfall)
     if any(nm == 'S29b_six' for nm, a, b in SHOTS):
         a29, b29 = span('S29b_six')
@@ -597,7 +615,7 @@ def build(ch, FX, coll, rigB=None, rigC=None, st=None, ep=None, bt=None, cd=None
                 'S24_clash': 0.4, 'S25_dawn': 0.5, 'S26_eye': 0.2, 'S27_title': 0.0,
                 'S27_rise': 0.4, 'S28_banner': 0.5, 'S29_wide': -0.35, 'S30_title': 0.0,
                 'B1_firstblood': 0.4, 'B2_beam': 0.4, 'B3_standard': 0.5, 'B4_under': 0.5, 'B5_regroup': 0.4,
-                'S31_dusk': 0.3, 'S32_lights': 0.4, 'S33_watch': 0.5, 'F1_brother': 0.5, 'F2_field': 0.4, 'O1_raise': 0.4, 'O2_ready': 0.4, 'S34_last': 0.6, 'B6_strike': 0.4, 'B7_fallen': 0.5, 'X1_falls': 0.0, 'R1_ranks': 0.5, 'B8_resolve': 0.4, 'B8_machine': 0.4, 'S35_seven': 0.6, 'S29b_six': -0.55}
+                'S31_dusk': 0.3, 'S32_lights': 0.4, 'S33_watch': 0.5, 'F1_brother': 0.5, 'F2_field': 0.4, 'O1_raise': 0.4, 'O2_ready': 0.4, 'S34_last': 0.6, 'B6_strike': 0.4, 'B7_fallen': 0.5, 'X1_falls': 0.0, 'R1_ranks': 0.5, 'B8_resolve': 0.4, 'B8_machine': 0.4, 'S35_seven': 0.6, 'S29b_six': -0.55, 'S29c_nod': -0.35}
     EXPOSURE_END = {'S31_dusk': 1.2}
     vs = sc.view_settings
     for name, t0, t1 in SHOTS:

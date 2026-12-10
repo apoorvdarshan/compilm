@@ -9,7 +9,7 @@ import bpy
 ROOT = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ROOT)
 
-from scene import util as U, materials, armour, foundry, anim, shots, render_setup, planet, pod, drop, stand, epilogue, battle, coda, fallen, oath, fall, ranks, resolve, seven, relight, six  # noqa: E402
+from scene import util as U, materials, armour, foundry, anim, shots, render_setup, planet, pod, drop, stand, epilogue, battle, coda, fallen, oath, fall, ranks, resolve, seven, relight, six, nod  # noqa: E402
 
 
 def main():
@@ -70,6 +70,11 @@ def main():
     anim.apply_insert(six.AT, six.DUR, six.SHOTS)
     stand.apply_insert(six.AT, six.DUR)
     epilogue.apply_insert(six.AT, six.DUR)
+    # the nod: close on him as he turns his head to the six and bows it (the coda moves on again)
+    nod.configure()
+    anim.apply_insert(nod.AT, nod.DUR, nod.SHOTS)
+    stand.apply_insert(nod.AT, nod.DUR)
+    epilogue.apply_insert(nod.AT, nod.DUR)
     coda.configure()
     anim.apply_insert(coda.AT, coda.DUR, coda.SHOTS)
     stand.apply_insert(coda.AT, coda.DUR)
@@ -98,6 +103,7 @@ def main():
     cd = coda.Coda(ch, M, cols['fx'], ep)
     cd.bake(ch.n_frames)
     seven.Seven(ch, M, cols['fx']).bake()
+    print('NOD turn', round(nod.bake(stn.kneel, ch), 3))
     bt = battle.Battle(ch, M, cols['fx'], stn)
     bt.bake()
     ch.bake()
