@@ -9,7 +9,7 @@ import bpy
 ROOT = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ROOT)
 
-from scene import util as U, materials, armour, foundry, anim, shots, render_setup, planet, pod, drop, stand, epilogue, battle, coda, fallen, oath, fall, ranks, resolve, seven, relight, six, nod, night, cry  # noqa: E402
+from scene import util as U, materials, armour, foundry, anim, shots, render_setup, planet, pod, drop, stand, epilogue, battle, coda, fallen, oath, fall, ranks, resolve, seven, relight, six, nod, night, cry, final  # noqa: E402
 
 
 def main():
@@ -95,6 +95,11 @@ def main():
     anim.apply_insert(seven.AT, seven.DUR, seven.SHOTS)
     stand.apply_insert(seven.AT, seven.DUR)
     epilogue.apply_insert(seven.AT, seven.DUR)
+    # the final image: up and back from the seven into the night, the plain full of the horde's lights (before the title)
+    final.configure()
+    anim.apply_insert(final.AT, final.DUR, final.SHOTS)
+    stand.apply_insert(final.AT, final.DUR)
+    epilogue.apply_insert(final.AT, final.DUR)
     drop.DAWN = stand.T3['dawn']
     ch = anim.Choreo(R, FX, M, cols['fx'])
     drop.ACT2_END, drop.AMBIENT_END, drop.TITLE_AFTER = 64.0, stand.T3['dawn'], False
@@ -115,6 +120,7 @@ def main():
     cd = coda.Coda(ch, M, cols['fx'], ep)
     cd.bake(ch.n_frames)
     seven.Seven(ch, M, cols['fx']).bake()
+    print('FINAL held joints', final.bake(ch, seven.F(seven.AT + seven.DUR) - 1))
     print('NOD turn', round(nod.bake(stn.kneel, ch), 3))
     bt = battle.Battle(ch, M, cols['fx'], stn)
     bt.bake()

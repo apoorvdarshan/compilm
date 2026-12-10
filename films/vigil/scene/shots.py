@@ -450,6 +450,25 @@ def build(ch, FX, coll, rigB=None, rigC=None, st=None, ep=None, bt=None, cd=None
 
         shots.update({'S29b_six': s29b})
 
+    # ------------------------------------------------ the final image (inserted after the seven, before the title)
+    if any(nm == 'S36_final' for nm, a, b in SHOTS):
+        a36, b36 = span('S36_final')
+        sc.frame_set(F(a36))
+        fl_heads = [bpy.data.objects['kneel_head'].matrix_world.translation.copy()] + \
+            [bpy.data.objects[f'rein{k}_head'].matrix_world.translation.copy() for k in range(6)]
+        sc.frame_set(1)
+        fl_mid = sum(fl_heads, Vector()) / 7
+
+        def s36(t):
+            # behind the line, rising up and back into the night: the seven become seven small lights on the crater's edge,
+            # and beyond them the plain fills with the red lights of the horde
+            u = U.ease_in_out(U.inv(a36, b36, t))
+            pos = (fl_mid + Vector((0.0, 9.0, 2.0))).lerp(fl_mid + Vector((3.0, 34.0, 40.0)), u) + hand(t, 0.03, 71)
+            look = (fl_mid + Vector((0.0, -60.0, -3.0))).lerp(fl_mid + Vector((-2.0, -320.0, -12.0)), u)
+            return pos, look, U.lerp(30, 26, u), 20.0, fl_mid
+
+        shots.update({'S36_final': s36})
+
     # ------------------------------------------------ the seven (inserted after the last wide, before the title)
     if any(nm == 'S35_seven' for nm, a, b in SHOTS):
         a35, b35 = span('S35_seven')
@@ -648,7 +667,7 @@ def build(ch, FX, coll, rigB=None, rigC=None, st=None, ep=None, bt=None, cd=None
                 'S24_clash': 0.4, 'S25_dawn': 0.5, 'S26_eye': 0.2, 'S27_title': 0.0,
                 'S27_rise': 0.4, 'S28_banner': 0.5, 'S29_wide': -0.35, 'S30_title': 0.0,
                 'B1_firstblood': 0.4, 'B2_beam': 0.4, 'B3_standard': 0.5, 'B4_under': 0.5, 'B5_regroup': 0.4,
-                'S31_dusk': 0.3, 'S32_lights': 0.4, 'S33_watch': 0.5, 'F1_brother': 0.5, 'F2_field': 0.4, 'O1_raise': 0.4, 'O2_ready': 0.4, 'S34_last': 0.6, 'B6_strike': 0.4, 'B7_fallen': 0.5, 'X1_falls': 0.0, 'R1_ranks': 0.5, 'B8_resolve': 0.4, 'B8_machine': 0.4, 'S35_seven': 0.6, 'S29b_six': -0.55, 'S29c_nod': -0.35, 'X2_night': 0.35, 'S23a_cry': 0.4}
+                'S31_dusk': 0.3, 'S32_lights': 0.4, 'S33_watch': 0.5, 'F1_brother': 0.5, 'F2_field': 0.4, 'O1_raise': 0.4, 'O2_ready': 0.4, 'S34_last': 0.6, 'B6_strike': 0.4, 'B7_fallen': 0.5, 'X1_falls': 0.0, 'R1_ranks': 0.5, 'B8_resolve': 0.4, 'B8_machine': 0.4, 'S35_seven': 0.6, 'S29b_six': -0.55, 'S29c_nod': -0.35, 'X2_night': 0.35, 'S23a_cry': 0.4, 'S36_final': 0.7}
     EXPOSURE_END = {'S31_dusk': 1.2}
     vs = sc.view_settings
     for name, t0, t1 in SHOTS:
