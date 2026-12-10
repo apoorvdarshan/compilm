@@ -9,7 +9,7 @@ import bpy
 ROOT = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ROOT)
 
-from scene import util as U, materials, armour, foundry, anim, shots, render_setup, planet, pod, drop, stand, epilogue, battle, coda, fallen, oath, fall, ranks, resolve, seven, relight, six, nod  # noqa: E402
+from scene import util as U, materials, armour, foundry, anim, shots, render_setup, planet, pod, drop, stand, epilogue, battle, coda, fallen, oath, fall, ranks, resolve, seven, relight, six, nod, night  # noqa: E402
 
 
 def main():
@@ -59,6 +59,11 @@ def main():
     anim.apply_insert(fall.AT, fall.DUR, fall.SHOTS)
     stand.apply_insert(fall.AT, fall.DUR)
     epilogue.apply_insert(fall.AT, fall.DUR)
+    # the long night: he kneels among the wreckage while the stars wheel over him (between the fall and the dawn)
+    night.configure()
+    anim.apply_insert(night.AT, night.DUR, night.SHOTS)
+    stand.apply_insert(night.AT, night.DUR)
+    epilogue.apply_insert(night.AT, night.DUR)
     # the fallen: two shots of the brothers who did not rise, just before he does
     fallen.configure()
     anim.apply_insert(fallen.AT, fallen.DUR, fallen.SHOTS)
@@ -107,6 +112,7 @@ def main():
     bt = battle.Battle(ch, M, cols['fx'], stn)
     bt.bake()
     ch.bake()
+    night.bake(cols['fx'], ch)
     relight.hatch(cols['fx'])
     relight.step(cols['fx'])
     shots.build(ch, FX, cols['cameras'], RB, RC, stn, ep, bt, cd)

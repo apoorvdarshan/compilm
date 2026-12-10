@@ -561,7 +561,7 @@
  {
   "t": 46.2,
   "name": "dead_wind",
-  "dur": 77.3
+  "dur": 81.3
  },
  {
   "t": 46.35,
@@ -570,7 +570,7 @@
  {
   "t": 46.7,
   "name": "fire_crackle",
-  "dur": 76.8
+  "dur": 80.8
  },
  {
   "t": 48.6,
@@ -805,7 +805,7 @@
  {
   "t": 75.3,
   "name": "blade_hum",
-  "dur": 48.2
+  "dur": 52.2
  },
  {
   "t": 77.5,
@@ -1499,364 +1499,379 @@
  {
   "t": 123.5,
   "name": "dawn_wind",
+  "dur": 4.0
+ },
+ {
+  "t": 123.5,
+  "name": "fire_crackle",
+  "dur": 4.0
+ },
+ {
+  "t": 124.9,
+  "name": "metal_ticks",
+  "dur": 1.2
+ },
+ {
+  "t": 127.5,
+  "name": "dawn_wind",
   "dur": 59.5
  },
  {
-  "t": 126.7,
+  "t": 130.7,
   "name": "metal_creak"
  },
  {
-  "t": 131.9,
+  "t": 135.9,
   "name": "visor_flicker"
  },
  {
-  "t": 132.75,
+  "t": 136.75,
   "name": "power_up_soft"
  },
  {
-  "t": 134.8,
+  "t": 138.8,
   "name": "metal_creak"
  },
  {
-  "t": 137.1,
+  "t": 141.1,
   "name": "metal_ticks"
  },
  {
-  "t": 139.7,
+  "t": 143.7,
   "name": "armour_rise"
  },
  {
-  "t": 140.8,
+  "t": 144.8,
   "name": "blade_retract"
  },
  {
-  "t": 141.58,
+  "t": 145.58,
   "name": "footstep"
  },
  {
-  "t": 142.18,
+  "t": 146.18,
   "name": "footstep"
  },
  {
-  "t": 142.78,
+  "t": 146.78,
   "name": "footstep"
  },
  {
-  "t": 143.38,
+  "t": 147.38,
   "name": "footstep"
  },
  {
-  "t": 143.98,
+  "t": 147.98,
   "name": "footstep"
  },
  {
-  "t": 144.46,
+  "t": 148.46,
   "name": "footstep"
  },
  {
-  "t": 145.0,
+  "t": 149.0,
   "name": "banner_lift"
  },
  {
-  "t": 146.4,
+  "t": 150.4,
   "name": "banner_flap",
   "dur": 32.599999999999994
  },
  {
-  "t": 146.6,
+  "t": 150.6,
   "name": "banner_plant"
  },
  {
-  "t": 147.1,
+  "t": 151.1,
   "name": "meteor_far"
  },
  {
-  "t": 147.9,
+  "t": 151.9,
   "name": "meteor_far"
  },
  {
-  "t": 148.7,
+  "t": 152.7,
   "name": "impact_far"
  },
  {
-  "t": 148.8,
+  "t": 152.8,
   "name": "meteor_far"
  },
  {
-  "t": 149.4,
+  "t": 153.4,
   "name": "march_far",
   "dur": 29.600000000000005
  },
  {
-  "t": 149.5,
+  "t": 153.5,
   "name": "impact_far"
  },
  {
-  "t": 149.7,
+  "t": 153.7,
   "name": "meteor_far"
  },
  {
-  "t": 150.4,
+  "t": 154.4,
   "name": "impact_far"
  },
  {
-  "t": 150.5,
+  "t": 154.5,
   "name": "meteor_far"
  },
  {
-  "t": 151.3,
+  "t": 155.3,
   "name": "impact_far"
  },
  {
-  "t": 151.4,
+  "t": 155.4,
   "name": "meteor_far"
  },
  {
-  "t": 152.1,
+  "t": 156.1,
   "name": "impact_far"
  },
  {
-  "t": 152.2,
+  "t": 156.2,
   "name": "meteor_far"
  },
  {
-  "t": 153.0,
+  "t": 157.0,
   "name": "impact_far"
  },
  {
-  "t": 153.8,
+  "t": 157.8,
   "name": "impact_far"
  },
  {
-  "t": 154.7,
+  "t": 158.7,
   "name": "footstep_far"
  },
  {
-  "t": 155.25,
+  "t": 159.25,
   "name": "footstep_far"
  },
  {
-  "t": 155.5,
+  "t": 159.5,
   "name": "banner_flap",
   "dur": 2.5
  },
  {
-  "t": 155.8,
+  "t": 159.8,
   "name": "footstep_far"
  },
  {
-  "t": 156.35,
+  "t": 160.35,
   "name": "footstep_far"
  },
  {
-  "t": 156.9,
+  "t": 160.9,
   "name": "footstep_far"
  },
  {
-  "t": 157.45,
+  "t": 161.45,
   "name": "footstep_far"
  },
  {
-  "t": 158.0,
+  "t": 162.0,
   "name": "banner_flap",
   "dur": 3.0
  },
  {
-  "t": 158.25,
+  "t": 162.25,
   "name": "footstep_far"
  },
  {
-  "t": 158.3,
+  "t": 162.3,
   "name": "servo_short"
  },
  {
-  "t": 158.8,
+  "t": 162.8,
   "name": "footstep_far"
  },
  {
-  "t": 159.35,
+  "t": 163.35,
   "name": "footstep_far"
  },
  {
-  "t": 159.75,
+  "t": 163.75,
   "name": "power_up_soft"
  },
  {
-  "t": 159.9,
+  "t": 163.9,
   "name": "footstep_far"
  },
  {
-  "t": 160.45,
+  "t": 164.45,
   "name": "footstep_far"
  },
  {
-  "t": 161.0,
+  "t": 165.0,
   "name": "dusk_wind",
   "dur": 13.5
  },
  {
-  "t": 162.33,
+  "t": 166.33,
   "name": "footstep"
  },
  {
-  "t": 163.08,
+  "t": 167.08,
   "name": "footstep"
  },
  {
-  "t": 163.83,
+  "t": 167.83,
   "name": "footstep"
  },
  {
-  "t": 164.2,
+  "t": 168.2,
   "name": "war_horn"
  },
  {
-  "t": 164.58,
+  "t": 168.58,
   "name": "footstep"
  },
  {
-  "t": 164.6,
+  "t": 168.6,
   "name": "horde_distant",
   "dur": 9.900000000000006
  },
  {
-  "t": 165.18,
+  "t": 169.18,
   "name": "footstep"
  },
  {
-  "t": 168.3,
+  "t": 172.3,
   "name": "power_up_soft"
  },
  {
-  "t": 168.7,
+  "t": 172.7,
   "name": "blade_deploy"
  },
  {
-  "t": 169.0,
+  "t": 173.0,
   "name": "blade_hum",
   "dur": 2.0000000000000115
  },
  {
-  "t": 171.0,
+  "t": 175.0,
   "name": "horde_distant",
   "dur": 3.5
  },
  {
-  "t": 174.5,
+  "t": 178.5,
   "name": "dusk_wind",
   "dur": 4.5
  },
  {
-  "t": 174.5,
+  "t": 178.5,
   "name": "blade_hum",
   "dur": 4.5
  },
  {
-  "t": 175.08,
+  "t": 179.08,
   "name": "footstep_far"
  },
  {
-  "t": 175.21,
+  "t": 179.21,
   "name": "footstep_far"
  },
  {
-  "t": 175.34,
+  "t": 179.34,
   "name": "footstep_far"
  },
  {
-  "t": 175.47,
+  "t": 179.47,
   "name": "footstep_far"
  },
  {
-  "t": 175.58,
+  "t": 179.58,
   "name": "footstep_far"
  },
  {
-  "t": 175.6,
+  "t": 179.6,
   "name": "footstep_far"
  },
  {
-  "t": 175.71,
+  "t": 179.71,
   "name": "footstep_far"
  },
  {
-  "t": 175.73,
+  "t": 179.73,
   "name": "footstep_far"
  },
  {
-  "t": 175.84,
+  "t": 179.84,
   "name": "footstep_far"
  },
  {
-  "t": 175.97,
+  "t": 179.97,
   "name": "footstep_far"
  },
  {
-  "t": 175.98,
+  "t": 179.98,
   "name": "footstep_far"
  },
  {
-  "t": 176.1,
+  "t": 180.1,
   "name": "footstep_far"
  },
  {
-  "t": 176.11,
+  "t": 180.11,
   "name": "footstep_far"
  },
  {
-  "t": 176.2,
+  "t": 180.2,
   "name": "blade_far"
  },
  {
-  "t": 176.23,
+  "t": 180.23,
   "name": "footstep_far"
  },
  {
-  "t": 176.24,
+  "t": 180.24,
   "name": "footstep_far"
  },
  {
-  "t": 176.37,
+  "t": 180.37,
   "name": "footstep_far"
  },
  {
-  "t": 176.5,
+  "t": 180.5,
   "name": "footstep_far"
  },
  {
-  "t": 176.5,
+  "t": 180.5,
   "name": "blade_far"
  },
  {
-  "t": 176.63,
+  "t": 180.63,
   "name": "footstep_far"
  },
  {
-  "t": 176.8,
+  "t": 180.8,
   "name": "blade_far"
  },
  {
-  "t": 177.1,
+  "t": 181.1,
   "name": "blade_far"
  },
  {
-  "t": 177.4,
+  "t": 181.4,
   "name": "blade_far"
  },
  {
-  "t": 177.7,
+  "t": 181.7,
   "name": "blade_deploy"
  },
  {
-  "t": 177.8,
+  "t": 181.8,
   "name": "power_up_soft"
  },
  {
-  "t": 179.0,
+  "t": 183.0,
   "name": "title_hit"
  },
  {
-  "t": 179.4,
+  "t": 183.4,
   "name": "title_slit"
  }
 ]
