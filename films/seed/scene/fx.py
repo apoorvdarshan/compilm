@@ -188,5 +188,7 @@ def dust(name, coll, M, center, t0, dur, radius=30.0):
         ob.keyframe_insert('scale', frame=F(tt))
         ob.keyframe_insert('location', frame=F(tt))
         dens.outputs[0].keyframe_insert('default_value', frame=F(tt))
-    show_between(ob, t0 - 0.05, t0 + dur + 4.0)
+    dens.outputs[0].default_value = 0.0
+    dens.outputs[0].keyframe_insert('default_value', frame=F(48.4))
+    show_between(ob, t0 - 0.05, 48.5)
     return ob

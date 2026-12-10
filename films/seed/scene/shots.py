@@ -54,11 +54,11 @@ def build(coll, ctx):
         tgt = T + Vector((0.0, 0.0, 0.45)).lerp(Vector((0.0, 0.0, 1.3)), u)
         return pos, tgt, 35, (tgt - pos).length, 5.6
 
-    def s5(t):          # pulling back and round as the decades raise it into a tree over the junction
+    def s5(t):          # from the street, the low sun behind us: the decades raise it into a tree against the lit towers
         u = U.smooth(U.inv(30.0, 36.0, t))
-        pos = (T + Vector((-4.2, -1.6, 1.0))).lerp(T + Vector((-6.5, 3.2, 1.7)), u)
-        tgt = T + Vector((0.0, 0.0, 1.6)).lerp(Vector((0.0, 0.0, 6.0)), u)
-        return pos, tgt, 28, (tgt - pos).length, 8.0
+        pos = (T + Vector((-5.0, 4.0, 1.0))).lerp(T + Vector((-12.5, 8.0, 1.6)), u)
+        tgt = T + Vector((0.0, 0.0, 1.4)).lerp(Vector((0.0, 0.0, 5.2)), u)
+        return pos, tgt, 24, (tgt - pos).length, 8.0
 
     def s6(t):          # the storm: from the south-east corner, the tree thrashing against the last light, the tower behind
         u = U.smooth(U.inv(36.0, 42.0, t))
@@ -73,20 +73,21 @@ def build(coll, ctx):
 
     def s8(t):          # the centuries: rising up and back over the junction
         u = U.ease_in_out(U.inv(48.0, 64.0, t))
-        pos = Vector((10.0, 8.0, 3.0)).lerp(Vector((48.0, 38.0, 64.0)), u)
-        tgt = (T + Vector((0, 0, 5.0))).lerp(T + Vector((-6.0, -6.0, 0.0)), u)
+        h = 1 - (1 - U.inv(48.0, 64.0, t)) ** 2                                       # it rises first, then draws back
+        pos = Vector((12.0 + 50.0 * u, -1.5 - 1.5 * u, 3.0 + 63.0 * h))              # up over the east street, clear of the towers
+        tgt = (T + Vector((0, 0, 5.0))).lerp(T + Vector((-4.0, 2.0, 0.0)), u)
         return pos, tgt, U.lerp(26, 22, u), (tgt - pos).length, 11.0
 
-    def s9(t):          # a thousand years on: back from the giant, looking up its trunk into the crown and the morning light
+    def s9(t):          # a thousand years on: from the edge of its clearing, the giant against the light, rays through the mist
         u = U.smooth(U.inv(64.0, 76.0, t))
-        pos = (T + Vector((13.0, 6.5, 1.4))).lerp(T + Vector((11.0, 5.0, 1.7)), u) + hand(t, 0.01, 9)
-        tgt = T + Vector((0.0, 0.0, 8.0 + 2.0 * u))
-        return pos, tgt, 20, (T - pos).length, 8.0
+        pos = (T + Vector((15.0, 8.5, 1.5))).lerp(T + Vector((12.5, 7.0, 1.9)), u) + hand(t, 0.01, 9)
+        tgt = T + Vector((0.0, 0.0, 9.0 + 2.5 * u))
+        return pos, tgt, 22, (T - pos).length, 8.0
 
     def s10(t):         # in the gold crown: a new key lets go and spins down through the light
         p = ctx['key2_at'](t)
-        pos = p + Vector((1.1, 1.6, 0.25)) + hand(t, 0.01, 10, 1.0)
-        return pos, p, 70, (p - pos).length, 3.2
+        pos = p + Vector((0.58, 0.26, 0.06)) + hand(t, 0.004, 10, 1.0)        # looking into the low sun: the wing glows
+        return pos, p, 75, (p - pos).length, 3.2
 
     def s11(t):         # the title
         return Vector((0.0, -6.0, -300.0)), Vector((0.0, 0.0, -300.0)), 50, 6.0, 16.0

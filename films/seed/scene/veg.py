@@ -165,7 +165,7 @@ def flora_nodes(M, tufts_coll, trees_coll, mother):
     tborn = G.math('ADD', G.math('ADD', 35.0, G.math('MULTIPLY', tdist, 3.2)), G.rand(-25.0, 60.0, tid, 41))
     tage = G.math('SUBTRACT', year, tborn)
     grow = G.math('MULTIPLY', G.math('SUBTRACT', 1.0, G.math('EXPONENT', G.math('DIVIDE', G.math('MULTIPLY', tage, -1.0), 70.0))), G.rand(0.55, 1.05, tid, 43))
-    near = G.cmp('GREATER_THAN', tdist, 9.0)                       # not on top of the maple itself
+    near = G.cmp('GREATER_THAN', tdist, 18.0)                      # the old maple keeps a clearing round it
     tsel = G.boolean('AND', G.boolean('AND', G.cmp('GREATER_THAN', tage, 0.0), near), G.cmp('GREATER_THAN', forest_k, 0.5))
     tci = G.node('GeometryNodeCollectionInfo')
     tci.inputs['Collection'].default_value = trees_coll

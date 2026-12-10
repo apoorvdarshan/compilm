@@ -1,5 +1,10 @@
 [
  {
+  "t": 0.0,
+  "name": "wind_ruins",
+  "dur": 13.2
+ },
+ {
   "t": 7.0,
   "name": "seed_whirr",
   "dur": 5.199999999999999
@@ -12,6 +17,19 @@
   "t": 13.3,
   "name": "rain_light",
   "dur": 3.8
+ },
+ {
+  "t": 13.6,
+  "name": "growth_swell"
+ },
+ {
+  "t": 17.0,
+  "name": "seasons",
+  "dur": 19.0
+ },
+ {
+  "t": 29.8,
+  "name": "growth_swell"
  },
  {
   "t": 36.0,
@@ -43,12 +61,23 @@
   "name": "tower_crash"
  },
  {
+  "t": 47.6,
+  "name": "centuries",
+  "dur": 16.6
+ },
+ {
+  "t": 64.0,
+  "name": "forest_morning",
+  "dur": 26.0
+ },
+ {
+  "t": 76.0,
+  "name": "leaves_rustle",
+  "dur": 8.0
+ },
+ {
   "t": 77.0,
   "name": "seed_whirr",
   "dur": 6.5
- },
- {
-  "t": 84.6,
-  "name": "title_tone"
  }
 ]

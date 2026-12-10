@@ -69,7 +69,7 @@ def season(t):
     if t < 48.0:
         return 60.74                                       # the storm comes in autumn
     if t < 64.0:
-        return 61.55 + 1.2 * U.inv(48.0, 64.0, t)          # one slow wave of colour across the centuries
+        return 61.33 + 0.45 * U.inv(48.0, 64.0, t)         # one slow sweep of colour: fresh green to gold
     if t < 76.0:
         return 1000.52
     return 1000.745
@@ -142,10 +142,11 @@ LIGHT = {
     'dawn_cold': (6.0, 95.0, 1.6, (0.85, 0.88, 1.0), 0.34, 0.008, 1.1),
     'sunbreak': (15.0, 255.0, 5.0, (1.0, 0.8, 0.58), 0.36, 0.005, 0.45),
     'rain': (30.0, 200.0, 0.6, (0.9, 0.92, 1.0), 0.42, 0.006, 0.7),
-    'day': (34.0, 215.0, 4.2, (1.0, 0.9, 0.76), 0.45, 0.003, 0.1),
-    'golden': (13.0, 250.0, 4.8, (1.0, 0.78, 0.55), 0.36, 0.004, 0.25),
+    'day': (34.0, 215.0, 4.2, (1.0, 0.9, 0.76), 0.45, 0.0022, 0.1),
+    'golden': (13.0, 250.0, 4.8, (1.0, 0.78, 0.55), 0.36, 0.0028, 0.25),
     'storm': (5.0, 262.0, 1.6, (1.0, 0.5, 0.28), 0.22, 0.007, 1.4),
-    'morning': (20.0, 105.0, 4.6, (1.0, 0.86, 0.68), 0.38, 0.005, 0.3),
+    'morning': (16.0, 228.0, 5.2, (1.0, 0.84, 0.62), 0.4, 0.011, 0.95),
+    'aerial': (24.0, 240.0, 4.6, (1.0, 0.86, 0.66), 0.42, 0.0011, 0.15),
 }
 
 
@@ -153,7 +154,7 @@ def light(t):
     """The light at film time t, blended between the looks of neighbouring beats."""
     plan = [(0.0, 'dawn_cold'), (8.4, 'dawn_cold'), (10.0, 'sunbreak'), (13.0, 'sunbreak'), (13.6, 'rain'), (16.0, 'rain'),
             (17.5, 'golden'), (30.0, 'golden'), (31.0, 'golden'), (35.5, 'golden'), (36.0, 'storm'), (48.0, 'storm'),
-            (49.5, 'day'), (62.0, 'golden'), (64.0, 'morning'), (76.0, 'morning'), (76.5, 'golden'), (90.0, 'golden')]
+            (49.5, 'day'), (54.0, 'aerial'), (63.95, 'aerial'), (64.0, 'morning'), (76.0, 'morning'), (76.05, 'golden'), (90.0, 'golden')]
     for (t0, a), (t1, b) in zip(plan, plan[1:]):
         if t0 <= t <= t1:
             u = U.smooth(U.inv(t0, t1, t)) if a != b else 0.0

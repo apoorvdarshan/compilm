@@ -47,8 +47,8 @@ def main():
     cue(ST.LAND, 'seed_land')
     # ---- the second key, from the giant's crown, a thousand years on
     key2 = PR.samara(cols['fx'], M)
-    k_start = CT.TREE + Vector((4.2, -2.6, 16.0)) * 1.45 + Vector((0, 0, 0.5))
-    k_end = k_start + Vector((1.6, -1.2, -9.0))
+    k_start = CT.TREE + Vector((13.5, -8.0, 15.5))                 # from the lower edge of the giant's crown, into the open
+    k_end = k_start + Vector((2.2, -1.5, -7.5))
     FX.key_seed(key2, k_start, k_end, 76.8, 84.0, spin=3.0)
     FX.show_between(key2.children[0], 76.0, 84.0)
     FX.show_between(key2.children[1], 76.0, 84.0)
@@ -83,7 +83,14 @@ def main():
                                'key2_at': lambda t: FX.seed_path(min(max(t, 76.8), 84.0), k_start, k_end, 76.8, 84.0),
                                'falls_at': base})
     SH.title(M, fonts, cols['title'])
-    cue(84.6, 'title_tone')
+    # ambience under each part of the story
+    cue(0.0, 'wind_ruins', dur=13.2)
+    cue(13.6, 'growth_swell')
+    cue(17.0, 'seasons', dur=19.0)
+    cue(29.8, 'growth_swell')
+    cue(47.6, 'centuries', dur=16.6)
+    cue(64.0, 'forest_morning', dur=26.0)
+    cue(76.0, 'leaves_rustle', dur=8.0)
     # ---- the clock: every value, every frame
     lamp = C['lamp']
     dists = {tw.name: (sum([tw.matrix_world @ Vector(c) for c in tw.bound_box], Vector()) / 8 - CT.TREE).length for tw in C['towers']}
