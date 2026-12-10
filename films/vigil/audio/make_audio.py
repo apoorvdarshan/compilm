@@ -117,6 +117,7 @@ SFX = {
     'march_host': ('hundreds of soldiers in heavy armour marching in step down a vast metal hangar deck, thunderous synchronized metal footfalls, echo', 7.5, 0.5, False, 1),
     'banner_fall': ('a heavy standard pole topples and crashes onto ash and stone, the cloth slapping down, a dull metallic clang', 2.0, 0.6, False, 1),
     'lance_fire': ('a colossal orbital energy cannon fires from a warship in space, a deep concussive crack and a tearing electric roar, no music', 2.2, 0.6, False, 2),
+    'press_strike': ('a massive forge press slams down on red-hot steel: a heavy metallic clang, a hiss of steam and a spray of crackling sparks, no music', 2.2, 0.6, False, 1),
     'helm_breath': ('a single slow heavy breath inside a sealed metal helmet, close and muffled, a faint servo whine, no music', 2.5, 0.5, False, 1),
     'fleet_drone': ('a vast fleet of warships in space, a deep layered rumble of many distant engines, majestic and ominous, no music', 4.5, 0.4, False, 1),
 }
@@ -251,6 +252,7 @@ MUSIC_PLANS['v24'] = None   # set below
 MUSIC_PLANS['v25'] = None   # set below
 MUSIC_PLANS['v26'] = None   # set below
 MUSIC_PLANS['v27'] = None   # set below
+MUSIC_PLANS['v28'] = None   # set below
 MUSIC_PLANS['v16'] = [(n, d + 4.0, ['metallic shimmer', 'rising heroic brass', 'a defiant swell as the blades go up together', 'tension'])
                       if n == 'Blades' else (n, d, st) for n, d, st in MUSIC_PLANS['v15']]
 MUSIC_PLANS['v17'] = [(n, d + 3.5, ['the enemy theme on huge dark brass', 'war drums building', 'the main theme answers, defiant',
@@ -275,6 +277,8 @@ MUSIC_PLANS['v26'] = [(n, d + 4.0, st + ['one of them strides right past: a mons
                       if n == 'The horde' else (n, d, st) for n, d, st in MUSIC_PLANS['v25']]
 MUSIC_PLANS['v27'] = [(n, d + 4.0, ['in orbit the sun goes down behind the world: slow, vast and mournful'] + st)
                       if n == 'Nightfall' else (n, d, st) for n, d, st in MUSIC_PLANS['v26']]
+MUSIC_PLANS['v28'] = [(n, d + 4.0, st + ['one huge metallic strike as the mark is pressed into the hot steel'])
+                      if n == 'Forging' else (n, d, st) for n, d, st in MUSIC_PLANS['v27']]
 
 
 def key():
