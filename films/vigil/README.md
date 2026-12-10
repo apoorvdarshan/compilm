@@ -14,6 +14,7 @@ is a vertical bar in a ring.
 | Version | Length | What happens |
 | --- | --- | --- |
 | v1 | 38 s | **The forge.** Molten metal pours in a vast dark hall. Plates come down on cables and lock onto the figure one by one, each lock throwing sparks; the helm comes down last; the visor flickers alive and the head lifts. |
+| v22 | 234 s | **Resolve.** Between the standard falling and the blow: low at his front-left, he stands under the machine with his blade lit and lifts his head to it; then from behind him, up into its horned face, its eyes flare red over its horns and it roars. The score falls away for a moment and his breath is heard inside the helm (a new `music_duck` cue dips the score in the mix). |
 | v21 | 231 s | **The ranks.** Before the oath, the camera goes down the line at the height of their helms, brother by brother, lit from below by the burning field, and comes to rest on him. The dawn and the landing site get a fuller wind bed, so the hush after the battle no longer drops to near silence (every version's mix redone). |
 | v20 | 228 s | **The fleet.** The warship is no longer alone: sixteen of its sisters fly in formation round it (instances of it, moving with it), and before the push into the hangar a wide finds the whole armada strung out over the burning world. |
 | v19 | 224.5 s | **The machine falls.** After the hero's cut, the white-out dies to black; out of the dark an ember glow comes up on him and on the lead machine still reared over him, and it goes over backwards, its legs buckling, and crashes into the ash where its wreck lies at dawn, its eyes going out. |
@@ -82,6 +83,7 @@ python3 audio/mix.py v18                                     # out/v18/vigil_mix
 | `scene/march.py`, `build_march.py` | The march, its own scene: the launch deck with its rows of open pods and turning beacons, a stride baked into 24 meshes, the host walked down the deck by geometry nodes |
 | `scene/entry.py`, `build_entry.py` | The entry, its own scene: the pod, the plasma bow, the wake of fire (noise torn along it), sparks in geometry nodes, other pods burning far off |
 | `scene/fall.py` | The machine falls: inserted between the white-out and the dawn |
+| `scene/resolve.py` | Resolve: inserted between the battle and the blow |
 | `scene/ranks.py` | The ranks: inserted before the oath |
 | `scene/oath.py` | The oath: the blades raised and lowered over the line, inserted before the machines (which hold still through it, `stand.MACHINE_WARP`) |
 | `scene/fallen.py` | The fallen: two shots inserted before the rise (cameras and a soft key light in `scene/shots.py`) |
@@ -90,7 +92,7 @@ python3 audio/mix.py v18                                     # out/v18/vigil_mix
 | `scene/muster.py`, `build_muster.py` | The muster, its own scene: the hall, the hero's armour posed once and baked into a body and a head, four hundred soldiers set out by geometry nodes, the wave that wakes them (visors read it per instance) |
 | `scene/launch.py`, `build_launch.py` | The launch, its own scene: racks of bays under the belly (doors, lamps, clamps, lit shafts), 96 pods that fall, light their boosters and catch fire in the air, a rain of hundreds more for the wide, the ground seen from just above it |
 | `scene/space.py`, `build_prologue.py` | The prologue, built as its own scene: star field, the burning planet and its atmosphere, the warship |
-| `tools/pipeline.sh` … `tools/pipeline18.sh` | Render every version in order (resumable, detached) and encode each one when its frames are complete |
+| `tools/pipeline.sh` … `tools/pipeline19.sh` | Render every version in order (resumable, detached) and encode each one when its frames are complete |
 | `tools/queue.sh`, `tools/assemble.py`, `tools/finish.sh` | Render versions one after another, reuse frames of unchanged acts, encode when a render ends |
 | `scene/anim.py` | The timeline and choreography: the assembly, cables, sparks (ballistic, bouncing), visor, head lift |
 | `scene/shots.py` | One camera per shot, focus pulls, per-shot exposure, the end title |

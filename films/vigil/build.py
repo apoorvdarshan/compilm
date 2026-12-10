@@ -9,7 +9,7 @@ import bpy
 ROOT = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ROOT)
 
-from scene import util as U, materials, armour, foundry, anim, shots, render_setup, planet, pod, drop, stand, epilogue, battle, coda, fallen, oath, fall, ranks  # noqa: E402
+from scene import util as U, materials, armour, foundry, anim, shots, render_setup, planet, pod, drop, stand, epilogue, battle, coda, fallen, oath, fall, ranks, resolve  # noqa: E402
 
 
 def main():
@@ -49,6 +49,11 @@ def main():
     stand.apply_insert(battle.AT, battle.DUR)
     epilogue.apply_insert(battle.AT, battle.DUR)
     battle.configure()
+    # resolve: he lifts his head to the machine over him, his blade burning brighter (between the battle and the blow)
+    resolve.configure()
+    anim.apply_insert(resolve.AT, resolve.DUR, resolve.SHOTS)
+    stand.apply_insert(resolve.AT, resolve.DUR)
+    epilogue.apply_insert(resolve.AT, resolve.DUR)
     # the machine falls: between the white-out and the dawn
     fall.configure()
     anim.apply_insert(fall.AT, fall.DUR, fall.SHOTS)
@@ -74,6 +79,7 @@ def main():
     stn.bake(ch.n_frames)
     oath.Oath(ch, stn).bake()
     ranks.Ranks(ch, stn).bake()
+    resolve.Resolve(ch, stn).bake()
     fall.Fall(ch, M, cols['fx'], stn).bake()
     ep = epilogue.Epilogue(ch, M, cols['fx'], stn.kneel, stn.kneel_blade)
     ep.bake(ch.n_frames)

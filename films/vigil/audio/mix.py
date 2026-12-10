@@ -31,7 +31,7 @@ GAIN_DB = {
     'bay_door_open': -3.0, 'bay_doors': -7.0, 'clamp_release': -4.0, 'clamp_far': -12.0, 'pod_drop': -5.0, 'booster_ignite': -2.0,
     'booster_far': -11.0, 'pods_rain': -6.0,
     'hall_ambience': -12.0, 'host_breath': -12.0, 'visors_wave': -5.0, 'host_rise': -7.0, 'host_stamp': -1.0,
-    'dusk_wind': -11.0, 'plasma_build': -4.0, 'march_host': -5.0, 'banner_fall': -3.0, 'fleet_drone': -7.0,
+    'dusk_wind': -11.0, 'plasma_build': -4.0, 'march_host': -5.0, 'banner_fall': -3.0, 'fleet_drone': -7.0, 'helm_breath': 26.0,
 }
 ALIAS = {'footstep_far': 'footstep', 'blade_far': 'blade_deploy', 'clamp_far': 'clamp_release', 'booster_far': 'booster_ignite'}
 LOOPS = {'foundry_ambience', 'vent_hum', 'dead_wind', 'fire_crackle'}
@@ -51,6 +51,8 @@ def main(version='v1'):
     duration = float(open(os.path.join(vdir, 'duration.txt')).read()) if os.path.exists(os.path.join(vdir, 'duration.txt')) else 38.0
     score = os.path.join(CACHE, f'score_{version}.mp3')
     events = []
+    ducks = [c for c in cues if c['name'] == 'music_duck']      # not sounds: dips in the score
+    cues = [c for c in cues if c['name'] != 'music_duck']
     for c in cues:
         if c.get('count'):
             for i in range(c['count']):
@@ -58,7 +60,11 @@ def main(version='v1'):
         else:
             events.append(c)
     inputs = ['-i', score]
-    filters = ["[0:a]aformat=sample_rates=48000:channel_layouts=stereo,volume=0.70[m]"]
+    vol = '0.70'
+    for d in ducks:   # ramp down over 0.25 s, back up over 0.35 s as it ends
+        a, b = d['t'], d['t'] + d['dur']
+        vol += f"*(1-{d.get('depth', 0.75):.2f}*min(clip((t-{a:.3f})/0.25,0,1),clip(({b:.3f}-t)/0.35,0,1)))"
+    filters = [f"[0:a]aformat=sample_rates=48000:channel_layouts=stereo,volume='{vol}':eval=frame[m]"]
     labels = ['[m]']
     for i, e in enumerate(events, start=1):
         src = src_for(ALIAS.get(e['name'], e['name']), e['t'])

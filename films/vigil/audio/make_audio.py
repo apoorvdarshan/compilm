@@ -116,6 +116,7 @@ SFX = {
     # the march
     'march_host': ('hundreds of soldiers in heavy armour marching in step down a vast metal hangar deck, thunderous synchronized metal footfalls, echo', 7.5, 0.5, False, 1),
     'banner_fall': ('a heavy standard pole topples and crashes onto ash and stone, the cloth slapping down, a dull metallic clang', 2.0, 0.6, False, 1),
+    'helm_breath': ('a single slow heavy breath inside a sealed metal helmet, close and muffled, a faint servo whine, no music', 2.5, 0.5, False, 1),
     'fleet_drone': ('a vast fleet of warships in space, a deep layered rumble of many distant engines, majestic and ominous, no music', 4.5, 0.4, False, 1),
 }
 
@@ -243,6 +244,7 @@ MUSIC_PLANS['v18'] = None   # set below
 MUSIC_PLANS['v19'] = None   # set below
 MUSIC_PLANS['v20'] = None   # set below
 MUSIC_PLANS['v21'] = None   # set below
+MUSIC_PLANS['v22'] = None   # set below
 MUSIC_PLANS['v16'] = [(n, d + 4.0, ['metallic shimmer', 'rising heroic brass', 'a defiant swell as the blades go up together', 'tension'])
                       if n == 'Blades' else (n, d, st) for n, d, st in MUSIC_PLANS['v15']]
 MUSIC_PLANS['v17'] = [(n, d + 3.5, ['the enemy theme on huge dark brass', 'war drums building', 'the main theme answers, defiant',
@@ -256,6 +258,7 @@ MUSIC_PLANS['v20'] = [(n, d + 3.5, ['huge slow low brass swell', 'majestic', 'gr
                       if n == 'The fleet' else (n, d, st) for n, d, st in MUSIC_PLANS['v19']]
 MUSIC_PLANS['v21'] = [(n, d + 3.0, st + ['solemn and noble as each brother is seen in turn']) if n == 'Blades' else (n, d, st)
                       for n, d, st in MUSIC_PLANS['v20']]
+MUSIC_PLANS['v22'] = [(n, d + 3.0, st) if n == 'Last stand' else (n, d, st) for n, d, st in MUSIC_PLANS['v21']]
 
 
 def key():
