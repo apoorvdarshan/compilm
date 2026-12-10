@@ -16,9 +16,11 @@ from scene import util as U, materials, render_setup, space  # noqa: E402
 from scene.nodes import new as new_mat  # noqa: E402
 
 FPS = 24
-SHOTS = [('P1_void', 0.0, 5.0), ('P2_fleet', 5.0, 10.0), ('P2b_armada', 10.0, 13.5), ('P3_flank', 13.5, 17.5), ('P4_lances', 17.5, 21.5)]
-EXPOSURE = {'P1_void': 0.2, 'P2_fleet': 0.3, 'P2b_armada': 0.4, 'P3_flank': 0.0, 'P4_lances': 0.3}
+SHOTS = [('P1_void', 0.0, 5.0), ('P2_fleet', 5.0, 10.0), ('P2b_armada', 10.0, 13.5), ('P3_flank', 13.5, 17.5), ('P4_lances', 17.5, 21.5),
+         ('P5_sunset', 21.5, 25.5)]
+EXPOSURE = {'P1_void': 0.2, 'P2_fleet': 0.3, 'P2b_armada': 0.4, 'P3_flank': 0.0, 'P4_lances': 0.3, 'P5_sunset': 0.0}
 LANCES, LANCES_DUR = 17.5, 4.0      # the fleet's lances: not part of the prologue; spliced in between the launch and the entry
+SUNSET = (21.5, 25.5)               # the fleet keeps its watch as the sun goes down behind the world: between the dawn and the dusk
 ARMADA = 3.5            # the wide of the whole fleet, cut in before the push into the hangar
 # the fleet: the warship and these others in formation round it (offset, scale, yaw)
 FLEET = [((-2200, -1500, 420), 0.8, 0.02), ((2600, -900, -320), 0.7, -0.03), ((-4200, 800, -600), 0.65, 0.01), ((3800, 1600, 700), 0.75, 0.03),
@@ -148,6 +150,69 @@ def lances(coll):
     return cues
 
 
+
+def sunset_cam(t):
+    u = U.smooth(U.inv(*SUNSET, t))
+    return Vector((520.0, space.ship_y(t) - 2600.0, 300.0)) + Vector((-30.0, 60.0, -15.0)) * u
+
+
+def grazes(o, d, r):
+    """Does the ray from o along d pass within r of the planet's centre?"""
+    oc = space.PLANET_C - o
+    return oc.dot(d) > 0 and (oc - d * oc.dot(d)).length < r
+
+
+def dir_at(az, el):
+    a, e = math.radians(az), math.radians(el)
+    return Vector((math.sin(a) * math.cos(e), math.cos(a) * math.cos(e), math.sin(e)))
+
+
+def limb_el(o, az, r):
+    """The elevation (degrees) of the limb seen from o at azimuth az, for a sphere of radius r round the planet's centre."""
+    lo, hi = -89.0, 60.0
+    for _ in range(50):
+        mid = (lo + hi) / 2
+        if grazes(o, dir_at(az, mid), r):
+            lo = mid
+        else:
+            hi = mid
+    return (lo + hi) / 2
+
+
+def sunset_view():
+    o = sunset_cam(SUNSET[0])
+    return dir_at(-2.0, limb_el(o, -2.0, space.PLANET_R * 1.012) + 4.0)
+
+
+def sunset(coll):
+    """The sun goes down behind the world's limb: its disc sinks below the atmosphere's rim and the starlight
+    follows it, so the warship's lit edges go dark. Returns its cues."""
+    a0, a1 = SUNSET
+    disc = U.sphere('sun_disc', 1.0, coll=coll, mat=beam_mat('sun_disc', (1.0, 0.86, 0.62), 90.0), segs=32, rings=16)
+    star = bpy.data.objects['star']
+    rot0 = star.rotation_euler.copy()
+    star.keyframe_insert('rotation_euler', frame=F(a0) - 1)
+    disc.visible_shadow = False
+    disc['glow'] = 1.0
+    shown(disc, a0, a1 + 0.1)
+    for f in range(F(a0), F(a1) + 2):
+        t = (f - 1) / FPS
+        o = sunset_cam(t)
+        u = U.ease_in(U.inv(a0 + 0.3, a1 - 0.2, t), 1.6)
+        el = limb_el(o, 7.0, space.PLANET_R) + U.lerp(2.4, -1.6, u)
+        d = dir_at(7.0, el)
+        disc.location = o + d * 60000.0
+        disc.scale = (560.0, 560.0, 560.0)
+        star.rotation_euler = (-d).to_track_quat('-Z', 'Y').to_euler()
+        star.rotation_euler = star.rotation_euler.to_quaternion().to_euler('XYZ', rot0 if f == F(a0) else star.rotation_euler)
+        disc.keyframe_insert('location', frame=f)
+        disc.keyframe_insert('scale', frame=f)
+        star.keyframe_insert('rotation_euler', frame=f)
+    star.rotation_euler = rot0
+    star.keyframe_insert('rotation_euler', frame=F(a1) + 3)
+    return [dict(t=0.0, name='space_drone', dur=a1 - a0), dict(t=0.0, name='fleet_drone', dur=a1 - a0)]
+
+
 def main():
     t0 = time.time()
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -156,7 +221,7 @@ def main():
     sc.name = 'prologue'
     sc.render.fps = FPS
     M = materials.build_library()
-    space.DURATION = LANCES + LANCES_DUR
+    space.DURATION = SUNSET[1]
     n = F(space.DURATION) - 1
     sc.frame_start, sc.frame_end = 1, n
     coll = U.collection('orbit')
@@ -218,7 +283,11 @@ def main():
         pos = lance_cam(t)
         return pos, pos + LANCE_VIEW * 4000, 18
 
-    fns = {'P1_void': p1, 'P2_fleet': p2, 'P2b_armada': p2b, 'P3_flank': p3, 'P4_lances': p4}
+    def p5(t):
+        pos = sunset_cam(t)
+        return pos, pos + sunset_view(), 50
+
+    fns = {'P1_void': p1, 'P2_fleet': p2, 'P2b_armada': p2b, 'P3_flank': p3, 'P4_lances': p4, 'P5_sunset': p5}
     for name, a, b in SHOTS:
         cam = make_cam(name, cams)
         for f in range(max(1, F(a) - 1), F(b) + 2):
@@ -258,6 +327,8 @@ def main():
         json.dump(cues, f, indent=1)
     with open(os.path.join(ROOT, 'audio', 'cues_lances.json'), 'w') as f:
         json.dump(lances(coll), f, indent=1)
+    with open(os.path.join(ROOT, 'audio', 'cues_sunset.json'), 'w') as f:
+        json.dump(sunset(coll), f, indent=1)
     sc.frame_set(1)
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(ROOT, 'prologue.blend'))
     print(f'BUILD OK in {time.time() - t0:.1f}s  objects={len(bpy.data.objects)}  frames={sc.frame_end}')

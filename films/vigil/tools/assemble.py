@@ -177,6 +177,20 @@ SOURCES = {
             (4729, 4992, 'v3/frames', 2209), (4993, 5112, 'v15/frames', 2809), (5113, 5342, 'v4/frames', 2473),
             (5343, 5472, 'v17/frames', 3255), (5473, 5712, 'v10/frames', 3169), (5713, 5796, 'v17/frames', 3625),
             (5797, 5904, 'v23/frames', 4033), (5905, 6012, 'v4/frames', 2833)],
+    # v27: the step re-lit (S16 re-rendered: the plain's firelight stays on him as he walks out) and the sunset in orbit (4 s),
+    # the fleet keeping its watch as the sun goes down behind the world, between the dawn and the nightfall
+    'v27': [(1, 120, 'v5/prologue', 1), (121, 324, 'v20/prologue', 121), (325, 420, 'v5/prologue', 241), (421, 1224, 'v10/frames', 1),
+            (1225, 1464, 'v9/muster', 1), (1465, 1488, 'v2/frames', 805), (1489, 1656, 'v12/march', 1), (1657, 1752, 'v25/march', 169),
+            (1753, 1848, 'v2/frames', 829), (1849, 2112, 'v8/launch', 1), (2113, 2208, 'v24/prologue', 421), (2209, 2280, 'v11/entry', 1),
+            (2281, 2352, 'v13/cabin', 1), (2353, 2424, 'v11/entry', 73), (2425, 2609, 'v13/frames', 925), (2610, 2666, 'v6/frames', 1110),
+            (2667, 2777, 'v26/frames', 1167), (2778, 2916, 'v27/frames', 1278), (2917, 3036, 'v2/frames', 1417),
+            (3037, 3204, 'v14/horde', 1), (3205, 3300, 'v26/horde', 169), (3301, 3696, 'v3/frames', 1537), (3697, 3768, 'v21/frames', 1933),
+            (3769, 3864, 'v16/frames', 1933), (3865, 4080, 'v3/frames', 1933), (4081, 4416, 'v6/frames', 2149),
+            (4417, 4512, 'v18/frames', 2581), (4513, 4584, 'v22/frames', 2749), (4585, 4644, 'v18/frames', 2677),
+            (4645, 4728, 'v19/frames', 2737), (4729, 4992, 'v3/frames', 2209), (4993, 5112, 'v15/frames', 2809),
+            (5113, 5342, 'v4/frames', 2473), (5343, 5472, 'v17/frames', 3255), (5473, 5568, 'v27/prologue', 517),
+            (5569, 5808, 'v10/frames', 3169), (5809, 5892, 'v17/frames', 3625), (5893, 6000, 'v23/frames', 4033),
+            (6001, 6108, 'v4/frames', 2833)],
 }
 
 

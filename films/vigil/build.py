@@ -96,6 +96,7 @@ def main():
     bt.bake()
     ch.bake()
     relight.hatch(cols['fx'])
+    relight.step(cols['fx'])
     shots.build(ch, FX, cols['cameras'], RB, RC, stn, ep, bt, cd)
     shots.build_title(M, fonts, cols['title'], ch.cue, epilogue.T5['title'])
     render_setup.setup()
