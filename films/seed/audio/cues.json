@@ -1,0 +1,54 @@
+[
+ {
+  "t": 7.0,
+  "name": "seed_whirr",
+  "dur": 5.199999999999999
+ },
+ {
+  "t": 12.2,
+  "name": "seed_land"
+ },
+ {
+  "t": 13.3,
+  "name": "rain_light",
+  "dur": 3.8
+ },
+ {
+  "t": 36.0,
+  "name": "storm",
+  "dur": 12.0
+ },
+ {
+  "t": 37.65,
+  "name": "thunder"
+ },
+ {
+  "t": 40.15,
+  "name": "thunder"
+ },
+ {
+  "t": 41.55,
+  "name": "thunder"
+ },
+ {
+  "t": 42.85,
+  "name": "thunder"
+ },
+ {
+  "t": 43.0,
+  "name": "tower_groan"
+ },
+ {
+  "t": 45.4,
+  "name": "tower_crash"
+ },
+ {
+  "t": 77.0,
+  "name": "seed_whirr",
+  "dur": 6.5
+ },
+ {
+  "t": 84.6,
+  "name": "title_tone"
+ }
+]
