@@ -1,0 +1,43 @@
+[
+ {
+  "t": 0.0,
+  "name": "space_drone",
+  "dur": 4.0
+ },
+ {
+  "t": 0.1,
+  "name": "pods_rain"
+ },
+ {
+  "t": 0.45,
+  "name": "lance_fire"
+ },
+ {
+  "t": 0.85,
+  "name": "impact_far"
+ },
+ {
+  "t": 1.05,
+  "name": "lance_fire"
+ },
+ {
+  "t": 1.45,
+  "name": "impact_far"
+ },
+ {
+  "t": 1.6,
+  "name": "lance_fire"
+ },
+ {
+  "t": 2.0,
+  "name": "impact_far"
+ },
+ {
+  "t": 2.25,
+  "name": "lance_fire"
+ },
+ {
+  "t": 2.65,
+  "name": "impact_far"
+ }
+]
