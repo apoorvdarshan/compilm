@@ -1,0 +1,49 @@
+[
+ {
+  "t": 0.0,
+  "name": "march_host",
+  "dur": 4.0
+ },
+ {
+  "t": 0.0,
+  "name": "alarm_beeps",
+  "dur": 4.0
+ },
+ {
+  "t": 0.0,
+  "name": "banner_flap",
+  "dur": 4.0
+ },
+ {
+  "t": 0.28,
+  "name": "footstep"
+ },
+ {
+  "t": 0.78,
+  "name": "footstep"
+ },
+ {
+  "t": 1.28,
+  "name": "footstep"
+ },
+ {
+  "t": 1.78,
+  "name": "footstep"
+ },
+ {
+  "t": 2.28,
+  "name": "footstep"
+ },
+ {
+  "t": 2.78,
+  "name": "footstep"
+ },
+ {
+  "t": 3.28,
+  "name": "footstep"
+ },
+ {
+  "t": 3.78,
+  "name": "footstep"
+ }
+]

@@ -12,10 +12,11 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ROOT)
 
 from scene import util as U, materials, render_setup, muster as MU, march as K  # noqa: E402
+from scene import standard as ST  # noqa: E402
 from scene.materials import keyed_values  # noqa: E402
 
 FPS = 24
-EXPOSURE = {'K1_boots': 0.4, 'K2_deck': 0.9}
+EXPOSURE = {'K1_boots': 0.4, 'K2_deck': 0.9, 'K3_standard': 0.6}
 
 
 def F(t):
@@ -50,7 +51,8 @@ def main():
     bpy.context.preferences.edit.keyframe_new_interpolation_type = 'LINEAR'
     sc = bpy.context.scene
     sc.name = 'march'
-    n = F(K.DURATION) - 1
+    K.SHOTS.append(('K3_standard', ST.T0, ST.T1))     # the standard: a third shot, cut in after the march
+    n = F(ST.T1) - 1
     sc.frame_start, sc.frame_end = 1, n
     sc.render.fps = FPS
     M = materials.build_library()
@@ -82,7 +84,18 @@ def main():
         pos = Vector((-12.5, -40.0, 15.0)).lerp(Vector((-12.0, -37.5, 13.8)), u) + hand(t, 0.05, 2)
         return pos, look(pos, Vector((0.5, 2.0, 0.5))), 26, 38.0, 8.0
 
-    fns = {'K1_boots': k1, 'K2_deck': k2}
+    bearer, std_cues = ST.bake(M, coll)
+
+    def k3(t):
+        # in front of the bearer at the head of the host, tracking back with him, low on his left: up from his helm to
+        # the banner against the deck's lights
+        u = U.smooth(U.inv(ST.T0, ST.T1, t))
+        by = ST.bearer_y(t)
+        pos = Vector((1.25, by - 3.4, U.lerp(0.75, 0.95, u))) + hand(t, 0.01, 3)
+        tgt = Vector((0.25, by, U.lerp(2.1, 2.75, u)))
+        return pos, look(pos, tgt), 28, (tgt - pos).length, 2.8
+
+    fns = {'K1_boots': k1, 'K2_deck': k2, 'K3_standard': k3}
     for name, a, b in K.SHOTS:
         cam = make_cam(name, cams)
         cam.rotation_mode = 'XYZ'
@@ -115,6 +128,8 @@ def main():
         vs.keyframe_insert('exposure', frame=F(b) - 1)
     with open(os.path.join(ROOT, 'audio', 'cues_march.json'), 'w') as f:
         json.dump(K.cues(), f, indent=1)
+    with open(os.path.join(ROOT, 'audio', 'cues_standard.json'), 'w') as f:
+        json.dump(std_cues, f, indent=1)
     sc.frame_set(1)
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(ROOT, 'march.blend'))
     print(f'BUILD OK in {time.time() - t0:.1f}s  objects={len(bpy.data.objects)}  frames={sc.frame_end}')
