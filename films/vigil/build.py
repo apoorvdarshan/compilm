@@ -9,7 +9,7 @@ import bpy
 ROOT = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ROOT)
 
-from scene import util as U, materials, armour, foundry, anim, shots, render_setup, planet, pod, drop, stand, epilogue, battle, coda, fallen, oath, fall  # noqa: E402
+from scene import util as U, materials, armour, foundry, anim, shots, render_setup, planet, pod, drop, stand, epilogue, battle, coda, fallen, oath, fall, ranks  # noqa: E402
 
 
 def main():
@@ -32,6 +32,12 @@ def main():
     R = armour.build(M, cols['hero'])
     RB = armour.build(M, cols['cabin_rig'], prefix='cabin')
     RC = armour.build(M, cols['walker'], prefix='walker')
+    # the ranks: down the line, brother by brother, to him (before the oath; the machines wait for it too)
+    ranks.configure()
+    anim.apply_insert(ranks.AT, ranks.DUR, ranks.SHOTS)
+    stand.apply_insert(ranks.AT, ranks.DUR)
+    epilogue.apply_insert(ranks.AT, ranks.DUR)
+    battle.shift(ranks.DUR)
     # the oath: the line raises its blades before the machines come out of the smoke (the machines wait for it)
     oath.configure()
     anim.apply_insert(oath.AT, oath.DUR, oath.SHOTS)
@@ -67,6 +73,7 @@ def main():
     stn = stand.Stand(ch, M, cols['fx'], RC, P, W, cols['squad'])
     stn.bake(ch.n_frames)
     oath.Oath(ch, stn).bake()
+    ranks.Ranks(ch, stn).bake()
     fall.Fall(ch, M, cols['fx'], stn).bake()
     ep = epilogue.Epilogue(ch, M, cols['fx'], stn.kneel, stn.kneel_blade)
     ep.bake(ch.n_frames)

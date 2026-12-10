@@ -379,6 +379,21 @@ def build(ch, FX, coll, rigB=None, rigC=None, st=None, ep=None, bt=None, cd=None
 
         shots.update({'X1_falls': x1})
 
+    # ------------------------------------------------ the ranks (inserted before the oath)
+    if any(nm == 'R1_ranks' for nm, a, b in SHOTS):
+        from . import stand as SDr
+        rx, ry = PL.P0.x, SDr.LINE_Y
+
+        def r1(t):
+            # in front of the line at the height of their helms, down it brother by brother, coming to rest on him
+            u = U.ease_out(U.inv(*span('R1_ranks'), t), 2.2)
+            x = U.lerp(rx + 5.9, rx + 0.3, u)
+            pos = Vector((x, ry - 3.5, WK_ground(x, ry - 3.5) + 2.2)) + hand(t, 0.006, 63)
+            look = Vector((x - 0.45, ry, WK_ground(x - 0.45, ry) + 2.15))
+            return pos, look, 50, 2.2, look
+
+        shots.update({'R1_ranks': r1})
+
     # ------------------------------------------------ the oath (inserted before the machines)
     if any(nm == 'O1_raise' for nm, a, b in SHOTS):
         from . import stand as SDo
@@ -515,7 +530,7 @@ def build(ch, FX, coll, rigB=None, rigC=None, st=None, ep=None, bt=None, cd=None
                 'S24_clash': 0.4, 'S25_dawn': 0.5, 'S26_eye': 0.2, 'S27_title': 0.0,
                 'S27_rise': 0.4, 'S28_banner': 0.5, 'S29_wide': -0.35, 'S30_title': 0.0,
                 'B1_firstblood': 0.4, 'B2_beam': 0.4, 'B3_standard': 0.5, 'B4_under': 0.5, 'B5_regroup': 0.4,
-                'S31_dusk': 0.3, 'S32_lights': 0.4, 'S33_watch': 0.5, 'F1_brother': 0.5, 'F2_field': 0.4, 'O1_raise': 0.4, 'O2_ready': 0.4, 'S34_last': 0.6, 'B6_strike': 0.4, 'B7_fallen': 0.5, 'X1_falls': 0.0}
+                'S31_dusk': 0.3, 'S32_lights': 0.4, 'S33_watch': 0.5, 'F1_brother': 0.5, 'F2_field': 0.4, 'O1_raise': 0.4, 'O2_ready': 0.4, 'S34_last': 0.6, 'B6_strike': 0.4, 'B7_fallen': 0.5, 'X1_falls': 0.0, 'R1_ranks': 0.5}
     EXPOSURE_END = {'S31_dusk': 1.2}
     vs = sc.view_settings
     for name, t0, t1 in SHOTS:
