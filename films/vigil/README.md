@@ -14,6 +14,7 @@ is a vertical bar in a ring.
 | Version | Length | What happens |
 | --- | --- | --- |
 | v1 | 38 s | **The forge.** Molten metal pours in a vast dark hall. Plates come down on cables and lock onto the figure one by one, each lock throwing sparks; the helm comes down last; the visor flickers alive and the head lifts. |
+| v26 | 250.5 s | **Under the horde, and the hatch re-lit.** A third shot of the horde: low on the ash, one of the walkers towers over the lens and strides past while the rest come on along the burning horizon. And the hatch (S15) is re-rendered: as the door flies, the plain's firelight floods the doorway and he stands lit in it, the red of the pod behind him (light-linked lights that reach only him; the smoke thinned for the shot). |
 | v25 | 246.5 s | **The standard.** After the march, a third shot on the launch deck: the bearer walks at the head of the host in step with it, the banner raised in his left fist; the camera tracks back before him and tilts up from his helm to the crimson gonfalon and its emblem against the deck's light. The banner that is held high in the battle, falls with him and is raised again is now introduced. (`scene/standard.py`, frames 169–264 of `march.blend`, cues in `audio/cues_standard.json`.) |
 | v24 | 242.5 s | **The lances.** Between the launch and the entry, back in orbit: under the warship's keel, its escorts in formation, the fleet's lances strike down at the burning world ahead of the drop and bloom white-hot on the night side while the pods fall away below. Built in the prologue's scene (frames 421–516 of `prologue.blend`, cues in `audio/cues_lances.json`) and spliced in by assembly. |
 | v23 | 238.5 s | **The seven.** A new last image before the title: the six who came out of the dawn step up to the rim beside him and turn to face the plain, seen square-on from below at the height of their helms; their blades come out one by one down the line to him, and his flares. Seven again, as before the battle. |
@@ -86,6 +87,7 @@ python3 audio/mix.py v18                                     # out/v18/vigil_mix
 | `scene/march.py`, `build_march.py` | The march, its own scene: the launch deck with its rows of open pods and turning beacons, a stride baked into 24 meshes, the host walked down the deck by geometry nodes |
 | `scene/entry.py`, `build_entry.py` | The entry, its own scene: the pod, the plasma bow, the wake of fire (noise torn along it), sparks in geometry nodes, other pods burning far off |
 | `scene/fall.py` | The machine falls: inserted between the white-out and the dawn |
+| `scene/relight.py` | Re-lighting for shots that read too dark (the hatch), keyed to that shot only |
 | `scene/standard.py` | The standard: the bearer at the head of the host (a third shot of the march's scene) |
 | `scene/seven.py` | The seven: inserted after the last wide, before the title |
 | `scene/resolve.py` | Resolve: inserted between the battle and the blow |
@@ -97,7 +99,7 @@ python3 audio/mix.py v18                                     # out/v18/vigil_mix
 | `scene/muster.py`, `build_muster.py` | The muster, its own scene: the hall, the hero's armour posed once and baked into a body and a head, four hundred soldiers set out by geometry nodes, the wave that wakes them (visors read it per instance) |
 | `scene/launch.py`, `build_launch.py` | The launch, its own scene: racks of bays under the belly (doors, lamps, clamps, lit shafts), 96 pods that fall, light their boosters and catch fire in the air, a rain of hundreds more for the wide, the ground seen from just above it |
 | `scene/space.py`, `build_prologue.py` | The prologue, built as its own scene: star field, the burning planet and its atmosphere, the warship |
-| `tools/pipeline.sh` … `tools/pipeline22.sh` | Render every version in order (resumable, detached) and encode each one when its frames are complete |
+| `tools/pipeline.sh` … `tools/pipeline23.sh` | Render every version in order (resumable, detached) and encode each one when its frames are complete |
 | `tools/queue.sh`, `tools/assemble.py`, `tools/finish.sh` | Render versions one after another, reuse frames of unchanged acts, encode when a render ends |
 | `scene/anim.py` | The timeline and choreography: the assembly, cables, sparks (ballistic, bouncing), visor, head lift |
 | `scene/shots.py` | One camera per shot, focus pulls, per-shot exposure, the end title |

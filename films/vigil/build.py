@@ -9,7 +9,7 @@ import bpy
 ROOT = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ROOT)
 
-from scene import util as U, materials, armour, foundry, anim, shots, render_setup, planet, pod, drop, stand, epilogue, battle, coda, fallen, oath, fall, ranks, resolve, seven  # noqa: E402
+from scene import util as U, materials, armour, foundry, anim, shots, render_setup, planet, pod, drop, stand, epilogue, battle, coda, fallen, oath, fall, ranks, resolve, seven, relight  # noqa: E402
 
 
 def main():
@@ -95,6 +95,7 @@ def main():
     bt = battle.Battle(ch, M, cols['fx'], stn)
     bt.bake()
     ch.bake()
+    relight.hatch(cols['fx'])
     shots.build(ch, FX, cols['cameras'], RB, RC, stn, ep, bt, cd)
     shots.build_title(M, fonts, cols['title'], ch.cue, epilogue.T5['title'])
     render_setup.setup()
