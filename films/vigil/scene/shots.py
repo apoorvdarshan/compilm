@@ -379,6 +379,31 @@ def build(ch, FX, coll, rigB=None, rigC=None, st=None, ep=None, bt=None, cd=None
 
         shots.update({'X1_falls': x1})
 
+    # ------------------------------------------------ the seven (inserted after the last wide, before the title)
+    if any(nm == 'S35_seven' for nm, a, b in SHOTS):
+        a35, b35 = span('S35_seven')
+        sc.frame_set(F(b35) - 1)
+        sv = bpy.data.objects['kneel_head'].matrix_world.translation.copy()
+        far = bpy.data.objects['rein5_head'].matrix_world.translation.copy()
+        sc.frame_set(1)
+        mid = (sv + far) / 2
+        ax = Vector((far.x - sv.x, far.y - sv.y, 0)).normalized()
+        nrm = Vector((ax.y, -ax.x, 0)) if ax.x > 0 else Vector((-ax.y, ax.x, 0))     # square to the line, on the plain side
+        if nrm.y > 0:
+            nrm = -nrm
+
+        def s35(t):
+            # square to the line from the plain side, at the height of their helms: the seven on the rim against the
+            # night sky, the blades coming out one by one down the line to his
+            u = U.smooth(U.inv(a35, b35, t))
+            d = U.lerp(12.5, 11.3, u)
+            p = mid + nrm * d
+            pos = Vector((p.x, p.y, mid.z + 0.1)) + hand(t, 0.006, 66)
+            look = mid + Vector((0, 0, -0.5))
+            return pos, look, 26, 8.0, mid
+
+        shots.update({'S35_seven': s35})
+
     # ------------------------------------------------ resolve (inserted between the battle and the blow)
     if any(nm == 'B8_resolve' for nm, a, b in SHOTS):
         sc.frame_set(F(span('B8_resolve')[0]))
@@ -552,7 +577,7 @@ def build(ch, FX, coll, rigB=None, rigC=None, st=None, ep=None, bt=None, cd=None
                 'S24_clash': 0.4, 'S25_dawn': 0.5, 'S26_eye': 0.2, 'S27_title': 0.0,
                 'S27_rise': 0.4, 'S28_banner': 0.5, 'S29_wide': -0.35, 'S30_title': 0.0,
                 'B1_firstblood': 0.4, 'B2_beam': 0.4, 'B3_standard': 0.5, 'B4_under': 0.5, 'B5_regroup': 0.4,
-                'S31_dusk': 0.3, 'S32_lights': 0.4, 'S33_watch': 0.5, 'F1_brother': 0.5, 'F2_field': 0.4, 'O1_raise': 0.4, 'O2_ready': 0.4, 'S34_last': 0.6, 'B6_strike': 0.4, 'B7_fallen': 0.5, 'X1_falls': 0.0, 'R1_ranks': 0.5, 'B8_resolve': 0.4, 'B8_machine': 0.4}
+                'S31_dusk': 0.3, 'S32_lights': 0.4, 'S33_watch': 0.5, 'F1_brother': 0.5, 'F2_field': 0.4, 'O1_raise': 0.4, 'O2_ready': 0.4, 'S34_last': 0.6, 'B6_strike': 0.4, 'B7_fallen': 0.5, 'X1_falls': 0.0, 'R1_ranks': 0.5, 'B8_resolve': 0.4, 'B8_machine': 0.4, 'S35_seven': 0.6}
     EXPOSURE_END = {'S31_dusk': 1.2}
     vs = sc.view_settings
     for name, t0, t1 in SHOTS:

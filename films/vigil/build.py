@@ -9,7 +9,7 @@ import bpy
 ROOT = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ROOT)
 
-from scene import util as U, materials, armour, foundry, anim, shots, render_setup, planet, pod, drop, stand, epilogue, battle, coda, fallen, oath, fall, ranks, resolve  # noqa: E402
+from scene import util as U, materials, armour, foundry, anim, shots, render_setup, planet, pod, drop, stand, epilogue, battle, coda, fallen, oath, fall, ranks, resolve, seven  # noqa: E402
 
 
 def main():
@@ -69,6 +69,11 @@ def main():
     anim.apply_insert(coda.AT, coda.DUR, coda.SHOTS)
     stand.apply_insert(coda.AT, coda.DUR)
     epilogue.apply_insert(coda.AT, coda.DUR)
+    # the seven: the newcomers step up beside him and their blades come out down the line (after the coda, before the title)
+    seven.configure()
+    anim.apply_insert(seven.AT, seven.DUR, seven.SHOTS)
+    stand.apply_insert(seven.AT, seven.DUR)
+    epilogue.apply_insert(seven.AT, seven.DUR)
     drop.DAWN = stand.T3['dawn']
     ch = anim.Choreo(R, FX, M, cols['fx'])
     drop.ACT2_END, drop.AMBIENT_END, drop.TITLE_AFTER = 64.0, stand.T3['dawn'], False
@@ -86,6 +91,7 @@ def main():
     fallen.cues(ch)
     cd = coda.Coda(ch, M, cols['fx'], ep)
     cd.bake(ch.n_frames)
+    seven.Seven(ch, M, cols['fx']).bake()
     bt = battle.Battle(ch, M, cols['fx'], stn)
     bt.bake()
     ch.bake()
