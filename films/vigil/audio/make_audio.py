@@ -253,6 +253,7 @@ MUSIC_PLANS['v25'] = None   # set below
 MUSIC_PLANS['v26'] = None   # set below
 MUSIC_PLANS['v27'] = None   # set below
 MUSIC_PLANS['v28'] = None   # set below
+MUSIC_PLANS['v29'] = None   # set below
 MUSIC_PLANS['v16'] = [(n, d + 4.0, ['metallic shimmer', 'rising heroic brass', 'a defiant swell as the blades go up together', 'tension'])
                       if n == 'Blades' else (n, d, st) for n, d, st in MUSIC_PLANS['v15']]
 MUSIC_PLANS['v17'] = [(n, d + 3.5, ['the enemy theme on huge dark brass', 'war drums building', 'the main theme answers, defiant',
@@ -279,6 +280,8 @@ MUSIC_PLANS['v27'] = [(n, d + 4.0, ['in orbit the sun goes down behind the world
                       if n == 'Nightfall' else (n, d, st) for n, d, st in MUSIC_PLANS['v26']]
 MUSIC_PLANS['v28'] = [(n, d + 4.0, st + ['one huge metallic strike as the mark is pressed into the hot steel'])
                       if n == 'Forging' else (n, d, st) for n, d, st in MUSIC_PLANS['v27']]
+MUSIC_PLANS['v29'] = [(n, d + 3.5, st + ['six figures walk out of the sunrise: a fragile hope'])
+                      if n == 'The standard' else (n, d, st) for n, d, st in MUSIC_PLANS['v28']]
 
 
 def key():

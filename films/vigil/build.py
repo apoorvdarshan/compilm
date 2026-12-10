@@ -9,7 +9,7 @@ import bpy
 ROOT = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ROOT)
 
-from scene import util as U, materials, armour, foundry, anim, shots, render_setup, planet, pod, drop, stand, epilogue, battle, coda, fallen, oath, fall, ranks, resolve, seven, relight  # noqa: E402
+from scene import util as U, materials, armour, foundry, anim, shots, render_setup, planet, pod, drop, stand, epilogue, battle, coda, fallen, oath, fall, ranks, resolve, seven, relight, six  # noqa: E402
 
 
 def main():
@@ -65,6 +65,11 @@ def main():
     stand.apply_insert(fallen.AT, fallen.DUR)
     epilogue.apply_insert(fallen.AT, fallen.DUR)
     # the coda, the vigil at nightfall, goes where the title was; the title moves to the very end
+    # the six: at dawn they walk out of the sunrise towards him (before the day goes: the coda moves on)
+    six.configure()
+    anim.apply_insert(six.AT, six.DUR, six.SHOTS)
+    stand.apply_insert(six.AT, six.DUR)
+    epilogue.apply_insert(six.AT, six.DUR)
     coda.configure()
     anim.apply_insert(coda.AT, coda.DUR, coda.SHOTS)
     stand.apply_insert(coda.AT, coda.DUR)
@@ -89,6 +94,7 @@ def main():
     ep = epilogue.Epilogue(ch, M, cols['fx'], stn.kneel, stn.kneel_blade)
     ep.bake(ch.n_frames)
     fallen.cues(ch)
+    six.cues(ch)
     cd = coda.Coda(ch, M, cols['fx'], ep)
     cd.bake(ch.n_frames)
     seven.Seven(ch, M, cols['fx']).bake()
