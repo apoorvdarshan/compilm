@@ -4,8 +4,8 @@
 #   S1   0-8    the night side from orbit: cities slide beneath, the airglow over the horizon
 #   S2   8-16   the satellite over the lit Earth, the sun behind it on the gold foil (the approved look)
 #   S3   16-22  the dish, pointed down at the cities
-#   S4   22-30  over its shoulder: the first city goes dark, then the country around it
-#   S5   30-40  high and wide: region after region goes out, towards the horizon
+#   S4   22-30  the dish's view, straight down: the first city goes dark, then the country around it
+#   S5   30-40  out across the Earth: region after region goes out, towards the horizon
 #   S6   40-47  a long lens on the horizon: the last city flickers and dies
 #   S7   47-58  the satellite alone over a black Earth
 #   S8   58-64  the dish turns one way, then the other: searching
@@ -30,7 +30,7 @@ ORBIT_RATE = 360.0 / (92.6 * 60.0)       # degrees a second: one orbit in 92.6 m
 SUN_AZ, SUN_EL, CAM_YAW = -135.0, -12.0, -5.0
 
 # the blackout: 0 = all lit; a region goes dark when it passes the region's key (0..1, plus 0.6 for the last city)
-FIRST_OUT = 23.0           # the first city
+FIRST_OUT = 24.6           # the first city
 LAST_OUT = 44.0            # the last one (it flickers out over the second before)
 ONE_ON = 76.2              # the light that comes on
 
@@ -107,17 +107,31 @@ def blackout(t):
     0.035, the last 1.3); near the moment they flicker."""
     if t < FIRST_OUT:
         return 0.0
-    if t < FIRST_OUT + 0.8:                            # the first city flickers and dies
-        return 0.07 * U.inv(FIRST_OUT, FIRST_OUT + 0.8, t)
+    if t < FIRST_OUT + 1.5:                            # (the first city has its own switch: first_on)
+        return 0.07 * U.inv(FIRST_OUT, FIRST_OUT + 1.5, t)
     if t < 30.0:                                       # the country round it
-        return 0.07 + 0.05 * U.smooth(U.inv(FIRST_OUT + 0.8, 30.0, t))
+        return 0.07 + 0.13 * U.smooth(U.inv(FIRST_OUT + 1.5, 30.0, t))
     if t < 40.0:                                       # region after region, out to the horizon
-        return 0.12 + 0.98 * U.inv(30.0, 40.0, t) ** 1.15
+        return 0.2 + 0.9 * U.inv(30.0, 39.6, t) ** 2.3
     if t < LAST_OUT - 0.8:                             # only the last city left
         return 1.1
     if t < LAST_OUT + 0.4:
         return 1.24 + 0.12 * U.inv(LAST_OUT - 0.8, LAST_OUT + 0.4, t)
     return 1.5
+
+
+def first_on(t):
+    """The first city's grid failing: it browns out, flickers, catches, flickers again and dies (1 lit, 0 dark)."""
+    u = t - FIRST_OUT
+    if u < 0:
+        return 1.0
+    steps = [(0.0, 0.55), (0.08, 1.0), (0.3, 0.0), (0.38, 1.0), (0.46, 0.0), (0.5, 0.7), (0.9, 0.35), (1.0, 0.0),
+             (1.12, 0.6), (1.2, 0.0)]
+    v = 1.0
+    for a, val in steps:
+        if u >= a:
+            v = val
+    return v
 
 
 def one_light(t):

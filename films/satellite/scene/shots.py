@@ -62,32 +62,36 @@ def build(coll, ctx=None):
 
     def s3(t):          # beside the dish, the bus behind it, looking down past it at the cities it serves
         u = U.smooth(U.inv(16.0, 22.0, t))
-        pos = Vector((-3.2, -2.6, 0.2)) + Vector((0.3, 0.2, 0.08)) * u + hand(t, 0.02, 3)
-        tgt = Vector((0.0, -1.2, -0.6))
+        pos = dc + Vector((-3.11, -1.1, 0.59)) + Vector((0.3, 0.2, 0.08)) * u + hand(t, 0.02, 3)
+        tgt = dc + Vector((0.09, 0.3, -0.21))
         return pos, tgt, 28.0, (dc - pos).length, 8.0
 
-    def s4(t):          # from above and behind, the satellite low on the left: the first city goes dark below
-        u = U.smooth(U.inv(22.0, 30.0, t))
-        pos = Vector((1.5, -7.0, 6.5)).lerp(Vector((1.5, -6.3, 6.0)), u) + hand(t, 0.03, 4)
-        tgt = Vector((3.0, 9.0, -4.5))
-        return pos, tgt, 30.0, (pos - sat).length, 11.0
+    def s4(t):          # the dish's view, straight down: the first city, followed as the Earth turns beneath
+        pos = Vector((0.3, 0.6, -1.6)) + hand(t, 0.01, 4)
+        if 'first_at' in ctx:
+            c = ctx['first_at'](t)
+            d = (c - pos).normalized()
+            u = U.smooth(U.inv(22.0, 30.0, t))
+            return pos, pos + d * 100.0, U.lerp(42.0, 34.0, u), 3000.0, 11.0
+        d = look(4.0, -62.0)
+        return pos, pos + d * 100.0, 42.0, 3000.0, 11.0
 
-    def s5(t):          # high and wide: the satellite small below, the Earth out to the horizon
+    def s5(t):          # from beside the satellite, looking out across the Earth to the horizon: the dark spreads
         u = U.smooth(U.inv(30.0, 40.0, t))
-        pos = Vector((2.0, -16.0, 13.0)) + Vector((0.0, -2.0, 1.5)) * u + hand(t, 0.1, 5)
-        d = look(-2.0, U.lerp(-36.0, -33.0, u))
-        return pos, pos + d * 100.0, 22.0, (pos - sat).length, 11.0
+        pos = Vector((-1.2, 1.6, 1.6)) + hand(t, 0.02, 5)
+        d = look(U.lerp(-21.0, -24.0, u), U.lerp(-31.0, -28.5, u))
+        return pos, pos + d * 100.0, 24.0, 3000.0, 11.0
 
     def s6(t):          # a long lens on the horizon, following the last city as the Earth turns
         pos = Vector((0.0, 5.0, 2.0)) + hand(t, 0.01, 6)
         if 'last_at' in ctx:
             c = ctx['last_at'](t)
             d = (c - pos).normalized()
-            d = (d - Vector((0, 0, 1)) * 0.004 * (1.0 - 0.3 * U.smooth(U.inv(40.0, 47.0, t)))).normalized()
-            return pos, pos + d * 100.0, 120.0, 3000.0, 11.0
+            d = (d + Vector((0, 0, 1)) * 0.042).normalized()            # the city below centre, the limb above it
+            return pos, pos + d * 100.0, 85.0, 3000.0, 11.0
         u = U.smooth(U.inv(40.0, 47.0, t))
-        d = look(9.0, U.lerp(-21.6, -21.45, u))
-        return pos, pos + d * 100.0, 120.0, 3000.0, 11.0
+        d = look(9.0, U.lerp(-24.6, -24.45, u))
+        return pos, pos + d * 100.0, 85.0, 3000.0, 11.0
 
     def s7(t):          # alone: wide, slowly drawing back
         u = U.smooth(U.inv(47.0, 58.0, t))
@@ -97,8 +101,8 @@ def build(coll, ctx=None):
 
     def s8(t):          # the dish turns, searching
         u = U.smooth(U.inv(58.0, 64.0, t))
-        pos = Vector((-1.9, -3.5, 0.1)) + Vector((-0.15, -0.1, 0.0)) * u + hand(t, 0.01, 8)
-        tgt = Vector((-0.1, -1.4, -0.6))
+        pos = dc + Vector((-1.81, -2.0, 0.49)) + Vector((-0.15, -0.1, 0.0)) * u + hand(t, 0.01, 8)
+        tgt = dc + Vector((-0.01, 0.1, -0.21))
         return pos, tgt, 30.0, (dc - pos).length, 8.0
 
     def s9(t):          # low and wide, the satellite against the airglow: the sunlight on it goes orange, red, out

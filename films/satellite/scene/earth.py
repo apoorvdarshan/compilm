@@ -82,6 +82,7 @@ def surface_material(sun):
     pop_c = g.math('MAXIMUM', g.math('MULTIPLY', popm.outputs['Color'], 0.85), g.math('MULTIPLY', shore.outputs['Color'], 1.0))
     blackout = _val(g, 'blackout', 0.0)
     flick_t = _val(g, 'flick_t', 0.0)
+    first_on = _val(g, 'first_on', 1.0)
 
     def grid_key(pos):
         """The moment (in blackout units) at which the grid under pos fails: a wave out from the first city, each
@@ -99,6 +100,12 @@ def surface_material(sun):
         # the country round the first city goes first, whatever its region
         near = g.math('SUBTRACT', 1.0, g.math('DIVIDE', g.math('SUBTRACT', 1.0, d_first.outputs['Value']), 1.0 - math.cos(400.0 / R)), clamp=True)
         key = g.math('MULTIPLY_ADD', near, -0.45, key)
+        # (but never before the first city itself: the country round it goes in the seconds after)
+        key = g.math('MAXIMUM', key, g.math('MULTIPLY_ADD', rr.outputs[0], 0.1, 0.075))
+        # and every town of the first city goes with it, at once
+        # (a key below zero means: the first city's own switch, 'first_on', keyed with its flicker)
+        inside = g.math('LESS_THAN', g.math('SUBTRACT', 1.0, d_first.outputs['Value']), 1.0 - math.cos(70.0 / R))
+        key = g.math('MULTIPLY_ADD', inside, g.math('SUBTRACT', -1.0, key), key)
         return key
 
     def alive(key, pos, seed):
@@ -109,7 +116,9 @@ def surface_material(sun):
         fl.inputs['Scale'].default_value = 900.0
         fl.inputs['Detail'].default_value = 0.0
         jitter = g.math('MULTIPLY', g.math('SUBTRACT', fl.outputs['Fac'], 0.5), 0.06)
-        return g.math('GREATER_THAN', g.math('ADD', key, jitter), blackout)
+        normal = g.math('GREATER_THAN', g.math('ADD', key, jitter), blackout)
+        own = g.math('LESS_THAN', key, 0.0)
+        return g.math('ADD', g.math('MULTIPLY', own, first_on), g.math('MULTIPLY', g.math('SUBTRACT', 1.0, own), normal))
 
     def towns(scale, r0, r1, seed):
         vor = g.node('ShaderNodeTexVoronoi', _feature='F1', _voronoi_dimensions='4D')
@@ -140,25 +149,36 @@ def surface_material(sun):
     hwv = g.math('MULTIPLY', g.math('MULTIPLY', g.math('MULTIPLY', hw.outputs['Color'], 0.55), hw_on), road_alive)
     hw_on2 = g.math('GREATER_THAN', g.noise(p, scale=70.0, detail=2.0).outputs['Fac'], 0.55)
     dens = g.math('MAXIMUM', g.math('MAXIMUM', big, small), g.math('MULTIPLY', g.math('MULTIPLY', g.math('MULTIPLY', hw.outputs['Color'], 0.3), hw_on2), road_alive))
-    dens = g.math('MULTIPLY', g.math('MULTIPLY', dens, pop_c), land.outputs['Color'])
+    # the first city's country: densely settled land for 300 km round it (the story needs the camera that looks
+    # straight down on it to see towns and roads all round it, whatever the noise put there)
+    dm = g.vmath('SUBTRACT', p, (0.0, 0.0, 1.0))
+    STATE.setdefault('points', {}).setdefault('first', []).append(dm.inputs[1])
+    metro = g.math('SUBTRACT', 1.0, g.math('DIVIDE', g.math('SUBTRACT', g.vmath('LENGTH', dm.outputs[0]).outputs['Value'], 90.0 / R), 230.0 / R, clamp=True))
+    metro = g.math('MULTIPLY', metro, metro)
+    pop_c = g.math('MAXIMUM', pop_c, g.math('MULTIPLY', metro, 0.95))
+    land_c = g.math('MAXIMUM', land.outputs['Color'], metro)
+    dens = g.math('MULTIPLY', g.math('MULTIPLY', dens, pop_c), land_c)
     # the coast road: a thin broken string of lights just inland of the shore, so coastlines show at night as they do
     strand = g.ramp(cont.outputs['Fac'], [(0.0, (0, 0, 0)), (0.5435, (0, 0, 0)), (0.5455, (1, 1, 1)), (0.5495, (0.25, 0.25, 0.25)), (0.553, (0, 0, 0)), (1.0, (0, 0, 0))])
     brk = g.math('GREATER_THAN', g.noise(p, scale=160.0, detail=2.0).outputs['Fac'], 0.46)
     coast_road = g.math('MULTIPLY', g.math('MULTIPLY', strand.outputs['Color'], brk), g.math('MULTIPLY', road_alive, 0.42))
     dens = g.math('MAXIMUM', dens, coast_road)
     # two cities the story needs, placed where the cameras look: the first to go dark, and the last
-    for name, radius, key in (('first', 38.0, 0.035), ('last', 42.0, 1.3)):
+    for name, radius, key in (('first', 55.0, -1.0), ('last', 42.0, 1.3)):
         dv = g.vmath('SUBTRACT', p, (0.0, 0.0, 1.0))
         STATE.setdefault('points', {}).setdefault(name, []).append(dv.inputs[1])
         r_ = g.math('DIVIDE', g.vmath('LENGTH', dv.outputs[0]).outputs['Value'], radius / R, clamp=True)
-        core = g.math('POWER', g.math('SUBTRACT', 1.0, r_), 1.6)
+        core = g.math('POWER', g.math('SUBTRACT', 1.0, r_), 1.8)
         # not a disc: its edge broken by a noise, as suburbs run out along roads
         edge = g.noise(p, scale=2600.0, detail=3.0, rough=0.6)
         cd = g.math('MULTIPLY', core, g.math('MULTIPLY_ADD', edge.outputs['Fac'], 1.6, -0.2), clamp=True)
         # and not uniform inside: dense districts, dark parks and rivers, the radial roads out of it
         dist = g.ramp(g.noise(p, scale=900.0, detail=4.0, rough=0.6).outputs['Fac'], [(0.0, (0.12, 0.12, 0.12)), (0.42, (0.3, 0.3, 0.3)), (0.58, (1, 1, 1)), (1.0, (1, 1, 1))])
         cd = g.math('MULTIPLY', cd, g.math('MAXIMUM', dist.outputs['Color'], g.math('MULTIPLY', hw.outputs['Color'], 0.9)))
-        dens = g.math('MAXIMUM', dens, g.math('MULTIPLY', cd, alive(key, p, 11.0 if name == 'first' else 13.0)))
+        cd = g.math('MULTIPLY', cd, alive(key, p, 11.0 if name == 'first' else 13.0))
+        dens = g.math('MAXIMUM', dens, cd)
+        if name == 'last':
+            STATE['last_haze'] = cd
     # the one light that comes on at the end: a single small town, about 2 km across, alone in the dark
     d_one = g.vmath('SUBTRACT', p, (0.0, 0.0, 1.0))           # (a distance, not a dot: float precision at 1 km)
     STATE['points'].setdefault('one', []).append(d_one.inputs[1])
@@ -179,6 +199,8 @@ def surface_material(sun):
     spark = g.math('MULTIPLY', g.math('MULTIPLY', dot.outputs['Color'], lit), g.math('MULTIPLY_ADD', g.math('POWER', srnd.outputs[1], 3.0), 2.4, 0.25))
     glow = g.math('MULTIPLY_ADD', dens, 0.014, spark)                    # plus the faint glow of scattered light
     glow = g.math('ADD', glow, one)
+    # the last city burns alone near the limb, where the long air path dims everything: its own glow keeps it seen
+    glow = g.math('MULTIPLY_ADD', STATE['last_haze'], 0.15, glow)
     cities, roadv = big, hwv
     # only on the night side: fade in across the terminator
     sd01 = g.math('MULTIPLY_ADD', _sun_dot(g, sun), 0.5, 0.5)     # the dot is in [-1, 1]; ramps take [0, 1]

@@ -19,8 +19,8 @@ DISH_ROT = math.radians(200)
 
 def dish_slew(t):
     """The dish's search (degrees about its two gimbal axes): still, then one way, then the other."""
-    a = 14.0 * U.smoother(U.inv(58.5, 61.0, t)) - 24.0 * U.smoother(U.inv(61.4, 64.6, t))
-    b = 5.0 * U.smoother(U.inv(59.0, 61.0, t)) - 9.0 * U.smoother(U.inv(61.6, 64.4, t))
+    a = 10.0 * U.smoother(U.inv(58.5, 61.0, t)) - 17.0 * U.smoother(U.inv(61.4, 64.6, t))
+    b = 4.0 * U.smoother(U.inv(59.0, 61.0, t)) - 7.0 * U.smoother(U.inv(61.6, 64.4, t))
     return a, b
 
 
@@ -71,8 +71,8 @@ def main():
     # ---- cameras
     fns = SH.build(cols['cameras'])
     # ---- the marked places on the globe: where the dark begins, the last city, and the light at the end
-    marks = {'first': (ST.FIRST_OUT, aim_hit(fns, 'S4_first', 26.0, 0.04, -0.02)),
-             'last': (42.6, aim_hit(fns, 'S6_last', 42.6, 0.0, -0.015)),
+    marks = {'first': (ST.FIRST_OUT, aim_hit(fns, 'S4_first', ST.FIRST_OUT, 0.0, 0.0)),
+             'last': (42.6, aim_hit(fns, 'S6_last', 42.6, 0.0, 0.0)),
              'one': (ST.ONE_ON, aim_hit(fns, 'S10_light', ST.ONE_ON, 0.0, -0.075))}
     for name, (t, hit) in marks.items():
         if hit is None:
@@ -80,11 +80,14 @@ def main():
         g = globe_at(t, hit)
         E.set_point(name, g)
         print('MARK', name, tuple(round(x, 4) for x in g))
-    # the long lens follows the last city as the Earth turns under it
+    # the cameras on the first and the last city follow them as the Earth turns under the satellite
     c0 = E.STATE['root'].matrix_world.translation.copy()
-    t_last, hit_last = marks['last']
-    rel = ST.orbit_matrix(t_last).inverted() @ (hit_last - c0)
-    fns = SH.build(cols['cameras'], {'last_at': lambda t: c0 + ST.orbit_matrix(t) @ rel})
+    follow = {}
+    for name in ('first', 'last'):
+        tm, hit = marks[name]
+        rel = ST.orbit_matrix(tm).inverted() @ (hit - c0)
+        follow[name + '_at'] = (lambda r: (lambda t: c0 + ST.orbit_matrix(t) @ r))(rel)
+    fns = SH.build(cols['cameras'], follow)
     SH.key_cameras(cols['cameras'], fns)
     SH.title(fonts, cols['title'])
     # ---- the clock: every value, every frame
@@ -105,6 +108,7 @@ def main():
         E.set_value('blackout', ST.blackout(t), frame=f)
         E.set_value('flick_t', t * 6.0, frame=f)
         E.set_value('one_light', ST.one_light(t), frame=f)
+        E.set_value('first_on', ST.first_on(t), frame=f)
         a, b = dish_slew(t)
         dish.rotation_euler = (math.radians(a), DISH_ROT + math.radians(b), 0.0)
         dish.keyframe_insert('rotation_euler', frame=f)
@@ -118,7 +122,7 @@ def main():
 
     cue(0.0, 'craft_hum', dur=80.0)
     cue(0.6, 'radio_busy', dur=ST.FIRST_OUT + 3.0)
-    cue(ST.FIRST_OUT + 0.3, 'radio_cut')
+    cue(ST.FIRST_OUT + 1.15, 'radio_cut')
     cue(ST.FIRST_OUT + 1.5, 'radio_thin', dur=14.0)
     cue(31.6, 'radio_cut')
     cue(36.2, 'radio_cut')

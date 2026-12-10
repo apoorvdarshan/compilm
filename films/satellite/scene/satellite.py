@@ -196,7 +196,7 @@ def dish(parent, coll):
     root = bpy.data.objects.new('dish_root', None)
     U.link(root, coll)
     root.parent = parent
-    root.location = (BUS[0] / 2 + 0.55, 0.0, -0.55)
+    root.location = (BUS[0] / 2 + 1.35, 0.0, -0.85)                  # far enough out that its rim clears the bus as it turns
     root.rotation_euler = (0.0, math.radians(200), 0.0)        # faces down and outward, to the Earth
     refl = U.lathe('dish', prof, coll=coll, mat=M['white'], segments=96)
     sol = refl.modifiers.new('thick', 'SOLIDIFY')
@@ -216,7 +216,7 @@ def dish(parent, coll):
         p.parent = root
     # the boom from the bus to the back of the dish, and its gimbal
     a = Vector((BUS[0] / 2, 0.0, -0.35))
-    b = Vector((BUS[0] / 2 + 0.5, 0.0, -0.5))
+    b = Vector((BUS[0] / 2 + 1.28, 0.0, -0.8))
     d = b - a
     boom = U.cylinder('dish_boom', 0.035, d.length, loc=(a + b) / 2, coll=coll, mat=M['alu'], verts=16)
     boom.rotation_euler = d.to_track_quat('Z', 'Y').to_euler()

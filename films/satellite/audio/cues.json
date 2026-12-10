@@ -7,7 +7,7 @@
  {
   "t": 0.6,
   "name": "radio_busy",
-  "dur": 26.0
+  "dur": 27.6
  },
  {
   "t": 9.0,
@@ -50,18 +50,18 @@
   "db": -7.0
  },
  {
-  "t": 23.3,
-  "name": "radio_cut"
- },
- {
-  "t": 24.5,
-  "name": "radio_thin",
-  "dur": 14.0
- },
- {
   "t": 25.0,
   "name": "telemetry_beep",
   "db": -7.0
+ },
+ {
+  "t": 25.75,
+  "name": "radio_cut"
+ },
+ {
+  "t": 26.1,
+  "name": "radio_thin",
+  "dur": 14.0
  },
  {
   "t": 27.0,

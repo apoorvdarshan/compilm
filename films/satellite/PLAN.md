@@ -34,9 +34,9 @@ No dialogue: the story is told by the lights on the Earth and by the radio.
 | 1 | 0-8 | S1_night | Wide, looking ahead and down along the track, tilting up to the horizon | Fade up on the night side: cities slide beneath, the green airglow over the horizon. Radio voices, faint |
 | 2 | 8-16 | S2_satellite | The approved look F, a slow push in | The satellite over the lit Earth, sun from behind-left on the gold foil. Telemetry under the voices |
 | 3 | 16-22 | S3_dish | Close, beside the dish, looking down past it at the Earth | The dish and its gold feed pointed at the cities; the voices clearer |
-| 4 | 22-30 | S4_first | Over the satellite's shoulder, the wing edge soft in the foreground, looking down | The first city goes dark, then the country around it. A voice cut off |
-| 5 | 30-40 | S5_spread | High and wide over the satellite, the Earth to the horizon | Region after region goes out, the dark spreading to the horizon; the radio thins to static |
-| 6 | 40-47 | S6_last | Long lens on the horizon | The last city, under the airglow, flickers and goes out. Static, then silence |
+| 4 | 22-30 | S4_first | The dish's view, straight down, following the city as the Earth turns | A big city and the towns and roads round it. It flickers and goes dark, then the country around it. A voice cut off |
+| 5 | 30-40 | S5_spread | From beside the satellite, out across the Earth to the horizon | Region after region goes out, the dark spreading to the horizon; the radio thins to static |
+| 6 | 40-47 | S6_last | Long lens on the horizon, following the city | The last city, under the airglow, flickers and goes out. Static, then silence |
 | 7 | 47-58 | S7_alone | Wide, slowly drawing back | The satellite alone over a black Earth, only the airglow and the stars. The telemetry beeps on |
 | 8 | 58-64 | S8_search | Close on the dish and its gimbal | The dish turns slowly one way, then the other: searching |
 | 9 | 64-74 | S9_sunset | Low and wide, the satellite against the airglow | The sunlight on the foil goes gold, orange, red, and out: the satellite becomes a silhouette |
