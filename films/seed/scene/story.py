@@ -20,6 +20,7 @@ SHOTS = [('S1_street', 0.0, 7.0), ('S2_fall', 7.0, 13.0), ('S3_sprout', 13.0, 22
          ('S5_growth', 30.0, 36.0), ('S6_storm', 36.0, 42.0), ('S7_tower', 42.0, 48.0), ('S8_ages', 48.0, 64.0),
          ('S9_forest', 64.0, 76.0), ('S10_key', 76.0, 84.0), ('S11_title', 84.0, 90.0)]
 DURATION = 90.0
+BLUR_SHOTS = ('S2_fall', 'S6_storm', 'S7_tower', 'S10_key')   # motion blur only where it shows: spinning keys, rain, wind
 LAND = 12.2               # the key touches down
 STORM_YEAR = 60.0
 END_YEAR = 1000.0

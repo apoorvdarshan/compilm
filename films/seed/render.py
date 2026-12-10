@@ -31,11 +31,25 @@ else:
     frames = list(range(int(a), int(b) + 1, int(args.get('step', 1))))
 
 skip_existing = bool(args.get('resume'))
+from scene import story  # noqa: E402
+marks = sorted((m.frame, m.name) for m in sc.timeline_markers)
+
+
+def shot_of(f):
+    name = marks[0][1]
+    for fr, nm in marks:
+        if fr <= f:
+            name = nm
+    return name
+
+
 t_all = time.time()
 for i, f in enumerate(frames):
     path = os.path.join(out, f'f{f:05d}.png')
     if skip_existing and os.path.exists(path):
         continue
+    # motion blur costs three evaluations of the growing forest: only where it shows (unless --noblur)
+    sc.render.use_motion_blur = (not args.get('noblur')) and shot_of(f) in story.BLUR_SHOTS
     sc.frame_set(f)
     sc.render.filepath = path
     t = time.time()
