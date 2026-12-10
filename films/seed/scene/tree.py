@@ -24,8 +24,9 @@ THICKEN_T = {0: 320.0, 1: 150.0, 2: 40.0, 3: 8.0}
 
 
 class Branch:
-    def __init__(self, order, b0, L, tau, death=1e9, parent=None, at=0, kind=0):
+    def __init__(self, order, b0, L, tau, death=1e9, parent=None, at=0, kind=0, lag=0.0):
         self.order, self.b0, self.L, self.tau, self.death = order, b0, L, tau, death
+        self.lag = lag                     # a slow start (years): a seedling takes its time before it shoots up
         self.parent, self.at, self.kind = parent, at, kind
         self.pts, self.births, self.R = [], [], []
         self.children = []
@@ -34,8 +35,20 @@ class Branch:
     def Leff(self):
         return self.L * 1.03
 
+    def age_for(self, eff):
+        """The real age at which the effective growing time reaches `eff` (t_eff = a - lag (1 - exp(-a / lag)))."""
+        if self.lag <= 0:
+            return eff
+        a = eff + self.lag
+        for _ in range(40):
+            f = a - self.lag * (1 - math.exp(-a / self.lag)) - eff
+            d = 1 - math.exp(-a / self.lag)
+            a -= f / max(d, 1e-6)
+            a = max(a, 0.0)
+        return a
+
     def birth_at(self, s):
-        return self.b0 - self.tau * math.log(max(1e-6, 1.0 - s / self.Leff))
+        return self.b0 + self.age_for(-self.tau * math.log(max(1e-6, 1.0 - s / self.Leff)))
 
     def permanent(self):
         return self.death > 5000
@@ -94,7 +107,7 @@ def generate(seed=7):
     br = []
     # the trunk: a slight lean towards the open street, a gentle sway in its line
     lean = Vector((0.06, -0.035, 1.0)).normalized()
-    trunk = Branch(0, 0.0, 19.5, 34.0)
+    trunk = Branch(0, 0.0, 19.5, 34.0, lag=1.6)
     trunk.pts = trace(Vector((0, 0, 0.0)), lean, trunk.L, 0.12, rng, up_k=0.015, wander=0.012)
     br.append(trunk)
 
@@ -106,7 +119,7 @@ def generate(seed=7):
         if z >= 4.6:
             return 1e9
         h = (z + 0.9) / 0.36
-        return trunk.tau * -math.log(max(1e-6, 1.0 - h / trunk.Leff)) if h < trunk.Leff else 1e9
+        return trunk.age_for(trunk.tau * -math.log(max(1e-6, 1.0 - h / trunk.Leff))) if h < trunk.Leff else 1e9
 
     # main limbs, in opposite pairs, each pair turned a quarter from the last
     z, rot = 0.32, rng.uniform(0, math.pi)
@@ -252,6 +265,7 @@ def make_curves(br, name, coll):
     attr('Lmax', 'FLOAT', 'CURVE', [b.L for b in br])
     attr('Leff', 'FLOAT', 'CURVE', [b.Leff for b in br])
     attr('tau', 'FLOAT', 'CURVE', [b.tau for b in br])
+    attr('lag', 'FLOAT', 'CURVE', [b.lag for b in br])
     attr('death', 'FLOAT', 'CURVE', [min(b.death, 1e6) for b in br])
     attr('order', 'INT', 'CURVE', [b.order for b in br])
     attr('kind', 'INT', 'CURVE', [b.kind for b in br])
@@ -470,8 +484,12 @@ def grow_nodes(M, leaf_obj, leaf_step=LEAF_STEP, realize=False):
     G.put(dl.inputs['Selection'], gone)
     geo = dl.outputs['Geometry']
     # each cut to the length it has grown
+    bage = G.math('MAXIMUM', G.math('SUBTRACT', year, b0), 0.0)
+    lag = G.attr('lag')
+    teff = G.math('SUBTRACT', bage, G.math('MULTIPLY', lag, G.math('SUBTRACT', 1.0, G.math(
+        'EXPONENT', G.math('DIVIDE', G.math('MULTIPLY', bage, -1.0), G.math('MAXIMUM', lag, 0.0001))))))
     grown = G.math('MINIMUM', G.attr('Lmax'), G.math('MULTIPLY', G.attr('Leff'), G.math('SUBTRACT', 1.0, G.math(
-        'EXPONENT', G.math('DIVIDE', G.math('SUBTRACT', b0, year), G.attr('tau'))))))
+        'EXPONENT', G.math('DIVIDE', G.math('MULTIPLY', teff, -1.0), G.attr('tau'))))))
     tr = G.node('GeometryNodeTrimCurve', mode='LENGTH')
     G.put(tr.inputs['Curve'], geo)
     G.put(tr.inputs[4], 0.0)
