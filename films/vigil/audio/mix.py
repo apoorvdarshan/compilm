@@ -31,7 +31,7 @@ GAIN_DB = {
     'bay_door_open': -3.0, 'bay_doors': -7.0, 'clamp_release': -4.0, 'clamp_far': -12.0, 'pod_drop': -5.0, 'booster_ignite': -2.0,
     'booster_far': -11.0, 'pods_rain': -6.0,
     'hall_ambience': -12.0, 'host_breath': -12.0, 'visors_wave': -5.0, 'host_rise': -7.0, 'host_stamp': -1.0,
-    'dusk_wind': -11.0, 'plasma_build': -4.0, 'march_host': -5.0, 'banner_fall': -3.0, 'fleet_drone': -7.0, 'helm_breath': 26.0, 'lance_fire': -2.0, 'press_strike': -1.0,
+    'dusk_wind': -11.0, 'plasma_build': -4.0, 'march_host': -5.0, 'banner_fall': -3.0, 'fleet_drone': -7.0, 'helm_breath': 26.0, 'lance_fire': -2.0, 'press_strike': -1.0, 'battle_cry': -2.0,
 }
 ALIAS = {'footstep_far': 'footstep', 'blade_far': 'blade_deploy', 'clamp_far': 'clamp_release', 'booster_far': 'booster_ignite'}
 LOOPS = {'foundry_ambience', 'vent_hum', 'dead_wind', 'fire_crackle'}
@@ -43,6 +43,34 @@ def src_for(name, t):
     if variants == 1:
         return name
     return f'{name}_{zlib.crc32(f"{name}{t}".encode()) % variants + 1}'
+
+
+def score_gains(version, score):
+    """Per music section, a gain that takes the score 70% of the way to the section's target loudness (capped at 8 dB):
+    the take's own dynamics, steered towards the picture's (near silence before the visor lights, the battle at full force)."""
+    plan = A.MUSIC_PLANS.get(version)
+    if not plan or not os.path.exists(score):
+        return []
+    import score_takes as ST
+    secs = ST.rms_seconds(score)
+    out, t = [], 0.0
+    for name, dur, _ in plan:
+        vals = secs[int(t):int(t + dur)]
+        g = 0.7 * max(-8.0, min(8.0, ST.TARGET.get(name, -24) - sum(vals) / len(vals))) if vals else 0.0
+        out.append((t, t + dur, g))
+        t += dur
+    return out
+
+
+def gain_expr(gains, ramp=0.8):
+    """The gains as one ffmpeg expression of t: each section's weight is 1 inside it and crosses over linearly with its
+    neighbour's across a boundary, so the weights always sum to 1."""
+    terms = []
+    for i, (a, b, g) in enumerate(gains):
+        a = -10.0 if i == 0 else a
+        b = b + 10.0 if i == len(gains) - 1 else b
+        terms.append(f"{g:.2f}*min(clip((t-{a:.3f})/{ramp}+0.5,0,1),clip(({b:.3f}-t)/{ramp}+0.5,0,1))")
+    return '+'.join(terms) if terms else '0'
 
 
 def main(version='v1'):
@@ -61,6 +89,9 @@ def main(version='v1'):
             events.append(c)
     inputs = ['-i', score]
     vol = '0.70'
+    gains = score_gains(version, score)
+    if gains:
+        vol += f"*pow(10,({gain_expr(gains)})/20)"
     for d in ducks:   # ramp down over 0.25 s, back up over 0.35 s as it ends
         a, b = d['t'], d['t'] + d['dur']
         vol += f"*(1-{d.get('depth', 0.75):.2f}*min(clip((t-{a:.3f})/0.25,0,1),clip(({b:.3f}-t)/0.35,0,1)))"

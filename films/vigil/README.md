@@ -14,6 +14,7 @@ is a vertical bar in a ring.
 | Version | Length | What happens |
 | --- | --- | --- |
 | v1 | 38 s | **The forge.** Molten metal pours in a vast dark hall. Plates come down on cables and lock onto the figure one by one, each lock throwing sparks; the helm comes down last; the visor flickers alive and the head lifts. |
+| v32 | 271.5 s | **The cry.** Where the charge begins: low in front of him, he throws his blade arm out at the machines and lifts his head, visor and blade flaring against the burning sky, and the line roars through its helms (a new war-cry sound); then they run. And the score now follows the picture's loudness plan more closely: in the mix each music section is steered 70% of the way to its target loudness (at most 8 dB), cross-fading at the section boundaries, so the quiet beats are quieter and the climax larger (every unencoded version remixed). |
 | v31 | 269 s | **The long night.** Between the machine's fall and the dawn: he kneels among the wreckage, blade in the ash and visor dark, while the night goes over him; the smoke and the clouds have cleared, the stars wheel overhead, the fires of the plain burn low on the horizon and at the end the first light greys behind the ruins. The vigil itself. (A night-sky dome, light-emitting, over the scene for the shot only; the air's haze and the clouds hidden for it; a cold moon in place of the dawn's sun.) |
 | v30 | 265 s | **The nod.** The reverse of the six: close on him by the standard in the low gold light, he turns his head to them and bows it once, the crimson of the banner behind him. Then the day goes. |
 | v29 | 262 s | **The six.** After the dawn wide where the reinforcements' pods come down: low beside him on the rim, on a long lens, the six walk out of the sunrise towards him in a file, backlit, their long shadows reaching for the camera, the six who stand with him in the last line. Before the day goes (the sunset and the nightfall follow). |
@@ -95,6 +96,7 @@ python3 audio/mix.py v18                                     # out/v18/vigil_mix
 | `build_mark.py` | The mark: the emblem pressed into the shoulder plate (its own scene) |
 | `scene/relight.py` | Re-lighting for shots that read too dark (the hatch, the step), keyed to that shot only |
 | `scene/standard.py` | The standard: the bearer at the head of the host (a third shot of the march's scene) |
+| `scene/cry.py` | The cry: inserted where the charge begins |
 | `scene/night.py` | The long night: inserted between the fall and the dawn |
 | `scene/nod.py` | The nod: inserted after the six |
 | `scene/six.py` | The six: inserted after the dawn wide, before the coda |
@@ -108,7 +110,7 @@ python3 audio/mix.py v18                                     # out/v18/vigil_mix
 | `scene/muster.py`, `build_muster.py` | The muster, its own scene: the hall, the hero's armour posed once and baked into a body and a head, four hundred soldiers set out by geometry nodes, the wave that wakes them (visors read it per instance) |
 | `scene/launch.py`, `build_launch.py` | The launch, its own scene: racks of bays under the belly (doors, lamps, clamps, lit shafts), 96 pods that fall, light their boosters and catch fire in the air, a rain of hundreds more for the wide, the ground seen from just above it |
 | `scene/space.py`, `build_prologue.py` | The prologue, built as its own scene: star field, the burning planet and its atmosphere, the warship |
-| `tools/pipeline.sh` … `tools/pipeline28.sh` | Render every version in order (resumable, detached) and encode each one when its frames are complete |
+| `tools/pipeline.sh` … `tools/pipeline29.sh` | Render every version in order (resumable, detached) and encode each one when its frames are complete |
 | `tools/queue.sh`, `tools/assemble.py`, `tools/finish.sh` | Render versions one after another, reuse frames of unchanged acts, encode when a render ends |
 | `scene/anim.py` | The timeline and choreography: the assembly, cables, sparks (ballistic, bouncing), visor, head lift |
 | `scene/shots.py` | One camera per shot, focus pulls, per-shot exposure, the end title |

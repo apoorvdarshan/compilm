@@ -118,6 +118,7 @@ SFX = {
     'banner_fall': ('a heavy standard pole topples and crashes onto ash and stone, the cloth slapping down, a dull metallic clang', 2.0, 0.6, False, 1),
     'lance_fire': ('a colossal orbital energy cannon fires from a warship in space, a deep concussive crack and a tearing electric roar, no music', 2.2, 0.6, False, 2),
     'press_strike': ('a massive forge press slams down on red-hot steel: a heavy metallic clang, a hiss of steam and a spray of crackling sparks, no music', 2.2, 0.6, False, 1),
+    'battle_cry': ('a line of armoured warriors roar a war cry together, deep voices muffled inside metal helmets, no words, no music', 2.6, 0.5, False, 1),
     'helm_breath': ('a single slow heavy breath inside a sealed metal helmet, close and muffled, a faint servo whine, no music', 2.5, 0.5, False, 1),
     'fleet_drone': ('a vast fleet of warships in space, a deep layered rumble of many distant engines, majestic and ominous, no music', 4.5, 0.4, False, 1),
 }
@@ -256,6 +257,7 @@ MUSIC_PLANS['v28'] = None   # set below
 MUSIC_PLANS['v29'] = None   # set below
 MUSIC_PLANS['v30'] = None   # set below
 MUSIC_PLANS['v31'] = None   # set below
+MUSIC_PLANS['v32'] = None   # set below
 MUSIC_PLANS['v16'] = [(n, d + 4.0, ['metallic shimmer', 'rising heroic brass', 'a defiant swell as the blades go up together', 'tension'])
                       if n == 'Blades' else (n, d, st) for n, d, st in MUSIC_PLANS['v15']]
 MUSIC_PLANS['v17'] = [(n, d + 3.5, ['the enemy theme on huge dark brass', 'war drums building', 'the main theme answers, defiant',
@@ -288,6 +290,8 @@ MUSIC_PLANS['v30'] = [(n, d + 3.0, st + ['he bows his head to them: warm, quiet,
                       if n == 'The standard' else (n, d, st) for n, d, st in MUSIC_PLANS['v29']]
 MUSIC_PLANS['v31'] = [(n, d + 4.0, ['the long night: one low sustained note, very quiet, stars'] + st)
                       if n == 'Dawn' else (n, d, st) for n, d, st in MUSIC_PLANS['v30']]
+MUSIC_PLANS['v32'] = [(n, d + 2.5, ['a war cry: brass and drums erupt'] + st) if n == 'Charge' else (n, d, st)
+                      for n, d, st in MUSIC_PLANS['v31']]
 
 
 def key():

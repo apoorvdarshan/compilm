@@ -9,7 +9,7 @@ import bpy
 ROOT = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ROOT)
 
-from scene import util as U, materials, armour, foundry, anim, shots, render_setup, planet, pod, drop, stand, epilogue, battle, coda, fallen, oath, fall, ranks, resolve, seven, relight, six, nod, night  # noqa: E402
+from scene import util as U, materials, armour, foundry, anim, shots, render_setup, planet, pod, drop, stand, epilogue, battle, coda, fallen, oath, fall, ranks, resolve, seven, relight, six, nod, night, cry  # noqa: E402
 
 
 def main():
@@ -44,6 +44,12 @@ def main():
     stand.apply_insert(oath.AT, oath.DUR)
     epilogue.apply_insert(oath.AT, oath.DUR)
     battle.shift(oath.DUR)
+    # the cry: he throws his blade out at the machines and the line roars (where the charge began; the battle moves on)
+    cry.configure()
+    anim.apply_insert(cry.AT, cry.DUR, cry.SHOTS)
+    stand.apply_insert(cry.AT, cry.DUR)
+    epilogue.apply_insert(cry.AT, cry.DUR)
+    battle.shift(cry.DUR)
     # the battle is inserted after the charge: every later beat moves on by its length
     anim.apply_insert(battle.AT, battle.DUR, battle.SHOTS)
     stand.apply_insert(battle.AT, battle.DUR)
@@ -100,6 +106,7 @@ def main():
     oath.Oath(ch, stn).bake()
     ranks.Ranks(ch, stn).bake()
     resolve.Resolve(ch, stn).bake()
+    cry.Cry(ch, stn).bake()
     fall.Fall(ch, M, cols['fx'], stn).bake()
     ep = epilogue.Epilogue(ch, M, cols['fx'], stn.kneel, stn.kneel_blade)
     ep.bake(ch.n_frames)
