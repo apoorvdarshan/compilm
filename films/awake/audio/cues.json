@@ -1,0 +1,322 @@
+[
+ {
+  "t": 0.0,
+  "name": "room_tone",
+  "dur": 84.0
+ },
+ {
+  "t": 0.0,
+  "name": "clock_tick",
+  "dur": 15.2
+ },
+ {
+  "t": 0.0,
+  "name": "breath_sleep",
+  "dur": 5.2
+ },
+ {
+  "t": 4.2,
+  "name": "car_pass"
+ },
+ {
+  "t": 5.0,
+  "name": "breath_awake",
+  "dur": 4.2
+ },
+ {
+  "t": 7.9,
+  "name": "strain"
+ },
+ {
+  "t": 9.0,
+  "name": "breath_fear",
+  "dur": 18.2
+ },
+ {
+  "t": 12.0,
+  "name": "heartbeat_slow",
+  "dur": 15.2
+ },
+ {
+  "t": 13.6,
+  "name": "ear_ring",
+  "dur": 49.4
+ },
+ {
+  "t": 15.55,
+  "name": "handle_turn"
+ },
+ {
+  "t": 17.55,
+  "name": "door_creak"
+ },
+ {
+  "t": 19.05,
+  "name": "door_creak_long"
+ },
+ {
+  "t": 24.3,
+  "name": "floor_creak_1",
+  "pan": 0.35
+ },
+ {
+  "t": 25.0,
+  "name": "floor_creak_2",
+  "pan": 0.23333333333333334
+ },
+ {
+  "t": 25.0,
+  "name": "gown_rustle",
+  "pan": -0.3
+ },
+ {
+  "t": 25.9,
+  "name": "floor_creak_3",
+  "pan": 0.11666666666666667
+ },
+ {
+  "t": 26.6,
+  "name": "floor_creak_1",
+  "pan": 0.0
+ },
+ {
+  "t": 27.15,
+  "name": "bed_thud"
+ },
+ {
+  "t": 27.2,
+  "name": "breath_panic",
+  "dur": 34.900000000000006
+ },
+ {
+  "t": 27.2,
+  "name": "heartbeat_fast",
+  "dur": 36.8
+ },
+ {
+  "t": 27.38,
+  "name": "press_hand",
+  "pan": -0.616,
+  "db": -4.066666666666667,
+  "take": 0
+ },
+ {
+  "t": 28.68,
+  "name": "press_hand",
+  "pan": 0.616,
+  "db": -3.866666666666667,
+  "take": 1
+ },
+ {
+  "t": 30.28,
+  "name": "press_knee",
+  "pan": -0.44799999999999995,
+  "db": -4.866666666666667,
+  "take": 2
+ },
+ {
+  "t": 31.58,
+  "name": "press_knee",
+  "pan": 0.44800000000000006,
+  "db": -4.800000000000001,
+  "take": 0
+ },
+ {
+  "t": 33.18,
+  "name": "press_hand",
+  "pan": -0.616,
+  "db": -3.0000000000000004,
+  "take": 1
+ },
+ {
+  "t": 34.48,
+  "name": "press_knee",
+  "pan": 0.44800000000000006,
+  "db": -3.9333333333333336,
+  "take": 2
+ },
+ {
+  "t": 35.78,
+  "name": "press_hand",
+  "pan": 0.616,
+  "db": -2.666666666666667,
+  "take": 0
+ },
+ {
+  "t": 36.98,
+  "name": "press_knee",
+  "pan": -0.44799999999999995,
+  "db": -3.866666666666667,
+  "take": 1
+ },
+ {
+  "t": 38.28,
+  "name": "press_hand",
+  "pan": -0.616,
+  "db": -1.9333333333333336,
+  "take": 2
+ },
+ {
+  "t": 39.48,
+  "name": "press_knee",
+  "pan": 0.44800000000000006,
+  "db": -3.0000000000000004,
+  "take": 0
+ },
+ {
+  "t": 40.18,
+  "name": "press_hand",
+  "pan": 0.616,
+  "db": -1.5333333333333332,
+  "take": 1
+ },
+ {
+  "t": 41.78,
+  "name": "press_knee",
+  "pan": -0.44799999999999995,
+  "db": -2.866666666666667,
+  "take": 2
+ },
+ {
+  "t": 43.38,
+  "name": "press_hand",
+  "pan": -0.616,
+  "db": -1.0000000000000004,
+  "take": 0
+ },
+ {
+  "t": 44.78,
+  "name": "press_knee",
+  "pan": 0.588,
+  "db": -2.0666666666666673,
+  "take": 1
+ },
+ {
+  "t": 46.18,
+  "name": "press_hand",
+  "pan": 0.616,
+  "db": -0.7333333333333343,
+  "take": 2
+ },
+ {
+  "t": 47.58,
+  "name": "press_knee",
+  "pan": -0.588,
+  "db": -1.9333333333333336,
+  "take": 0
+ },
+ {
+  "t": 49.58,
+  "name": "press_hand",
+  "pan": -0.616,
+  "db": -0.3333333333333339,
+  "take": 1
+ },
+ {
+  "t": 50.98,
+  "name": "press_hand",
+  "pan": 0.616,
+  "db": -0.2666666666666666,
+  "take": 2
+ },
+ {
+  "t": 51.95,
+  "name": "lamp_off"
+ },
+ {
+  "t": 52.8,
+  "name": "chest_press"
+ },
+ {
+  "t": 53.0,
+  "name": "breath_crushed",
+  "dur": 9.200000000000003
+ },
+ {
+  "t": 56.4,
+  "name": "it_breath"
+ },
+ {
+  "t": 59.6,
+  "name": "it_breath"
+ },
+ {
+  "t": 64.0,
+  "name": "it_inhale",
+  "pan": -0.8
+ },
+ {
+  "t": 65.4,
+  "name": "cloth_slide"
+ },
+ {
+  "t": 66.0,
+  "name": "bed_release"
+ },
+ {
+  "t": 66.25,
+  "name": "lamp_on"
+ },
+ {
+  "t": 67.4,
+  "name": "breath_shaky",
+  "dur": 9.0
+ },
+ {
+  "t": 67.6,
+  "name": "cloth_slide",
+  "pan": -0.6,
+  "db": -4.0
+ },
+ {
+  "t": 68.4,
+  "name": "clock_tick",
+  "dur": 14.899999999999991
+ },
+ {
+  "t": 69.0,
+  "name": "heartbeat_slow",
+  "dur": 7.4
+ },
+ {
+  "t": 76.0,
+  "name": "under_rustle",
+  "pan": -0.5,
+  "dur": 3.6
+ },
+ {
+  "t": 76.2,
+  "name": "heartbeat_fast",
+  "dur": 7.099999999999994
+ },
+ {
+  "t": 76.3,
+  "name": "breath_panic",
+  "dur": 3.1
+ },
+ {
+  "t": 80.3,
+  "name": "under_rush",
+  "pan": -0.5
+ },
+ {
+  "t": 82.4,
+  "name": "it_breath",
+  "pan": -0.4
+ },
+ {
+  "t": 82.88,
+  "name": "gasp_cut"
+ },
+ {
+  "t": 87.6,
+  "name": "clock_tick",
+  "dur": 2.2,
+  "db": -6.0
+ },
+ {
+  "t": 88.9,
+  "name": "bed_creak_end",
+  "db": -3.0
+ }
+]
