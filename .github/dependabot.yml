@@ -4,3 +4,7 @@ updates:
     directory: /site
     schedule:
       interval: weekly
+  - package-ecosystem: npm
+    directory: /films/seed/three
+    schedule:
+      interval: weekly

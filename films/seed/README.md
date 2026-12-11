@@ -5,6 +5,9 @@
 A maple key spins down into a dead city and lands in a crack in the sidewalk. It grows through a thousand years of
 seasons and storms while the city crumbles around it, until the streets are a forest, and a new key falls from its crown.
 
+There are two versions. This folder is the first draft, built in Blender. The film is being finished as a cartoon drawn
+with Three.js, in [`three/`](three), which keeps this draft's story, timing and sound.
+
 ## How it is made
 
 Python builds the whole film in Blender 5.3 and Cycles renders it. Nothing is modelled, painted or animated by hand,
