@@ -57,8 +57,8 @@ export function season(t) {
 export function snow(t) {
   if (t >= 30.0 || t < 13.0) return 0.0;
   const s = season(t) % 1.0;
-  if (s >= 0.5) return smooth(inv(0.86, 0.92, s));
-  return 1.0 - smooth(inv(0.16, 0.24, s));
+  if (s >= 0.5) return inv(0.84, 1.0, s);                // it settles through the late autumn, patch by patch
+  return 1.0 - inv(0.08, 0.27, s);                       // and is gone in the first weeks of spring
 }
 
 export function green(t) {

@@ -63,9 +63,9 @@ float shadowAt(vec3 wp, vec3 n){
   }
   return mix(b, a, near);
 }
-const vec3 SNOW = vec3(.62, .68, .78);
+const vec3 SNOW = vec3(.50, .56, .66);
 // How much snow lies on a surface facing n (k is any noise, so its edge is uneven).
-float snowOn(vec3 n, float k){ return sat((n.y - .45) * 4.) * sat((k * .5 + uSnow * 1.3 - .55) * 5.); }
+float snowOn(vec3 n, float k){ return sat((n.y - .45) * 4.) * sat((uSnow - max(.95 - 1.25 * k, .03)) * 6.); }      // (it settles in patches that spread, and melts back the same way)
 // The shadows of clouds drifting over the ground.
 float cloudShade(vec3 wp){
   if (uCloudSh <= 0.) return 1.;

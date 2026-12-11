@@ -58,11 +58,11 @@ export const LOOKS = {
   // the storm at dusk: a last tear of orange under a black sky
   storm: L({ el: 5, az: 262, sun: ['#ff8440', 1.7], sky: ['#7088cc', 0.95], ground: ['#3a3e58', 0.42], zenith: '#10172c', horizon: '#3a4466', fogSun: ['#ff8a3c', 1.25], fog: 0.006, fall: 0.012, sunPow: 26,
     cloudLit: '#56608a', cloudShade: '#161c2e', shade: '#b4c0ff', air: '#8892c8', shaft: 0.15, exposure: 1.5, sat: 1.1, bloom: 1.0, ink: 0.9, contrast: 0.32 }),
-  day: L({ cloudsh: 0.4, el: 38, az: 215, sun: ['#fff0c8', 3.3], sky: ['#a8ccf8', 0.56], ground: ['#a0b086', 0.45], zenith: '#2a78e0', horizon: '#cce6f7', fogSun: ['#f6f0da', 1.1], fog: 0.0024, fall: 0.014, sunPow: 6,
-    cloudLit: '#ffffff', cloudShade: '#bac8e6', shade: '#b6c4ff', exposure: 0.88, sat: 1.18, bloom: 0.6, ink: 0.85, contrast: 0.25 }),
+  day: L({ cloudsh: 0.4, el: 38, az: 215, sun: ['#fff0c8', 2.4], sky: ['#a8ccf8', 1.1], ground: ['#a0b086', 0.75], zenith: '#2a78e0', horizon: '#cce6f7', fogSun: ['#f6f0da', 1.1], fog: 0.0024, fall: 0.014, sunPow: 6,
+    cloudLit: '#ffffff', cloudShade: '#bac8e6', shade: '#d2daff', exposure: 1.1, sat: 1.16, bloom: 0.6, ink: 0.85, contrast: 0.24 }),
   // from above, the centuries: clear, with blue distance
-  aerial: L({ cloudsh: 0.42, el: 41, az: 232, sun: ['#ffe6b4', 3.2], sky: ['#a6cbf7', 0.9], ground: ['#a5ba8a', 0.6], zenith: '#2a76d8', horizon: '#cae5f2', fogSun: ['#f8eed2', 1.1], fog: 0.0017, fall: 0.006, sunPow: 6,
-    cloudLit: '#ffffff', cloudShade: '#c0cee8', shade: '#cdd6ff', exposure: 0.88, sat: 1.12, bloom: 0.6, ink: 0.8, contrast: 0.22 }),
+  aerial: L({ cloudsh: 0.42, el: 41, az: 232, sun: ['#ffe6b4', 2.3], sky: ['#a6cbf7', 1.25], ground: ['#a5ba8a', 0.85], zenith: '#2a76d8', horizon: '#cae5f2', fogSun: ['#f8eed2', 1.1], fog: 0.0017, fall: 0.006, sunPow: 6,
+    cloudLit: '#ffffff', cloudShade: '#c0cee8', shade: '#d6deff', exposure: 1.12, sat: 1.16, bloom: 0.6, ink: 0.8, contrast: 0.24 }),
   // a thousand years on: low sun through mist in the forest
   morning: L({ el: 17, az: 84, sun: ['#ffd08a', 3.4], sky: ['#b0d6c6', 0.6], ground: ['#8cae5c', 0.55], zenith: '#4f9be6', horizon: '#f2deb0', fogSun: ['#ffe6a8', 1.15], fog: 0.0085, fall: 0.03, sunPow: 9,
     cloudLit: '#fff6e2', cloudShade: '#e8c2aa', shade: '#b2cee6', air: '#7f9c8c', shaft: 0.5, exposure: 0.82, sat: 1.22, bloom: 1.0, ink: 0.85, contrast: 0.3 }),
@@ -70,7 +70,8 @@ export const LOOKS = {
   gold: L({ el: 23, az: 258, sun: ['#ffc46a', 3.6], sky: ['#9dc3f2', 0.5], ground: ['#b99a5c', 0.5], zenith: '#2a74dc', horizon: '#f5c98c', fogSun: ['#ffd890', 1.15], fog: 0.0042, fall: 0.012, sunPow: 9,
     cloudLit: '#fff3da', cloudShade: '#dca0a8', shade: '#c0b0e0', air: '#a89a78', shaft: 0.45, exposure: 0.8, sat: 1.22, bloom: 1.1, ink: 0.85, contrast: 0.28 }),
 };
-const PLAN = [[0, 'dawn_cold'], [8.4, 'dawn_cold'], [10.0, 'sunbreak'], [13.0, 'sunbreak'], [13.6, 'rain'], [15.8, 'rain'], [17.3, 'fresh'], [29.999, 'fresh'], [30.0, 'golden'], [35.999, 'golden'], [36.0, 'storm'], [48.0, 'storm'],
+LOOKS.sunbreak2 = { ...LOOKS.sunbreak, el: 21 };          // the same light from the cut to the sprout on, with the sun where it stays for that whole shot (a moving sun sweeps shadows over the seed)
+const PLAN = [[0, 'dawn_cold'], [8.4, 'dawn_cold'], [10.0, 'sunbreak'], [12.999, 'sunbreak'], [13.0, 'sunbreak2'], [13.6, 'rain'], [15.8, 'rain'], [17.3, 'fresh'], [29.999, 'fresh'], [30.0, 'golden'], [35.999, 'golden'], [36.0, 'storm'], [48.0, 'storm'],
   [49.5, 'day'], [54.0, 'aerial'], [63.999, 'aerial'], [64.0, 'morning'], [75.999, 'morning'], [76.0, 'gold'], [90.0, 'gold']];
 const NUM = ['el', 'fog', 'fall', 'sunPow', 'exposure', 'sat', 'bloom', 'ink', 'contrast', 'shaft', 'cloudsh'];
 const VEC = ['sun', 'sky', 'ground', 'zenith', 'horizon', 'fogSun', 'cloudLit', 'cloudShade', 'shade', 'tint', 'air'];

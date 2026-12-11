@@ -138,7 +138,7 @@ void main(){
   alb *= mix(1., .58, uWet);
   vec3 V = normalize(cameraPosition - vW);
   alb = mix(alb, skyAt(reflect(-V, n)) * .55, pud * (.3 + .7 * pow(1. - max(V.y, 0.), 3.)));
-  float sn = sat((fbm(p * .6 + 2.) * .5 + uSnow * 1.25 - .52) * 5.);
+  float sn = snowOn(n, fbm(p * .6 + 2.));
   alb = mix(alb, SNOW, sn);
   vec3 c = shade(alb, n, vW, pud * .6 + uWet * .15, 0., 1.);
   if (uRain > 0. && n.y > .5) {                                                                      // rings where drops land

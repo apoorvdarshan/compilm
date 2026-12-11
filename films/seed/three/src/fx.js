@@ -368,7 +368,7 @@ export function buildFx(film) {
   const twigs = film.tree.sites.filter((s) => !s.special && s.death > 2000 && s.birth < 900).map((s) => ({ s, w: world(s) })).filter((o) => o.w.distanceTo(want) < 5).sort((a, b) => a.w.distanceTo(want) - b.w.distanceTo(want));
   if (twigs.length) {
     // of the twigs near there, the one with the clearest view from where the camera will be
-    const camOff = new THREE.Vector3(0.66, -0.24, -0.2);
+    const camOff = new THREE.Vector3(0.42, -0.42, 0.38);
     let best = twigs[0], bestN = 1e9;
     for (const o of twigs.slice(0, 400)) {
       const c = o.w.clone().add(camOff); let n = 0;
