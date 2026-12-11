@@ -1,6 +1,6 @@
 # satellite
 
-**A short film made entirely in code by Claude Opus 5.5.** A [Compilm](../../README.md) film, in progress.
+**A short film made entirely in code by Claude Opus 5.5.** A [Compilm](../../README.md) film. [Watch it on YouTube](https://youtu.be/w-j8NjaFq3w).
 
 A gold-wrapped communications satellite hangs over the night side of the Earth, its dish turned down to the cities,
 the world's radio voices coming up through it. Then the lights go out, one country after another, until the last city
@@ -32,7 +32,7 @@ and the only thing downloaded is a font.
 | | |
 |---|---|
 | Length | 86 s, 24 fps, 1920×818 (2.35:1) |
-| Render | Blender 5.3 Cycles on the Apple GPU (Metal), AgX, about 5 s a frame |
+| Render | Blender 5.3 Cycles on the Apple GPU (Metal), AgX, about 6 s a frame: 3 h 23 min for all 2,064 frames |
 
 ## Build
 
