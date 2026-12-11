@@ -6,7 +6,7 @@
   "scripts": {
     "still": "node render.mjs --frames=1 --out=out/stills",
     "preview": "node render.mjs --scale=0.5 --samples=4 --out=out/preview",
-    "render": "node render.mjs --out=out/frames --resume"
+    "render": "node render.mjs --samples=24 --out=out/frames --resume"
   },
   "dependencies": {
     "three": "0.187.0"

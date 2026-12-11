@@ -185,7 +185,10 @@ varying vec3 vW; varying vec3 vN; varying vec3 vP; varying float vAge; varying f
 void main(){
   float age = uYear - aD1.x;
   float alive = step(0., age) * (1. - smoothstep(aD1.y, aD1.y + 1.5 + uYearRate * .2, uYear));
-  float r = alive * (aD1.z * (1. - exp(-1.2 * max(age, 0.) * aD1.w)) + aD3.x * smoothstep(0., .12, age));
+  float thick = aD1.z * (1. - exp(-1.2 * max(age, 0.) * aD1.w));
+  float grown = smoothstep(3., 40., uYear);                               // a young tree is slender, its foot does not flare yet, and its shoots end bluntly
+  if (grown < 1.) thick *= mix(.4 / (aD2.z < .25 ? 1. + .85 * exp(-aD3.z / .75) + .12 * exp(-aD3.z / 3.5) : 1.), 1., grown);
+  float r = alive * (thick + aD3.x * smoothstep(0., mix(.02, .12, grown), age));
   vec3 c = position + sway(position, aD2.x, aD2.y);
   vec3 p = c + aRing * r;
   vec3 w = uTreeBase + p * uGiant;
@@ -226,10 +229,11 @@ void main(){
 
 // ---- the leaves
 const LEAF_VS = SWAY + /* glsl */`
-attribute vec3 aPos; attribute vec3 aDir; attribute vec3 aNrm; attribute vec4 aL1; attribute vec4 aRnd; attribute vec3 aSph;
+attribute vec3 aPos; attribute vec3 aDir; attribute vec3 aNrm; attribute vec4 aL1; attribute vec4 aRnd; attribute vec3 aSph; attribute float aRide;
 varying vec3 vW; varying vec3 vN; varying vec3 vSph; varying vec2 vUv; varying vec3 vCol; varying float vId; varying float vNear;
 uniform float uShape, uTip, uClearR;
 uniform vec3 uClearA, uClearB;
+uniform vec4 uFall; uniform vec2 uGone;                   // when leaves let go (first, spread), how long they take, and when they are gone
 mat3 axisRot(vec3 a, float t){ float c = cos(t), s = sin(t), o = 1. - c;
   return mat3(o * a.x * a.x + c, o * a.x * a.y + a.z * s, o * a.z * a.x - a.y * s, o * a.x * a.y - a.z * s, o * a.y * a.y + c, o * a.y * a.z + a.x * s, o * a.z * a.x + a.y * s, o * a.y * a.z - a.x * s, o * a.z * a.z + c); }
 void main(){
@@ -240,15 +244,15 @@ void main(){
   if (age < ph) open = step(ph - age, .5) * smoothstep(0., max(.045, .012 * uYearRate), age);      // a leaf that first opened this year
   open *= smoothstep(0., max(.05, .02 * uYearRate), age);
   float turn = smoothstep(.40 + aRnd.y * .08, .52 + aRnd.y * .08, ph);
-  float f0 = .53 + aRnd.z * .1;
-  float fall = smoothstep(f0, f0 + .055, ph);
-  float gone = smoothstep(.69, .75, ph);
+  float f0 = uFall.x + aRnd.z * uFall.y;
+  float fall = smoothstep(f0, f0 + uFall.z, ph);
+  float gone = smoothstep(uGone.x, uGone.y, ph);
   float torn = step(aRnd.w, uStrip);                        // the storm takes some
   float size = aL1.z * alive * open * (1. - gone) * (1. - torn);
   // the leaf's own frame: along it, across it, and its face
   vec3 X = normalize(aDir), Z = normalize(aNrm - X * dot(aNrm, X)), Y = cross(Z, X);
   float flut = (sin(uTime * (5. + aRnd.x * 4.) + aRnd.y * 40.) * .22 + sin(uTime * 2.1 + aRnd.z * 20.) * .12) * (uWind * 2.2 + .08);
-  mat3 Rf = axisRot(X, flut + fall * (5. + 9. * aRnd.x)) * axisRot(Y, flut * .6 + fall * fall * 2.5 * (aRnd.y - .5));
+  mat3 Rf = axisRot(X, flut + fall * mix(5. + 9. * aRnd.x, 2.2 + 3.5 * aRnd.x, uFall.w)) * axisRot(Y, flut * .6 + fall * fall * 2.5 * (aRnd.y - .5));      // (a slower tumble where the fall is drawn out)
   float flat_ = smoothstep(.82, 1., fall);
   vec3 lx = Rf * X, ly = Rf * Y, lz = Rf * Z;
   vec3 fx = normalize(vec3(X.x, 0., X.z) + 1e-4), fz = vec3(0., 1., 0.), fy = cross(fz, fx);           // lying on the ground
@@ -260,14 +264,21 @@ void main(){
   vec3 local = lx * (q.y + .4) + ly * q.x + lz * cup;
   vec3 c = aPos + sway(aPos, aL1.w, aRnd.y * 6.28) * (1. - fall);
   if (uShape > .5) c.y = min(c.y, uTip);
-  if (uClearR > 0.) { vec3 w0 = uTreeBase + c * uGiant, ab = uClearB - uClearA; float kk = clamp(dot(w0 - uClearA, ab) / dot(ab, ab), 0., 1.7); size *= smoothstep(uClearR, uClearR + .3, length(w0 - uClearA - ab * kk)); }
-  vec3 w = uTreeBase + (c + local * size) * uGiant;
+  if (aRide > .5) c.y = min(c.y, uTip - .003);                            // the newest pair on a young leader rides up on its tip
   // falling: down to the ground, drifting out and with the wind
-  float h = max(w.y - uTreeBase.y - .012 - aRnd.x * .01, 0.);
-  float a = aRnd.y * 6.2831;
-  w.y -= h * fall * (1.4 - .4 * fall);
-  w.xz += (vec2(cos(a), sin(a)) * (.25 + .5 * aRnd.z) + uWindDir.xz * (.5 + 3. * uWind)) * h * .42 * fall + vec2(sin(fall * 11. + a), cos(fall * 9. + a)) * .12 * h * fall * (1. - fall);
-  vW = w; vN = lz; vSph = aSph; vUv = q;
+  float a = aRnd.y * 6.2831, drop = fall * (1.4 - .4 * fall), floorY = uTreeBase.y + .012 + aRnd.x * .01;
+  vec2 drift = (vec2(cos(a), sin(a)) * (.25 + .5 * aRnd.z) + uWindDir.xz * (.5 + 3. * uWind)) * .42 * fall + vec2(sin(fall * 11. + a), cos(fall * 9. + a)) * .12 * fall * (1. - fall);
+  if (uClearR > 0.) {                                                     // nothing between the camera and what it follows, and a widening clear view beyond it
+    vec3 wa = uTreeBase + c * uGiant; float ha = max(wa.y - floorY, 0.);  // (where the foot of the leaf is, however far it has fallen)
+    wa.y -= ha * drop; wa.xz += drift * ha;
+    vec3 ab = uClearB - uClearA; float len = length(ab), kk = clamp(dot(wa - uClearA, ab) / (len * len), -.3, 8.);
+    float rr = uClearR + .28 * max(kk - 1., 0.) * len + .6 * (1. - smoothstep(-.3, .5, kk));
+    size *= smoothstep(rr, rr + .3, length(wa - uClearA - ab * kk));
+  }
+  vec3 w = uTreeBase + (c + local * size) * uGiant;
+  float h = max(w.y - floorY, 0.);
+  w.y -= h * drop;
+  w.xz += drift * h;  vW = w; vN = lz; vSph = aSph; vUv = q;
   // colour through the year
   vec3 spring = vec3(.17, .40, .08), summer = mix(vec3(.065, .245, .045), vec3(.115, .325, .06), aRnd.x);
   vec3 au = aRnd.z < .4 ? vec3(.95, .62, .04) : aRnd.z < .75 ? vec3(.90, .32, .03) : vec3(.70, .09, .03);
@@ -275,7 +286,7 @@ void main(){
   vec3 col = mix(spring, summer, smoothstep(.04, .2, ph));
   col = mix(col, mix(summer, au, .55), smoothstep(0., .5, turn));
   col = mix(col, au, smoothstep(.4, 1., turn));
-  col = mix(col, vec3(.28, .14, .05), smoothstep(.6, 1., fall) * .7 + gone * .3);
+  col = mix(col, vec3(.28, .14, .05), mix(smoothstep(.6, 1., fall) * .7 + gone * .3, gone * .8, uFall.w));
   vCol = col * (.88 + .24 * aRnd.w);
   vNear = step(aL1.x, 14.);
   vId = mix(.3 + .25 * fract(dot(floor(aPos / 1.5), vec3(.37, .71, .13))), .3 + aRnd.w * .3, vNear);
@@ -301,7 +312,7 @@ void main(){
   if (vUv.y < -.02) alb = mix(vec3(.42, .16, .08), alb, .3);
   alb *= mix(1., .7, uWet * .5);
   alb = mix(alb, SNOW, uSnow * step(.5, n.y) * .5);
-  vec3 c = shade(alb, ns, vW, uWet * .35, .85, 1.);
+  vec3 c = shade(alb, ns, vW, uWet * .35, mix(.85, .4, vNear), 1.);      // (the young tree is seen close and against the light: less glow, so its leaves keep their shape)
   gl_FragColor = vec4(haze(c, vW), 1.);
 }
 `;
@@ -327,10 +338,10 @@ function leafSites(all) {
     const a = b.at(s), sph = a.p.y < 4.3 ? new THREE.Vector3(a.p.x, 0.5, a.p.z).normalize() : a.p.clone().sub(CROWN_C).normalize();
     sites.push({ p: a.p, d: dir, n: nrm, size, birth, death, flex: a.flex * 1.1 + 0.05, rnd: [R(), R(), R(), R()], sph, special });
   };
-  const along = (b, from, step, sizeOf, lifeOf) => {
+  const along = (b, from, step, sizeOf, lifeOf, lead = 0) => {
     let turn = R() * 6.28;
     for (let s = Math.max(from, 0.004); s < b.L * 0.995; s += step * R.range(0.75, 1.3)) {
-      const a = b.at(s), birth = b.birthAt(s) + 0.02;
+      const a = b.at(s), late = b.birthAt(s) + 0.02, ride = lead > 0 && late < 13.5, birth = ride ? late - lead : late;
       turn += Math.PI / 2 + R.range(-0.5, 0.5);
       const ref = Math.abs(a.d.y) > 0.9 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0);
       const u = new THREE.Vector3().crossVectors(a.d, ref).normalize(), v = new THREE.Vector3().crossVectors(a.d, u);
@@ -339,13 +350,14 @@ function leafSites(all) {
         const dir = o.clone().multiplyScalar(0.8).addScaledVector(a.d, 0.5); dir.y += R.range(-0.25, 0.3); dir.normalize();
         const nrm = new THREE.Vector3(R.range(-0.35, 0.35), 1, R.range(-0.35, 0.35)).normalize();
         put(b, s, dir, nrm, sizeOf(birth) * R.range(0.8, 1.2), birth, Math.min(b.death, lifeOf(s, birth)));
+        sites[sites.length - 1].ride = ride ? 1 : 0;
       }
     }
   };
   const sizeOf = (birth) => (birth < 0.6 ? 0.05 : birth < 2 ? 0.08 : lerp(0.13, 0.34, smooth(inv(2, 30, birth))));
   for (const b of all) {
     if (b.root) continue;
-    if (b.level === 0) { along(b, 0.05, 0.035, sizeOf, (s, birth) => birth + (s < 0.16 ? 2.2 : 3.2)); continue; }
+    if (b.level === 0) { along(b, 0.05, 0.035, sizeOf, (s, birth) => birth + (s < 0.16 ? 2.2 : 3.2), 0.09); continue; }
     const young = b.pts[0].p.y < 4.35 && b.level <= 2 && b.death < 400;
     const step = b.level === 3 ? 0.088 : b.level === 2 ? (young ? 0.07 : 0.12) : (young ? 0.09 : 0.16);
     along(b, b.L * (b.level === 3 || young ? 0.05 : 0.3), step, sizeOf, (s, birth) => (b.level === 3 || s > b.L * 0.78 ? 1e9 : birth + R.range(3, 6)));
@@ -360,11 +372,11 @@ function leafMesh(shape, sites, shapeFlag) {
   sites.sort((a, b) => a.birth - b.birth);
   const n = sites.length, g = new THREE.InstancedBufferGeometry();
   g.setAttribute('position', shape.attributes.position); g.setAttribute('uv', shape.attributes.uv);
-  const A = (k) => new Float32Array(n * k), pos = A(3), dir = A(3), nrm = A(3), l1 = A(4), rnd = A(4), sph = A(3);
-  sites.forEach((s, i) => { pos.set([s.p.x, s.p.y, s.p.z], i * 3); dir.set([s.d.x, s.d.y, s.d.z], i * 3); nrm.set([s.n.x, s.n.y, s.n.z], i * 3); l1.set([s.birth, s.death, s.size, s.flex], i * 4); rnd.set(s.rnd, i * 4); sph.set([s.sph.x, s.sph.y, s.sph.z], i * 3); });
-  for (const [name, arr, k] of [['aPos', pos, 3], ['aDir', dir, 3], ['aNrm', nrm, 3], ['aL1', l1, 4], ['aRnd', rnd, 4], ['aSph', sph, 3]]) g.setAttribute(name, new THREE.InstancedBufferAttribute(arr, k));
+  const A = (k) => new Float32Array(n * k), pos = A(3), dir = A(3), nrm = A(3), l1 = A(4), rnd = A(4), sph = A(3), ride = A(1);
+  sites.forEach((s, i) => { pos.set([s.p.x, s.p.y, s.p.z], i * 3); dir.set([s.d.x, s.d.y, s.d.z], i * 3); nrm.set([s.n.x, s.n.y, s.n.z], i * 3); l1.set([s.birth, s.death, s.size, s.flex], i * 4); rnd.set(s.rnd, i * 4); sph.set([s.sph.x, s.sph.y, s.sph.z], i * 3); ride[i] = s.ride ? 1 : 0; });
+  for (const [name, arr, k] of [['aPos', pos, 3], ['aDir', dir, 3], ['aNrm', nrm, 3], ['aL1', l1, 4], ['aRnd', rnd, 4], ['aSph', sph, 3], ['aRide', ride, 1]]) g.setAttribute(name, new THREE.InstancedBufferAttribute(arr, k));
   g.instanceCount = n;
-  const u = { uTreeBase: { value: TREE.clone() }, uStrip: { value: 0 }, uShape: { value: shapeFlag }, uTip: { value: 0 }, uClearR: { value: 0 }, uClearA: { value: new THREE.Vector3() }, uClearB: { value: new THREE.Vector3() } };
+  const u = { uFall: { value: new THREE.Vector4(0.53, 0.1, 0.055, 0) }, uGone: { value: new THREE.Vector2(0.69, 0.75) }, uTreeBase: { value: TREE.clone() }, uStrip: { value: 0 }, uShape: { value: shapeFlag }, uTip: { value: 0 }, uClearR: { value: 0 }, uClearA: { value: new THREE.Vector3() }, uClearB: { value: new THREE.Vector3() } };
   const mesh = new THREE.Mesh(g, makeMat({ vs: LEAF_VS, fs: LEAF_FS, uniforms: u, side: THREE.DoubleSide }));
   mesh.frustumCulled = false; mesh.userData.cast = true;
   return { mesh, u, births: sites.map((s) => s.birth), n };
@@ -386,9 +398,11 @@ export function buildTree(film) {
     all, wood, sets, sites,
     update(t, film) {
       const y = ST.year(t), strip = t >= 36 && t < 48 ? 0.5 * smooth(inv(36.5, 42, t)) + 0.15 * smooth(inv(42, 48, t)) : 0;
+      const early = t < 30;                                   // while the seasons fly past, leaves take longer over their fall and lie until the snow covers them
       for (const s of sets) {
+        s.u.uFall.value.set(0.53, early ? 0.06 : 0.1, early ? 0.12 : 0.055, early ? 1 : 0); s.u.uGone.value.set(early ? 0.74 : 0.69, early ? 0.82 : 0.75);
         s.u.uStrip.value = strip; s.u.uTip.value = heightAt(y);
-        s.u.uClearR.value = t >= 76 && t < 84 ? 0.55 : 0; s.u.uClearA.value.copy(film.shot.pos); s.u.uClearB.value.copy(film.shot.tgt);
+        s.u.uClearR.value = t >= 76 && t < 84 ? 0.9 : 0; s.u.uClearA.value.copy(film.shot.pos); s.u.uClearB.value.copy(film.shot.tgt);
         let lo = 0, hi = s.n;
         while (lo < hi) { const m = (lo + hi) >> 1; if (s.births[m] <= y) lo = m + 1; else hi = m; }
         s.mesh.geometry.instanceCount = lo; s.mesh.visible = lo > 0;

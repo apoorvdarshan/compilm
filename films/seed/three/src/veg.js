@@ -30,9 +30,11 @@ export function puff(detail, seed, lumps = 9, spread = 0.62) {
 const FOL_VS = /* glsl */`
 attribute vec3 aBase; attribute vec4 aOff; attribute vec4 aShape; attribute vec4 aLife; attribute vec4 aRnd;
 varying vec3 vW; varying vec3 vN; varying vec3 vL; varying vec4 vRnd; varying vec3 vKind;
+uniform float uNear; uniform vec2 uNearAt;
 void main(){
   float age = uYear - aLife.x;
   float g = clamp(age / aLife.y, 0., 1.); g = g * g * (3. - 2. * g);
+  if (uNear > 0.) g *= smoothstep(uNear, uNear + 2.5, length(aBase.xz - uNearAt));          // no other tree stands right by the camera while it is up in the maple
   float kind = aLife.z;
   vec3 l = position * aShape.xyz * aOff.w, nl = normal / aShape.xyz;
   float cr = cos(aShape.w), sr = sin(aShape.w); mat2 Rm = mat2(cr, sr, -sr, cr);
@@ -252,7 +254,8 @@ export function buildVeg(film) {
     film.scene.add(mesh);
     return { mesh, births: list.map((o) => o.life[0]), n };
   };
-  const folMat = makeMat({ vs: FOL_VS, fs: FOL_FS });
+  const near = { uNear: { value: 0 }, uNearAt: { value: new THREE.Vector2() } };
+  const folMat = makeMat({ vs: FOL_VS, fs: FOL_FS, uniforms: near });
   const trunkGeo = new THREE.CylinderGeometry(0.42, 1, 1, 7, 2, true).translate(0, 0.5, 0);
   const sets = [instanced(puff(3, 5), fol[0], folMat, true), instanced(puff(2, 6, 7), fol[1], folMat, true), instanced(puff(1, 7, 5), fol[2], folMat, false), instanced(trunkGeo, trunks, folMat, true)];
 
@@ -312,8 +315,9 @@ export function buildVeg(film) {
   scatter(flowerShape(), flowers, 1);
   console.log(`[film] plants: ${id} trees and bushes (${fol[0].length}+${fol[1].length}+${fol[2].length} crowns, ${trunks.length} trunks), ${grass.length} tufts, ${weeds.length} weeds, ${flowers.length} flowers`);
   return {
-    update(t) {
+    update(t, film) {
       const y = ST.year(t);
+      near.uNear.value = t >= 76 && t < 84 ? 9 : 0; near.uNearAt.value.set(film.shot.pos.x, film.shot.pos.z);
       for (const s of sets) {
         let lo = 0, hi = s.n;
         while (lo < hi) { const m = (lo + hi) >> 1; if (s.births[m] <= y) lo = m + 1; else hi = m; }

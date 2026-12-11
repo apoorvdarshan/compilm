@@ -125,8 +125,8 @@ export class Film {
 
   /** Draw frame f (1 is the first) as the blend of `samples` sub-frames spread over the time the shutter is open. */
   async renderFrame(f, samples = 1) {
-    const r = this.renderer, t = (f - 1) / ST.FPS, shot = ST.shotAt(t), S = Math.max(1, Math.round(samples * (samples > 1 ? CAMS[shot[0]](t, this.ctx).more ?? 1 : 1)));
-    const inkEvery = Math.max(1, Math.floor(S / 8)), inkN = Math.ceil(S / inkEvery);
+    const r = this.renderer, t = (f - 1) / ST.FPS, shot = ST.shotAt(t), ask = CAMS[shot[0]](t, this.ctx), S = Math.max(1, Math.round(samples * (samples > 1 ? ask.more ?? 1 : 1)));
+    const inkEvery = Math.max(1, Math.floor(S / (ask.ink ?? 8))), inkN = Math.ceil(S / inkEvery);      // the ink lines are found in 8 of the sub-frames, or in as many as a shot with fast things in it asks for
     this.post.beginFrame();
     if (t >= 84.0) {                                   // the title card: nothing of the scene is left to draw
       this.title.draw(t);

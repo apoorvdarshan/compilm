@@ -38,8 +38,12 @@ It needs Node.js and Google Chrome (the frames are drawn by Chrome without a win
     npm install
     node render.mjs --t=33 --out=out/stills                        # one frame, at a film time in seconds
     node render.mjs --scale=0.5 --samples=4 --out=out/preview      # the whole film, small and quick
-    node render.mjs --out=out/frames --resume                      # every frame: 2,160 PNGs at 1920x818
+    node render.mjs --samples=24 --out=out/frames --resume         # every frame: 2,160 PNGs at 1920x818
     ./encode.sh                                                    # frames + sound -> out/seed.mp4
+
+The film was rendered with 24 sub-frames a frame (the close shots ask for up to twice that), which took about half an
+hour on an Apple M4. `--workers=2` draws in two pages at once and is nearly twice as fast. The sound is the draft's
+mix, `../out/seed_mix.wav`, built by the scripts in `../audio`.
 
 To watch it live with its sound, serve the folder above and open the page:
 

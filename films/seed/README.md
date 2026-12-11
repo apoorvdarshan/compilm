@@ -1,12 +1,12 @@
 # seed
 
-**A short film made entirely in code by Claude Opus 5.5.** A [Compilm](../../README.md) film, in progress.
+**A short film made entirely in code.** A [Compilm](../../README.md) film, in progress.
 
 A maple key spins down into a dead city and lands in a crack in the sidewalk. It grows through a thousand years of
 seasons and storms while the city crumbles around it, until the streets are a forest, and a new key falls from its crown.
 
-There are two versions. This folder is the first draft, built in Blender. The film is being finished as a cartoon drawn
-with Three.js, in [`three/`](three), which keeps this draft's story, timing and sound.
+There are two versions. This folder is the first draft, built in Blender by Claude Opus 5.5. The film itself is the
+cartoon in [`three/`](three), drawn with Three.js by Claude Fable 5.2; it keeps this draft's story, timing and sound.
 
 ## How it is made
 

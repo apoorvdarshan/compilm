@@ -33,7 +33,7 @@ export const CAMS = {
   S4_seasons(t) {           // a little back and low, the street running away behind it: the sapling through its years
     const u = smooth(inv(22, 30, t)), h = heightAt(year(t));
     const pos = mix(O(-1.15, -0.45, 0.2), O(-2.9, -1.1, 0.8), u).add(hand(t, 0.01, 4)), tgt = O(0, 0, 0.04 + h * 0.56);
-    return { pos, tgt, lens: 35, focus: tgt.distanceTo(pos), fstop: 11, shadow: 9, shadowFar: 180 };
+    return { pos, tgt, lens: 35, focus: tgt.distanceTo(pos), fstop: 11, shadow: 9, shadowFar: 180, shutter: 0.2, more: 2, ink: 48 };      // (a short shutter, twice the sub-frames and ink in every one: each autumn's leaves come down fast, and should still be leaves)
   },
   S5_growth(t) {            // from along the sidewalk, the low sun behind us: the decades raise it into a tree, past the lamp post beside it
     const u = smooth(inv(30, 36, t)), h = heightAt(year(t));
@@ -58,7 +58,7 @@ export const CAMS = {
     return { pos, tgt: O(-0.4, 0, 5.8 + 1.3 * u), lens: 21, focus: pos.distanceTo(T), fstop: 9, shadow: 40, shadowAt: T, shadowFar: 240 };
   },
   S10_key(t) {              // in the gold crown: a new key lets go and spins down through the light (seen from under it, the crown behind)
-    const p = keyPos(KEY2, t), pos = p.clone().add(new THREE.Vector3(0.66, -0.24, -0.2)).add(hand(t, 0.004, 10, 1.0));
+    const p = keyPos(KEY2, t), pos = p.clone().add(new THREE.Vector3(0.42, -0.42, 0.38)).add(hand(t, 0.004, 10, 1.0));
     return { pos, tgt: p, lens: 80, focus: p.distanceTo(pos), fstop: 16, shadow: 1.6, shadowAt: p, shadowFar: 200, near: 0.002, more: 2, shutter: 0.3 };
   },
   S11_title() { return { pos: new THREE.Vector3(0, 1000, 0), tgt: new THREE.Vector3(0, 1000, -10), lens: 50, focus: 10, fstop: 16, shadow: 10 }; },

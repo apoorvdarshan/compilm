@@ -40,7 +40,8 @@ void main(){
   }
   alb = mix(alb, alb * vec3(.42, .34, .28), uDry);
   alb *= mix(1., .62, uWet);
-  vec3 c = shade(alb, n, vW, .12 + uWet * .4, thin, 1.) + alb * uSkyCol * .3;
+  vec3 c = shade(alb, n, vW, .12 + uWet * .4, thin, 1.) + alb * uSkyCol * .8;
+  c += alb * (uSkyCol * 2. + uSunCol * .15) * pow(1. - max(dot(n, normalize(cameraPosition - vW)), 0.), 2.5) * (1. - vPart);      // the nutlet catches the sky on its edge
   gl_FragColor = vec4(haze(c, vW), 1.);
 }
 `;
@@ -367,7 +368,7 @@ export function buildFx(film) {
   const twigs = film.tree.sites.filter((s) => !s.special && s.death > 2000 && s.birth < 900).map((s) => ({ s, w: world(s) })).filter((o) => o.w.distanceTo(want) < 5).sort((a, b) => a.w.distanceTo(want) - b.w.distanceTo(want));
   if (twigs.length) {
     // of the twigs near there, the one with the clearest view from where the camera will be
-    const camOff = new THREE.Vector3(0.66, -0.24, -0.2);
+    const camOff = new THREE.Vector3(0.42, -0.42, 0.38);
     let best = twigs[0], bestN = 1e9;
     for (const o of twigs.slice(0, 400)) {
       const c = o.w.clone().add(camOff); let n = 0;
