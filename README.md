@@ -8,10 +8,13 @@ Website: https://compilm.com · YouTube: [@compilm](https://www.youtube.com/@com
 
 ## Films
 
-| Film | Length | Made by | Code |
-| --- | --- | --- | --- |
-| **satellite** · [watch on YouTube](https://youtu.be/w-j8NjaFq3w) | 86 s | Claude Opus 5.5, directed by Apoorv Darshan | [`films/satellite`](films/satellite) |
-| **blink** · [watch on YouTube](https://youtu.be/W0XzeUd7pP4) | 84 s | Claude Opus 5.5, directed by Apoorv Darshan | [`films/blink`](films/blink) |
+| Film | Length | Made by | Language and tech stack | Code |
+| --- | --- | --- | --- | --- |
+| **seed** · [watch on YouTube](https://youtu.be/9URHbIkW48c) | 90 s | Claude Fable 5.2, directed by Apoorv Darshan | JavaScript and GLSL: Three.js on WebGL, drawn in headless Chrome | [`films/seed/three`](films/seed/three) |
+| **satellite** · [watch on YouTube](https://youtu.be/w-j8NjaFq3w) | 86 s | Claude Opus 5.5, directed by Apoorv Darshan | Python: Blender 5.3 and Cycles | [`films/satellite`](films/satellite) |
+| **blink** · [watch on YouTube](https://youtu.be/W0XzeUd7pP4) | 84 s | Claude Opus 5.5, directed by Apoorv Darshan | Python: Blender 5.3 and Cycles | [`films/blink`](films/blink) |
+
+Every film's sound comes from ElevenLabs, and ffmpeg makes the final encode.
 
 [![blink: a glowing cursor on top of a laptop lid at night](site/public/images/blink-1920.jpg)](https://youtu.be/W0XzeUd7pP4)
 
@@ -29,6 +32,7 @@ If you'd like to see more films, you can [buy us a coffee on Ko-fi](https://ko-f
 
 | Folder | What it is |
 | --- | --- |
+| [`films/seed`](films/seed) | seed: the film itself is in [`three/`](films/seed/three), drawn with Three.js; the folder above it holds the first draft built in Blender, and the sound. Each has a README that explains how to build it. |
 | [`films/satellite`](films/satellite) | satellite: the Earth, the satellite, the cameras, the sound and the encode scripts. Its README explains how to build and render it. |
 | [`films/blink`](films/blink) | blink: the Blender scene, animation, cameras, sound and encode scripts. Its README explains how to build and render it. |
 | [`site`](site) | The website at https://compilm.com: plain HTML and CSS, served as static assets by a Cloudflare Worker. |

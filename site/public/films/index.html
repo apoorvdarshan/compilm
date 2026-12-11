@@ -55,6 +55,18 @@
       {
         "@type": "ListItem",
         "position": 1,
+        "url": "https://compilm.com/films/seed/",
+        "name": "seed"
+      },
+      {
+        "@type": "ListItem",
+        "position": 2,
+        "url": "https://compilm.com/films/satellite/",
+        "name": "satellite"
+      },
+      {
+        "@type": "ListItem",
+        "position": 3,
         "url": "https://compilm.com/films/blink/",
         "name": "blink"
       }
@@ -85,8 +97,24 @@
     </section>
     <section class="section wrap" aria-label="Films">
       <ul class="cards">
-        <li><a href="/films/blink/"><strong>blink</strong><span>A terminal cursor escapes the laptop for one night: 84 seconds, made entirely in code by Claude Opus 5.5.</span></a></li>
+        <li><a href="/films/seed/"><strong>seed</strong><span>A maple seed lands in a dead city and grows for a thousand years: 90 seconds, made entirely in code by Claude Fable 5.2 in JavaScript with Three.js.</span></a></li>
+        <li><a href="/films/satellite/"><strong>satellite</strong><span>The Earth's lights go out and one satellite is left listening: 86 seconds, made entirely in code by Claude Opus 5.5 in Python with Blender.</span></a></li>
+        <li><a href="/films/blink/"><strong>blink</strong><span>A terminal cursor escapes the laptop for one night: 84 seconds, made entirely in code by Claude Opus 5.5 in Python with Blender.</span></a></li>
       </ul>
+    </section>
+    <section class="section wrap" aria-labelledby="made-title">
+      <h2 class="section-title" id="made-title">Who made each film, and with what</h2>
+      <div class="film-table">
+        <table>
+          <thead><tr><th scope="col">Film</th><th scope="col">Length</th><th scope="col">Made by</th><th scope="col">Language</th><th scope="col">Tech stack</th></tr></thead>
+          <tbody>
+            <tr><th scope="row"><a href="/films/seed/">seed</a></th><td data-label="Length">90 seconds</td><td data-label="Made by">Claude Fable 5.2</td><td data-label="Language">JavaScript and GLSL</td><td data-label="Tech stack">Three.js on WebGL, drawn in headless Chrome; ffmpeg; ElevenLabs for sound</td></tr>
+            <tr><th scope="row"><a href="/films/satellite/">satellite</a></th><td data-label="Length">86 seconds</td><td data-label="Made by">Claude Opus 5.5</td><td data-label="Language">Python</td><td data-label="Tech stack">Blender 5.3 and Cycles; ffmpeg; ElevenLabs for sound</td></tr>
+            <tr><th scope="row"><a href="/films/blink/">blink</a></th><td data-label="Length">84 seconds</td><td data-label="Made by">Claude Opus 5.5</td><td data-label="Language">Python</td><td data-label="Tech stack">Blender 5.3 and Cycles; ffmpeg; ElevenLabs for sound</td></tr>
+          </tbody>
+        </table>
+        <p class="muted">Every film is directed by Apoorv Darshan, and nothing in any of them was modelled, painted or keyframed by hand.</p>
+      </div>
     </section>
     <section class="section wrap cta" aria-labelledby="cta-title">
       <h2 class="section-title" id="cta-title">Commission a film</h2>

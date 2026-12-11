@@ -19,7 +19,7 @@ const UPWORK = 'https://www.upwork.com/freelancers/apoorvdarshan'
 // Section index pages, in the order they appear in the footer.
 const HUBS = {
   films: { path: '/films/', title: 'Films', h1: 'Films', description: 'Every Compilm film: short films made entirely in code, with the story, credits, stills and the code behind each one.', intro: 'Every Compilm film, with its story, credits and the code that made it.' },
-  how: { path: '/how/', title: "How it's made", h1: "How it's made", description: 'How a Compilm film is built in code: Blender driven by Python, procedural materials, cameras as functions, rendering in Cycles and sound placed by a cue sheet.', intro: "How blink was built in code, one piece at a time, with real excerpts from its source." },
+  how: { path: '/how/', title: "How it's made", h1: "How it's made", description: 'How blink, the first Compilm film, was built in code: Blender driven by Python, procedural materials, cameras as functions, rendering in Cycles and sound placed by a cue sheet.', intro: "How blink was built in code, one piece at a time, with real excerpts from its source." },
   for: { path: '/for/', title: 'Launch films for every kind of launch', h1: 'Launch films for…', description: 'How a short film made in code fits different launches: apps, SaaS, Product Hunt, open source, AI startups, developer tools, games, hardware and more.', intro: 'What a short launch film can do for different kinds of launches, and which package fits.' },
   guides: { path: '/guides/', title: 'Launch video guides', h1: 'Launch video guides', description: 'Practical guides for launch videos: sizes and lengths for X, LinkedIn, Instagram, YouTube and Product Hunt, plus a launch checklist.', intro: 'Sizes, lengths and checklists for getting a launch video right on every channel.' },
   compare: { path: '/compare/', title: 'Compare', h1: 'Compare', description: 'How films made entirely in code compare with motion graphics and AI video generators, and when each one is the better choice.', intro: 'How films made in code compare with other ways of making a launch video.' },
@@ -147,8 +147,8 @@ function pageLd(p) {
   const base = { '@context': 'https://schema.org', url: SITE + p.path, name: p.h1, description: p.description }
   if (p.section === 'films' && p.video) {
     out.push({
-      ...base, '@type': 'VideoObject', thumbnailUrl: [`${SITE}/images/blink-1920.jpg`], uploadDate: '2026-12-09T12:01:34Z',
-      duration: 'PT1M24S', embedUrl: `https://www.youtube.com/embed/${p.video}`, contentUrl: `https://www.youtube.com/watch?v=${p.video}`,
+      ...base, '@type': 'VideoObject', thumbnailUrl: [`${SITE}${p.image}`], uploadDate: p.uploaded,
+      duration: p.duration, embedUrl: `https://www.youtube.com/embed/${p.video}`, contentUrl: `https://www.youtube.com/watch?v=${p.video}`,
       publisher: { '@type': 'Organization', '@id': ORG_ID, name: 'Compilm', url: `${SITE}/` },
     })
   } else if (p.section === 'work') {
@@ -235,8 +235,28 @@ ${FOOTER}
 const fmtDate = (d) => new Date(`${d}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
 const HUB_BY_PATH = new Map(Object.entries(HUBS).map(([k, h]) => [h.path, { ...h, section: k, summary: h.intro }]))
 
+// The newest film first.
+const filmsOf = (pages) => pages.filter((p) => p.section === 'films').sort((a, b) => String(b.uploaded).localeCompare(String(a.uploaded)))
+const slugOf = (p) => p.path.split('/').filter(Boolean).at(-1)
+
+// Who made each film, in what language and with what: the same facts on the films page and the home page.
+const filmFactsTable = (films) => `      <div class="film-table">
+        <table>
+          <thead><tr><th scope="col">Film</th><th scope="col">Length</th><th scope="col">Made by</th><th scope="col">Language</th><th scope="col">Tech stack</th></tr></thead>
+          <tbody>
+${films.map((p) => `            <tr><th scope="row"><a href="${p.path}">${esc(p.h1)}</a></th><td data-label="Length">${esc(p.length)}</td><td data-label="Made by">${esc(p.model)}</td><td data-label="Language">${esc(p.language)}</td><td data-label="Tech stack">${esc(p.stack)}</td></tr>`).join('\n')}
+          </tbody>
+        </table>
+        <p class="muted">Every film is directed by Apoorv Darshan, and nothing in any of them was modelled, painted or keyframed by hand.</p>
+      </div>`
+
 function renderHub(key, hub, pages) {
-  const list = pages.filter((p) => p.section === key).sort((a, b) => (key === 'blog' ? String(b.published).localeCompare(String(a.published)) : 0) || a.order - b.order)
+  const list = key === 'films' ? filmsOf(pages) : pages.filter((p) => p.section === key).sort((a, b) => (key === 'blog' ? String(b.published).localeCompare(String(a.published)) : 0) || a.order - b.order)
+  const facts = key === 'films' ? `    <section class="section wrap" aria-labelledby="made-title">
+      <h2 class="section-title" id="made-title">Who made each film, and with what</h2>
+${filmFactsTable(list)}
+    </section>
+` : ''
   const trail = [['/', 'Home'], [hub.path, hub.h1]]
   const jsonld = [breadcrumbLd(trail), {
     '@context': 'https://schema.org', '@type': 'CollectionPage', name: hub.h1, url: SITE + hub.path, description: hub.description,
@@ -259,7 +279,7 @@ ${breadcrumbs(trail)}
 ${list.map((p) => `        <li><a href="${p.path}"><strong>${esc(p.h1)}</strong><span>${esc(p.summary ?? p.description)}</span></a></li>`).join('\n')}
       </ul>
     </section>
-${CTA}
+${facts}${CTA}
   </main>
 
 ${FOOTER}
@@ -318,9 +338,10 @@ for (const [order, file] of files.entries()) {
   if (data.title?.length > 60) problems.push(`${rel}: title is ${data.title.length} characters (max 60)`)
   if (data.description && (data.description.length < 70 || data.description.length > 165)) problems.push(`${rel}: description is ${data.description.length} characters`)
   if (/—/.test(content + JSON.stringify(data))) problems.push(`${rel}: contains an em dash`)
+  if (data.section === 'films') for (const k of ['video', 'uploaded', 'duration', 'image', 'alt', 'length', 'model', 'language', 'stack', 'code', 'synopsis']) if (!data[k]) problems.push(`${rel}: a film page needs ${k}`)
   pages.push({
     ...data, file: rel, order, h1: data.h1 ?? data.title, html: marked.parse(content).trim().replace(/<table>/g, '<div class="table-wrap"><table>').replace(/<\/table>/g, '</table></div>'),
-    image: data.image ?? (data.section === 'films' ? '/images/blink-1920.jpg' : undefined),
+    image: data.image, uploaded: data.uploaded instanceof Date ? data.uploaded.toISOString().replace('.000Z', 'Z') : data.uploaded,
     published: isoDate(data.published ?? data.updated ?? '2026-12-09'), updated: isoDate(data.updated ?? data.published ?? '2026-12-09'),
   })
 }
@@ -349,10 +370,52 @@ if (problems.length) {
 }
 
 for (const p of pages) await write(p.path, renderPage(p, byPath))
+// The home page lists every film (the newest first) from the film pages' own facts.
+const films = filmsOf(pages)
+const homeFilm = (p, i) => {
+  const s = slugOf(p), sizes = '(min-width: 1308px) 1180px, 100vw'
+  return `      <article class="film" id="${s}">
+        <figure class="film-frame">
+          <picture>
+            <source type="image/webp" srcset="/images/${s}-960.webp 960w, /images/${s}-1920.webp 1920w" sizes="${sizes}">
+            <img src="/images/${s}-1920.jpg" srcset="/images/${s}-960.jpg 960w, /images/${s}-1920.jpg 1920w" sizes="${sizes}"
+                 width="1920" height="818" alt="${esc(p.alt)}"${i ? ' loading="lazy" decoding="async"' : ''}>
+          </picture>
+        </figure>
+        <div class="film-head">
+          <h3 class="film-title">${esc(p.h1)}</h3>
+          <p class="film-status">Out now</p>
+        </div>
+        <div class="prose">
+          <p>${esc(p.synopsis)}</p>
+          <p class="credits">${esc(p.length)}. Made entirely in code by ${esc(p.model)}, directed by Apoorv Darshan. Sound by ElevenLabs.</p>
+        </div>
+        <dl class="film-facts">
+          <div><dt>Made by</dt><dd>${esc(p.model)}</dd></div>
+          <div><dt>Language</dt><dd>${esc(p.language)}</dd></div>
+          <div><dt>Tech stack</dt><dd>${esc(p.stack)}</dd></div>
+        </dl>
+        <div class="actions">
+          <a class="button" href="https://www.youtube.com/watch?v=${esc(p.video)}">Watch on YouTube</a>
+          <a href="${p.path}">About the film</a>
+          <a href="${esc(p.code)}">Read the code</a>
+        </div>
+      </article>`
+}
+const homeFilmLd = (p) => ld({
+  '@context': 'https://schema.org', '@type': 'VideoObject', name: p.h1, description: p.summary, thumbnailUrl: [`${SITE}${p.image}`], uploadDate: p.uploaded, duration: p.duration,
+  url: `https://www.youtube.com/watch?v=${p.video}`, embedUrl: `https://www.youtube.com/embed/${p.video}`, publisher: { '@type': 'Organization', name: 'Compilm', url: `${SITE}/` },
+})
 // The hand-written pages share the generated header and footer.
 for (const [file, active] of [['index.html', null], ['work/index.html', '/work/'], ['404.html', null]]) {
   const path = join(PUBLIC, file)
   let html = await readFile(path, 'utf8')
+  if (file === 'index.html') {
+    for (const mark of ['films', 'films-ld', 'films-table']) if (!html.includes(`<!-- ${mark}:start -->`) || !html.includes(`<!-- ${mark}:end -->`)) throw new Error(`public/index.html has lost its ${mark} markers`)
+    html = html.replace(/<!-- films:start -->[\s\S]*?<!-- films:end -->/, () => `<!-- films:start -->\n${films.map(homeFilm).join('\n\n')}\n      <!-- films:end -->`)
+    html = html.replace(/<!-- films-ld:start -->[\s\S]*?<!-- films-ld:end -->/, () => `<!-- films-ld:start -->\n${films.map(homeFilmLd).join('\n')}\n  <!-- films-ld:end -->`)
+    html = html.replace(/<!-- films-table:start -->[\s\S]*?<!-- films-table:end -->/, () => `<!-- films-table:start -->\n${filmFactsTable(films)}\n      <!-- films-table:end -->`)
+  }
   html = html.replace(/  <header class="site-header wrap">[\s\S]*?<\/header>/, navFor(active))
   if (html.includes('<footer class="site-footer">')) html = html.replace(/  <footer class="site-footer">[\s\S]*?<\/footer>/, FOOTER)
   await writeFile(path, html)

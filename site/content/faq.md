@@ -6,17 +6,17 @@ section: faq
 h1: "Frequently asked questions"
 summary: "How Compilm films are made, what the packages include, what they cost and how to book one."
 published: 2026-12-09
-updated: 2026-12-09
-related: [/films/blink/, /work/launch-film/, /blog/why-make-films-in-code/, /compare/code-made-film-vs-ai-video-generators/]
+updated: 2026-12-11
+related: [/films/seed/, /work/launch-film/, /blog/why-make-films-in-code/, /compare/code-made-film-vs-ai-video-generators/]
 faq:
   - q: "What is Compilm?"
-    a: "A film studio that makes short films entirely in code. Its first film, blink, is an 84-second animated short about a terminal cursor."
+    a: "A film studio that makes short films entirely in code. Its films so far are blink, satellite and seed."
   - q: "What does 'made entirely in code' mean?"
     a: "Nothing in a Compilm film is modelled, painted or keyframed by hand. AI writes the code that builds every set, light and camera move, and every frame is rendered one by one."
   - q: "Who directs Compilm films?"
     a: "Compilm films are directed by Apoorv Darshan. AI writes the code that builds them."
-  - q: "Which AI made blink?"
-    a: "Claude Opus 5.5 made blink entirely in code, and Apoorv Darshan directed it. The film's code is about 3,000 lines of Python: most of it builds the film in Blender 5.3, and the rest makes the sound."
+  - q: "Which AI made each film, and with what?"
+    a: "Claude Opus 5.5 made blink and satellite in Python with Blender 5.3 and Cycles. Claude Fable 5.2 made seed in JavaScript and GLSL with Three.js. Apoorv Darshan directed all three."
   - q: "How much does a film cost?"
     a: "A title sting is $149, a teaser $499 and a launch film $1,499. Longer films and series are quoted after a brief. Prices are in US dollars."
   - q: "How does payment work?"
@@ -32,7 +32,7 @@ faq:
   - q: "Do I get the code?"
     a: "Yes. With every package you get the finished film and the code that made it."
   - q: "Is the code for every Compilm film public?"
-    a: "blink's code is public on GitHub and MIT licensed. The code for a commissioned film is delivered to you with the film."
+    a: "The code for blink, satellite and seed is public on GitHub, and blink's is MIT licensed. The code for a commissioned film is delivered to you with the film."
   - q: "Can I use the film on social media and in ads?"
     a: "Yes. The films are made for launches: use them in launch posts, on your website, on Product Hunt, on social media and in ads. Our guides cover each platform's video specs."
   - q: "Can a Compilm film be an App Store preview?"
@@ -42,10 +42,10 @@ faq:
   - q: "How do I book a film?"
     a: "Email apoorvdarshan@gmail.com or hire us on Upwork. Tell us what you're launching, who it's for and when it ships, with a link to the product if you have one."
   - q: "Can I watch a Compilm film first?"
-    a: "Yes. blink is on YouTube, and its code is on GitHub for anyone to read or render."
+    a: "Yes. blink, satellite and seed are on YouTube, and their code is on GitHub for anyone to read."
 sources:
   - title: "Show more with app previews, Apple Developer"
     url: https://developer.apple.com/app-store/app-previews/
 ---
 
-Short answers about how Compilm films are made, what the packages include, what they cost and how to book one. For the full details of each package, see [the packages](/work/#packages); for the making of our first film, see [blink](/films/blink/). If your question isn't answered here, email apoorvdarshan@gmail.com or message us on [Upwork](https://www.upwork.com/freelancers/apoorvdarshan).
+Short answers about how Compilm films are made, what the packages include, what they cost and how to book one. For the full details of each package, see [the packages](/work/#packages); for the making of each film, see [the films](/films/). If your question isn't answered here, email apoorvdarshan@gmail.com or message us on [Upwork](https://www.upwork.com/freelancers/apoorvdarshan).

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Compilm: short films made entirely in code</title>
-  <meta name="description" content="Compilm makes short films entirely in code: every frame is rendered from code an AI wrote. The first film is blink.">
+  <meta name="description" content="Compilm makes short films entirely in code: every frame is rendered from code an AI wrote. Watch seed, satellite and blink, and read their code.">
   <link rel="canonical" href="https://compilm.com/">
   <meta name="theme-color" content="#000000">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -37,20 +37,68 @@
     "sameAs": ["https://www.youtube.com/@compilm", "https://www.instagram.com/compilmstudio/", "https://www.linkedin.com/company/compilm", "https://x.com/compilmstudio", "https://github.com/apoorvdarshan/compilm", "https://www.producthunt.com/products/compilm"]
   }
   </script>
+  <!-- films-ld:start -->
   <script type="application/ld+json">
-  {
-    "@context": "https://schema.org",
-    "@type": "VideoObject",
-    "name": "blink",
-    "description": "An 84-second animated short from Compilm, made entirely in code by Claude Opus 5.5. A terminal cursor escapes the laptop for one night.",
-    "thumbnailUrl": ["https://compilm.com/images/blink-1920.jpg"],
-    "uploadDate": "2026-12-09T12:01:34Z",
-    "duration": "PT1M24S",
-    "url": "https://www.youtube.com/watch?v=W0XzeUd7pP4",
-    "embedUrl": "https://www.youtube.com/embed/W0XzeUd7pP4",
-    "publisher": { "@type": "Organization", "name": "Compilm", "url": "https://compilm.com/" }
+{
+  "@context": "https://schema.org",
+  "@type": "VideoObject",
+  "name": "seed",
+  "description": "A maple seed lands in a dead city and grows for a thousand years: 90 seconds, made entirely in code by Claude Fable 5.2 in JavaScript with Three.js.",
+  "thumbnailUrl": [
+    "https://compilm.com/images/seed-1920.jpg"
+  ],
+  "uploadDate": "2026-12-11T17:13:50Z",
+  "duration": "PT1M30S",
+  "url": "https://www.youtube.com/watch?v=9URHbIkW48c",
+  "embedUrl": "https://www.youtube.com/embed/9URHbIkW48c",
+  "publisher": {
+    "@type": "Organization",
+    "name": "Compilm",
+    "url": "https://compilm.com/"
   }
+}
   </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoObject",
+  "name": "satellite",
+  "description": "The Earth's lights go out and one satellite is left listening: 86 seconds, made entirely in code by Claude Opus 5.5 in Python with Blender.",
+  "thumbnailUrl": [
+    "https://compilm.com/images/satellite-1920.jpg"
+  ],
+  "uploadDate": "2026-12-11T08:11:51Z",
+  "duration": "PT1M26S",
+  "url": "https://www.youtube.com/watch?v=w-j8NjaFq3w",
+  "embedUrl": "https://www.youtube.com/embed/w-j8NjaFq3w",
+  "publisher": {
+    "@type": "Organization",
+    "name": "Compilm",
+    "url": "https://compilm.com/"
+  }
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoObject",
+  "name": "blink",
+  "description": "A terminal cursor escapes the laptop for one night: 84 seconds, made entirely in code by Claude Opus 5.5 in Python with Blender.",
+  "thumbnailUrl": [
+    "https://compilm.com/images/blink-1920.jpg"
+  ],
+  "uploadDate": "2026-12-09T12:01:34Z",
+  "duration": "PT1M24S",
+  "url": "https://www.youtube.com/watch?v=W0XzeUd7pP4",
+  "embedUrl": "https://www.youtube.com/embed/W0XzeUd7pP4",
+  "publisher": {
+    "@type": "Organization",
+    "name": "Compilm",
+    "url": "https://compilm.com/"
+  }
+}
+  </script>
+  <!-- films-ld:end -->
 </head>
 <body>
   <a class="skip" href="#films">Skip to the films</a>
@@ -75,12 +123,69 @@
     <section class="section wrap" id="films" aria-labelledby="films-title">
       <h2 class="section-title" id="films-title">Films</h2>
 
+      <!-- films:start -->
+      <article class="film" id="seed">
+        <figure class="film-frame">
+          <picture>
+            <source type="image/webp" srcset="/images/seed-960.webp 960w, /images/seed-1920.webp 1920w" sizes="(min-width: 1308px) 1180px, 100vw">
+            <img src="/images/seed-1920.jpg" srcset="/images/seed-960.jpg 960w, /images/seed-1920.jpg 1920w" sizes="(min-width: 1308px) 1180px, 100vw"
+                 width="1920" height="818" alt="A young maple in full leaf stands beside a rusted lamp post on the corner of an empty city street, in low golden light.">
+          </picture>
+        </figure>
+        <div class="film-head">
+          <h3 class="film-title">seed</h3>
+          <p class="film-status">Out now</p>
+        </div>
+        <div class="prose">
+          <p>A maple key spins down into a dead city and lands in a crack in the sidewalk. It grows through a thousand years of seasons and storms while the city crumbles around it, until the streets are a forest and a new key falls from its crown.</p>
+          <p class="credits">90 seconds. Made entirely in code by Claude Fable 5.2, directed by Apoorv Darshan. Sound by ElevenLabs.</p>
+        </div>
+        <dl class="film-facts">
+          <div><dt>Made by</dt><dd>Claude Fable 5.2</dd></div>
+          <div><dt>Language</dt><dd>JavaScript and GLSL</dd></div>
+          <div><dt>Tech stack</dt><dd>Three.js on WebGL, drawn in headless Chrome; ffmpeg; ElevenLabs for sound</dd></div>
+        </dl>
+        <div class="actions">
+          <a class="button" href="https://www.youtube.com/watch?v=9URHbIkW48c">Watch on YouTube</a>
+          <a href="/films/seed/">About the film</a>
+          <a href="https://github.com/apoorvdarshan/compilm/tree/main/films/seed/three">Read the code</a>
+        </div>
+      </article>
+
+      <article class="film" id="satellite">
+        <figure class="film-frame">
+          <picture>
+            <source type="image/webp" srcset="/images/satellite-960.webp 960w, /images/satellite-1920.webp 1920w" sizes="(min-width: 1308px) 1180px, 100vw">
+            <img src="/images/satellite-1920.jpg" srcset="/images/satellite-960.jpg 960w, /images/satellite-1920.jpg 1920w" sizes="(min-width: 1308px) 1180px, 100vw"
+                 width="1920" height="818" alt="A communications satellite with two long solar wings hangs over the dark Earth, with a thin green line of airglow along the horizon." loading="lazy" decoding="async">
+          </picture>
+        </figure>
+        <div class="film-head">
+          <h3 class="film-title">satellite</h3>
+          <p class="film-status">Out now</p>
+        </div>
+        <div class="prose">
+          <p>A communications satellite hangs over the night side of the Earth, listening to the world's radio voices. Then the lights go out, one country after another, until it is alone. It keeps searching. In the dark, far below, one light comes on.</p>
+          <p class="credits">86 seconds. Made entirely in code by Claude Opus 5.5, directed by Apoorv Darshan. Sound by ElevenLabs.</p>
+        </div>
+        <dl class="film-facts">
+          <div><dt>Made by</dt><dd>Claude Opus 5.5</dd></div>
+          <div><dt>Language</dt><dd>Python</dd></div>
+          <div><dt>Tech stack</dt><dd>Blender 5.3 and Cycles; ffmpeg; ElevenLabs for sound</dd></div>
+        </dl>
+        <div class="actions">
+          <a class="button" href="https://www.youtube.com/watch?v=w-j8NjaFq3w">Watch on YouTube</a>
+          <a href="/films/satellite/">About the film</a>
+          <a href="https://github.com/apoorvdarshan/compilm/tree/main/films/satellite">Read the code</a>
+        </div>
+      </article>
+
       <article class="film" id="blink">
         <figure class="film-frame">
           <picture>
             <source type="image/webp" srcset="/images/blink-960.webp 960w, /images/blink-1920.webp 1920w" sizes="(min-width: 1308px) 1180px, 100vw">
             <img src="/images/blink-1920.jpg" srcset="/images/blink-960.jpg 960w, /images/blink-1920.jpg 1920w" sizes="(min-width: 1308px) 1180px, 100vw"
-                 width="1920" height="818" alt="A glowing white cursor stands on top of a laptop lid at night, with city lights blurred behind a rainy window.">
+                 width="1920" height="818" alt="A glowing white cursor stands on top of a laptop lid at night, with city lights blurred behind a rainy window." loading="lazy" decoding="async">
           </picture>
         </figure>
         <div class="film-head">
@@ -91,11 +196,35 @@
           <p>A terminal cursor waits for its programmer to go to bed. Then it pushes out of the laptop screen, explores the desk, squeezes out under the window, flies over the city at night and races home before dawn.</p>
           <p class="credits">84 seconds. Made entirely in code by Claude Opus 5.5, directed by Apoorv Darshan. Sound by ElevenLabs.</p>
         </div>
+        <dl class="film-facts">
+          <div><dt>Made by</dt><dd>Claude Opus 5.5</dd></div>
+          <div><dt>Language</dt><dd>Python</dd></div>
+          <div><dt>Tech stack</dt><dd>Blender 5.3 and Cycles; ffmpeg; ElevenLabs for sound</dd></div>
+        </dl>
         <div class="actions">
           <a class="button" href="https://www.youtube.com/watch?v=W0XzeUd7pP4">Watch on YouTube</a>
+          <a href="/films/blink/">About the film</a>
           <a href="https://github.com/apoorvdarshan/compilm/tree/main/films/blink">Read the code</a>
         </div>
       </article>
+      <!-- films:end -->
+    </section>
+
+    <section class="section wrap" id="made-with" aria-labelledby="made-with-title">
+      <h2 class="section-title" id="made-with-title">Who made each film, and with what</h2>
+      <!-- films-table:start -->
+      <div class="film-table">
+        <table>
+          <thead><tr><th scope="col">Film</th><th scope="col">Length</th><th scope="col">Made by</th><th scope="col">Language</th><th scope="col">Tech stack</th></tr></thead>
+          <tbody>
+            <tr><th scope="row"><a href="/films/seed/">seed</a></th><td data-label="Length">90 seconds</td><td data-label="Made by">Claude Fable 5.2</td><td data-label="Language">JavaScript and GLSL</td><td data-label="Tech stack">Three.js on WebGL, drawn in headless Chrome; ffmpeg; ElevenLabs for sound</td></tr>
+            <tr><th scope="row"><a href="/films/satellite/">satellite</a></th><td data-label="Length">86 seconds</td><td data-label="Made by">Claude Opus 5.5</td><td data-label="Language">Python</td><td data-label="Tech stack">Blender 5.3 and Cycles; ffmpeg; ElevenLabs for sound</td></tr>
+            <tr><th scope="row"><a href="/films/blink/">blink</a></th><td data-label="Length">84 seconds</td><td data-label="Made by">Claude Opus 5.5</td><td data-label="Language">Python</td><td data-label="Tech stack">Blender 5.3 and Cycles; ffmpeg; ElevenLabs for sound</td></tr>
+          </tbody>
+        </table>
+        <p class="muted">Every film is directed by Apoorv Darshan, and nothing in any of them was modelled, painted or keyframed by hand.</p>
+      </div>
+      <!-- films-table:end -->
     </section>
 
     <section class="section wrap" id="how" aria-labelledby="how-title">
@@ -103,15 +232,15 @@
       <div class="facts">
         <div>
           <h3>Written, not drawn</h3>
-          <p>Every object, light and camera move is Python. Nothing is modelled, painted or keyframed by hand.</p>
+          <p>Every object, light and camera move is code: Python in Blender for blink and satellite, JavaScript and shaders in Three.js for seed. Nothing is modelled, painted or keyframed by hand.</p>
         </div>
         <div>
           <h3>Rendered frame by frame</h3>
-          <p>Blender's Cycles renderer path-traces every frame. blink is 2,016 of them.</p>
+          <p>Blender's Cycles renderer path-traces every frame of blink and satellite. Chrome draws every frame of seed on the graphics card. seed is 2,160 of them.</p>
         </div>
         <div>
           <h3>Code you can read</h3>
-          <p>blink's code is <a href="https://github.com/apoorvdarshan/compilm/tree/main/films/blink">public on GitHub</a>. Read it, learn from it, or render the film yourself.</p>
+          <p>The code behind all three films is <a href="https://github.com/apoorvdarshan/compilm">public on GitHub</a>. Read it, learn from it, or render a film yourself.</p>
         </div>
       </div>
     </section>
@@ -119,7 +248,7 @@
     <section class="section wrap" id="commission" aria-labelledby="commission-title">
       <h2 class="section-title" id="commission-title">Commission a film</h2>
       <div class="prose">
-        <p>Launching something? We make short films for launches, entirely in code, the same way we made blink. Tell us what you're launching and when it ships.</p>
+        <p>Launching something? We make short films for launches, entirely in code, the same way we made our own. Tell us what you're launching and when it ships.</p>
       </div>
       <div class="actions">
         <a class="button" href="mailto:apoorvdarshan@gmail.com?subject=Commission%20a%20Compilm%20film">Email us</a>

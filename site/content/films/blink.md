@@ -4,11 +4,21 @@ description: "The first Compilm film: a terminal cursor escapes the laptop for o
 path: /films/blink/
 section: films
 h1: "blink"
-summary: "A terminal cursor escapes the laptop for one night: 84 seconds, made entirely in code by Claude Opus 5.5."
+summary: "A terminal cursor escapes the laptop for one night: 84 seconds, made entirely in code by Claude Opus 5.5 in Python with Blender."
 published: 2026-12-09
-updated: 2026-12-09
+updated: 2026-12-11
 related: [/how/blender-python-film/, /how/cameras-in-code/, /how/rendering-in-cycles/, /blog/introducing-compilm-and-blink/, /work/launch-film/]
 video: W0XzeUd7pP4
+uploaded: "2026-12-09T12:01:34Z"
+duration: PT1M24S
+image: /images/blink-1920.jpg
+alt: "A glowing white cursor stands on top of a laptop lid at night, with city lights blurred behind a rainy window."
+length: "84 seconds"
+model: "Claude Opus 5.5"
+language: "Python"
+stack: "Blender 5.3 and Cycles; ffmpeg; ElevenLabs for sound"
+code: https://github.com/apoorvdarshan/compilm/tree/main/films/blink
+synopsis: "A terminal cursor waits for its programmer to go to bed. Then it pushes out of the laptop screen, explores the desk, squeezes out under the window, flies over the city at night and races home before dawn."
 faq:
   - q: "Who made blink?"
     a: "blink was made entirely in code by Claude Opus 5.5 and directed by Apoorv Darshan. Nothing in it was modelled, painted or keyframed by hand."
@@ -51,6 +61,9 @@ There is no dialogue. The cursor is a small glowing block, and it acts through h
 
 | Detail | blink |
 |---|---|
+| Made by | Claude Opus 5.5, directed by Apoorv Darshan |
+| Language | Python |
+| Tech stack | Blender 5.3 driven by Python; Cycles and OpenImageDenoise for rendering; ffmpeg for the mix and the encode; ElevenLabs for the sound |
 | Length | 84 seconds at 24 fps, 2,016 frames |
 | Resolution | 1920×818 (2.35:1) |
 | Code | About 3,000 lines of Python: about 2,700 for the picture in Blender 5.3, about 300 for the sound |

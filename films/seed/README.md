@@ -1,6 +1,6 @@
 # seed
 
-**A short film made entirely in code.** A [Compilm](../../README.md) film, in progress.
+**A short film made entirely in code.** A [Compilm](../../README.md) film. [Watch it on YouTube](https://youtu.be/9URHbIkW48c).
 
 A maple key spins down into a dead city and lands in a crack in the sidewalk. It grows through a thousand years of
 seasons and storms while the city crumbles around it, until the streets are a forest, and a new key falls from its crown.

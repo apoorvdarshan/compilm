@@ -24,7 +24,18 @@ sources:                      # required whenever the page states outside facts 
   - title: "Name of the official page"
     url: https://example.com/official-page
 offer: { name: "Launch film", price: 1499 }   # package pages only
-video: W0XzeUd7pP4                             # film pages only: YouTube ID
+# film pages only (all required; the films page and the home page are built from them):
+video: W0XzeUd7pP4                             # YouTube ID
+uploaded: "2026-12-09T12:01:34Z"               # when it went public on YouTube (newest film is listed first)
+duration: PT1M24S                              # the film's length, ISO 8601
+image: /images/blink-1920.jpg                  # hero still; also /images/<slug>-960.jpg and both sizes as .webp
+alt: "What the hero still shows"
+length: "84 seconds"
+model: "Claude Opus 5.5"                       # the AI model that wrote the film's code
+language: "Python"
+stack: "Blender 5.3 and Cycles; ffmpeg; ElevenLabs for sound"
+code: https://github.com/apoorvdarshan/compilm/tree/main/films/blink
+synopsis: "Two or three sentences for the home page"
 ---
 ```
 
@@ -38,7 +49,7 @@ The template adds a "Commission a film" block at the end of every page, so don't
 - Plain, specific, short sentences. British spelling, as on the rest of the site ("modelled", "colour").
 - No em dashes, no exclamation marks, no emojis, no hype ("revolutionary", "cutting-edge", "seamless",
   "unleash", "game-changing", "stunning").
-- Facts only from the fact sheet below, from blink's code in `films/blink/`, or from official sources listed
+- Facts only from the fact sheet below, from the films' own code in `films/`, or from official sources listed
   under `sources`. Never invent clients, testimonials, results, view counts, statistics, awards or guarantees.
 - Platform specs (sizes, lengths, file limits) must come from the platform's own help pages, checked today.
   If you can't verify a number, leave it out.
@@ -75,6 +86,39 @@ and every frame is rendered one by one. Directed by Apoorv Darshan. Website http
 - Stills: `/images/blink/still-589.jpg`, `/images/blink/still-683.jpg`, `/images/blink/still-901.jpg`,
   `/images/blink/still-1801.jpg` (frames 589, 683, 901 and 1801, 1920×818).
 
+**satellite** (the second Compilm film):
+- 86 seconds, 24 fps, 2,064 frames, 1920×818 (2.35:1). Made entirely in code by Claude Opus 5.5,
+  directed by Apoorv Darshan. Watch: https://youtu.be/w-j8NjaFq3w. Code:
+  https://github.com/apoorvdarshan/compilm/tree/main/films/satellite (no code licence is stated; do not claim one).
+- Story: a communications satellite hangs over the night side of the Earth, its dish turned down to the cities.
+  The lights go out, one country after another, until it is alone. It keeps searching until it passes into the
+  Earth's shadow. In the dark, far below, one light comes on.
+- About 2,000 lines of Python driving Blender 5.3. The Earth is at true scale 400 km below the satellite:
+  continents from warped noise, thousands of separate city lights, an atmosphere computed for every camera ray
+  with a green airglow layer at 95 km. The only downloaded asset is a font (JetBrains Mono).
+- Rendered in Cycles on the GPU of an Apple M4 laptop, AgX colour: about 6 seconds a frame, 3 hours 23 minutes
+  for all 2,064 frames.
+- Sound: one Eleven Music score and nine ElevenLabs sound effects, placed as 49 sound events from a cue sheet.
+- Stills: `/images/satellite/still-400.jpg`, `/images/satellite/still-600.jpg`, `/images/satellite/still-1681.jpg`.
+
+**seed** (the third Compilm film):
+- 90 seconds, 24 fps, 2,160 frames, 1920×818 (2.35:1). Made entirely in code by Claude Fable 5.2,
+  directed by Apoorv Darshan. Watch: https://youtu.be/9URHbIkW48c. Code:
+  https://github.com/apoorvdarshan/compilm/tree/main/films/seed/three (no code licence is stated; do not claim one).
+- Story: a maple key spins down into a dead city and lands in a crack in the sidewalk. It grows through a
+  thousand years of seasons and storms while the city crumbles, until the streets are a forest and a new key
+  falls from its crown.
+- About 3,000 lines of JavaScript and GLSL with Three.js, drawn as a cartoon: two flat tones of light with a
+  coloured shade, ink lines found from the shapes, painted skies. The film is a web page that can draw any
+  frame from its number; headless Chrome (driven by Playwright) draws each frame on the graphics card, each a
+  blend of 24 to 48 sub-frames, and ffmpeg encodes it. About half an hour for all 2,160 frames on an Apple M4
+  laptop. Downloaded: a font (JetBrains Mono) and the Three.js library.
+- One maple of about 2,300 branches and 50,000 leaves, worked out once as it stands in its thousandth year and
+  grown through every year by the shaders. 10 shots and a title card.
+- Its story, timing and sound come from a first draft built in Blender by Claude Opus 5.5. Sound: one Eleven
+  Music score and 13 ElevenLabs sound effects, placed as 18 sound events.
+- Stills: `/images/seed/still-440.jpg`, `/images/seed/still-925.jpg`, `/images/seed/still-1490.jpg`,
+  `/images/seed/still-1585.jpg`, `/images/seed/still-1880.jpg`.
 **Packages** (prices in US dollars; 50% to start, 50% on delivery; the client gets the finished film in
 the formats they need and the code that made it):
 
@@ -92,7 +136,7 @@ https://www.upwork.com/freelancers/apoorvdarshan. Packages: https://compilm.com/
 
 Hubs are generated automatically: `/films/`, `/for/`, `/how/`, `/guides/`, `/compare/`, `/blog/`.
 
-- Films: `/films/blink/`
+- Films: `/films/seed/`, `/films/satellite/`, `/films/blink/`
 - Packages: `/work/title-sting/`, `/work/teaser/`, `/work/launch-film/`, `/work/custom/`
 - Launch films for: `/for/app-launches/`, `/for/saas/`, `/for/product-hunt/`, `/for/open-source/`,
   `/for/ai-startups/`, `/for/developer-tools/`, `/for/mobile-apps/`, `/for/games/`, `/for/crowdfunding/`,
