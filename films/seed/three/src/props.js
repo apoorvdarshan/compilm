@@ -242,7 +242,7 @@ export function buildProps(film) {
   // ---- grit on the paving where the seed lands
   for (let i = 0; i < 40; i++) {
     const a = R() * 6.283, d = 0.1 + R() * R() * 2.6, s = R.range(0.003, 0.011);
-    place(TREE.x + Math.cos(a) * d, TREE.z + Math.sin(a) * d, R() * 6, () => S.geom(new THREE.IcosahedronGeometry(s, 1), new THREE.Matrix4().makeScale(1, 0.6, 1.3), col(R.pick(['#a8a39a', '#8f8a83', '#b5ac9f', '#7d7873'])), 4), 0.15 + s * 0.25);
+    place(TREE.x + Math.cos(a) * d, TREE.z + Math.sin(a) * d, R() * 6, () => S.geom(new THREE.IcosahedronGeometry(s, 1), new THREE.Matrix4().makeScale(1, 0.6, 1.3), col(R.pick(['#d8d2c6', '#c4beb2', '#e0d8c8', '#b8b2a8'])), 4), 0.15 + s * 0.25);
   }
   // ---- cables across the streets, some still carrying flags from the last street party
   S.begin(R(), 0);
