@@ -27,8 +27,8 @@ def grid_faces(nu, nv, wrap_u=False, wrap_v=False, flip=False):
 def mesh_object(name, verts, faces, col=None, smooth=True, materials=()):
     me = bpy.data.meshes.new(name)
     verts = np.asarray(verts, dtype=np.float64)
-    faces = np.asarray(faces)
-    me.from_pydata(verts.tolist(), [], faces.tolist())
+    faces = faces.tolist() if isinstance(faces, np.ndarray) else [list(map(int, f)) for f in faces]
+    me.from_pydata(verts.tolist(), [], faces)
     me.update()
     if smooth:
         me.polygons.foreach_set('use_smooth', np.ones(len(me.polygons), dtype=bool))
