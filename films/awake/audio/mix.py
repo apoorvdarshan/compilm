@@ -35,6 +35,7 @@ PEAK_DB = {'clock_tick': -25.0, 'strain': -17.0, 'car_pass': -24.0, 'handle_turn
            'chest_press': -4.0, 'it_breath': -8.0, 'it_inhale': -10.0, 'cloth_slide': -17.0, 'bed_release': -11.0, 'under_rush': -5.0,
            'gasp_cut': -4.0, 'bed_creak_end': -19.0}
 LOOPS = {'room_tone', 'breath_sleep', 'breath_awake', 'breath_fear', 'breath_panic', 'breath_crushed', 'breath_shaky'}
+CLEAN = {name: 'highpass=f=180' for name in LOOPS if name.startswith('breath')}      # a breath has nothing down there; a recording's rumble has
 HITS = {'bed_thud', 'press_hand', 'press_knee', 'chest_press', 'gasp_cut', 'lamp_off', 'clock_tick', 'under_rush'}     # these land on a frame
 
 # how loud the score should be in each section (RMS dB): it is a film of small sounds, and the score stays under them
@@ -42,8 +43,8 @@ TARGET = {'Asleep': -40, 'Cannot move': -36, 'The door': -31, 'It comes in': -33
           'On your chest': -30, 'Eyes shut': -38, 'It is gone': -34, 'Under the blanket': -22, 'Black': -90}
 
 
-def stat(path, what):
-    err = subprocess.run(['ffmpeg', '-hide_banner', '-i', path, '-af', 'volumedetect', '-f', 'null', '-'], capture_output=True, text=True).stderr
+def stat(path, what, pre=None):
+    err = subprocess.run(['ffmpeg', '-hide_banner', '-i', path, '-af', (pre + ',' if pre else '') + 'volumedetect', '-f', 'null', '-'], capture_output=True, text=True).stderr
     return float([l for l in err.splitlines() if what in l][-1].split(':')[1].split()[0])
 
 
@@ -130,10 +131,12 @@ def main():
             raise SystemExit(f'missing sound: {f}')
         lv = e['level']
         if f not in measured:
-            measured[f] = stat(path, 'mean_volume' if lv in LEVEL_DB else 'max_volume')
+            measured[f] = stat(path, 'mean_volume' if lv in LEVEL_DB else 'max_volume', CLEAN.get(f))
         gain = (LEVEL_DB[lv] if lv in LEVEL_DB else PEAK_DB[lv]) - measured[f] + e.get('db', 0.0)
         inputs += (['-stream_loop', '8', '-i', path] if f in LOOPS else ['-i', path])
         chain = f'[{i}:a]aformat=sample_rates=48000:channel_layouts=stereo'
+        if f in CLEAN:
+            chain += ',' + CLEAN[f]
         if lv in PEAK_DB:                                     # a single sound starts where it starts, not where its file does
             if f not in starts:
                 starts[f] = max(0.0, onset(path, 12.0 if lv in HITS else 26.0) - (0.012 if lv in HITS else 0.03))

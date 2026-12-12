@@ -28,10 +28,10 @@ SFX = {
                      'exhale through the nose clearly audible, steady, no snoring, no music, no voices', 12.0, 0.6, True),
     'breath_awake': ('close-up microphone recording of a man breathing in and out through his nose, slow and a little uneven, every '
                      'breath clearly audible, no music, no voices', 10.0, 0.6, True),
-    'breath_fear': ('close-up microphone recording of a frightened man breathing quickly and nervously through his nose and open mouth, '
-                    'tense shallow breaths, every breath clearly audible, no words, no music', 20.0, 0.6, True),
-    'breath_panic': ('a terrified man breathing fast and shallow through his open mouth, panicked, ragged, trembling breaths, hyperventilating '
-                     'quietly, no words, ' + CLOSE, 22.0, 0.5, True),
+    'breath_fear': ('anxious breathing, in and out through the nose, a little faster than normal resting breathing, shaky and shallow, '
+                    'steady rhythm, recorded very close, dry, clearly audible, no words, no music', 20.0, 0.6, True),
+    'breath_panic': ('close-up microphone recording of a terrified man breathing hard through his open mouth: heavy, ragged, shuddering '
+                     'breaths, about one breath every second, no words, no voice, no music', 20.0, 0.6, True),
     'breath_crushed': ('a man struggling to breathe with a great weight on his chest: short strained wheezing gasps, each breath forced, '
                        'no words, ' + CLOSE, 12.0, 0.5, True),
     'breath_shaky': ('a man letting out long shaky trembling breaths of relief after a terrible fright, slowing down, no words, ' + CLOSE,

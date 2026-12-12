@@ -601,7 +601,7 @@ def cues():
         cue(t, 'floor_creak_%d' % (i % 3 + 1), pan=lerp(0.35, 0.0, i / 3.0))
     cue(25.0, 'gown_rustle', pan=-0.3)
     cue(27.15, 'bed_thud')
-    cue(27.2, 'breath_panic', dur=T_SHUT - 0.9 - 27.2)
+    cue(27.2, 'breath_panic', dur=53.4 - 27.2)                 # until its weight is on your chest: then you can hardly breathe at all
     cue(27.2, 'heartbeat_fast', dur=T_SHUT + 1.0 - 27.2)
     for i, (l, t, x, y) in enumerate(STEPS):
         cue(t - 0.02, 'press_knee' if l[0] == 'k' else 'press_hand', pan=clamp((x - BX) / 0.5, -1, 1) * 0.7, db=lerp(-5.0, 0.0, inv(1.9, 0.4, y)), take=i % 3)
@@ -622,6 +622,7 @@ def cues():
     cue(76.2, 'heartbeat_fast', dur=T_CUT - 76.2)
     cue(76.3, 'breath_panic', dur=3.1)
     cue(80.3, 'under_rush', pan=-0.5)
+    cue(80.4, 'breath_panic', dur=2.3)
     cue(82.4, 'it_breath', pan=-0.4)
     cue(T_CUT - 0.42, 'gasp_cut')
     cue(87.6, 'clock_tick', dur=2.2, db=-6.0)
