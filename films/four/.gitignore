@@ -1,0 +1,7 @@
+out/
+*.blend
+*.blend1
+__pycache__/
+.venv/
+.DS_Store
+preview/*.mp4

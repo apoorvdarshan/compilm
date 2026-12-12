@@ -1,0 +1,57 @@
+{
+ "text": "だめ。",
+ "kana": "だめ。",
+ "english": "Don't.",
+ "voice": "RENREN (Japanese, soft and calm)",
+ "model": "eleven_v4",
+ "direction": "[whispers, sharp]",
+ "duration_seconds": 0.88,
+ "characters": [
+  {
+   "char": "だ",
+   "start": 0.16,
+   "end": 0.32
+  },
+  {
+   "char": "め",
+   "start": 0.32,
+   "end": 0.48
+  },
+  {
+   "char": "。",
+   "start": 0.48,
+   "end": 0.88
+  }
+ ],
+ "words": [
+  {
+   "word": "だめ。",
+   "start": 0.16,
+   "end": 0.48
+  }
+ ],
+ "events": [
+  [
+   {
+    "A": 0.85
+   },
+   0.16,
+   0.32
+  ],
+  [
+   {
+    "MBP": 1.0
+   },
+   0.32,
+   0.376
+  ],
+  [
+   {
+    "E": 0.75,
+    "I": 0.15
+   },
+   0.376,
+   0.48
+  ]
+ ]
+}

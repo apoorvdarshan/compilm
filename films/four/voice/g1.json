@@ -1,0 +1,48 @@
+{
+ "text": "え……？",
+ "kana": "え……？",
+ "english": "...What?",
+ "voice": "RENREN (Japanese, soft and calm)",
+ "model": "eleven_v4",
+ "direction": "[startled, breathy]",
+ "duration_seconds": 1.68,
+ "characters": [
+  {
+   "char": "え",
+   "start": 0.88,
+   "end": 1.12
+  },
+  {
+   "char": "…",
+   "start": 1.12,
+   "end": 1.2
+  },
+  {
+   "char": "…",
+   "start": 1.2,
+   "end": 1.28
+  },
+  {
+   "char": "？",
+   "start": 1.28,
+   "end": 1.68
+  }
+ ],
+ "words": [
+  {
+   "word": "え……？",
+   "start": 0.88,
+   "end": 1.12
+  }
+ ],
+ "events": [
+  [
+   {
+    "E": 0.75,
+    "I": 0.15
+   },
+   0.88,
+   1.12
+  ]
+ ]
+}
