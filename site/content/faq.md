@@ -20,7 +20,7 @@ faq:
   - q: "How much does a film cost?"
     a: "A title sting is $149, a teaser $499 and a launch film $1,499. Longer films and series are quoted after a brief. Prices are in US dollars."
   - q: "How does payment work?"
-    a: "You pay 50% to start and the other 50% when the film is delivered."
+    a: "You pay 50% to start and the other 50% when the film is delivered. A title sting is paid in full when you book. You can pay by card on each package's page."
   - q: "How long does a film take?"
     a: "A title sting is ready in 3 days, a teaser in 1 week and a launch film in 2 to 3 weeks. Custom films come with their own timeline. Rush delivery is available for 50% more."
   - q: "How many rounds of changes are included?"
@@ -40,7 +40,7 @@ faq:
   - q: "What rights do I get to the film?"
     a: "You receive the finished film and the code that made it. If you need particular terms, such as exclusivity, put them in your brief so they are agreed before work starts."
   - q: "How do I book a film?"
-    a: "Email apoorvdarshan@gmail.com, or hire us on Upwork or Contra. Tell us what you're launching, who it's for and when it ships, with a link to the product if you have one."
+    a: "Book a package by card on its page, and we email you for the brief. Or write first: email apoorvdarshan@gmail.com, or hire us on Upwork or Contra, and tell us what you're launching, who it's for and when it ships, with a link to the product if you have one."
   - q: "Can I watch a Compilm film first?"
     a: "Yes. blink, satellite and seed are on YouTube, and their code is on GitHub for anyone to read."
 sources:

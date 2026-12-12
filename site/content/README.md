@@ -24,6 +24,12 @@ sources:                      # required whenever the page states outside facts 
   - title: "Name of the official page"
     url: https://example.com/official-page
 offer: { name: "Launch film", price: 1499 }   # package pages only
+checkout:                                      # package pages only: the Contra checkout in the page's Book section
+  link: CjXuL6m0-compilm-launch-film-50percent-to-start   # the payment link's slug on Contra
+  pay: 749.5                                   # what the checkout charges, in US dollars
+  title: "Book a launch film"
+  text: "One or two sentences above the checkout: what is paid now and what is paid later."
+  service: https://contra.com/s/...            # the same package as a Contra service
 # film pages only (all required; the films page and the home page are built from them):
 video: W0XzeUd7pP4                             # YouTube ID
 uploaded: "2026-12-09T12:01:34Z"               # when it went public on YouTube (newest film is listed first)
@@ -119,8 +125,8 @@ and every frame is rendered one by one. Directed by Apoorv Darshan. Website http
   Music score and 13 ElevenLabs sound effects, placed as 18 sound events.
 - Stills: `/images/seed/still-440.jpg`, `/images/seed/still-925.jpg`, `/images/seed/still-1490.jpg`,
   `/images/seed/still-1585.jpg`, `/images/seed/still-1880.jpg`.
-**Packages** (prices in US dollars; 50% to start, 50% on delivery; the client gets the finished film in
-the formats they need and the code that made it):
+**Packages** (prices in US dollars; 50% to start, 50% on delivery, except the title sting, which is paid in
+full when you book; the client gets the finished film in the formats they need and the code that made it):
 
 | Package | Price | Length | Ready in | Includes |
 |---|---|---|---|---|
@@ -132,6 +138,11 @@ the formats they need and the code that made it):
 Add-ons: rush delivery +50%, an extra round of changes $99. Contact: apoorvdarshan@gmail.com, Upwork
 https://www.upwork.com/freelancers/apoorvdarshan or Contra https://contra.com/apoorvxi/services.
 Packages: https://compilm.com/work/#packages
+
+Booking: each package page has a Book section (`#book`) with a Contra checkout that takes the first payment by
+card: $149 for a title sting (the full price), $249.50 for a teaser and $749.50 for a launch film (50% each).
+After a payment we email the client to take the brief. The checkout is a Contra payment link embedded in the
+page; Contra only loads it on the sites allowed in its embed settings (compilm.com).
 
 ## Page map
 

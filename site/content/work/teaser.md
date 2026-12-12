@@ -9,6 +9,12 @@ published: 2026-12-09
 updated: 2026-12-12
 related: [/work/launch-film/, /work/title-sting/, /for/mobile-apps/, /guides/instagram-reels-specs/, /guides/launch-video-length/]
 offer: { name: "Teaser", price: 499 }
+checkout:
+  link: RUPUqNfX-compilm-teaser-50percent-to-start
+  pay: 249.5
+  title: "Book a teaser"
+  text: "Booking a teaser takes half the price: $249.50 now, and the other $249.50 when the film is delivered. Pay by card here, and we email you to take your brief."
+  service: https://contra.com/s/ORMMUPcb-teaser-a-15-to-30-second-launch-film-made-in-code
 faq:
   - q: "How much story fits in a teaser?"
     a: "One idea, told clearly. In blink, the programmer leaves the room, the cursor wakes up and it pushes out of the screen, all within the first 15 seconds. A teaser has about that much story."
@@ -16,6 +22,8 @@ faq:
     a: "No. Apple says app previews must show only content from within the app itself. Use the teaser for launch posts, your website, Product Hunt, social and ads instead."
   - q: "Can a teaser come before a launch film?"
     a: "Yes. They are separate packages, so you can book a teaser to announce the date and a launch film for the day itself."
+  - q: "How is a teaser paid for?"
+    a: "Half to start and half on delivery: $249.50 by card in the checkout on this page, and $249.50 when the film is delivered."
   - q: "What if one round of changes isn't enough?"
     a: "You can add another round for $99."
   - q: "Which version should we post where?"
@@ -51,8 +59,8 @@ A teaser is ready in 1 week. Need it faster? Rush delivery costs 50% more.
 
 ## How it works
 
-1. **Brief.** Tell us what you're launching, who it's for and when it ships, by email at apoorvdarshan@gmail.com, or on [Upwork](https://www.upwork.com/freelancers/apoorvdarshan) or [Contra](https://contra.com/apoorvxi/services).
-2. **Story idea.** We reply with a story idea for the teaser and a timeline. With 30 seconds at most, the idea matters more than anything else in the film, so this is the step to spend your attention on. You pay 50% to start.
+1. **Book or brief.** [Book on this page](#book) by paying 50% to start, and we email you for the brief. Or tell us about the launch first, by email at apoorvdarshan@gmail.com, or on [Upwork](https://www.upwork.com/freelancers/apoorvdarshan) or [Contra](https://contra.com/apoorvxi/services): what you're launching, who it's for and when it ships.
+2. **Story idea.** We reply with a story idea for the teaser and a timeline. With 30 seconds at most, the idea matters more than anything else in the film, so this is the step to spend your attention on. If you wrote to us first, this is when you pay 50% to start.
 3. **Drafts.** You see the film take shape in drafts as we build it in code. One round of changes is included.
 4. **Final film.** You pay the other 50% and get both versions with music and sound, ready to post, plus the code.
 

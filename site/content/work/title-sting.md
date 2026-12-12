@@ -9,6 +9,12 @@ published: 2026-12-09
 updated: 2026-12-12
 related: [/work/teaser/, /work/launch-film/, /films/blink/, /for/developer-tools/, /guides/launch-video-sizes/]
 offer: { name: "Title sting", price: 149 }
+checkout:
+  link: SL9jGEOJ-compilm-title-sting
+  pay: 149
+  title: "Book a title sting"
+  text: "A title sting costs $149 and is paid in full when you book. Pay by card here, and we email you to take your brief: the name, where the sting will be used and when you need it."
+  service: https://contra.com/s/Qc7AOPgX-title-sting-your-products-name-typed-by-the-cursor
 faq:
   - q: "What happens in a title sting?"
     a: "The cursor from blink types your product's name, in 5 to 10 seconds. It works like the end title of blink, where the cursor types the film's name one letter at a time."
@@ -18,6 +24,8 @@ faq:
     a: "Yes. The name is set in the code from the text you send, so check the capitals, spaces and punctuation in your brief."
   - q: "Does the title sting include a round of changes?"
     a: "No round of changes is included in the title sting. You can add one for $99."
+  - q: "How do we pay for a title sting?"
+    a: "In full when you book: $149 by card, in the checkout on this page."
   - q: "Is the sting a clip cut from blink?"
     a: "No. It is rendered from code with your product's name in it. The cursor doing the typing is the one from blink."
 ---
@@ -47,10 +55,11 @@ A title sting is ready in 3 days. If you need it sooner, rush delivery adds 50% 
 
 ## How it works
 
-1. **Brief.** Email apoorvdarshan@gmail.com or message us on [Upwork](https://www.upwork.com/freelancers/apoorvdarshan) or [Contra](https://contra.com/apoorvxi/services) with the name, where the sting will be used and when you need it.
-2. **Story idea.** A sting's story is short, so this step is quick: we reply with how we plan to present the name, and a timeline. You pay 50% to start.
-3. **Drafts.** We build the sting in code and send you drafts along the way, so you see your name on screen before the final render.
-4. **Final film.** You pay the other 50% and receive both versions, ready to post, with the code that made them.
+1. **Book.** [Pay the $149 on this page](#book), by card. A title sting is paid in full when you book. To ask something first, email apoorvdarshan@gmail.com or message us on [Upwork](https://www.upwork.com/freelancers/apoorvdarshan) or [Contra](https://contra.com/apoorvxi/services).
+2. **Brief.** We email you for the name, where the sting will be used and when you need it.
+3. **Story idea.** A sting's story is short, so this step is quick: we reply with how we plan to present the name, and a timeline.
+4. **Drafts.** We build the sting in code and send you drafts along the way, so you see your name on screen before the final render.
+5. **Final film.** You receive both versions, ready to post, with the code that made them.
 
 ## What to send us
 

@@ -6,7 +6,7 @@ section: blog
 h1: "Introducing Compilm and blink"
 summary: "What Compilm is, what blink is, how it was made and how to commission a film of your own."
 published: 2026-12-09
-updated: 2026-12-09
+updated: 2026-12-12
 related: [/films/blink/, /blog/why-make-films-in-code/, /how/blender-python-film/, /work/launch-film/]
 ---
 
@@ -55,6 +55,6 @@ We also make films for other people's launches, the same way we made blink. Ther
 | [Launch film](/work/launch-film/) | $1,499 | 60 to 90 seconds | 2 to 3 weeks |
 | [Custom](/work/custom/) | Quote | Longer films or a series | Quoted |
 
-Prices are in US dollars, and you pay 50% to start and 50% on delivery. Every package comes with the finished film in the formats you need and the code that made it. The title sting is the smallest: the cursor from blink typing your product's name. The launch film is the largest: a film like blink, written for your launch.
+Prices are in US dollars, and you pay 50% to start and 50% on delivery, except for the title sting, which is paid in full when you book. Every package comes with the finished film in the formats you need and the code that made it. The title sting is the smallest: the cursor from blink typing your product's name. The launch film is the largest: a film like blink, written for your launch.
 
 If you're launching on [Product Hunt](/for/product-hunt/), shipping a [developer tool](/for/developer-tools/) or releasing an [open-source project](/for/open-source/), we've written about how a film fits each of those. All the details are on [the packages page](/work/#packages).

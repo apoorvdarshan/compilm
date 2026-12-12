@@ -16,6 +16,9 @@ const ORG_ID = `${SITE}/#organization`
 const EMAIL = 'apoorvdarshan@gmail.com'
 const UPWORK = 'https://www.upwork.com/freelancers/apoorvdarshan'
 const CONTRA = 'https://contra.com/apoorvxi/services'
+// A package's own checkout is a Contra payment link: embedded on the package page, sized by public/checkout.js.
+const CONTRA_EMBED = 'https://contra.com/embed/payment-link/'
+const CONTRA_PAY = 'https://contra.com/payment-link/'
 
 // Section index pages, in the order they appear in the footer.
 const HUBS = {
@@ -32,6 +35,7 @@ const ARTICLE_SECTIONS = new Set(['how', 'guides', 'compare', 'blog', 'for'])
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 const isoDate = (d) => (d instanceof Date ? d.toISOString().slice(0, 10) : String(d ?? '').slice(0, 10))
+const usd = (n) => `$${Number(n).toLocaleString('en-US', Number.isInteger(Number(n)) ? {} : { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 const ld = (obj) => `  <script type="application/ld+json">\n${JSON.stringify(obj, null, 2)}\n  </script>`
 
 const marked = new Marked({ gfm: true })
@@ -170,6 +174,22 @@ function pageLd(p) {
   return out
 }
 
+// The checkout on a package page. The script comes before the frame so it hears the frame's first message.
+function bookSection(p) {
+  const c = p.checkout
+  return `      <section class="book" id="book" aria-labelledby="book-title">
+        <h2 id="book-title">${esc(c.title)}</h2>
+        <p>${marked.parseInline(String(c.text))}</p>
+        <script src="/checkout.js"></script>
+        <div class="checkout">
+          <iframe id="contra-checkout-${esc(c.link)}" src="${CONTRA_EMBED}${esc(c.link)}" allow="payment" title="Checkout: ${esc(p.offer.name.toLowerCase())}, ${usd(c.pay)}" loading="lazy" data-checkout></iframe>
+        </div>
+        <p class="checkout-status" role="status" data-checkout-status></p>
+        <p class="muted">The checkout is run by Contra: your card details go to its payment processor and never pass through this site. If it doesn't load, <a href="${CONTRA_PAY}${esc(c.link)}" rel="noopener">pay on Contra's own page</a>. You can also hire us for this package <a href="${esc(c.service)}" rel="noopener">as a project on Contra</a>, or write to <a href="mailto:${EMAIL}">${EMAIL}</a> first.</p>
+      </section>
+`
+}
+
 function renderPage(p, byPath) {
   const trail = [['/', 'Home']]
   if (p.section !== 'faq') trail.push([SECTION_PATH[p.section], SECTION_LABEL[p.section]])
@@ -205,6 +225,13 @@ ${related.map((r) => `        <li><a href="${r.path}"><strong>${esc(r.h1)}</stro
   const dated = ARTICLE_SECTIONS.has(p.section) && p.section !== 'for'
     ? `      <p class="meta">${p.published === p.updated ? `Published ${fmtDate(p.published)}` : `Updated ${fmtDate(p.updated)}`}</p>\n`
     : ''
+  const bookButton = p.checkout
+    ? `      <div class="actions">
+        <a class="button" href="#book">Book</a>
+        <span class="muted">${usd(p.checkout.pay)}${p.checkout.pay === p.offer.price ? ', paid in full when you book' : ` to start, ${usd(p.offer.price - p.checkout.pay)} on delivery`}</span>
+      </div>
+`
+    : ''
   return `${head({ title: `${p.title} | Compilm`, description: p.description, path: p.path, ogType: ARTICLE_SECTIONS.has(p.section) ? 'article' : 'website', image: p.image, jsonld: [breadcrumbLd(trail), ...pageLd(p)] })}
 <body>
   <a class="skip" href="#main">Skip to the content</a>
@@ -215,13 +242,13 @@ ${navFor(SECTION_PATH[p.section])}
 ${breadcrumbs(trail)}
     <section class="hero hero-article wrap">
       <h1 class="page-title page-title-article">${esc(p.h1)}</h1>
-${p.summary ? `      <p class="lede lede-article">${esc(p.summary)}</p>\n` : ''}${dated}    </section>
+${p.summary ? `      <p class="lede lede-article">${esc(p.summary)}</p>\n` : ''}${dated}${bookButton}    </section>
 ${video}
     <article class="section wrap">
       <div class="prose article">
 ${p.html}
       </div>
-${faq}
+${p.checkout ? bookSection(p) : ''}${faq}
 ${sources}
     </article>
 ${relatedHtml}
@@ -340,6 +367,12 @@ for (const [order, file] of files.entries()) {
   if (data.title?.length > 60) problems.push(`${rel}: title is ${data.title.length} characters (max 60)`)
   if (data.description && (data.description.length < 70 || data.description.length > 165)) problems.push(`${rel}: description is ${data.description.length} characters`)
   if (/—/.test(content + JSON.stringify(data))) problems.push(`${rel}: contains an em dash`)
+  if (data.checkout) {
+    for (const k of ['link', 'pay', 'title', 'text', 'service']) if (!data.checkout[k]) problems.push(`${rel}: checkout needs ${k}`)
+    if (data.section !== 'work' || !data.offer?.price) problems.push(`${rel}: only a package page with an offer can have a checkout`)
+    else if (!(data.checkout.pay > 0 && data.checkout.pay <= data.offer.price)) problems.push(`${rel}: checkout.pay must be between 0 and the package's price`)
+    if (!/^[A-Za-z0-9-]+$/.test(String(data.checkout.link ?? ''))) problems.push(`${rel}: checkout.link is the payment link's slug, letters, digits and hyphens only`)
+  }
   if (data.section === 'films') for (const k of ['video', 'uploaded', 'duration', 'image', 'alt', 'length', 'model', 'language', 'stack', 'code', 'synopsis']) if (!data[k]) problems.push(`${rel}: a film page needs ${k}`)
   pages.push({
     ...data, file: rel, order, h1: data.h1 ?? data.title, html: marked.parse(content).trim().replace(/<table>/g, '<div class="table-wrap"><table>').replace(/<\/table>/g, '</table></div>'),

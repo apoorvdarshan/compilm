@@ -725,3 +725,48 @@ img {
 .footer-pages a {
   color: var(--ash);
 }
+
+/* Booking a package: the Contra checkout on the package pages (checkout.js sizes the frame to its content) */
+.book {
+  max-width: 70ch;
+  margin-top: 3em;
+}
+.book h2 {
+  margin: 0 0 0.8em;
+  font: 700 clamp(1.3rem, 2vw, 1.6rem)/1.25 var(--mono);
+}
+.book p {
+  margin: 0 0 1em;
+}
+.checkout {
+  max-width: 620px;
+  margin: 1.5em 0 1.2em;
+  padding-bottom: 24px;
+  border-radius: 14px;
+  background: var(--white);
+  overflow: hidden;
+}
+.checkout iframe {
+  display: block;
+  width: 100%;
+  height: 800px;
+  border: 0;
+}
+.book .checkout-status {
+  padding: 14px 18px;
+  border: 1px solid var(--white);
+  border-radius: 14px;
+  font-weight: 600;
+}
+.book .checkout-status:empty {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.package-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 20px;
+  margin-top: auto;
+}

@@ -9,6 +9,12 @@ published: 2026-12-09
 updated: 2026-12-12
 related: [/films/blink/, /work/teaser/, /for/product-hunt/, /guides/product-hunt-launch-video/, /guides/launch-video-checklist/]
 offer: { name: "Launch film", price: 1499 }
+checkout:
+  link: CjXuL6m0-compilm-launch-film-50percent-to-start
+  pay: 749.5
+  title: "Book a launch film"
+  text: "You start a launch film by paying half: $749.50 now, and the other $749.50 when the film is delivered. Pay by card here, and we email you to take your brief."
+  service: https://contra.com/s/mr2MFqAF-launch-film-a-60-to-90-second-short-made-in-code
 faq:
   - q: "How is a launch film different from blink?"
     a: "It is made the same way, entirely in code, but the story is written for your launch. It runs 60 to 90 seconds; blink runs 84."
@@ -18,6 +24,8 @@ faq:
     a: "A version for each place the film will be shown, such as your website, YouTube, Product Hunt and vertical social feeds. List those places in your brief."
   - q: "How many rounds of changes do we get?"
     a: "Two rounds are included. Each extra round costs $99."
+  - q: "When do we pay?"
+    a: "You pay $749.50 to start, by card in the checkout on this page or once you have our story idea, and the other $749.50 when the film is delivered."
   - q: "Can the film be changed after launch?"
     a: "You get the code that made it, so a small change, such as a new name or date on screen, is an edit to the code and a new render rather than a new film."
   - q: "Can we use it on Product Hunt and in ads?"
@@ -56,8 +64,8 @@ A launch film is ready in 2 to 3 weeks. The time goes into writing the story, bu
 
 ## How it works
 
-1. **Brief.** Email apoorvdarshan@gmail.com or message us on [Upwork](https://www.upwork.com/freelancers/apoorvdarshan) or [Contra](https://contra.com/apoorvxi/services): what you're launching, who it's for, when it ships and where the film will be seen first.
-2. **Story idea.** We reply with a story idea and a timeline. This is the best moment to change direction, before the film is built. You pay 50% to start.
+1. **Book or brief.** [Book on this page](#book) with the first 50%, and we email you for the brief. Or send the brief first: email apoorvdarshan@gmail.com or message us on [Upwork](https://www.upwork.com/freelancers/apoorvdarshan) or [Contra](https://contra.com/apoorvxi/services) with what you're launching, who it's for, when it ships and where the film will be seen first.
+2. **Story idea.** We reply with a story idea and a timeline. This is the best moment to change direction, before the film is built. If you haven't booked yet, you pay 50% to start.
 3. **Drafts.** We build the film in code and share drafts as it comes together. Two rounds of changes are included.
 4. **Final film.** You pay the other 50% and get the film in every format you need, ready to post, along with the code that made it.
 
