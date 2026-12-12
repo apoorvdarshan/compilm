@@ -142,6 +142,28 @@ class Graph:
         self.link(em.outputs[0], mix.inputs[2])
         self.link(mix.outputs[0], out.inputs['Surface'])
 
+    def emit_rgb(self, r, g, b, alpha=None):
+        """Finish the material: emission of a colour, given as three scene-linear values (numbers or S)."""
+        out = self.new('ShaderNodeOutputMaterial')
+        em = self.new('ShaderNodeEmission')
+        em.inputs['Strength'].default_value = 1.0
+        if all(isinstance(c, (int, float)) for c in (r, g, b)):
+            em.inputs['Color'].default_value = (float(r), float(g), float(b), 1.0)
+        else:
+            cc = self.new('ShaderNodeCombineColor')
+            for i, c in enumerate((r, g, b)):
+                _feed(self, cc.inputs[i], c)
+            self.link(cc.outputs[0], em.inputs['Color'])
+        if alpha is None:
+            self.link(em.outputs[0], out.inputs['Surface'])
+            return
+        tr = self.new('ShaderNodeBsdfTransparent')
+        mix = self.new('ShaderNodeMixShader')
+        _feed(self, mix.inputs[0], alpha)
+        self.link(tr.outputs[0], mix.inputs[1])
+        self.link(em.outputs[0], mix.inputs[2])
+        self.link(mix.outputs[0], out.inputs['Surface'])
+
 
 def _feed(g, in_sock, v):
     """Connect a value (number, tuple, S or V) to an input socket."""
@@ -383,7 +405,9 @@ def material(name):
     m = bpy.data.materials.new(name)
     if m.node_tree is None:
         m.use_nodes = True
-    return m, Graph(m.node_tree)
+    g = Graph(m.node_tree)
+    g.name = name
+    return m, g
 
 
 def set_value(mat, name, value):

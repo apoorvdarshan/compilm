@@ -25,7 +25,7 @@ def mat_wall(name, base, top, z0=0.25, z1=1.0):
 
 def build(col):
     wall = mat_wall('wall', 0.30, 0.46)
-    leaf = look.mat_flat('door_leaf', 0.16)
+    leaf = mat_wall('door_leaf', 0.06, 0.52, z0=-0.25, z1=0.66) if look.COLOUR else look.mat_flat('door_leaf', 0.16)
     wood = look.mat_flat('door_wood', 0.42)
     ink = look.mat_ink('room_ink')
     y = WALL_Y

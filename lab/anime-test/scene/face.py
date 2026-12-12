@@ -606,6 +606,24 @@ def mat_eye(d, name='eye', pitch=look.FINE):
     half = N.minimum(N.maximum(0.15 * hw + 0.55 * below, 0.15 * hw), 0.66 * hw)
     body = N.both(below > 0.0, N.absolute(hx) < half)
     dark = N.over(dark, 1.0, N.both(N.either(head, body), win, rise > 0.001))
+    if look.COLOUR:
+        C, cmix = look.rgb, look.cmix
+        up = N.linstep(-1.0, 1.0, pz / R)                          # 0 at the bottom of the iris .. 1 at the top
+        col = cmix(C('#FFD45E'), C('#F0641E'), up)                 # gold below, deep orange above
+        col = cmix(col, C('#B8320F'), strokes * 0.75)              # the radial strokes
+        col = cmix(col, C('#FFF2A8'), N.both(pz < (-0.64 * R + 0.50 * q), 1.0 - strokes) * 0.85)   # glow along the bottom
+        col = cmix(col, C('#6E1A12'), hood)                        # the lid's shadow on the iris
+        col = cmix(col, C('#3A0D12'), N.both(r > R * (1.0 - ring), 1.0 - gap))      # the ring that closes it
+        col = cmix(col, C('#FFE08A'), N.both(r > pupil, r < pupil + 0.07 * R0, 1.0 - hood))
+        col = cmix(col, C('#1C0710'), r < pupil)
+        white = cmix(C('#FFFFFF'), C('#CFC6EC'), (lv > 0.76) * g.scene_val('at_lidshade'))
+        col = cmix(white, col, iris)
+        col = cmix(col, C('#3A0D12'), N.both(sd < 0.035 * R0, iris))
+        col = cmix(col, C('#FFFFFF'), N.either(win, dot))
+        col = cmix(col, C('#12060F'), N.both(N.either(head, body), win, rise > 0.001))
+        col = cmix(col, C('#3A2358'), look.cast_shadow(g))         # under the fringe the eye is lost in shadow
+        g.emit_rgb(col[0], col[1], col[2])
+        return m
     dark = N.over(dark, 1.0, look.cast_shadow(g))              # under the fringe the eye is lost in black
     look.finish(g, dark, pitch=pitch)
     return m
@@ -623,6 +641,13 @@ def mat_mouth(name='mouth'):
     tx = sx * (1.0 / 0.62)
     tz = above_lip / N.maximum(tongue * 0.30, 0.001)
     tongue_mask = N.both((tx * tx + tz * tz) < 1.0, tongue > 0.02)
+    if look.COLOUR:
+        C, cmix = look.rgb, look.cmix
+        col = cmix(C('#5A1230'), C('#FFFFFF'), below_lip < teeth * 0.24)
+        col = cmix(col, C('#E8687F'), tongue_mask)
+        col = cmix(col, C('#2E0A1C'), look.cast_shadow(g))
+        g.emit_rgb(col[0], col[1], col[2])
+        return m
     ink = look.screen(g, dark)
     ink = N.over(ink, look.screen(g, 0.30, pitch=look.FINE), tongue_mask)             # a finer tone for the tongue
     ink = N.maximum(ink, look.cast_shadow(g))

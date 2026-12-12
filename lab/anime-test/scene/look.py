@@ -60,6 +60,10 @@ def screen(g, darkness, pitch=PITCH):
 
 def finish(g, darkness, alpha=None, pitch=PITCH):
     """Darkness (0 paper .. 1 ink, between = screentone) -> the material's emission."""
+    if COLOUR:
+        r, gg, b = ramp(darkness, palette(g))
+        g.emit_rgb(r, gg, b, alpha)
+        return
     if isinstance(darkness, (int, float)):
         d = float(darkness)
         if d <= 0.0 or d >= 1.0:
@@ -124,5 +128,80 @@ def mat_toon(name, base=0.0, form=0.35, form_at=0.12, cast=1.0, cast_soft=None, 
         if cast_soft is not None:
             d = N.over(d, cast_soft, cast_shadow(g, tilt=(0.0, 0.0, -0.22)))
         d = N.over(d, cast, cast_shadow(g))
+    finish(g, d)
+    return m
+
+# ---------------------------------------------------------------- colour
+# The colour version of the look.  A material still works out a darkness between 0 and 1; instead of printing
+# it as paper, screentone and ink, `finish` reads it off the material's own colour ramp: 0 is the surface in
+# the light, 1 its deepest shadow (or the line colour), and the steps between are its flat shade tones.
+COLOUR = True
+PAL = {
+    'default':   [(0.0, '#F2F2F2'), (1.0, '#141018')],
+    'skin':      [(0.0, '#FFE8DA'), (0.20, '#F9C9BC'), (0.35, '#F2B3AC'), (1.0, '#B9708C')],
+    'tone':      [(0.0, '#FFE8DA'), (0.18, '#F7BEB6'), (1.0, '#B9708C')],
+    'neck':      [(0.0, '#FBD9CB'), (1.0, '#A9627F')],
+    'hair':      [(0.0, '#D9CCFF'), (0.35, '#8466F2'), (0.70, '#4A2FA8'), (1.0, '#2B176B')],
+    'hair_line': [(0.0, '#A48BFF'), (1.0, '#A48BFF')],
+    'hull':      [(0.0, '#2A0F2E'), (1.0, '#2A0F2E')],
+    'ink':       [(0.0, '#2A0F2E'), (1.0, '#2A0F2E')],
+    'top':       [(0.0, '#F0527A'), (0.64, '#C2214D'), (1.0, '#6A1136')],
+    'collar':    [(0.0, '#FFF3DC'), (1.0, '#CFA7B8')],
+    'wall':      [(0.0, '#7AD9D2'), (0.30, '#2E9FAE'), (0.46, '#1C6F8E'), (1.0, '#0E2C4A')],
+    'door_leaf': [(0.0, '#FFF3D6'), (0.30, '#F1D6A4'), (0.60, '#D9A873'), (1.0, '#7C6A52')],
+    'door_wood': [(0.0, '#B56A3C'), (0.42, '#7A3F27'), (1.0, '#2C130C')],
+    'room_ink':  [(0.0, '#140A2A'), (1.0, '#140A2A')],
+}
+
+
+def rgb(c):
+    """'#RRGGBB' (as seen on screen) -> scene-linear (r, g, b)."""
+    c = c.lstrip('#')
+    v = [int(c[i:i + 2], 16) / 255.0 for i in (0, 2, 4)]
+    return tuple((x / 12.92) if x <= 0.04045 else ((x + 0.055) / 1.055) ** 2.4 for x in v)
+
+
+def cmix(a, b, t):
+    """Colour a where t = 0, colour b where t = 1 (colours are triples of numbers or S)."""
+    return tuple(x + (y - x) * t for x, y in zip(a, b))
+
+
+def palette(g):
+    return PAL.get(getattr(g, 'name', '').split('.')[0], PAL['default'])
+
+
+def ramp(darkness, stops):
+    """Darkness 0..1 -> (r, g, b) along a list of (darkness, '#RRGGBB') stops."""
+    pts = [(float(d), rgb(c)) for d, c in stops]
+    if isinstance(darkness, (int, float)):
+        d = min(max(float(darkness), pts[0][0]), pts[-1][0])
+        for (d0, c0), (d1, c1) in zip(pts, pts[1:]):
+            if d <= d1:
+                k = 0.0 if d1 <= d0 else (d - d0) / (d1 - d0)
+                return tuple(a + (b - a) * k for a, b in zip(c0, c1))
+        return pts[-1][1]
+    col = list(pts[0][1])
+    for (d0, c0), (d1, c1) in zip(pts, pts[1:]):
+        if d1 <= d0 or c0 == c1:
+            continue
+        k = N.linstep(d0, d1, darkness)
+        col = [a + (y - x) * k for a, x, y in zip(col, c0, c1)]
+    return tuple(col)
+
+
+def mat_hair(name='hair'):
+    """Hair: its deep colour, with a broken ring of light across the fringe (the shine anime hair is drawn with):
+    each lock carries its own fleck, a little higher or lower than its neighbour's."""
+    m, g = N.material(name)
+    x, y, z = g.position().xyz()
+    lock = N.floor(x * 250.0)
+    h1 = N.fract(N.sin(lock * 12.9898) * 43758.5453)
+    h2 = N.fract(N.sin(lock * 78.233) * 12345.678)
+    off = N.absolute(z - (0.1565 + (h1 - 0.5) * 0.013))
+    tri = 1.0 - N.absolute(N.fract(x * 250.0) - 0.5) * 2.0           # 0 at a lock's edges .. 1 in its middle
+    half = (0.0028 + 0.0042 * h2) * (0.25 + 0.75 * tri)
+    front = y < 0.03
+    d = N.over(1.0, 0.70, N.both(off < half + 0.0028, front))
+    d = N.over(d, 0.35, N.both(off < half, front))
     finish(g, d)
     return m

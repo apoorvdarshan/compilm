@@ -14,7 +14,7 @@ from . import lipsync
 FPS = 24
 FRAMES = 240
 CUT_B, CUT_C, CUT_BLACK = 3.0, 7.0, 9.5        # seconds
-VOICE_AT = 3.40
+VOICE_AT = 3.10                                  # the line (voice/line_v4) starts here and ends at 7.18 s, just over the cut
 
 
 def shot(t):
@@ -77,9 +77,9 @@ def head(t):
     if s == 'B':
         tb = t - CUT_B
         # facing us.  The chin dips a little into the first word and again into "right behind you".
-        pitch = 1.0 + 1.6 * bump(0.30, 1.10, tb) + 2.2 * ease(1.55, 2.05, tb) - 1.2 * ease(2.95, 3.6, tb)
+        pitch = 1.0 + 1.6 * bump(0.12, 0.95, tb) + 2.2 * ease(2.50, 3.00, tb) - 1.2 * ease(3.70, 4.0, tb)
         yaw = -1.5 + 1.5 * ease(0.2, 1.2, tb)
-        roll = -1.2 * ease(1.6, 2.2, tb)
+        roll = -1.2 * ease(2.5, 3.1, tb)
         return yaw, pitch, roll
     if s == 'C':
         tc = t - CUT_C
@@ -91,15 +91,24 @@ def breath(t):
     """Chest rise, 0..1: slow and shallow, faster once the line is said."""
     if t < CUT_B:
         return 0.5 - 0.5 * math.cos(2.0 * math.pi * t / 3.4)
-    if t < 5.95:
+    if t < 7.2:
         return 0.3
-    return 0.5 - 0.5 * math.cos(2.0 * math.pi * (t - 5.95) / 1.55)
+    return 0.5 - 0.5 * math.cos(2.0 * math.pi * (t - 7.2) / 1.55)
 
 
 # ---------------------------------------------------------------- the face
 class Acting:
     def __init__(self, root, take='line'):
         self.track = lipsync.Track(os.path.join(root, 'voice', take + '.json'), VOICE_AT)
+        # when she says "behind": her eyes go past the lens on that word
+        import json
+        words = json.load(open(os.path.join(root, 'voice', take + '.json')))['words']
+        w = next((x for x in words if x['word'].lower().startswith('behind')), words[-2])
+        self.behind = (VOICE_AT + w['start'], VOICE_AT + w['end'])
+        # the pause between her two sentences, where she takes a shaky breath
+        ends = [x for x in words if x['word'].endswith('.')]
+        i = words.index(ends[0]) if ends else 0
+        self.gap = (VOICE_AT + words[i]['end'], VOICE_AT + words[min(i + 1, len(words) - 1)]['start'])
 
     def face(self, t):
         """The pose of the face at the time of a drawing."""
@@ -119,11 +128,15 @@ class Acting:
             p['brow'] = 0.85 * ease(0.55, 1.5, tb) + 0.15 * ease(2.0, 2.4, tb)
             p['tight'] = 0.45 * ease(0.7, 1.6, tb) - 0.45 * ease(3.2, 3.9, tb)
             # on "behind" (5.08 - 5.36 s) her eyes go to something just above the lens, and come back
-            flick = keys([(5.02, 0.0), (5.10, 1.0), (5.44, 1.0), (5.56, 0.0)], t)
+            b0, b1 = self.behind
+            flick = keys([(b0 - 0.06, 0.0), (b0 + 0.03, 1.0), (b1 + 0.08, 1.0), (b1 + 0.20, 0.0)], t)
             p['gaze'] = (0.0006 * flick, 0.0030 * flick)
-            p['wide'] = 0.35 * flick + 0.25 * ease(6.0, 7.0, t)
-            p['pupil'] = 1.0 - 0.34 * ease(5.95, 7.0, t)
+            p['wide'] = 0.35 * flick + 0.25 * ease(b1, 7.0, t)
+            p['pupil'] = 1.0 - 0.34 * ease(b0, 7.0, t)
             p['mouth'] = self.track.weights(t)
+            g0, g1 = self.gap
+            if g0 + 0.18 < t < g1 - 0.10:                              # lips parted, trembling, for the breath
+                p['mouth'] = {'A': 0.15 + 0.05 * math.sin(t * 38.0)}
         elif s == 'C':
             tc = t - CUT_C
             p['brow'] = 0.6 - 0.6 * ease(0.8, 2.0, tc)

@@ -19,7 +19,7 @@ argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else sys.argv[1:]
 args = dict(a.lstrip('-').split('=', 1) if '=' in a else (a.lstrip('-'), '1') for a in argv if a.startswith('--'))
 
 percent = int(args.get('percent', 100))
-fm = film.Film(ROOT, samples=int(args.get('samples', 24)), percent=percent, take=args.get('take', 'line'))
+fm = film.Film(ROOT, samples=int(args.get('samples', 24)), percent=percent, take=args.get('take', 'line_v4'))
 sc = fm.sc
 out = os.path.join(ROOT, args.get('out', 'out/frames'))
 os.makedirs(out, exist_ok=True)

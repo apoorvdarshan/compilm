@@ -75,7 +75,7 @@ class Character:
             for ob, k in ((self.neck, 0.8), (self.torso, 1.0), (self.collar, 0.7)):
                 self.hulls.append((geo.add_hull(ob, m['hull'], 0.0020 * k), k))
         if self.hair:
-            m['hair'] = look.mat_ink('hair')
+            m['hair'] = look.mat_hair('hair') if look.COLOUR else look.mat_ink('hair')
             m['hair_line'] = look.mat_flat('hair_line', 0.0)
             self.hair.build(self.col, m['hair'], m['hair_line'], still, self.body)
             self.hair.cap.parent = self.root
@@ -132,6 +132,21 @@ def mat_skin(hd, name='skin'):
     lower = x1 + (z1 - z) * ((x2 - x1) / (z1 - z2))
     plane = x > N.maximum(upper, lower)
     dark = plane * hd.get('cheek_tone', 0.2)
-    dark = N.over(dark, 1.0, look.cast_shadow(g))
+    shadow = look.cast_shadow(g)
+    dark = N.over(dark, 1.0, shadow)
+    if look.COLOUR:
+        col = look.ramp(dark, look.palette(g))
+        front = (y < 0.0) * (1.0 - shadow)
+        # a soft blush under each eye, and a little colour on the lower lip
+        bx = (N.absolute(x) - 0.041) * (1.0 / 0.019)
+        bz = (z - 0.0635) * (1.0 / 0.0085)
+        blush = (1.0 - N.smoothstep(0.30, 1.0, N.sqrt(bx * bx + bz * bz))) * front * 0.55
+        col = look.cmix(col, look.rgb('#FF9A9E'), blush)
+        lx = x * (1.0 / 0.0100)
+        lz = (z - 0.0222) * (1.0 / 0.0034)
+        lip = (1.0 - N.smoothstep(0.55, 1.0, N.sqrt(lx * lx + lz * lz))) * front * 0.60
+        col = look.cmix(col, look.rgb('#F07F8C'), lip)
+        g.emit_rgb(col[0], col[1], col[2])
+        return m
     look.finish(g, dark)
     return m

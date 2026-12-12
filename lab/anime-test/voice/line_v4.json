@@ -1,0 +1,261 @@
+{
+ "text": "Don't turn around. It's right behind you.",
+ "voice": "Sarah",
+ "model": "eleven_v4",
+ "direction": "[whispers, frightened] Don't turn around. [shaky breath] It's right behind you.",
+ "duration_seconds": 4.08,
+ "characters": [
+  {
+   "char": " ",
+   "start": 0.144,
+   "end": 0.16
+  },
+  {
+   "char": "D",
+   "start": 0.16,
+   "end": 0.213
+  },
+  {
+   "char": "o",
+   "start": 0.213,
+   "end": 0.267
+  },
+  {
+   "char": "n",
+   "start": 0.267,
+   "end": 0.32
+  },
+  {
+   "char": "'",
+   "start": 0.32,
+   "end": 0.36
+  },
+  {
+   "char": "t",
+   "start": 0.36,
+   "end": 0.4
+  },
+  {
+   "char": " ",
+   "start": 0.4,
+   "end": 0.48
+  },
+  {
+   "char": "t",
+   "start": 0.48,
+   "end": 0.52
+  },
+  {
+   "char": "u",
+   "start": 0.52,
+   "end": 0.56
+  },
+  {
+   "char": "r",
+   "start": 0.56,
+   "end": 0.6
+  },
+  {
+   "char": "n",
+   "start": 0.6,
+   "end": 0.64
+  },
+  {
+   "char": " ",
+   "start": 0.64,
+   "end": 0.72
+  },
+  {
+   "char": "a",
+   "start": 0.72,
+   "end": 0.813
+  },
+  {
+   "char": "r",
+   "start": 0.813,
+   "end": 0.907
+  },
+  {
+   "char": "o",
+   "start": 0.907,
+   "end": 1.0
+  },
+  {
+   "char": "u",
+   "start": 1.0,
+   "end": 1.093
+  },
+  {
+   "char": "n",
+   "start": 1.093,
+   "end": 1.187
+  },
+  {
+   "char": "d",
+   "start": 1.187,
+   "end": 1.28
+  },
+  {
+   "char": ".",
+   "start": 1.28,
+   "end": 1.6
+  },
+  {
+   "char": " ",
+   "start": 1.6,
+   "end": 1.92
+  },
+  {
+   "char": " ",
+   "start": 2.56,
+   "end": 2.64
+  },
+  {
+   "char": "I",
+   "start": 2.64,
+   "end": 2.68
+  },
+  {
+   "char": "t",
+   "start": 2.68,
+   "end": 2.72
+  },
+  {
+   "char": "'",
+   "start": 2.72,
+   "end": 2.76
+  },
+  {
+   "char": "s",
+   "start": 2.76,
+   "end": 2.8
+  },
+  {
+   "char": " ",
+   "start": 2.8,
+   "end": 2.92
+  },
+  {
+   "char": "r",
+   "start": 2.92,
+   "end": 2.944
+  },
+  {
+   "char": "i",
+   "start": 2.944,
+   "end": 2.968
+  },
+  {
+   "char": "g",
+   "start": 2.968,
+   "end": 2.992
+  },
+  {
+   "char": "h",
+   "start": 2.992,
+   "end": 3.016
+  },
+  {
+   "char": "t",
+   "start": 3.016,
+   "end": 3.04
+  },
+  {
+   "char": " ",
+   "start": 3.04,
+   "end": 3.16
+  },
+  {
+   "char": "b",
+   "start": 3.16,
+   "end": 3.2
+  },
+  {
+   "char": "e",
+   "start": 3.2,
+   "end": 3.24
+  },
+  {
+   "char": "h",
+   "start": 3.24,
+   "end": 3.28
+  },
+  {
+   "char": "i",
+   "start": 3.28,
+   "end": 3.333
+  },
+  {
+   "char": "n",
+   "start": 3.333,
+   "end": 3.387
+  },
+  {
+   "char": "d",
+   "start": 3.387,
+   "end": 3.44
+  },
+  {
+   "char": " ",
+   "start": 3.44,
+   "end": 3.52
+  },
+  {
+   "char": "y",
+   "start": 3.52,
+   "end": 3.6
+  },
+  {
+   "char": "o",
+   "start": 3.6,
+   "end": 3.68
+  },
+  {
+   "char": "u",
+   "start": 3.68,
+   "end": 3.76
+  },
+  {
+   "char": ".",
+   "start": 3.76,
+   "end": 4.08
+  }
+ ],
+ "words": [
+  {
+   "word": "Don't",
+   "start": 0.16,
+   "end": 0.4
+  },
+  {
+   "word": "turn",
+   "start": 0.48,
+   "end": 0.64
+  },
+  {
+   "word": "around.",
+   "start": 0.72,
+   "end": 1.6
+  },
+  {
+   "word": "It's",
+   "start": 2.64,
+   "end": 2.8
+  },
+  {
+   "word": "right",
+   "start": 2.92,
+   "end": 3.04
+  },
+  {
+   "word": "behind",
+   "start": 3.16,
+   "end": 3.44
+  },
+  {
+   "word": "you.",
+   "start": 3.52,
+   "end": 4.08
+  }
+ ]
+}
