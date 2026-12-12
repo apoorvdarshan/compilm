@@ -22,7 +22,7 @@ faq:
   - q: "How does payment work?"
     a: "You pay 50% to start and the other 50% when the film is delivered. A title sting is paid in full when you book. You can pay by card on each package's page."
   - q: "How long does a film take?"
-    a: "A title sting is ready in 3 days, a teaser in 1 week and a launch film in 2 to 3 weeks. Custom films come with their own timeline. Rush delivery is available for 50% more."
+    a: "A title sting is ready in 2 days, a teaser in 5 days and a launch film in 2 weeks. Custom films come with their own timeline. Rush delivery is available for 50% more."
   - q: "How many rounds of changes are included?"
     a: "The teaser includes one round of changes and the launch film two; the title sting includes none. An extra round costs $99."
   - q: "Will I see the film before it's finished?"

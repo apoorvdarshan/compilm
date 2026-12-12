@@ -6,7 +6,7 @@ section: compare
 h1: "Code-made film vs AI video generators"
 summary: "Both use AI, at different points: how a film written in code differs from a clip generated from a prompt, and when each fits."
 published: 2026-12-09
-updated: 2026-12-09
+updated: 2026-12-12
 related: [/compare/code-made-film-vs-motion-graphics/, /blog/why-make-films-in-code/, /how/sound-cue-sheet/, /films/blink/]
 sources:
   - title: "Veo, Google DeepMind"
@@ -35,7 +35,7 @@ The line isn't AI against no AI. blink's score is one Eleven Music composition, 
 
 - **Real-looking people, animals and places.** These are hard to build in code: blink never shows its programmer as more than a soft, out-of-focus silhouette.
 - **Trying looks quickly.** Exploring many styles before committing to one.
-- **Speed.** A generator returns a clip much sooner than a film can be written and rendered in code. Our shortest package takes 3 days.
+- **Speed.** A generator returns a clip much sooner than a film can be written and rendered in code. Our shortest package takes 2 days.
 - **Clips where small differences between versions don't matter.**
 
 ## Where a code-made film is the better choice
@@ -54,7 +54,7 @@ The line isn't AI against no AI. blink's score is one Eleven Music composition, 
 | Consistency | Features such as reference images help hold a look across clips | One scene and one set of objects for every shot |
 | Editability | Change the prompt, or use the tool's editing features, and generate again | Change the code and render again; the rest stays as it was |
 | Cost | Set by each tool's own pricing | Packages from $149 to $1,499; longer work is quoted |
-| Time | Each clip is quick to generate; the time goes into trying versions | 3 days to 3 weeks, depending on the package |
+| Time | Each clip is quick to generate; the time goes into trying versions | 2 days to 2 weeks, depending on the package |
 
 ## Using both
 

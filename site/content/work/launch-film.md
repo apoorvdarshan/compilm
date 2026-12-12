@@ -1,6 +1,6 @@
 ---
 title: "Launch film: a 60 to 90 second short made in code"
-description: "A 60 to 90 second film like blink, written for your launch: original music and sound, every format, two rounds of changes. $1,499, ready in 2 to 3 weeks."
+description: "A 60 to 90 second film like blink, written for your launch: original music and sound, every format, two rounds of changes. $1,499, ready in 2 weeks."
 path: /work/launch-film/
 section: work
 h1: "Launch film"
@@ -32,7 +32,7 @@ faq:
     a: "Yes. Launch posts, websites, Product Hunt, social and ads are what a launch film is for."
 ---
 
-The launch film is the package closest to [blink](/films/blink/): a 60 to 90 second film written for your launch, with original music and sound, in every format you need. It costs $1,499, is ready in 2 to 3 weeks and includes two rounds of changes. blink itself runs 84 seconds, so it sits inside the same length.
+The launch film is the package closest to [blink](/films/blink/): a 60 to 90 second film written for your launch, with original music and sound, in every format you need. It costs $1,499, is ready in 2 weeks and includes two rounds of changes. blink itself runs 84 seconds, so it sits inside the same length.
 
 ## A film like blink, about your launch
 
@@ -60,7 +60,7 @@ It suits products with more to say than a feature list: [developer tools](/for/d
 
 ## Timeline
 
-A launch film is ready in 2 to 3 weeks. The time goes into writing the story, building the scene in code, rendering and sound. For scale, blink's 2,016 frames took just under four hours to render on an Apple M4 laptop. If your launch is sooner than that, rush delivery adds 50% to the price.
+A launch film is ready in 2 weeks. The time goes into writing the story, building the scene in code, rendering and sound. For scale, blink's 2,016 frames took just under four hours to render on an Apple M4 laptop. If your launch is sooner than that, rush delivery adds 50% to the price.
 
 ## How it works
 

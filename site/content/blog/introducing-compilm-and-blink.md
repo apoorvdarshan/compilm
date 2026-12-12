@@ -50,9 +50,9 @@ We also make films for other people's launches, the same way we made blink. Ther
 
 | Package | Price | Length | Ready in |
 |---|---|---|---|
-| [Title sting](/work/title-sting/) | $149 | 5 to 10 seconds | 3 days |
-| [Teaser](/work/teaser/) | $499 | 15 to 30 seconds | 1 week |
-| [Launch film](/work/launch-film/) | $1,499 | 60 to 90 seconds | 2 to 3 weeks |
+| [Title sting](/work/title-sting/) | $149 | 5 to 10 seconds | 2 days |
+| [Teaser](/work/teaser/) | $499 | 15 to 30 seconds | 5 days |
+| [Launch film](/work/launch-film/) | $1,499 | 60 to 90 seconds | 2 weeks |
 | [Custom](/work/custom/) | Quote | Longer films or a series | Quoted |
 
 Prices are in US dollars, and you pay 50% to start and 50% on delivery, except for the title sting, which is paid in full when you book. Every package comes with the finished film in the formats you need and the code that made it. The title sting is the smallest: the cursor from blink typing your product's name. The launch film is the largest: a film like blink, written for your launch.

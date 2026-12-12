@@ -130,9 +130,9 @@ full when you book; the client gets the finished film in the formats they need a
 
 | Package | Price | Length | Ready in | Includes |
 |---|---|---|---|---|
-| Title sting | $149 | 5–10 s | 3 days | Their product's name typed by the blink cursor; horizontal and vertical versions |
-| Teaser | $499 | 15–30 s | 1 week | Original short film about the launch; vertical and horizontal; music and sound; 1 round of changes |
-| Launch film | $1,499 | 60–90 s | 2–3 weeks | A film like blink written for the launch; original music and sound; every format; 2 rounds of changes |
+| Title sting | $149 | 5–10 s | 2 days | Their product's name typed by the blink cursor; horizontal and vertical versions |
+| Teaser | $499 | 15–30 s | 5 days | Original short film about the launch; vertical and horizontal; music and sound; 1 round of changes |
+| Launch film | $1,499 | 60–90 s | 2 weeks | A film like blink written for the launch; original music and sound; every format; 2 rounds of changes |
 | Custom | Quote | Longer films or a series | Quoted | Idea, timeline and price after a brief |
 
 Add-ons: rush delivery +50%, an extra round of changes $99. Contact: apoorvdarshan@gmail.com, Upwork

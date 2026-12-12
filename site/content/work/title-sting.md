@@ -1,6 +1,6 @@
 ---
 title: "Title sting: your product's name, typed by the cursor"
-description: "A 5 to 10 second title sting for $149: the cursor from blink types your product's name. Horizontal and vertical versions, ready in 3 days, made in code."
+description: "A 5 to 10 second title sting for $149: the cursor from blink types your product's name. Horizontal and vertical versions, ready in 2 days, made in code."
 path: /work/title-sting/
 section: work
 h1: "Title sting"
@@ -30,7 +30,7 @@ faq:
     a: "No. It is rendered from code with your product's name in it. The cursor doing the typing is the one from blink."
 ---
 
-The title sting is the smallest film we make: 5 to 10 seconds in which the cursor from [blink](/films/blink/) types your product's name. At the end of blink, the cursor types the film's title one letter at a time. A title sting does the same with your name. It costs $149, comes in horizontal and vertical versions and is ready in 3 days.
+The title sting is the smallest film we make: 5 to 10 seconds in which the cursor from [blink](/films/blink/) types your product's name. At the end of blink, the cursor types the film's title one letter at a time. A title sting does the same with your name. It costs $149, comes in horizontal and vertical versions and is ready in 2 days.
 
 ## Who it's for
 
@@ -51,7 +51,7 @@ It fits products whose users spend the day at a keyboard, such as [developer too
 
 ## Timeline
 
-A title sting is ready in 3 days. If you need it sooner, rush delivery adds 50% to the price.
+A title sting is ready in 2 days. If you need it sooner, rush delivery adds 50% to the price.
 
 ## How it works
 

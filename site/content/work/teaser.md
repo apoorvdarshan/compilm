@@ -1,6 +1,6 @@
 ---
 title: "Teaser: a 15 to 30 second launch film, made in code"
-description: "An original 15 to 30 second film about your launch for $499: music and sound, vertical and horizontal versions, one round of changes, ready in 1 week."
+description: "An original 15 to 30 second film about your launch for $499: music and sound, vertical and horizontal versions, one round of changes, ready in 5 days."
 path: /work/teaser/
 section: work
 h1: "Teaser"
@@ -33,7 +33,7 @@ sources:
     url: https://developer.apple.com/app-store/app-previews/
 ---
 
-A teaser is an original short film about what you're launching: 15 to 30 seconds, with music and sound, in vertical and horizontal versions. It costs $499, is ready in 1 week and includes one round of changes. Like every Compilm film, it is made entirely in code: AI writes the code that builds each set, light and camera move, and every frame is rendered one by one.
+A teaser is an original short film about what you're launching: 15 to 30 seconds, with music and sound, in vertical and horizontal versions. It costs $499, is ready in 5 days and includes one round of changes. Like every Compilm film, it is made entirely in code: AI writes the code that builds each set, light and camera move, and every frame is rendered one by one.
 
 ## What fits in 30 seconds
 
@@ -55,7 +55,7 @@ Less than you might think, and more than a logo. A teaser has room for one idea 
 
 ## Timeline
 
-A teaser is ready in 1 week. Need it faster? Rush delivery costs 50% more.
+A teaser is ready in 5 days. Need it faster? Rush delivery costs 50% more.
 
 ## How it works
 

@@ -6,7 +6,7 @@ section: compare
 h1: "Code-made film vs motion graphics"
 summary: "What separates a film written in code from motion graphics, and when each is the better choice for a launch video."
 published: 2026-12-09
-updated: 2026-12-09
+updated: 2026-12-12
 related: [/compare/code-made-film-vs-ai-video-generators/, /how/animation-functions-of-time/, /work/title-sting/, /films/blink/]
 sources:
   - title: "Motion graphics software, Adobe After Effects"
@@ -56,7 +56,7 @@ The strength of a code-made film is story and light: a character, a place and a 
 | Consistency | Matches your brand assets and design system | One scene with one set of objects, built the same way every time |
 | Editability | Edits happen in the project file, in the tool it was made with | Edits are changes to text files, readable as diffs |
 | Cost | Depends on the scope and on who makes it | Our packages run from $149 for a title sting to $1,499 for a launch film; longer work is quoted |
-| Time | Depends on the scope | 3 days for a title sting to 2 to 3 weeks for a launch film; blink took just under four hours to render |
+| Time | Depends on the scope | 2 days for a title sting to 2 weeks for a launch film; blink took just under four hours to render |
 
 ## Using both
 

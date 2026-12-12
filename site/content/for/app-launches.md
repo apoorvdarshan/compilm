@@ -5,7 +5,7 @@ path: /for/app-launches/
 section: for
 summary: "How a short film fits each stage of an app launch, from the waitlist to the updates that follow."
 published: 2026-12-09
-updated: 2026-12-09
+updated: 2026-12-12
 related: [/work/launch-film/, /for/mobile-apps/, /for/product-hunt/, /guides/launch-video-checklist/, /films/blink/]
 faq:
   - q: "Should the film show our app's interface?"
@@ -15,7 +15,7 @@ faq:
   - q: "We launch on the web and on phones on the same day. Which formats do we get?"
     a: "A launch film comes in every format you need, and a teaser or a title sting comes in vertical and horizontal versions. List your channels in the brief so each cut is planned from the start."
   - q: "How far ahead should we start?"
-    a: "Count back from launch day: a title sting is ready in 3 days, a teaser in a week and a launch film in 2 to 3 weeks. Rush delivery costs 50% more."
+    a: "Count back from launch day: a title sting is ready in 2 days, a teaser in 5 days and a launch film in 2 weeks. Rush delivery costs 50% more."
 sources:
   - title: "App Review Guidelines, 2.3 Accurate Metadata (Apple Developer)"
     url: "https://developer.apple.com/app-store/review/guidelines/#accurate-metadata"

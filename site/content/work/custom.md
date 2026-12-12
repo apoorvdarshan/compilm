@@ -37,7 +37,7 @@ The finished film, or films, in the formats you need, and the code that made the
 
 ## Timeline
 
-Quoted with the price. A custom timeline depends on the length, the number of films and how much has to be built. For a sense of scale, the 60 to 90 second launch film takes 2 to 3 weeks.
+Quoted with the price. A custom timeline depends on the length, the number of films and how much has to be built. For a sense of scale, the 60 to 90 second launch film takes 2 weeks.
 
 ## How it works
 
