@@ -15,22 +15,22 @@ argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else sys.argv[1:]
 args = dict(a.lstrip('-').split('=', 1) if '=' in a else (a.lstrip('-'), '1') for a in argv if a.startswith('--'))
 
 VIEWS = {   # name: (yaw, pitch, camera distance, look-at height, ink line width, pose)
-    'front':   (0.0, 0.0, 1.78, 0.105, 0.0011, {}),
-    'quarter': (-38.0, 0.0, 1.78, 0.105, 0.0011, {}),
-    'side':    (-90.0, 0.0, 1.78, 0.105, 0.0011, {}),
-    'low':     (-38.0, 24.0, 1.78, 0.095, 0.0011, {}),
-    'eyes':    (0.0, 0.0, 0.86, 0.103, 0.00055, {'pen': 0.62}),
-    'eyes_q':  (-32.0, 0.0, 0.86, 0.103, 0.00055, {'pen': 0.62}),
-    'blink':   (0.0, 0.0, 0.86, 0.103, 0.00055, {'pen': 0.62, 'blink': 1.0}),
-    'half':    (0.0, 0.0, 0.86, 0.103, 0.00055, {'pen': 0.62, 'blink': 0.5}),
-    'wide':    (0.0, 0.0, 0.86, 0.103, 0.00055, {'pen': 0.62, 'wide': 1.0, 'pupil': 0.5}),
-    'tight':   (0.0, 0.0, 0.86, 0.103, 0.00055, {'pen': 0.62, 'tight': 1.0, 'brow': 1.0}),
+    'front':   (0.0, 0.0, 1.78, 0.094, 0.0020, {}),
+    'quarter': (-38.0, 0.0, 1.78, 0.094, 0.0020, {}),
+    'side':    (-90.0, 0.0, 1.78, 0.094, 0.0020, {}),
+    'low':     (-38.0, 24.0, 1.78, 0.086, 0.0020, {}),
+    'eyes':    (0.0, 0.0, 0.86, 0.094, 0.0020, {'pen': 0.62}),
+    'eyes_q':  (-32.0, 0.0, 0.86, 0.094, 0.0020, {'pen': 0.62}),
+    'blink':   (0.0, 0.0, 0.86, 0.094, 0.0020, {'pen': 0.62, 'blink': 1.0}),
+    'half':    (0.0, 0.0, 0.86, 0.094, 0.0020, {'pen': 0.62, 'blink': 0.5}),
+    'wide':    (0.0, 0.0, 0.86, 0.094, 0.0020, {'pen': 0.62, 'wide': 1.0, 'pupil': 0.5}),
+    'tight':   (0.0, 0.0, 0.86, 0.094, 0.0020, {'pen': 0.62, 'tight': 1.0, 'brow': 1.0}),
 }
 for _k in (25, 50, 75, 100):
-    VIEWS[f'thing{_k}'] = (0.0, 0.0, 0.72, 0.099, 0.00050, {'pen': 0.72, 'wide': _k / 100.0, 'pupil': 0.45, 'thing': _k / 100.0})
+    VIEWS[f'thing{_k}'] = (0.0, 0.0, 0.72, 0.092, 0.0020, {'pen': 0.72, 'wide': _k / 100.0, 'pupil': 0.45, 'thing': _k / 100.0})
 for _v in ('A', 'I', 'U', 'E', 'O', 'MBP', 'FV', 'rest'):
-    VIEWS['m' + _v] = (0.0, 0.0, 0.80, 0.034, 0.00055, {'pen': 0.62, 'mouth': {_v: 1.0}})
-    VIEWS['q' + _v] = (-38.0, 0.0, 0.80, 0.034, 0.00055, {'pen': 0.62, 'mouth': {_v: 1.0}})
+    VIEWS['m' + _v] = (0.0, 0.0, 0.80, 0.026, 0.0020, {'pen': 0.62, 'mouth': {_v: 1.0}})
+    VIEWS['q' + _v] = (-38.0, 0.0, 0.80, 0.026, 0.0020, {'pen': 0.62, 'mouth': {_v: 1.0}})
 
 
 def main():
@@ -40,7 +40,7 @@ def main():
     look.defaults(sc)
     look.set_light(sc, (-0.45, -0.75, 0.50))
     ch = Character().build()
-    wall = look.mat_flat('wall', 0.16)
+    wall = look.mat_flat('wall', float(args.get('wall', 0.0)))      # plain paper behind the head
     geo.mesh_object('wall', [[-3, 1.2, -2], [3, 1.2, -2], [3, 1.2, 3], [-3, 1.2, 3]], [[0, 1, 2, 3]],
                     smooth=False, materials=[wall])
     cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam'))
@@ -54,6 +54,8 @@ def main():
     for name in args.get('views', 'front,quarter,side,eyes,low').split(','):
         yaw, pitch, dist, zc, line, pose = VIEWS[name]
         cam.location = (0.0, -dist, zc)
+        # the outline grows with the drawing, but less than in proportion (a close-up is not drawn with a brush)
+        line = line * (dist / 1.78) ** 0.45
         ch.pose(yaw=yaw, pitch=pitch, line=line, **pose)
         sc.render.filepath = os.path.join(out, f'{prefix}{name}.png')
         t = time.time()

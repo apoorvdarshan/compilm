@@ -10,8 +10,8 @@ from mathutils import Vector
 from . import acting, look, geo, render_setup
 from .character import Character
 
-PEN_PX = {'A': 3.3, 'B': 3.5, 'C': 4.6}        # width of the silhouette line on screen, in pixels of the full frame
-PEN_FINE = {'A': 1.30, 'B': 1.0, 'C': 0.72}    # scale of the fine inner lines (designed at the size of shot B)
+LINE = 0.0020                                  # width of the jaw line at the size of shot B, metres
+PEN_FINE = {'A': 1.45, 'B': 1.0, 'C': 0.66}    # scale of the fine inner lines (designed at the size of shot B)
 LIGHT = {'A': (-0.30, -0.62, 0.72), 'B': (-0.34, -0.74, 0.58), 'C': (-0.34, -0.74, 0.58)}
 
 
@@ -48,8 +48,9 @@ class Film:
         c = acting.camera(t)
         yaw, pitch, roll = acting.head(tp)
         face = self.act.face(tp)
-        px_per_m = c['lens'] / 36.0 * render_setup.WIDTH / c['dist']
-        self.ch.pose(yaw=yaw, pitch=pitch, roll=roll, line=PEN_PX[s] / px_per_m, pen=PEN_FINE[s], **face)
+        # the outline grows with the drawing, but less than in proportion (a close-up is not drawn with a brush)
+        line = LINE * (c['dist'] / 1.86) ** 0.45
+        self.ch.pose(yaw=yaw, pitch=pitch, roll=roll, line=line, pen=PEN_FINE[s], **face)
         look.set_light(self.sc, LIGHT[s])
         cam = self.cam
         cam.data.lens = c['lens']

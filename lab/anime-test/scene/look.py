@@ -15,8 +15,11 @@ from . import nodes as N
 
 PAPER = 0.90            # scene-linear value of the paper (about 243/255 on screen)
 INK = 0.005             # scene-linear value of the ink (about 16/255 on screen)
-CELLS = 265.0           # screentone dots across the frame width, measured along the 45 degree screen
-ASPECT = 818.0 / 1920.0
+PITCH = 5.0             # the dot screen's lattice step in pixels of the full frame, along x and along y: (5, 5) is a
+                        # 45 degree screen of 7.07 px.  Whole pixels, so every dot lands on the pixel grid the same
+                        # way and the tone has no beat or moire.
+FINE = 4.0              # a finer screen for small areas (the inside of the eye, the mouth)
+WIDTH_PX, HEIGHT_PX = 1920.0, 818.0
 RAY_LIFT = 0.0032       # cast-shadow rays start this far above the surface: clear of the ink hull and the
                         # face's own drawn features, so only real casters (hair, head, body) are found
 
@@ -33,27 +36,36 @@ def defaults(scene):
     scene['at_tone_shift'] = 0.0          # added to every screentone (fades)
 
 
-def screen(g, darkness, cells=CELLS):
-    """Screentone: 1 where there is ink.  darkness 0 -> none, 0.5 -> checker, 1 -> solid."""
+def screen(g, darkness, pitch=PITCH):
+    """Screentone: 1 where there is ink.  `darkness` is the share of the paper that is inked: round black dots
+    up to one half, round white dots in black above it; 0 is bare paper and 1 solid ink."""
     wx, wy, _ = g.window().xyz()
-    a = wx * cells
-    b = wy * (cells * ASPECT)
-    u = (a + b) * (math.sqrt(0.5) * 2.0 * math.pi)
-    v = (b - a) * (math.sqrt(0.5) * 2.0 * math.pi)
-    threshold = 0.5 - 0.25 * (N.cos(u) + N.cos(v))
+    px = wx * WIDTH_PX
+    py = wy * HEIGHT_PX
+    u = (px + py) * (0.5 / pitch)
+    v = (py - px) * (0.5 / pitch)
+    fu, fv = N.fract(u) - 0.5, N.fract(v) - 0.5
+    r_black = fu * fu + fv * fv                               # squared distance to the middle of a cell
+    gu, gv = N.fract(u + 0.5) - 0.5, N.fract(v + 0.5) - 0.5
+    r_white = gu * gu + gv * gv                               # ... and to a corner of a cell
     if isinstance(darkness, (int, float)):
-        return threshold < float(darkness)
-    return threshold < darkness
+        d = float(darkness)
+        if d <= 0.5:
+            return r_black < (d / math.pi)
+        return 1.0 - (r_white < ((1.0 - d) / math.pi))
+    black_dots = r_black < (darkness * (1.0 / math.pi))
+    white_dots = 1.0 - (r_white < ((1.0 - darkness) * (1.0 / math.pi)))
+    return N.mix(black_dots, white_dots, darkness > 0.5)
 
 
-def finish(g, darkness, alpha=None, cells=CELLS):
+def finish(g, darkness, alpha=None, pitch=PITCH):
     """Darkness (0 paper .. 1 ink, between = screentone) -> the material's emission."""
     if isinstance(darkness, (int, float)):
         d = float(darkness)
         if d <= 0.0 or d >= 1.0:
             g.emit(PAPER if d <= 0.0 else INK, alpha)
             return
-    ink = screen(g, darkness, cells)
+    ink = screen(g, darkness, pitch)
     g.emit(PAPER + (INK - PAPER) * ink, alpha)
 
 
