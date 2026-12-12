@@ -36,7 +36,7 @@ and the only thing downloaded is a font.
 | | |
 |---|---|
 | Length | 90 s, 24 fps, 1920×818 (2.35:1), one shot |
-| Render | Blender 5.3 Cycles on the Apple GPU (Metal), AgX, 64 samples and OpenImageDenoise |
+| Render | Blender 5.3 Cycles on the Apple GPU (Metal), AgX, 64 samples and OpenImageDenoise: about 11 s a frame, 6 h 25 min for all 2,160 frames |
 
 ## Build
 
@@ -55,7 +55,7 @@ The ElevenLabs key is read from a file outside the repository and never stored i
 
 `tools/simview.py` looks at the simulated blanket without building the room; `tools/passes.py` renders what each
 light does on its own; `tools/cache_check.py` reports how much the cloth moves in each part of the film;
-`tools/envelope.py` and `tools/loudness.py` draw a recording's loudness over time as text; `tools/sheet.sh` makes a
-contact sheet of stills.
+`tools/envelope.py` and `tools/loudness.py` draw a recording's loudness over time as text; `tools/qa.py` lists the
+frames that jump for no reason the film's clock knows of; `tools/sheet.sh` makes a contact sheet of stills.
 
 JetBrains Mono is used under the SIL Open Font License (`LICENSES/`).

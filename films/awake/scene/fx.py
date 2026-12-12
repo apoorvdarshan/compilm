@@ -9,23 +9,27 @@ from . import room as RM
 
 HALL_W = 190.0           # the hall lamp
 FAN_W = 1.4              # what of it comes through the glass over the door
-FOG = 0.55               # how much of what is behind it a fresh breath hides
+FOG_YOU, FOG_IT = 0.115, 0.27      # how much of what is behind it one shell of a fresh breath hides: yours, and its
+GAIN_YOU, GAIN_IT = 0.42, 0.75     # and how much light it throws on
 
 
 def breath(coll, M):
-    """One small cloud for every breath you can see: three thin shells of mist inside one another, each fading to
-    nothing at its edge. (Shells rather than a volume: this close to the eye a volume renders as grain.)
-    Returns [(the shells, puff)]."""
+    """One small cloud for every breath you can see: a loose cluster of thin shells of mist, each fading to nothing at
+    its edge. (Shells rather than a volume: this close to the eye a volume renders as grain.) Your own breath is the
+    faintest haze; its breath is thicker. Returns [(the shells, puff)]."""
     out = []
     for i, p in enumerate(ST.puffs()):
         ob = U.sphere(f'breath_{i:02d}', 1.0, coll=coll, mat=M['breath'], segs=32, rings=16)
         shells = [ob]
-        for k, (rad, off) in enumerate(((0.70, (0.20 * math.sin(i * 2.4), 0.30, 0.18 * math.cos(i * 1.7))), (0.50, (-0.22 * math.cos(i * 1.3), -0.12, -0.2 * math.sin(i * 2.9))))):
-            s = U.sphere(f'breath_{i:02d}_{k}', rad, loc=off, coll=coll, mat=M['breath'], segs=32, rings=16)
+        for k in range(5):
+            a, b = 2.4 * k + 1.3 * i, 1.7 * k + 0.9 * i
+            off = (0.62 * math.cos(a) * math.cos(b), 0.62 * math.sin(a) * math.cos(b) + 0.15, 0.5 * math.sin(b))
+            s = U.sphere(f'breath_{i:02d}_{k}', 0.50 + 0.18 * math.sin(3.1 * k + i), loc=off, coll=coll, mat=M['breath'], segs=24, rings=12)
+            s.scale = (1.0 + 0.3 * math.sin(a), 1.0 + 0.3 * math.cos(b), 0.8)
             s.parent = ob
             shells.append(s)
-        for s in shells:
-            s['fog'], s['seed'] = 0.0, float(i) * 3.7 + len(out)
+        for n, s in enumerate(shells):
+            s['fog'], s['seed'], s['gain'] = 0.0, float(i) * 3.7 + 1.9 * n, (GAIN_IT if p[0] == 'it' else GAIN_YOU)
             s.visible_shadow = False
         out.append((shells, p))
     return out
@@ -92,7 +96,7 @@ def pose(R, puffs, t, f):
         r = U.lerp(r0, r1, U.smooth(age / dur) ** 0.6)
         ob.scale = (r * 1.1, r * 1.3, r * 0.85)
         ob.rotation_euler = (0.0, 0.0, 0.5 * age)
-        fog = min(0.6, FOG * dens * U.smooth(age / 0.25) * (1.0 - U.smooth(age / dur)) ** 1.5 * (r0 / r) ** 0.3)
+        fog = (FOG_IT if who == 'it' else FOG_YOU) * dens * U.smooth(age / 0.6) * (1.0 - U.smooth(age / dur)) ** 1.5 * (r0 / r) ** 0.25
         for o in shells:
             o['fog'] = fog
             o.keyframe_insert('["fog"]', frame=f)

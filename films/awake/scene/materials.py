@@ -414,8 +414,13 @@ def build():
     soft = g.math('POWER', g.math('SUBTRACT', 1.0, lw.outputs['Facing']), 2.2)
     curl = g.noise(g.vmath('ADD', g.coords('Object'), comb(g, g.attr('seed').outputs['Fac'], 0.0, 0.0)).outputs[0], scale=1.7, detail=3.0, rough=0.6).outputs['Fac']
     alpha = g.math('MULTIPLY', g.math('MULTIPLY', soft, g.math('MULTIPLY_ADD', sstep(g, 0.25, 0.75, curl), 0.92, 0.08)), g.attr('fog').outputs['Fac'], clamp=True)
-    df = g.node('ShaderNodeBsdfDiffuse', Color=(2.4, 2.5, 2.65, 1.0))          # (mist throws far more light on than a surface would)
-    tl = g.node('ShaderNodeBsdfTranslucent', Color=(6.5, 6.8, 7.2, 1.0))
+    gain = g.attr('gain').outputs['Fac']                                         # (mist throws far more light on than a surface would)
+    df = g.node('ShaderNodeBsdfDiffuse')
+    g.link(g.vmath('SCALE', (2.4, 2.5, 2.65)).outputs['Vector'], df.inputs['Color'])
+    tl = g.node('ShaderNodeBsdfTranslucent')
+    g.link(g.vmath('SCALE', (6.5, 6.8, 7.2)).outputs['Vector'], tl.inputs['Color'])
+    for nd in (df, tl):
+        g.link(gain, nd.inputs['Color'].links[0].from_node.inputs['Scale'])
     lit = g.node('ShaderNodeMixShader')
     lit.inputs[0].default_value = 0.6
     g.link(df.outputs[0], lit.inputs[1])

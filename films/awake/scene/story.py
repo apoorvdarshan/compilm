@@ -546,10 +546,10 @@ def puffs():
         if T_SHUT - 0.4 < te < T_REOPEN + 1.8:
             continue
         k = smooth(inv(34.0, 44.0, te))
-        out.append(('you', te, 2.4, (BX, 0.24, 0.99), (0.0, 0.30, 0.07), 0.035, 0.24, 0.55 * k + 0.2))
+        out.append(('you', te, 2.4, (BX, 0.26, 0.99), (0.0, 0.30, 0.07), 0.08, 0.26, 0.55 * k + 0.2))
     for te in (56.5, 59.7):                                       # its breath, above your face
         out.append(('it', te, 3.8, (BX, 0.50, 1.47), (0.0, -0.085, -0.10), 0.11, 0.38, 0.52))
-    out.append(('it', 82.45, 1.6, (BX - 0.34, 0.40, 0.72), (0.16, -0.16, 0.20), 0.07, 0.26, 0.6))     # and from under the blanket
+    out.append(('it', 82.45, 1.6, (BX - 0.34, 0.40, 0.72), (0.16, -0.16, 0.20), 0.07, 0.26, 1.1))     # and from under the blanket
     return out
 
 
