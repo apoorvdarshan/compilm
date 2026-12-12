@@ -254,12 +254,12 @@
   "name": "cloth_slide"
  },
  {
-  "t": 66.0,
-  "name": "bed_release"
+  "t": 65.98,
+  "name": "lamp_on"
  },
  {
-  "t": 66.25,
-  "name": "lamp_on"
+  "t": 66.0,
+  "name": "bed_release"
  },
  {
   "t": 67.4,

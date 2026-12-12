@@ -377,7 +377,10 @@ def build():
 
     # ---- your eyelids: no light through them, but a little red when the light is on your face
     m, g = new('lid')
-    tr = g.node('ShaderNodeBsdfTranslucent', Color=(0.030, 0.0022, 0.0009, 1.0))
+    tr = g.node('ShaderNodeBsdfTranslucent')
+    thru = g.vmath('SCALE', (0.030, 0.0022, 0.0009))            # times the lid's "glow" (story.lid_glow)
+    g.link(g.attr('glow').outputs['Fac'], thru.inputs['Scale'])
+    g.link(thru.outputs['Vector'], tr.inputs['Color'])
     g.output(tr)
     M['lid'] = m
 

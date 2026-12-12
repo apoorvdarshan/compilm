@@ -69,6 +69,7 @@ def build(coll, lid_mat):
         ob.visible_shadow = False
         ob.visible_diffuse = False
         ob.visible_glossy = False
+        ob['glow'] = 1.0
         lids.append(ob)
     return cam, lids
 
@@ -82,6 +83,10 @@ def pose(cam, lids, t, frame=None, prev=None):
     up, lo = lid_y(ST.lid(t))
     lids[0].location = (0.0, up, -LID_D)
     lids[1].location = (0.0, lo, -LID_D)
+    for ob in lids:
+        ob['glow'] = ST.lid_glow(t)
+        if frame is not None:
+            ob.keyframe_insert('["glow"]', frame=frame)
     if frame is not None:
         cam.keyframe_insert('location', frame=frame)
         cam.keyframe_insert('rotation_euler', frame=frame)

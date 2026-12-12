@@ -527,11 +527,20 @@ def exposure(t):
     """Your eyes close down when the door lets the light in, and take a while to open again when it goes out."""
     if t < T_LAMP_OFF:
         a = smooth(inv(19.3, 22.0, t))
-    elif t < T_LAMP_ON:
-        a = math.exp(-(t - T_LAMP_OFF - 0.4) / 2.4) if t > T_LAMP_OFF + 0.4 else 1.0
     else:
-        a = 1.0
+        a = math.exp(-(t - T_LAMP_OFF - 0.4) / 2.4) if t > T_LAMP_OFF + 0.4 else 1.0
+        if t >= T_LAMP_ON:                                    # the light is on again: your pupils close at once, the rest takes a while
+            a = max(a, 0.5 * smooth(inv(T_LAMP_ON + 0.15, T_LAMP_ON + 0.6, t)) + 0.5 * smooth(inv(T_LAMP_ON + 0.4, T_LAMP_ON + 2.6, t)))
     return lerp(EXPO_DARK, EXPO_LIT, a) if t < T_TITLE else 0.0
+
+
+LID_GLOW = 5.7                               # shut in the dark for so long, your eyelids let a lit room through as red
+
+
+def lid_glow(t):
+    """How much light your eyelids let through, against what they let through in a blink: when the hall light comes
+    back on they are shut, and have been in the dark a long time. (Back to 1 once your eyes are open again.)"""
+    return 1.0 + (LID_GLOW - 1.0) * smooth(inv(T_LAMP_ON, T_LAMP_ON + 0.5, t)) * (1.0 - smooth(inv(71.4, 72.4, t)))
 
 
 def gown(t):
@@ -604,7 +613,7 @@ def cues():
     cue(T_SHUT + 1.0, 'it_inhale', pan=-0.8)
     cue(65.4, 'cloth_slide')
     cue(T_LEAVE, 'bed_release')
-    cue(T_LAMP_ON + 0.25, 'lamp_on')
+    cue(T_LAMP_ON - 0.02, 'lamp_on')
     cue(67.6, 'cloth_slide', pan=-0.6, db=-4.0)
     cue(68.4, 'clock_tick', dur=T_CUT - 68.4)
     cue(67.4, 'breath_shaky', dur=9.0)
