@@ -7,13 +7,16 @@ can be rendered in any order and always come out the same.
 import math
 import bpy
 from mathutils import Vector
-from . import acting, look, geo, render_setup
+from . import acting, look, geo, render_setup, room
 from .character import Character
 
 LINE = 0.0020                                  # width of the jaw line at the size of shot B, metres
 PEN_FINE = {'A': 1.45, 'B': 1.0, 'C': 0.66}    # scale of the fine inner lines (designed at the size of shot B)
-DETAIL = {'A': 0.0, 'B': 1.0, 'C': 1.0}        # the small tone shapes and hatching are only drawn in the close shots
-LIGHT = {'A': (-0.30, -0.62, 0.72), 'B': (-0.34, -0.74, 0.58), 'C': (-0.34, -0.74, 0.58)}
+DETAIL = {'A': 0.0, 'B': 1.0, 'C': 2.0}        # small tone shapes and hatching only in the close shots; the extreme
+                                               # close-up has more lashes still
+# The key light of each shot: the direction from her toward it.  High in shot A, so that the fringe shadows her
+# eyes while her head is down and lets go of them as it comes up; lower and nearer the lens in the close shots.
+LIGHT = {'A': (-0.30, -0.74, 0.63), 'B': (-0.36, -0.90, 0.34), 'C': (-0.36, -0.90, 0.34)}
 
 
 class Film:
@@ -35,9 +38,7 @@ class Film:
         sc.camera = self.cam = cam
 
     def build_set(self):
-        wall = look.mat_flat('wall', 0.16)
-        geo.mesh_object('wall', [[-4, 1.3, -3], [4, 1.3, -3], [4, 1.3, 3], [-4, 1.3, 3]], [[0, 1, 2, 3]],
-                        smooth=False, materials=[wall])
+        room.build(geo.collection('room'))
 
     def apply(self, frame):
         """Set the scene to a frame (0-based).  Returns the shot name ('black' means: nothing to render)."""
@@ -50,13 +51,17 @@ class Film:
         yaw, pitch, roll = acting.head(tp)
         face = self.act.face(tp)
         # the outline grows with the drawing, but less than in proportion (a close-up is not drawn with a brush)
-        line = LINE * (c['dist'] / 1.86) ** 0.45
-        self.ch.pose(yaw=yaw, pitch=pitch, roll=roll, line=line, pen=PEN_FINE[s], detail=DETAIL[s], **face)
-        look.set_light(self.sc, LIGHT[s])
+        line = LINE * (c['dist'] / 1.50) ** 0.45
         cam = self.cam
         cam.data.lens = c['lens']
         target = Vector((c['look_x'], 0.0, c['look_z']))
-        cam.location = Vector((c['x'], -c['dist'], c['look_z'] + 0.02))
-        cam.rotation_euler = (target - cam.location).to_track_quat('-Z', 'Y').to_euler()
+        cam.location = Vector((c['x'], -c['dist'], c['look_z'] + c.get('rise', 0.0)))
+        quat = (target - cam.location).to_track_quat('-Z', 'Y')
+        cam.rotation_euler = quat.to_euler()
+        m = quat.to_matrix()
+        self.ch.pose(yaw=yaw, pitch=pitch, roll=roll, line=line, pen=PEN_FINE[s], detail=DETAIL[s],
+                     head_fn=acting.head, t=tp, cam_right=tuple(m.col[0]), cam_up=tuple(m.col[1]),
+                     cam_dir=tuple(-m.col[2]), rise=0.0022 * acting.breath(tp), **face)
+        look.set_light(self.sc, LIGHT[s])
         self.sc.frame_set(frame + 1)
         return s

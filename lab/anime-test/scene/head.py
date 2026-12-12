@@ -117,7 +117,36 @@ class Head:
         nrm = np.stack([yx, -np.ones_like(y), yz], axis=-1)
         nrm /= np.linalg.norm(nrm, axis=-1, keepdims=True)
         p = np.stack([x, y, z], axis=-1)
-        return p + nrm * lift, nrm
+        lift = np.asarray(lift, dtype=float)
+        return p + nrm * (lift[..., None] if lift.ndim else lift), nrm
+
+    def polar(self, phi, z, relief=True):
+        """Points of the head at angle phi from the front (positive toward her left) and height z."""
+        phi = np.asarray(phi, dtype=float)
+        z = np.asarray(z, dtype=float)
+        a = np.maximum(self.half_width(z), 1e-6)
+        yw = self.y_widest(z)
+        df = yw - self.y_front(z)
+        db = self.y_back(z) - yw
+        sp, cp = np.abs(np.sin(phi)), np.cos(phi)
+        front = cp >= 0.0
+        dd = np.where(front, df, db)
+        nn = np.where(front, self._nf(z), self._nb(z))
+        rho = (np.power(sp / a, nn) + np.power(np.abs(cp) / np.maximum(dd, 1e-6), nn)) ** (-1.0 / nn)
+        x = rho * np.sin(phi)
+        y = yw - rho * cp
+        if relief:
+            facing = np.clip((cp - 0.05) / 0.35, 0.0, 1.0)
+            facing = facing * facing * (3.0 - 2.0 * facing)
+            y = y - self.relief(x, z) * facing
+        return np.stack([x, y, z + 0.0 * x], axis=-1)
+
+    def smooth_normal(self, p):
+        """The outward direction of a smooth ellipsoid around the skull, at points p."""
+        c = np.asarray(self.d['centre'])
+        r = np.array([0.074, 0.094, 0.110])
+        n = (np.asarray(p) - c) / (r * r)
+        return n / np.linalg.norm(n, axis=-1, keepdims=True)
 
     # -- the mesh
     def mesh(self, n_around=288, n_up=220):

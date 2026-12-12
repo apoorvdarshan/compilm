@@ -15,19 +15,22 @@ argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else sys.argv[1:]
 args = dict(a.lstrip('-').split('=', 1) if '=' in a else (a.lstrip('-'), '1') for a in argv if a.startswith('--'))
 
 VIEWS = {   # name: (yaw, pitch, camera distance, look-at height, ink line width, pose)
+    'bust':    (0.0, 0.0, 3.00, 0.020, 0.0020, {'pen': 1.4, 'detail': 0.0}),
+    'bust_q':  (-38.0, 0.0, 3.00, 0.020, 0.0020, {'pen': 1.4, 'detail': 0.0}),
+    'bust_low': (-38.0, 26.0, 3.00, 0.020, 0.0020, {'pen': 1.4, 'detail': 0.0, 'blink': 0.5}),
     'front':   (0.0, 0.0, 1.78, 0.094, 0.0020, {}),
     'quarter': (-38.0, 0.0, 1.78, 0.094, 0.0020, {}),
     'side':    (-90.0, 0.0, 1.78, 0.094, 0.0020, {}),
     'low':     (-38.0, 24.0, 1.78, 0.086, 0.0020, {}),
-    'eyes':    (0.0, 0.0, 0.86, 0.094, 0.0020, {'pen': 0.62}),
+    'eyes':    (0.0, 0.0, 0.86, 0.094, 0.0020, {'pen': 0.62, 'detail': 2.0}),
     'eyes_q':  (-32.0, 0.0, 0.86, 0.094, 0.0020, {'pen': 0.62}),
     'blink':   (0.0, 0.0, 0.86, 0.094, 0.0020, {'pen': 0.62, 'blink': 1.0}),
     'half':    (0.0, 0.0, 0.86, 0.094, 0.0020, {'pen': 0.62, 'blink': 0.5}),
-    'wide':    (0.0, 0.0, 0.86, 0.094, 0.0020, {'pen': 0.62, 'wide': 1.0, 'pupil': 0.5}),
+    'wide':    (0.0, 0.0, 0.86, 0.094, 0.0020, {'pen': 0.62, 'detail': 2.0, 'wide': 1.0, 'pupil': 0.40, 'window': 1.4}),
     'tight':   (0.0, 0.0, 0.86, 0.094, 0.0020, {'pen': 0.62, 'tight': 1.0, 'brow': 1.0}),
 }
 for _k in (25, 50, 75, 100):
-    VIEWS[f'thing{_k}'] = (0.0, 0.0, 0.72, 0.092, 0.0020, {'pen': 0.72, 'wide': _k / 100.0, 'pupil': 0.45, 'thing': _k / 100.0})
+    VIEWS[f'thing{_k}'] = (0.0, 0.0, 0.62, 0.0895, 0.0020, {'pen': 0.66, 'detail': 2.0, 'wide': _k / 100.0, 'pupil': 0.40, 'thing': _k / 100.0, 'window': 1.4})
 for _v in ('A', 'I', 'U', 'E', 'O', 'MBP', 'FV', 'rest'):
     VIEWS['m' + _v] = (0.0, 0.0, 0.80, 0.026, 0.0020, {'pen': 0.62, 'mouth': {_v: 1.0}})
     VIEWS['q' + _v] = (-38.0, 0.0, 0.80, 0.026, 0.0020, {'pen': 0.62, 'mouth': {_v: 1.0}})
@@ -39,7 +42,8 @@ def main():
     render_setup.setup(sc, samples=int(args.get('samples', 24)), percent=int(args.get('percent', 100)))
     look.defaults(sc)
     look.set_light(sc, (-0.45, -0.75, 0.50))
-    ch = Character().build()
+    bald = bool(args.get('bald'))
+    ch = Character(hair=not bald, body=not bald).build()
     wall = look.mat_flat('wall', float(args.get('wall', 0.0)))      # plain paper behind the head
     geo.mesh_object('wall', [[-3, 1.2, -2], [3, 1.2, -2], [3, 1.2, 3], [-3, 1.2, 3]], [[0, 1, 2, 3]],
                     smooth=False, materials=[wall])

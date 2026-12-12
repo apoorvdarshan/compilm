@@ -134,18 +134,21 @@ class Acting:
             p['gaze'] = (0.00022 * tremble * math.sin(tc * 55.0), 0.0006 * ease(0.9, 2.0, tc)
                          + 0.00018 * tremble * math.sin(tc * 71.0 + 1.0))
             p['thing'] = ease(0.35, 2.15, tc)
+            p['window'] = 1.0 + 0.40 * ease(0.0, 1.2, tc)                # the reflection opens with her eyes
         return p
 
 
 # ---------------------------------------------------------------- the cameras
 def camera(t):
-    """(distance from her, height, sideways offset, lens mm, look-at height) at frame time t."""
+    """The camera at frame time t: distance from her, where it stands sideways (x), the point it looks at, the
+    lens.  It moves on ones."""
     s = shot(t)
     if s == 'A':
-        k = ease(0.0, 3.0, t) * 0.5 + 0.5 * (t / 3.0)                # a slow, almost even push-in
-        return dict(dist=3.05 - 0.42 * k, x=0.02, lens=100.0, look_z=0.015, look_x=0.05)
+        k = 0.5 * ease(0.0, 3.0, t) + 0.5 * (t / 3.0)                # a slow, almost even push-in
+        return dict(dist=3.05 - 0.42 * k, x=-0.10, lens=100.0, look_x=-0.10, look_z=0.010 + 0.025 * k, rise=0.01)
     if s == 'B':
         k = (t - CUT_B) / (CUT_C - CUT_B)
-        return dict(dist=1.86 - 0.05 * k, x=0.0, lens=100.0, look_z=0.085, look_x=0.0)
+        return dict(dist=1.50 - 0.05 * k, x=0.0, lens=100.0, look_x=0.0, look_z=0.086, rise=0.0)
     k = (t - CUT_C) / (CUT_BLACK - CUT_C)
-    return dict(dist=0.80 - 0.10 * (k * 0.6 + 0.4 * ease(0.0, 1.0, k)), x=0.0, lens=100.0, look_z=0.099, look_x=0.0)
+    return dict(dist=0.72 - 0.16 * (0.6 * k + 0.4 * ease(0.0, 1.0, k)), x=0.0, lens=100.0, look_x=0.0, look_z=0.0895,
+                rise=0.0)

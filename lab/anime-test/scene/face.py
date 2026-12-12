@@ -32,14 +32,14 @@ MV = 7             # rows of the patch inside the mouth
 # corner: how far the corners sit above (+) or below (-) the middle; round: 0 pointed corners .. 1 round;
 # teeth, tongue: how much of each shows; press: lips pressed together (a firmer line).
 VISEMES = {
-    'rest': dict(w=0.0105, open=0.0000, up=0.0, corner=-0.0004, round=0.0, teeth=0.0, tongue=0.0, press=0.0),
-    'A':    dict(w=0.0098, open=0.0092, up=0.12, corner=0.0002, round=0.55, teeth=0.0, tongue=0.60, press=0.0),
-    'I':    dict(w=0.0122, open=0.0036, up=0.22, corner=0.0004, round=0.25, teeth=0.90, tongue=0.0, press=0.0),
-    'U':    dict(w=0.0056, open=0.0042, up=0.35, corner=0.0000, round=1.00, teeth=0.0, tongue=0.0, press=0.0),
-    'E':    dict(w=0.0112, open=0.0060, up=0.15, corner=0.0002, round=0.35, teeth=0.65, tongue=0.30, press=0.0),
-    'O':    dict(w=0.0072, open=0.0080, up=0.30, corner=0.0000, round=0.95, teeth=0.0, tongue=0.20, press=0.0),
-    'MBP':  dict(w=0.0100, open=0.0000, up=0.0, corner=-0.0002, round=0.0, teeth=0.0, tongue=0.0, press=1.0),
-    'FV':   dict(w=0.0100, open=0.0028, up=0.30, corner=0.0000, round=0.20, teeth=1.00, tongue=0.0, press=0.0),
+    'rest': dict(w=0.0116, open=0.0000, up=0.0, corner=-0.0004, round=0.0, teeth=0.0, tongue=0.0, press=0.0),
+    'A':    dict(w=0.0080, open=0.0096, up=0.14, corner=-0.0010, round=0.80, teeth=0.42, tongue=0.45, press=0.0),
+    'I':    dict(w=0.0112, open=0.0030, up=0.25, corner=0.0003, round=0.20, teeth=1.30, tongue=0.0, press=0.0),
+    'U':    dict(w=0.0050, open=0.0040, up=0.35, corner=0.0000, round=1.00, teeth=0.0, tongue=0.0, press=0.0),
+    'E':    dict(w=0.0102, open=0.0054, up=0.18, corner=-0.0002, round=0.45, teeth=0.75, tongue=0.25, press=0.0),
+    'O':    dict(w=0.0062, open=0.0078, up=0.30, corner=0.0000, round=0.95, teeth=0.0, tongue=0.20, press=0.0),
+    'MBP':  dict(w=0.0104, open=0.0000, up=0.0, corner=-0.0002, round=0.0, teeth=0.0, tongue=0.0, press=1.0),
+    'FV':   dict(w=0.0098, open=0.0026, up=0.30, corner=0.0000, round=0.20, teeth=1.30, tongue=0.0, press=0.0),
 }
 
 
@@ -137,7 +137,7 @@ class Face:
         u = np.linspace(0.0, 1.0, LN)
         prof = np.interp(u, [0.0, 0.10, 0.30, 0.50, 0.72, 0.88, 1.0], [0.0, 0.20, 0.36, 0.56, 1.0, 0.96, 0.84])
         prof = np.convolve(np.pad(prof, 3, mode='edge'), np.ones(7) / 7.0, mode='valid')
-        return d['lash_outer'] * prof * (1.0 - 0.25 * pose['blink'])
+        return d['lash_outer'] * prof * (1.0 - 0.35 * pose['blink'])
 
     @staticmethod
     def _far(side, pose):
@@ -185,8 +185,9 @@ class Face:
             wing = np.array(d['lash_wing']) * (1.0 - 0.75 * min(far, 1.0))    # the far eye keeps clear of the cheek line
             tail_n = 11
             ts = np.linspace(0.0, 1.0, tail_n + 1)[1:]
+            wing = wing * np.array([1.0, 1.0 - 0.9 * blink])            # a closed eye's corner does not flick up
             tx = x[-1] + wing[0] * ts
-            tz = zu[-1] + (zu[-1] - zu[-3]) / (x[-1] - x[-3]) * wing[0] * ts * (1.0 - ts) + wing[1] * ts ** 1.7
+            tz = zu[-1] + wing[1] * ts
             lx = np.concatenate([x, tx])
             lz = np.concatenate([zu, tz])
             fall = np.concatenate([np.ones(LN), (1.0 - ts) ** 1.15])
@@ -195,17 +196,18 @@ class Face:
             a, b = strip2d(np.stack([lx, lz], axis=1), top, bite)
             add('lash', a, b)
             # ---- wedges of lashes growing out of that shape at the outer third
-            for k, (su, length, ang, base_w) in enumerate(d['spikes']):
+            for k, (su, length, ang, base_w, need) in enumerate(d['spikes']):
                 i = int(round(su * (LN - 1)))
                 base = np.array([x[i], zu[i] + th[i] * 0.55])
-                ang_r = math.radians(ang)
-                tip = base + length * np.array([math.cos(ang_r), math.sin(ang_r)]) * (1.0 - 0.6 * blink) \
-                    * (1.0 - 0.8 * min(far, 1.0))
+                ang_r = math.radians(ang - 75.0 * blink)                 # on a closed eye the lashes point down
+                grow = min(1.0, max(0.0, pose['detail'] - need)) if need > 0.0 else 1.0
+                tip = base + length * np.array([math.cos(ang_r), math.sin(ang_r)]) * (1.0 - 0.3 * blink) \
+                    * (1.0 - 0.8 * min(far, 1.0)) * grow
                 n = 7
                 s = np.linspace(0.0, 1.0, n)
                 mid = base[None, :] + (tip - base)[None, :] * s[:, None]
                 mid[:, 1] -= 0.00045 * np.sin(np.pi * s)                      # a slight downward sweep
-                hw = base_w * (1.0 - s) ** 0.85
+                hw = base_w * (1.0 - s) ** 0.85 * (grow if need > 0.0 else 1.0)
                 a, b = strip2d(mid, hw, hw)
                 add(f'spike{k}', a, b)
             # ---- lower lid: only its outer part, and it stops short of the wing
@@ -219,7 +221,7 @@ class Face:
             u0, u1, w = d['under_dash']
             sel = (u >= u0) & (u <= u1)
             n = int(sel.sum())
-            prof = pressure(n, peak=0.45, start=0.0, end=0.0) * (1.0 - far) * pose['detail']
+            prof = pressure(n, peak=0.45, start=0.0, end=0.0) * (1.0 - far) * min(1.0, pose['detail'])
             a, b = pen('dash' + tag, np.stack([x[sel], zl[sel] - 0.00025], axis=1), np.maximum(w, MIN_HALF) * prof, pn)
             add('dash', a, b)
             # ---- a few lower lashes at the outer third
@@ -235,7 +237,7 @@ class Face:
                 a, b = strip2d(mid, hw, hw)
                 add(f'lowlash{k}', a, b)
             # ---- fine hatching under the eye: she has not slept
-            for k, (su, drop, length, ang) in enumerate(d['under_hatch']):
+            for k, (su, drop, length, ang) in enumerate(d['under_hatch_' + tag]):
                 i = int(round(su * (LN - 1)))
                 base = np.array([x[i], zl[i] - drop])
                 ang_r = math.radians(ang)
@@ -243,7 +245,7 @@ class Face:
                 n = 5
                 s = np.linspace(0.0, 1.0, n)
                 mid = base[None, :] + (tip - base)[None, :] * s[:, None]
-                hw = MIN_HALF * pressure(n, peak=0.25, start=0.3, end=0.0) * pn * (1.0 - far) * pose['detail']
+                hw = MIN_HALF * pressure(n, peak=0.25, start=0.3, end=0.0) * pn * (1.0 - far) * min(1.0, pose['detail'])
                 a, b = strip2d(mid, hw, hw)
                 add(f'hatch{k}', a, b)
             # ---- the crease of the lid: over the middle only, and not parallel to the lash line
@@ -291,7 +293,9 @@ class Face:
         out.append(('mouth', a, b))
         k = min(1.0, ms['open'] / 0.0030)
         wl = (0.00002 + 0.00052 * k) * (0.15 + 0.85 * (1.0 - np.abs(sm) ** 2.2)) * pn
-        a, b = strip2d(np.stack([xm, zl_m], axis=1), wl, wl)
+        wl = wl * (1.0 - 0.97 * np.exp(-((sm + 0.42) / 0.20) ** 2))          # the lower lip's line is left open on the lit side
+        lean = 0.07 * ms['open'] * (1.0 - sm * sm)                         # ... and the jaw hangs a little to the shadow side
+        a, b = strip2d(np.stack([xm + lean, zl_m], axis=1), wl, wl)
         out.append(('mouth_low', a, b))
         lip = np.array(d['lip_mark'], dtype=float)
         lip[:, 1] -= ms['open'] * (1.0 - ms['up']) * 0.92
@@ -312,7 +316,8 @@ class Face:
         f = np.maximum(bow, 0.0) ** (1.0 - 0.5 * ms['round'])
         base = zm + ms['corner'] * np.abs(sm) ** 1.5 - 0.0003 * (1.0 - np.abs(sm)) ** 2 * (1.0 - ms['press'])
         closed = 1.0 - min(1.0, ms['open'] / 0.0025)
-        base = base + 0.00032 * np.sin(np.pi * np.abs(sm)) * (1.0 - ms['press']) * closed   # the faint M of closed lips
+        base = base + 0.00032 * np.sin(np.pi * np.abs(sm)) * (1.0 - ms['press']) \
+            * (0.45 * (1.0 - ms['round']) + 0.55 * closed)                                    # a faint M
         zu = base + ms['open'] * ms['up'] * f
         zl = base - ms['open'] * (1.0 - ms['up']) * f
         return x, zu, zl, ms
@@ -367,10 +372,10 @@ class Face:
             br[:, 1] += pose['wide'] * 0.0016
             c = geo.resample(geo.spline(br, 200), LN)
             # from the lash line up to just under the brow, between the inner corner and a little past the outer
-            xs = x[0] + (x[-1] + 0.0030 - x[0]) * u
+            xs = x[0] + 0.0015 + (x[-1] - 0.0010 - x[0]) * u
             lo = np.interp(xs, x, zu + th * 0.5)
-            hi = np.interp(xs, c[:, 0], c[:, 1]) - d['brow_w'] * 0.4
-            ends = np.sin(np.pi * np.clip(u, 0.0, 1.0)) ** 0.35 * pose['detail']   # closes to a point at both ends
+            hi = np.interp(xs, c[:, 0], c[:, 1]) - d['brow_w'] - 0.0011
+            ends = np.sin(np.pi * np.clip(u, 0.0, 1.0)) ** 0.85 * min(1.0, pose['detail'])   # a point at both ends
             mid = 0.5 * (lo + hi)
             lo = mid + (lo - mid) * ends
             hi = mid + (hi - mid) * ends
@@ -380,7 +385,7 @@ class Face:
         # nose: a wedge on the shadow side of the tip
         nx, nz, nw, nh = d['nose_wedge']
         s = np.linspace(0.0, 1.0, 9)
-        k = pose['detail'] * d.get('nose_tone', 1.0)
+        k = min(1.0, pose['detail']) * d.get('nose_tone', 1.0)
         lo = np.stack([nx + nw * s * k, nz + 0.0010 * s ** 2 * k], axis=1)
         hi = np.stack([nx + nw * s * 0.30 * k, nz + (0.0003 + nh * (1.0 - s) ** 1.2) * k], axis=1)
         out.append(('nosewedge', lo, hi))
@@ -389,7 +394,7 @@ class Face:
         lx, lz, lw, lh = d['lip_tone']
         lz = lz - ms['open'] * (1.0 - ms['up']) * 0.92
         s = np.linspace(-1.0, 1.0, 13)
-        k = pose['detail'] * d.get('lip_tone_k', 1.0)
+        k = min(1.0, pose['detail']) * d.get('lip_tone_k', 1.0)
         lo = np.stack([lx + lw * s * k, lz - lh * (1.0 - s * s) * k + 0.0 * s], axis=1)
         hi = np.stack([lx + lw * s * k, lz + 0.0003 * (1.0 - s * s) * k], axis=1)
         out.append(('liptone', lo, hi))
@@ -483,77 +488,113 @@ class Face:
         return ms
 
 
-def set_eye_pose(scene, pose, d):
-    """The numbers the eye material reads (scene properties, in centimetres)."""
+def set_eye_pose(scene, pose, d, face=None, rot=None, cam_right=(1.0, 0.0, 0.0), cam_up=(0.0, 0.0, 1.0),
+                 cam_dir=(0.0, 1.0, 0.0), rise=0.0):
+    """The numbers the eye material reads (scene properties; lengths in centimetres).
+
+    The iris, the pupil and the highlights are drawn in the plane of the screen, around the point of the eye
+    where the iris sits: a head turn narrows them (down to 0.72) but never tilts or shears them, which is how
+    an animator draws an eye in a three-quarter view.  rot: the head's rotation matrix; cam_*: the camera's
+    axes in the world."""
     pose = dict(REST, **pose)
     gx, gz = pose['gaze']
-    scene['at_gaze'] = (gx * CM, (d['iris_z'] + gz) * CM, 0.0)
+    wide = min(1.0, max(0.0, pose['wide']))
+    R = d['iris_r'] * (1.0 - 0.15 * wide)                       # in terror the iris itself looks smaller
+    scene['at_iris'] = R * CM
     scene['at_pupil'] = d['pupil_r'] * pose['pupil'] * CM
     scene['at_thing'] = float(pose['thing'])
-    scene['at_cap'] = float(pose['wide']) * 0.0010 * CM          # the cap stays: the highlight needs its dark
+    scene['at_hood'] = (d['hood_rest'] + (d['hood_wide'] - d['hood_rest']) * wide) * d['iris_r'] * CM
+    scene['at_burst'] = wide
+    scene['at_win'] = float(pose.get('window', 1.0))
+    scene['at_lidshade'] = (1.0 - wide) * (1.0 if pose['detail'] >= 0.5 else 0.0)
     ms = mouth_shape(pose.get('mouth'))
     scene['at_mouth'] = (ms['teeth'], ms['tongue'], 0.0)
-    # the highlight is a reflection: it keeps its shape while the head turns, so it is widened on the eye by
-    # as much as the turn narrows it on screen (the eye planes are angled about 14 degrees outward)
-    yaw = math.radians(pose.get('yaw', 0.0))
-    spread = math.radians(14.0)
-    scene['at_hl'] = (1.0 / max(0.45, math.cos(yaw + spread)), 1.0 / max(0.45, math.cos(yaw - spread)), 0.0)
+    rot = np.eye(3) if rot is None else np.asarray(rot)
+    right, up, fwd = np.asarray(cam_right, float), np.asarray(cam_up, float), np.asarray(cam_dir, float)
+    scene['at_camr'] = tuple(float(v) for v in right)
+    scene['at_camu'] = tuple(float(v) for v in up)
+    for side, tag in ((1.0, 'l'), (-1.0, 'r')):
+        if face is None:
+            c, nrm = np.array([side * d['eye_x'], -0.088, d['eye_z'] + d['iris_z']]), np.array([0.0, -1.0, 0.0])
+            far = 0.0
+        else:
+            x = face.eye_centre(side, pose) + gx * face.eye_squeeze(side, pose)
+            p, n = face.h.place(np.array([x]), np.array([d['eye_z'] + d['iris_z'] + gz]), 0.00042)
+            c, nrm = p[0], n[0]
+            far = face._far(side, pose)
+        cw = rot @ c + np.array([0.0, 0.0, rise])
+        nw = rot @ nrm
+        squash = max(0.72, min(1.0, float(-np.dot(nw, fwd)) + 0.06))
+        scene['at_eye' + tag] = tuple(float(v) for v in cw)
+        scene['at_sq' + tag] = squash
+        scene['at_far' + tag] = float(min(1.0, far))
 
 
 def mat_eye(d, name='eye', pitch=look.FINE):
-    """The inside of the eye: white, the shadow of the upper lid, iris in layered tones, pupil, highlights."""
+    """The inside of the eye: white, the shadow of the upper lid, iris, pupil, highlights.
+
+    At rest she is dark-eyed: solid ink over the upper half of the iris, a band of fine radial strokes under it
+    and a crescent of bare paper along the bottom.  When her eyes open in fear the ink lifts, the strokes run
+    in toward a pupil shrunk to a point, and the iris goes from black to white: that change is the scare."""
     m, g = N.material(name)
-    ex, ez, _ = g.uv('eye').xyz()
     _, lv, _ = g.uv('lid').xyz()
     side, _, _ = g.uv('side').xyz()                            # 1 her left eye, 0 her right
-    gx, gz, _ = g.scene_vec('at_gaze').xyz()
-    px = ex - gx
-    pz = ez - gz
-    R = d['iris_r'] * CM
+    # position on the screen plane, measured from the middle of this eye's iris (cm)
+    cl, cr = g.scene_vec('at_eyel'), g.scene_vec('at_eyer')
+    centre = cr + (cl - cr) * side
+    rel = (g.position() - centre) * CM
+    squash = N.mix(g.scene_val('at_sqr'), g.scene_val('at_sql'), side)
+    far = N.mix(g.scene_val('at_farr'), g.scene_val('at_farl'), side)
+    px = rel.dot(g.scene_vec('at_camr')) / squash
+    pz = rel.dot(g.scene_vec('at_camu'))
+    R = g.scene_val('at_iris')
+    R0 = d['iris_r'] * CM
     r = N.sqrt(px * px + pz * pz)
-    dark = (lv > 0.76) * 0.24                                  # the lid's shadow on the white, in fine dots
-    # the ring that closes the iris: full under the lid and on the shadow side, thin toward the light
-    lean = (px * 0.62 + pz * 0.78) * (1.0 / R)                 # +1 up and to her left .. -1 down and to her right
-    ring = 0.045 + 0.085 * N.linstep(-0.9, 0.5, lean)
+    burst = g.scene_val('at_burst')
+    dark = (lv > 0.76) * 0.24 * g.scene_val('at_lidshade')     # the lid's shadow on the white, in fine dots
     iris = r < R
-    # iris, from the top: the solid cap under the lid (its edge an arc that follows the lid), then strokes
-    # radiating from the pupil that thin out toward the bottom, where reflected light leaves the paper bare.
-    # Strokes, not dots: they belong to the iris and move with it; from far away they close up into a grey.
-    q = px * px * (1.0 / R)
-    ang = N.atan2(pz, px) * (d.get('hatch', 34.0) / (2.0 * math.pi))
-    down = N.linstep(0.32 * R, -0.95 * R, pz)                  # 0 just under the cap .. 1 at the bottom
-    duty = 0.78 - 0.60 * down
-    wave = N.absolute(N.fract(ang) - 0.5) * 2.0                # 0 on a stroke's middle .. 1 between strokes
+    ang = N.atan2(pz, px)
+    q = px * px * (1.0 / R0)
+    # radial strokes, long and short in turn; in fear they reach in toward the pupil
+    turn = ang * (d['hatch'] / (2.0 * math.pi))
+    idx = N.floor(turn)
+    odd = N.fract(idx * 0.5) > 0.25
+    h1 = N.fract(N.sin(idx * 12.9898) * 43758.5453)            # a fixed random number for each stroke
+    inner = N.mix(0.50, 0.70, odd) - (0.26 + 0.10 * h1) * burst
+    wave = N.absolute(N.fract(turn) - 0.5) * 2.0               # 0 on a stroke's middle .. 1 between strokes
     pupil = g.scene_val('at_pupil')
-    idx = N.floor(ang)
-    h1 = N.fract(N.sin(idx * 12.9898) * 43758.5453)            # two fixed random numbers for each stroke
-    h2 = N.fract(N.sin(idx * 78.233) * 12543.123)
-    strokes = N.both(wave < duty * (0.55 + 0.45 * h2), r > pupil + (0.10 + 0.22 * h1) * R,
-                     r < (0.66 + 0.30 * h2) * R)
-    cap = g.scene_val('at_cap')                                # how far the lid's shadow has lifted (cm)
-    tone = N.over(strokes * 1.0, 1.0, pz > (0.36 * R - 0.24 * q + cap))         # the dark cap under the lid
-    tone = N.over(tone, 0.0, N.both(pz < (-0.46 * R + 0.55 * q), r < 0.84 * R))  # bare paper along the bottom
-    tone = N.over(tone, 1.0, r > R * (1.0 - ring))             # the rim
-    tone = N.over(tone, 0.0, N.both(r > pupil, r < pupil + 0.07 * R, pz < 0.30 * R))   # a light ring around the pupil
+    strokes = N.both(wave < (d['hatch_cover'] - 0.08 * burst), r > R * inner, r < 0.92 * R, r > pupil + 0.05 * R0)
+    tone = strokes * 1.0
+    tone = N.over(tone, 0.0, pz < (-0.64 * R + 0.50 * q))      # bare paper along the bottom
+    hood = pz > (g.scene_val('at_hood') + 0.20 * q)            # the ink under the lid: one arc, sagging in the middle
+    tone = N.over(tone, 1.0, hood)
+    # the ring that closes the iris: full under the lid and on the shadow side, thin toward the light, and
+    # left open at seven o'clock
+    lean = (px * 0.62 + pz * 0.78) / R                         # +1 up and to her left .. -1 down and to her right
+    ring = 0.035 + 0.085 * N.linstep(-0.9, 0.5, lean)
+    gap = N.absolute(ang + math.radians(120.0)) < math.radians(d['ring_gap'] * 0.5)
+    tone = N.over(tone, 1.0, N.both(r > R * (1.0 - ring), 1.0 - gap))
+    tone = N.over(tone, 0.0, N.both(r > pupil, r < pupil + 0.07 * R0, 1.0 - hood))     # a light ring round the pupil
     tone = N.over(tone, 1.0, r < pupil)                        # pupil
     dark = N.over(dark, tone, iris)
     # highlights: a tall window up and to the light side (the reflection of the lit doorway behind the camera),
-    # leaning a little, and a small dot opposite
-    stretch_r, stretch_l, _ = g.scene_vec('at_hl').xyz()
-    stretch = N.mix(stretch_r, stretch_l, side)
-    hw, hh, rc = 0.25 * R, 0.40 * R, 0.09 * R
+    # leaning a little, with a fine edge so that it holds even over the pale iris; and a small dot opposite
+    win_k = g.scene_val('at_win')
+    hw, hh, rc = d['window'][0] * R0 * win_k, d['window'][1] * R0 * win_k, 0.085 * R0 * win_k
     tilt = math.radians(-11.0)
-    ox = (px + 0.34 * R) / stretch
-    oz = pz - 0.36 * R
+    ox = px + 0.36 * R0
+    oz = pz - 0.30 * R0
     hx = ox * math.cos(tilt) - oz * math.sin(tilt)
     hz = ox * math.sin(tilt) + oz * math.cos(tilt)
     qx = N.absolute(hx) - (hw - rc)
     qz = N.absolute(hz) - (hh - rc)
     mx, mz = N.maximum(qx, 0.0), N.maximum(qz, 0.0)
-    win = (N.sqrt(mx * mx + mz * mz) + N.minimum(N.maximum(qx, qz), 0.0)) < rc
-    dx = (px - 0.36 * R) / stretch
-    dz = pz + 0.40 * R
-    dot = (dx * dx + dz * dz) < (0.085 * R) ** 2
+    sd = N.sqrt(mx * mx + mz * mz) + N.minimum(N.maximum(qx, qz), 0.0) - rc      # distance from the window's edge
+    win = sd < 0.0
+    dark = N.over(dark, 1.0, N.both(sd < 0.035 * R0, iris))
+    dx = px - 0.40 * R0
+    dz = pz + 0.44 * R0
+    dot = N.both((dx * dx + dz * dz) < (0.075 * R0) ** 2, far < 0.3)
     dark = N.over(dark, 0.0, N.either(win, dot))
     # the thing behind us, seen only here: a tall figure rising inside the window (at_thing 0 -> 1)
     rise = g.scene_val('at_thing')
