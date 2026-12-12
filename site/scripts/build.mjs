@@ -15,6 +15,7 @@ const PUBLIC = join(ROOT, 'public')
 const ORG_ID = `${SITE}/#organization`
 const EMAIL = 'apoorvdarshan@gmail.com'
 const UPWORK = 'https://www.upwork.com/freelancers/apoorvdarshan'
+const CONTRA = 'https://contra.com/apoorvxi/services'
 
 // Section index pages, in the order they appear in the footer.
 const HUBS = {
@@ -127,6 +128,7 @@ const CTA = `    <section class="section wrap cta" aria-labelledby="cta-title">
       <div class="actions">
         <a class="button" href="mailto:${EMAIL}?subject=Commission%20a%20Compilm%20film">Email us</a>
         <a class="button button-outline" href="${UPWORK}">Hire us on Upwork</a>
+        <a class="button button-outline" href="${CONTRA}">Hire us on Contra</a>
         <a href="/work/#packages">See the packages</a>
       </div>
     </section>`

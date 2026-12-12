@@ -20,7 +20,7 @@ Every film's sound comes from ElevenLabs, and ffmpeg makes the final encode.
 
 ## Commission a film
 
-We make short films for launches, entirely in code. Email apoorvdarshan@gmail.com with what you're launching and when it ships, or [hire us on Upwork](https://www.upwork.com/freelancers/apoorvdarshan).
+We make short films for launches, entirely in code. Email apoorvdarshan@gmail.com with what you're launching and when it ships, or hire us on [Upwork](https://www.upwork.com/freelancers/apoorvdarshan) or [Contra](https://contra.com/apoorvxi/services).
 
 Packages: a title sting for $149, a teaser for $499, a launch film for $1,499, or a custom film by quote. Details at https://compilm.com/work/#packages More at https://compilm.com/work/
 
@@ -66,6 +66,7 @@ Short links, set in `site/public/_redirects`:
 | `/kofi` | Ko-fi |
 | `/producthunt` | Compilm on Product Hunt |
 | `/upwork` | Hire Compilm on Upwork |
+| `/contra` | Hire Compilm on Contra |
 
 ## Licenses
 

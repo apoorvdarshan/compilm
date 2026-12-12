@@ -129,8 +129,9 @@ the formats they need and the code that made it):
 | Launch film | $1,499 | 60–90 s | 2–3 weeks | A film like blink written for the launch; original music and sound; every format; 2 rounds of changes |
 | Custom | Quote | Longer films or a series | Quoted | Idea, timeline and price after a brief |
 
-Add-ons: rush delivery +50%, an extra round of changes $99. Contact: apoorvdarshan@gmail.com, or Upwork
-https://www.upwork.com/freelancers/apoorvdarshan. Packages: https://compilm.com/work/#packages
+Add-ons: rush delivery +50%, an extra round of changes $99. Contact: apoorvdarshan@gmail.com, Upwork
+https://www.upwork.com/freelancers/apoorvdarshan or Contra https://contra.com/apoorvxi/services.
+Packages: https://compilm.com/work/#packages
 
 ## Page map
 

@@ -6,7 +6,7 @@ section: faq
 h1: "Frequently asked questions"
 summary: "How Compilm films are made, what the packages include, what they cost and how to book one."
 published: 2026-12-09
-updated: 2026-12-11
+updated: 2026-12-12
 related: [/films/seed/, /work/launch-film/, /blog/why-make-films-in-code/, /compare/code-made-film-vs-ai-video-generators/]
 faq:
   - q: "What is Compilm?"
@@ -40,7 +40,7 @@ faq:
   - q: "What rights do I get to the film?"
     a: "You receive the finished film and the code that made it. If you need particular terms, such as exclusivity, put them in your brief so they are agreed before work starts."
   - q: "How do I book a film?"
-    a: "Email apoorvdarshan@gmail.com or hire us on Upwork. Tell us what you're launching, who it's for and when it ships, with a link to the product if you have one."
+    a: "Email apoorvdarshan@gmail.com, or hire us on Upwork or Contra. Tell us what you're launching, who it's for and when it ships, with a link to the product if you have one."
   - q: "Can I watch a Compilm film first?"
     a: "Yes. blink, satellite and seed are on YouTube, and their code is on GitHub for anyone to read."
 sources:

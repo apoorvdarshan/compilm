@@ -6,7 +6,7 @@ section: work
 h1: "Custom films"
 summary: "Longer films or a series, quoted after a brief with an idea, a timeline and a price."
 published: 2026-12-09
-updated: 2026-12-09
+updated: 2026-12-12
 related: [/work/launch-film/, /for/events/, /for/crowdfunding/, /guides/launch-video-checklist/]
 faq:
   - q: "When should we ask for a custom film instead of a launch film?"
@@ -41,7 +41,7 @@ Quoted with the price. A custom timeline depends on the length, the number of fi
 
 ## How it works
 
-1. **Brief.** Email apoorvdarshan@gmail.com or message us on [Upwork](https://www.upwork.com/freelancers/apoorvdarshan) with what you have in mind.
+1. **Brief.** Email apoorvdarshan@gmail.com or message us on [Upwork](https://www.upwork.com/freelancers/apoorvdarshan) or [Contra](https://contra.com/apoorvxi/services) with what you have in mind.
 2. **Idea, timeline and price.** We reply with an idea, a timeline and a price. Nothing is owed at this point. If you go ahead, you pay 50% to start.
 3. **Drafts.** As with the packages, we build in code and send drafts along the way.
 4. **Final film.** You pay the other 50% on delivery and get the film in the formats you need, with the code.

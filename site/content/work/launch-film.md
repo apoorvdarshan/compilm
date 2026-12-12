@@ -6,7 +6,7 @@ section: work
 h1: "Launch film"
 summary: "A 60 to 90 second film like blink, written for your launch, with original music and sound and every format, for $1,499."
 published: 2026-12-09
-updated: 2026-12-09
+updated: 2026-12-12
 related: [/films/blink/, /work/teaser/, /for/product-hunt/, /guides/product-hunt-launch-video/, /guides/launch-video-checklist/]
 offer: { name: "Launch film", price: 1499 }
 faq:
@@ -56,7 +56,7 @@ A launch film is ready in 2 to 3 weeks. The time goes into writing the story, bu
 
 ## How it works
 
-1. **Brief.** Email apoorvdarshan@gmail.com or message us on [Upwork](https://www.upwork.com/freelancers/apoorvdarshan): what you're launching, who it's for, when it ships and where the film will be seen first.
+1. **Brief.** Email apoorvdarshan@gmail.com or message us on [Upwork](https://www.upwork.com/freelancers/apoorvdarshan) or [Contra](https://contra.com/apoorvxi/services): what you're launching, who it's for, when it ships and where the film will be seen first.
 2. **Story idea.** We reply with a story idea and a timeline. This is the best moment to change direction, before the film is built. You pay 50% to start.
 3. **Drafts.** We build the film in code and share drafts as it comes together. Two rounds of changes are included.
 4. **Final film.** You pay the other 50% and get the film in every format you need, ready to post, along with the code that made it.

@@ -6,7 +6,7 @@ section: work
 h1: "Title sting"
 summary: "Your product's name typed by the blink cursor in 5 to 10 seconds, in horizontal and vertical versions, for $149."
 published: 2026-12-09
-updated: 2026-12-09
+updated: 2026-12-12
 related: [/work/teaser/, /work/launch-film/, /films/blink/, /for/developer-tools/, /guides/launch-video-sizes/]
 offer: { name: "Title sting", price: 149 }
 faq:
@@ -47,7 +47,7 @@ A title sting is ready in 3 days. If you need it sooner, rush delivery adds 50% 
 
 ## How it works
 
-1. **Brief.** Email apoorvdarshan@gmail.com or message us on [Upwork](https://www.upwork.com/freelancers/apoorvdarshan) with the name, where the sting will be used and when you need it.
+1. **Brief.** Email apoorvdarshan@gmail.com or message us on [Upwork](https://www.upwork.com/freelancers/apoorvdarshan) or [Contra](https://contra.com/apoorvxi/services) with the name, where the sting will be used and when you need it.
 2. **Story idea.** A sting's story is short, so this step is quick: we reply with how we plan to present the name, and a timeline. You pay 50% to start.
 3. **Drafts.** We build the sting in code and send you drafts along the way, so you see your name on screen before the final render.
 4. **Final film.** You pay the other 50% and receive both versions, ready to post, with the code that made them.
