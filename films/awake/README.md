@@ -36,7 +36,7 @@ and the only thing downloaded is a font.
 | | |
 |---|---|
 | Length | 90 s, 24 fps, 1920×818 (2.35:1), one shot |
-| Render | Blender 5.3 Cycles on the Apple GPU (Metal), AgX, 64 samples and OpenImageDenoise: about 11 s a frame, 6 h 25 min for all 2,160 frames |
+| Render | Blender 5.3 Cycles on the Apple GPU (Metal) of a fanless MacBook Air (M4), AgX, 64 samples and OpenImageDenoise: 11 to 17 s a frame, about 8 hours for all 2,160 frames |
 
 ## Build
 
