@@ -123,12 +123,14 @@ class Head:
     def mesh(self, n_around=288, n_up=220):
         """Returns verts, faces, shading normals, and the grid shape.  Columns are denser at the front of the
         face and rows are denser over the features, where the silhouette needs it."""
-        # rows: heights.  Even steps of an angle give round caps; extra rows between the chin and the brow.
-        s = np.linspace(0.0, 1.0, n_up)
-        zs = self.H * 0.5 * (1.0 - np.cos(np.pi * s))
-        dens = 1.0 + 1.6 * np.exp(-((zs - 0.065) / 0.045) ** 2)
-        cum = np.concatenate([[0.0], np.cumsum(0.5 * (dens[1:] + dens[:-1]) * np.diff(zs))])
-        zs = np.interp(np.linspace(0.0, cum[-1], n_up), cum, zs)
+        # rows: heights, spaced evenly ALONG the front outline (so the caps at the chin and the crown are
+        # round, not a flat fan), with extra rows between the chin and the brow
+        oz, ox = self._oz, self._ox
+        seg = np.hypot(np.diff(ox), np.diff(oz))
+        mid = 0.5 * (oz[1:] + oz[:-1])
+        dens = 1.0 + 1.6 * np.exp(-((mid - 0.060) / 0.050) ** 2)
+        cum = np.concatenate([[0.0], np.cumsum(seg * dens)])
+        zs = np.interp(np.linspace(0.0, cum[-1], n_up), cum, oz)
         zs = zs[1:-1]                                              # the two poles are single points
         # columns: angle from the front, denser near the front
         u = np.linspace(-1.0, 1.0, n_around, endpoint=False)
