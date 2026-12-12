@@ -12,6 +12,7 @@ from .character import Character
 
 LINE = 0.0020                                  # width of the jaw line at the size of shot B, metres
 PEN_FINE = {'A': 1.45, 'B': 1.0, 'C': 0.66}    # scale of the fine inner lines (designed at the size of shot B)
+DETAIL = {'A': 0.0, 'B': 1.0, 'C': 1.0}        # the small tone shapes and hatching are only drawn in the close shots
 LIGHT = {'A': (-0.30, -0.62, 0.72), 'B': (-0.34, -0.74, 0.58), 'C': (-0.34, -0.74, 0.58)}
 
 
@@ -50,7 +51,7 @@ class Film:
         face = self.act.face(tp)
         # the outline grows with the drawing, but less than in proportion (a close-up is not drawn with a brush)
         line = LINE * (c['dist'] / 1.86) ** 0.45
-        self.ch.pose(yaw=yaw, pitch=pitch, roll=roll, line=line, pen=PEN_FINE[s], **face)
+        self.ch.pose(yaw=yaw, pitch=pitch, roll=roll, line=line, pen=PEN_FINE[s], detail=DETAIL[s], **face)
         look.set_light(self.sc, LIGHT[s])
         cam = self.cam
         cam.data.lens = c['lens']

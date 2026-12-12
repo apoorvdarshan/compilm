@@ -14,20 +14,21 @@ HEAD = dict(
     # the profile seen from her left: (y, height) of the front of the head, chin to crown (no nose yet)
     front=[(-0.0690, 0.0), (-0.0800, 0.0014), (-0.0862, 0.0055), (-0.0878, 0.0105), (-0.0868, 0.0158),
            (-0.0892, 0.0218), (-0.0900, 0.0286), (-0.0886, 0.0368), (-0.0882, 0.0554), (-0.0874, 0.0735),
-           (-0.0866, 0.0898), (-0.0894, 0.1058), (-0.0890, 0.1298), (-0.0835, 0.1558), (-0.0680, 0.1790),
-           (-0.0390, 0.1950), (0.0080, 0.2008)],
+           (-0.0866, 0.0898), (-0.0894, 0.1058), (-0.0890, 0.1298), (-0.0830, 0.1540), (-0.0700, 0.1740),
+           (-0.0500, 0.1890), (-0.0240, 0.1980), (0.0080, 0.2008)],
     # ... and of the back: under the jaw, the base of the skull, the back of the head
     back=[(-0.0690, 0.0), (-0.0520, 0.0029), (-0.0300, 0.0091), (-0.0080, 0.0177), (0.0150, 0.0286),
           (0.0380, 0.0420), (0.0580, 0.0583), (0.0740, 0.0793), (0.0820, 0.1038), (0.0830, 0.1298),
-          (0.0775, 0.1568), (0.0640, 0.1790), (0.0420, 0.1940), (0.0080, 0.2008)],
+          (0.0775, 0.1568), (0.0660, 0.1760), (0.0480, 0.1900), (0.0290, 0.1982), (0.0080, 0.2008)],
     # where along the depth the head is widest (0 = front, 1 = back), and how square the sections are
     widest=[(0.0, 0.55), (0.0382, 0.62), (0.0958, 0.60), (0.2008, 0.52)],
     square_front=[(0.0, 2.1), (0.0115, 2.3), (0.0267, 2.7), (0.0478, 3.3), (0.0707, 3.7), (0.0888, 3.6),
                   (0.1098, 3.1), (0.1408, 2.6), (0.2008, 2.0)],
     square_back=[(0.0, 2.0), (0.0573, 2.1), (0.2008, 2.0)],
     # the nose: a small sharp wedge.  (height, how far it stands out, half width)
-    nose=[(0.0918, 0.0, 0.0050), (0.0802, 0.0018, 0.0056), (0.0669, 0.0052, 0.0068), (0.0560, 0.0092, 0.0082),
-          (0.0508, 0.0106, 0.0090), (0.0478, 0.0096, 0.0094), (0.0450, 0.0040, 0.0090), (0.0428, 0.0, 0.0080)],
+    nose=[(0.0918, 0.0, 0.0050), (0.0802, 0.0016, 0.0056), (0.0669, 0.0048, 0.0068), (0.0570, 0.0086, 0.0082),
+          (0.0528, 0.0102, 0.0088), (0.0500, 0.0106, 0.0092), (0.0478, 0.0098, 0.0094), (0.0460, 0.0072, 0.0093),
+          (0.0445, 0.0038, 0.0090), (0.0431, 0.0010, 0.0084), (0.0420, 0.0, 0.0080)],
     nose_sharp=1.55,
     # soft forms: (x, z, radius x, radius z, push outward)
     socket=(0.0345, 0.0893, 0.0260, 0.0170, -0.0032),
@@ -70,12 +71,14 @@ FACE = dict(
     nose_mark=[(0.0002, 0.0437), (0.0024, 0.0432), (0.0046, 0.0443)],
     nose_mark_w=0.00050,
     nose_wedge=(0.0020, 0.0445, 0.0040, 0.0056),       # x, z, width, height of the tone beside the tip
+    nose_tone=0.0,                       # ... which proved too small to read as tone: off
+    lip_tone_k=0.0,                      # the same for the tone under the lip
     mouth_z=0.0256,
     mouth_line_w=0.00075,
     lip_mark=[(-0.0026, 0.0194), (0.0012, 0.0188), (0.0050, 0.0194)],
     lip_mark_w=0.00034,
     lip_tone=(0.0012, 0.0187, 0.0037, 0.0016),         # x, z, half width, height of the tone under the lip
-    far_eye_shift=0.0050,                # in a three-quarter view the far eye is drawn nearer the nose
+    far_eye_shift=0.0060,                # in a three-quarter view the far eye is drawn nearer the nose
     far_eye_squeeze=0.14,                # ... and narrower
     hatch=46.0,                          # radial strokes around the iris
     mole=(-0.0440, 0.0752, 0.00062),     # a beauty mark under the outer third of her right eye: x, z, radius
