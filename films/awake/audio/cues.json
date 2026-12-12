@@ -55,6 +55,10 @@
   "name": "door_creak_long"
  },
  {
+  "t": 23.613,
+  "name": "lamp_flicker"
+ },
+ {
   "t": 24.3,
   "name": "floor_creak_1",
   "pan": 0.35

@@ -21,7 +21,7 @@ def breath(coll, M):
     for i, p in enumerate(ST.puffs()):
         ob = U.sphere(f'breath_{i:02d}', 1.0, coll=coll, mat=M['breath'], segs=32, rings=16)
         shells = [ob]
-        for k in range(5):
+        for k in range(5 if p[0] == 'it' else 2):           # (yours is so faint that two more would only cost time)
             a, b = 2.4 * k + 1.3 * i, 1.7 * k + 0.9 * i
             off = (0.62 * math.cos(a) * math.cos(b), 0.62 * math.sin(a) * math.cos(b) + 0.15, 0.5 * math.sin(b))
             s = U.sphere(f'breath_{i:02d}_{k}', 0.50 + 0.18 * math.sin(3.1 * k + i), loc=off, coll=coll, mat=M['breath'], segs=24, rings=12)
@@ -118,6 +118,7 @@ def it(coll, M):
         ob.visible_transmission = False
         ob.visible_volume_scatter = False
         ob.visible_shadow = True
+        ob['solid'] = 0.0
         out[name] = ob
     return out
 
@@ -125,10 +126,13 @@ def it(coll, M):
 def pose_it(parts, t, f, prev):
     """Its shapes as they are at film time t; keyed at frame f. prev: the last rotations, to turn the short way."""
     fig = {n: (a, b, r) for n, a, b, r in ST.figure(t)}
+    solid = ST.presence(t)
     for name, ob in parts.items():
         there = name in fig and fig[name][2] > 1e-4
         ob.hide_render = not there
         ob.keyframe_insert('hide_render', frame=f)
+        ob['solid'] = solid
+        ob.keyframe_insert('["solid"]', frame=f)
         if not there:
             continue
         a, b, r = fig[name]

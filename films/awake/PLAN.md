@@ -18,7 +18,7 @@ eyes do; it blinks; it rises and falls with your breath; it shakes when the bed 
 | 0-7 | Black. Breathing. Your eyes open on the ceiling: a street lamp's light through the window, the shadows of a bare tree moving in it. A car passes and its headlights cross the ceiling. Your eyes close, and open again |
 | 7-15 | You look down the bed: the door, the clock (3:07, then 3:08), the window. You try to sit up. Nothing moves but your eyes |
 | 15-23 | The door handle goes down by itself. The door opens a hand's width: a blade of light across the bed. Then all the way, on the lit hallway. Nobody is there |
-| 23-27 | The light on the bed is crossed by the shadow of something that is not in the doorway. The floor creaks, four times, nearer. Something reaches the foot of the bed |
+| 23-27 | The hall light gutters. When it steadies there is a shadow across the light on the bed, and nothing in the doorway to cast it. The floor creaks, four times, nearer. Something reaches the foot of the bed |
 | 27-52 | It climbs on. The blanket is pressed down: a hand, a hand, a knee, a knee, up the bed, either side of you. Every time, you look. Once you can't |
 | 52-63 | The hall light stutters and goes out. Its weight comes down on your chest. You look up at where its face must be: its breath, in the moonlight, coming down |
 | 63-70 | You shut your eyes. Your heart. Something sniffs at your ear. The bed lets go. Through your eyelids, the light is on again |
@@ -45,7 +45,9 @@ All of it is one table of times in `scene/story.py`, which both the simulation a
   the ceiling; a lamp on the hallway wall, exactly opposite the door; a pane over the door that tells you from the bed
   whether that lamp is on; a red clock. A dressing gown on a hook that looks like someone standing by the door.
 - **Its shadow** (`scene/fx.py`): it has a body for the purposes of light only: soft shapes that no camera ray can see
-  and every lamp can, placed where the story puts its hands and knees.
+  and every lamp can, placed where the story puts its hands and knees. While it comes in through the door they stop
+  the light as a body would; once it is on the bed with you, hardly at all. Lamps fail near it: the hall light gutters
+  as it passes, and goes out when it is on your chest.
 - **Breath**: thin shells of mist, not volumes (this close to the lens a volume renders as grain).
 
 ## Sound

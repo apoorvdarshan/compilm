@@ -393,6 +393,14 @@ def build():
     edge = g.math('POWER', g.math('SUBTRACT', 1.0, lw.outputs['Facing']), 1.6)
     wisp = g.noise(g.coords('Object'), scale=3.2, detail=3.0, rough=0.6).outputs['Fac']
     alpha = g.math('MULTIPLY', edge, g.math('MULTIPLY_ADD', sstep(g, 0.25, 0.8, wisp), 0.30, 0.36), clamp=True)
+    # ... except while it is coming in through the door (the object's "solid"): then it is as dark as a body, soft at the rim
+    body = sstep(g, 0.0, 1.15, g.math('SUBTRACT', g.math('SUBTRACT', 1.0, lw.outputs['Facing']), g.math('MULTIPLY', g.math('SUBTRACT', wisp, 0.5), 0.2)))
+    mxa = g.n.new('ShaderNodeMix')
+    mxa.data_type = 'FLOAT'
+    g.link(g.attr('solid').outputs['Fac'], mxa.inputs[0])
+    g.link(alpha, mxa.inputs[2])
+    g.link(body, mxa.inputs[3])
+    alpha = mxa.outputs[0]
     tr = g.node('ShaderNodeBsdfTransparent')
     bk = principled(g, base=(0.0, 0.0, 0.0), rough=1.0, spec=0.0)
     mx = g.node('ShaderNodeMixShader')

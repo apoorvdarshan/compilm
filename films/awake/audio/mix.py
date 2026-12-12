@@ -2,6 +2,7 @@
 """Mix every sound onto the picture, placed by the film's own clock (scene/story.py).
 
     python3 audio/mix.py  ->  out/awake_mix.wav
+    python3 audio/mix.py --solo=press_hand,press_knee  ->  out/solo.wav: only those sounds, to check them on their own
 
 Each sound is brought to its own level (measured, so a regenerated take lands at the same loudness), panned to where
 it happens, and placed on its frame. Everything stops at the cut to black.
@@ -30,7 +31,7 @@ LEVEL_DB = {'room_tone': -47.0, 'breath_sleep': -35.0, 'breath_awake': -35.0, 'b
             'breath_crushed': -27.0, 'breath_shaky': -30.0, 'heartbeat': -29.0, 'ring': -52.0, 'weight': -30.0, 'under_rustle': -27.0}
 # single sounds: the peak (dBFS) each should reach
 PEAK_DB = {'clock_tick': -25.0, 'strain': -17.0, 'car_pass': -24.0, 'handle_turn': -17.0, 'door_creak': -15.0, 'door_creak_long': -11.0,
-           'floor_creak': -14.0, 'gown_rustle': -21.0, 'bed_thud': -5.0, 'press_hand': -10.0, 'press_knee': -7.0, 'lamp_off': -14.0, 'lamp_on': -22.0,
+           'floor_creak': -14.0, 'gown_rustle': -21.0, 'bed_thud': -5.0, 'press_hand': -10.0, 'press_knee': -7.0, 'lamp_off': -14.0, 'lamp_flicker': -19.0, 'lamp_on': -22.0,
            'chest_press': -4.0, 'it_breath': -8.0, 'it_inhale': -10.0, 'cloth_slide': -17.0, 'bed_release': -11.0, 'under_rush': -5.0,
            'gasp_cut': -4.0, 'bed_creak_end': -19.0}
 LOOPS = {'room_tone', 'breath_sleep', 'breath_awake', 'breath_fear', 'breath_panic', 'breath_crushed', 'breath_shaky'}
@@ -112,11 +113,14 @@ def events():
 
 def main():
     ev = events()
+    solo = [a.split('=', 1)[1].split(',') for a in sys.argv[1:] if a.startswith('--solo=')]
+    if solo:
+        ev = [e for e in ev if e['level'] in solo[0]]
     env, gains = section_gains()
     print('score gains', ' '.join(f'{g:+.1f}' for a, b, g in gains))
     inputs = ['-i', SCORE]
     filters = ["[0:a]aformat=sample_rates=48000:channel_layouts=stereo,"
-               f"volume='0.7*pow(10,({env})/20)':eval=frame,afade=t=in:d=3.0,afade=t=out:st={CUT - 0.012:.3f}:d=0.012[m]"]
+               f"volume='{0.0 if solo else 0.7}*pow(10,({env})/20)':eval=frame,afade=t=in:d=3.0,afade=t=out:st={CUT - 0.012:.3f}:d=0.012[m]"]
     labels = ['[m]']
     measured, starts = {}, {}
     for i, e in enumerate(ev, start=1):
@@ -157,6 +161,10 @@ def main():
     raw = os.path.join(ROOT, 'out', 'mix_raw.wav')
     subprocess.run(['ffmpeg', '-y', '-loglevel', 'error'] + inputs + ['-/filter_complex', graph, '-map', '[out]', '-ar', '48000', '-ac', '2',
                     '-c:a', 'pcm_f32le', raw], check=True)
+    if solo:
+        os.replace(raw, os.path.join(ROOT, 'out', 'solo.wav'))
+        print('wrote out/solo.wav:', len(ev), 'sound events')
+        return
     # master: one static gain to -20 LUFS (a quiet film, so that what is loud in it is loud), then a peak limiter
     meas = subprocess.run(['ffmpeg', '-hide_banner', '-i', raw, '-af', 'ebur128', '-f', 'null', '-'], capture_output=True, text=True).stderr
     integ = float([l for l in meas.splitlines() if l.strip().startswith('I:')][-1].split()[1])

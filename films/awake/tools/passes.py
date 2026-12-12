@@ -1,4 +1,6 @@
-# Look at what each light does on its own: blender -b draft.blend -P tools/passes.py -- --time=14.0
+# Look at what each light does on its own: blender -b awake.blend -P tools/passes.py -- --time=14.0
+#   --only=moon,hall_light   which lights (also: world, glow)      --hide=it_   leave out objects whose names start so
+#   --tag=name               added to the file names
 import os
 import sys
 import bpy
@@ -27,6 +29,11 @@ for ob in lights.values():
         ob.data.animation_data_clear()
 for ob in glows:
     ob.animation_data_clear()
+for ob in bpy.data.objects:
+    if 'hide' in args and ob.name.startswith(args['hide']):
+        ob.animation_data_clear()
+        ob.hide_render = True
+tag = args.get('tag', '')
 w0 = world.default_value
 gl0 = {ob.name: {k: ob[k] for k in ('glow', 'on') if k in ob.keys()} for ob in glows}
 for only in args.get('only', 'moon,street_lamp,fanlight,hall_light,world,glow').split(','):
@@ -37,6 +44,6 @@ for only in args.get('only', 'moon,street_lamp,fanlight,hall_light,world,glow').
         for k, v in gl0[ob.name].items():
             ob[k] = v if only == 'glow' else 0.0
         ob.update_tag()
-    sc.render.filepath = os.path.join(out, f'{t:05.1f}_{only}.png')
+    sc.render.filepath = os.path.join(out, f'{t:06.2f}_{only}{tag}.png')
     bpy.ops.render.render(write_still=True)
     print('PASS', only, flush=True)

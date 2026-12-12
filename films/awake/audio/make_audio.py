@@ -57,6 +57,8 @@ SFX = {
     'press_knee_1': ('a deep heavy thump into a mattress and a long creak of bed springs taking weight', 1.6, 0.6, False),
     'press_knee_2': ('something heavy shifting its weight onto a bed: a low thud, the frame and springs groaning', 1.6, 0.6, False),
     'lamp_off': ('an old light bulb flickering with a faint electrical buzz, three quick stutters, then going out with a small tick', 1.4, 0.6, False),
+    'lamp_flicker': ('an old incandescent light bulb flickering for a moment: a faint electrical buzz that stutters three times and then '
+                     'steadies, quiet, no click, no switch', 1.2, 0.6, False),
     'lamp_on': ('a single soft click of an old light switch in another room, then the very faint hum of a bulb', 1.4, 0.6, False),
     'chest_press': ('a deep low muffled thump and the slow creak of a mattress as a great weight settles onto it, very low, close', 2.4, 0.6, False),
     'it_breath_0': ('a long slow breath out, very close to the microphone: deep, hoarse, wet, with a faint low rattle in the throat, '

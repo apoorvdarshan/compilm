@@ -4,7 +4,7 @@
 #   0-7     waking: eyes open on the ceiling, then the room
 #   7-15    you can't move. The clock, the window, the door
 #   15-23   the door handle turns; the door opens by itself on the lit hallway. Nobody is there
-#   23-27   its shadow crosses the light from the door; the floor creaks; something reaches the foot of the bed
+#   23-27   the hall light gutters; a shadow crosses the light on the bed; the floor creaks; something is at the foot of the bed
 #   27-52   it climbs on: the blanket is pressed down, hand, hand, knee, knee, up the bed, either side of you
 #   52-63   the hall light goes out; its weight comes down on your chest; its breath, above your face
 #   63-70   eyes shut
@@ -255,6 +255,12 @@ WALK = [(23.4, 1.62, 4.30), (24.3, 0.62, 3.72), (25.0, 0.54, 3.28), (25.9, 0.42,
 T_IN, T_GONE = WALK[0][0], T_LEAVE + 0.45
 
 
+def presence(t):
+    """How solid its shadow is, 0 to 1. Coming in through the door it stops the light as a body would; by the time it
+    is on the bed with you there is hardly anything of it left for the light to find."""
+    return smooth(inv(T_IN, T_IN + 0.3, t)) * (1.0 - smooth(inv(26.2, 27.1, t)))
+
+
 def _walk(t):
     for (t0, x0, y0), (t1, x1, y1) in zip(WALK, WALK[1:]):
         if t <= t1:
@@ -496,8 +502,17 @@ def door(t):
     return a
 
 
+T_GUTTER = 566.0 / FPS                      # 23.58 s: the hall light gutters as it comes along the hallway to your door
+_GUTTER = [1.0, 0.45, 0.9, 1.0, 1.0, 1.0, 0.6, 0.3, 0.55, 0.25, 0.7, 0.35, 0.85, 1.0, 1.0, 1.0, 1.0, 0.72, 1.0]     # frame by frame
+
+
 def hall(t):
-    """The light in the hallway, 0 to 1: it stutters and goes out, and is on again later."""
+    """The light in the hallway, 0 to 1: it gutters when the thing passes it; later it stutters and goes out, and is
+    on again when you dare to look."""
+    k = (t - T_GUTTER) * FPS
+    if 0.0 <= k < len(_GUTTER) - 1:
+        i = int(k)
+        return lerp(_GUTTER[i], _GUTTER[i + 1], k - i)
     if t < T_LAMP_OFF - 0.25 or t >= T_LAMP_ON:
         return 1.0
     if t < T_LAMP_OFF:
@@ -571,6 +586,7 @@ def cues():
     cue(13.6, 'ear_ring', dur=49.4)
     cue(15.55, 'handle_turn')
     cue(17.55, 'door_creak')
+    cue(T_GUTTER + 0.03, 'lamp_flicker')
     cue(19.05, 'door_creak_long')
     for i, t in enumerate((24.3, 25.0, 25.9, 26.6)):
         cue(t, 'floor_creak_%d' % (i % 3 + 1), pan=lerp(0.35, 0.0, i / 3.0))

@@ -27,8 +27,8 @@ and the only thing downloaded is a font.
   blinks with real eyelids just in front of the lens, breathes, and adapts to the light.
 - **The room** (`scene/room.py`, `scene/materials.py`): a bedroom, a hallway and a tree outside, all procedural:
   wallpaper, a panelled door with a brass handle, a wardrobe, a dressing gown on a hook, a clock that reads 3:07.
-- **What you can't see** (`scene/fx.py`): its shadow is cast by shapes that only the lamps can see; its breath is mist
-  that takes the moonlight.
+- **What you can't see** (`scene/fx.py`): its shadow is cast by shapes that only the lamps can see; the hall light
+  gutters when it passes; its breath is mist that takes the moonlight.
 - **Sound** (`audio/`): sound effects and one score from ElevenLabs; the heartbeat, the ringing in the ears and the
   low note of its weight are computed in `audio/synth.py`. `audio/mix.py` places every sound on its frame, from the
   same clock as the picture.
