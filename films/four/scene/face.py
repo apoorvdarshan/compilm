@@ -41,7 +41,7 @@ VISEMES = {
     'MBP':  dict(w=0.0104, open=0.0000, up=0.0, corner=-0.0002, round=0.0, teeth=0.0, tongue=0.0, press=1.0),
     'FV':   dict(w=0.0098, open=0.0026, up=0.30, corner=0.0000, round=0.20, teeth=1.30, tongue=0.0, press=0.0),
     # not a speech shape: a wide smile with the teeth showing and the corners pulled up (the other one, in the mirror)
-    'SMILE': dict(w=0.0138, open=0.0034, up=0.30, corner=0.0030, round=0.10, teeth=1.30, tongue=0.0, press=0.0),
+    'SMILE': dict(w=0.0176, open=0.0058, up=0.42, corner=0.0052, round=0.12, teeth=1.30, tongue=0.0, press=0.0),
 }
 
 

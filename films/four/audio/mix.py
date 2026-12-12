@@ -7,11 +7,13 @@
 import importlib.util
 import json
 import os
+import re
 import subprocess
 import sys
 import types
 
 import numpy as np
+from numpy.lib.stride_tricks import sliding_window_view
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 pkg = types.ModuleType('scene'); pkg.__path__ = [os.path.join(ROOT, 'scene')]; sys.modules['scene'] = pkg
@@ -24,6 +26,7 @@ SR = 48000
 N = int(S.LENGTH * SR)
 CUT = 58.4                      # the picture goes black
 PEAK_DB = -1.5
+TARGET_LUFS = -16.0             # how loud the finished mix is
 
 
 def db(x):
@@ -96,6 +99,15 @@ def looped(x, seconds, cross=1.0):
     return out[:int(seconds * SR)]
 
 
+def room(x):
+    """A voice inside the lift: the steel walls answer it at once."""
+    out = np.zeros((len(x) + int(0.06 * SR), 2))
+    for delay, g in ((0.0, 1.0), (0.0093, 0.24), (0.0171, 0.18), (0.0262, 0.12), (0.0417, 0.07)):
+        a = int(delay * SR)
+        out[a:a + len(x)] += x * g
+    return out
+
+
 def corridor(x):
     """A voice from out in the dark corridor: duller, with the hall answering it."""
     spec = np.fft.rfft(x, axis=0)
@@ -141,12 +153,26 @@ place(fade(looped(drone, S.SHUT_B - S.OPEN_A - 0.1), 1.6, 0.35), S.OPEN_A + 0.2,
 place(fade(looped(drone, CUT - 51.9), 0.4, 0.01) * db(-5.0), 51.9, 'drone, low')
 close = to_peak(sfx('doors_close'), -5.0)
 place(close, S.SHUT_B - loudest(close) / SR, 'doors shut (thud on %.1f s)' % S.SHUT_B)
-clicks = to_peak(trimmed(sfx('clicks')), -10.0)
-place(clicks[:int(2.2 * SR)], 37.45, 'button clicks')
+# the button: the recording holds a few single clicks; each of her jabs (scene/story.py) gets one, at its lowest point
+src = sfx('clicks')
+e = env(src, 0.004)
+starts, quiet = [], -SR
+for i in np.flatnonzero(e > 0.22 * e.max()):
+    if i - quiet > 0.10 * SR:
+        starts.append(i)
+    quiet = i
+takes = [fade(src[max(0, i - int(0.004 * SR)):i + int(0.30 * SR)], 0.0, 0.05) for i in starts
+         if e[i:i + int(0.05 * SR)].max() > 0.6 * e.max()]
+for k, at in enumerate(S.CLICKS):
+    place(to_peak(takes[k % len(takes)], -10.0 - 1.5 * (k % 3 == 1)), at + 0.11 - 0.004, 'button click %d' % (k + 1))
 fl = trimmed(sfx('flicker'))
 place(fade(to_peak(fl[:int(0.42 * SR)], -16.0), 0.0, 0.05), 13.05, 'lamp stutters')
+place(fade(to_peak(trimmed(sfx('jolt'))[:int(1.6 * SR)], -9.0), 0.0, 0.4), 13.03, 'the lift shudders')
 place(fade(to_peak(fl[:int(0.60 * SR)], -11.0), 0.0, 0.05), 47.85, 'lamp fails')
 place(fade(to_peak(fl[int(0.3 * SR):int(0.66 * SR)], -11.0), 0.0, 0.04), 51.55, 'lamp fails again')
+# the lamp does not come back: a relay clacks and the emergency light hums
+place(to_peak(trimmed(sfx('relay'))[:int(0.9 * SR)], -7.0), S.RED_AT, 'the emergency lamp comes on')
+place(fade(looped(to_rms(sfx('buzz'), -35.0), CUT - S.RED_AT), 0.25, 0.01), S.RED_AT, 'the emergency lamp hums')
 st = trimmed(sfx('sting'))
 place(fade(to_peak(st, -5.0), 0.0, 0.4), 52.95, 'sting: she sees the other one')
 ris = sfx('riser')[:int(4.9 * SR)]
@@ -158,7 +184,7 @@ for name, start, who, english in S.LINES:
     if name in ('v1', 'v2'):
         v = corridor(to_rms(v, -19.0))
     else:
-        v = to_rms(v, -20.0 if name != 'g1' else -22.0)
+        v = room(to_rms(v, -20.0 if name != 'g1' else -22.0))
     v = np.tanh(v / 0.72) * 0.72
     place(v, start, 'voice %s (%s): %s' % (name, who, english))
 
@@ -168,14 +194,42 @@ f = int(0.004 * SR)
 mix[c - f:c] *= np.linspace(1.0, 0.0, f)[:, None]
 mix[c:] = 0.0
 place(fade(to_peak(trimmed(sfx('gasp')), -9.0)[:int(1.0 * SR)], 0.0, 0.2), 58.95, 'one breath')
-peak = float(np.abs(mix).max())
-if peak > db(PEAK_DB):
-    mix *= db(PEAK_DB) / peak
+# ---------------------------------------------------------------- the master: as loud as films are on the web
+def loudness(x):
+    """Integrated loudness (LUFS) of a mix, measured by ffmpeg's EBU R128 meter."""
+    r = subprocess.run(['ffmpeg', '-hide_banner', '-nostats', '-f', 'f32le', '-ar', str(SR), '-ac', '2', '-i', '-', '-af', 'ebur128',
+                        '-f', 'null', '-'], input=x.astype(np.float32).tobytes(), capture_output=True)
+    found = re.findall(r'I:\s+(-?[\d.]+) LUFS', r.stderr.decode('utf8', 'replace'))
+    return float(found[-1])
+
+
+def limited(x, ceiling_db=PEAK_DB, window=0.012):
+    """A look-ahead limiter: wherever the mix would pass the ceiling, the gain is already down when it gets there.
+    (The lowest gain needed within the window, then the average of that over the same window: never over, no click.)"""
+    w = int(window * SR) | 1
+    need = np.minimum(1.0, db(ceiling_db) / np.maximum(np.abs(x).max(axis=1), 1e-9))
+    pad = np.concatenate([np.ones(w // 2), need, np.ones(w // 2)])
+    view = sliding_window_view(pad, w)
+    low = np.concatenate([view[i:i + 200000].min(axis=1) for i in range(0, len(view), 200000)])
+    pad = np.concatenate([np.ones(w // 2), low, np.ones(w // 2)])
+    gain = np.convolve(pad, np.ones(w) / w, mode='valid')
+    return x * gain[:, None], float(gain.min())
+
+
+before = loudness(mix)
+gain_db = min(TARGET_LUFS - before, 12.0)
+master, low = limited(mix * db(gain_db))
+after = loudness(master)
+if after < TARGET_LUFS - 0.4:                    # the limiter took a little back: give it once more
+    gain_db += TARGET_LUFS - after
+    master, low = limited(mix * db(gain_db))
+    after = loudness(master)
 out = os.path.join(ROOT, 'out', 'four_mix.wav')
 os.makedirs(os.path.dirname(out), exist_ok=True)
 subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '2', '-i', '-', '-c:a', 'pcm_s24le', out],
-               input=mix.astype(np.float32).tobytes(), check=True)
+               input=master.astype(np.float32).tobytes(), check=True)
 for a, b, label in sorted(log):
     print('%6.2f - %6.2f  %s' % (a, b, label))
-print('per 2 s (dB RMS):', ' '.join('%d:%.0f' % (i * 2, dbfs(rms(mix[i * 2 * SR:(i + 1) * 2 * SR]))) for i in range(30)))
-print(json.dumps({'file': out, 'peak_dbfs': dbfs(np.abs(mix).max()), 'gain_applied_db': round(20 * np.log10(min(1.0, db(PEAK_DB) / peak)), 1)}))
+print('per 2 s (dB RMS):', ' '.join('%d:%.0f' % (i * 2, dbfs(rms(master[i * 2 * SR:(i + 1) * 2 * SR]))) for i in range(30)))
+print(json.dumps({'file': out, 'lufs_before': before, 'lufs': after, 'gain_db': round(gain_db, 1), 'peak_dbfs': dbfs(np.abs(master).max()),
+                  'deepest_limiting_db': round(20 * np.log10(low), 1)}))

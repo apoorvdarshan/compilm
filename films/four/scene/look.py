@@ -35,6 +35,7 @@ def defaults(scene):
     set_light(scene, (-0.35, -0.75, 0.55))
     scene['at_tone_shift'] = 0.0          # added to every screentone (fades)
     scene['at_band'], scene['at_band_x'], scene['at_cold'], scene['at_dim'] = 0.0, 0.0, 0.0, 0.0
+    scene['at_phone'] = 0.0
 
 
 def screen(g, darkness, pitch=PITCH):
@@ -107,7 +108,11 @@ def mat_hull(name='hull'):
     Seen from the camera the near half of the shell is back-facing and is made transparent; the far half shows
     past the silhouette as an ink line."""
     m, g = N.material(name)
-    finish(g, 1.0, alpha=1.0 - g.backfacing())
+    # seen from straight in front, the shell's two halves meet edge-on up the middle of her face and show as a
+    # hair-thin line: nothing is drawn there (above the nose line, which is meant to be drawn)
+    x, y, z = g.object_coords().xyz()
+    seam = N.both(N.absolute(x) < 0.0012, y < -0.045, z > 0.064)
+    finish(g, 1.0, alpha=(1.0 - g.backfacing()) * (1.0 - seam))
     return m
 
 
@@ -201,25 +206,41 @@ def mat_hair(name='hair'):
     tri = 1.0 - N.absolute(N.fract(x * 250.0) - 0.5) * 2.0           # 0 at a lock's edges .. 1 in its middle
     half = (0.0028 + 0.0042 * h2) * (0.25 + 0.75 * tri)
     front = y < 0.03
-    d = N.over(1.0, 0.70, N.both(off < half + 0.0028, front))
+    # the long hair and the back of her head: some locks a little lighter than the rest, and a few thin
+    # strands lighter still, so that the mass is hair and not a shape
+    wide = N.fract(N.sin(N.floor(x * 95.0) * 91.7) * 24571.37)
+    thin = N.fract(N.sin(N.floor(x * 330.0) * 47.3) * 15731.91)
+    mass = N.either(z < 0.085, y > 0.03)
+    d = N.over(1.0, 0.87, N.both(wide > 0.60, mass))
+    d = N.over(d, 0.76, N.both(thin > 0.80, mass, z < 0.130))
+    d = N.over(d, 0.70, N.both(off < half + 0.0028, front))
     d = N.over(d, 0.35, N.both(off < half, front))
+    # the same ring of light, lower and duller, round the back of her head (what the mirror sees)
+    offb = N.absolute(z - (0.139 + (h1 - 0.5) * 0.016))
+    back = y > 0.045
+    d = N.over(d, 0.64, N.both(offb < half * 1.25 + 0.0030, back))
+    d = N.over(d, 0.46, N.both(offb < half * 0.8, back))
     finish(g, d)
     return m
 
 
 # ---------------------------------------------------------------- the film "four": light of the moment, extra surfaces
+# A lift at night: steel under one cold lamp, pale green where the light falls and deep blue where it does not.
 PAL.update({
-    'lift_wall':  [(0.0, '#FFF4D8'), (0.25, '#F6DFAE'), (0.55, '#E2B877'), (1.0, '#8A6240')],
-    'lift_side':  [(0.0, '#F3DDB0'), (0.45, '#D9B47C'), (1.0, '#7A5A3C')],
-    'lift_rail':  [(0.0, '#E8EEF2'), (1.0, '#8C98A6')],
-    'lift_ink':   [(0.0, '#4A2F2A'), (1.0, '#4A2F2A')],
-    'panel':      [(0.0, '#241A2B'), (1.0, '#120C18')],
-    'seg_off':    [(0.0, '#4A1A1E'), (1.0, '#4A1A1E')],
-    'ldoor':      [(0.0, '#E3F1F4'), (0.30, '#B5D0DA'), (0.60, '#86A9B8'), (1.0, '#3F5B68')],
-    'ldoor_wall': [(0.0, '#F0D9A8'), (0.40, '#D2AC72'), (1.0, '#7A5A3C')],
-    'ldoor_gap':  [(0.0, '#08060F'), (1.0, '#08060F')],
+    'lift_wall':  [(0.0, '#D6E6D8'), (0.28, '#9FBDAE'), (0.52, '#648A84'), (0.76, '#33535B'), (1.0, '#0F1C29')],
+    'lift_side':  [(0.0, '#C4D8CC'), (0.30, '#8AA89C'), (0.55, '#56797A'), (0.80, '#2B4750'), (1.0, '#0D1824')],
+    'lift_rail':  [(0.0, '#E8F0EE'), (1.0, '#7C8C96')],
+    'lift_ink':   [(0.0, '#0E1A22'), (1.0, '#0E1A22')],
+    'lift_edge':  [(0.0, '#E4F2EA'), (1.0, '#E4F2EA')],
+    'panel':      [(0.0, '#1B1420'), (1.0, '#0C0810')],
+    'seg_off':    [(0.0, '#2B1016'), (1.0, '#2B1016')],
+    'ldoor':      [(0.0, '#CFE0E2'), (0.28, '#98B6BC'), (0.52, '#5F8490'), (0.76, '#2F4F5E'), (1.0, '#0E1B2A')],
+    'ldoor_wall': [(0.0, '#D6E6D8'), (0.28, '#9FBDAE'), (0.52, '#648A84'), (0.76, '#33535B'), (1.0, '#0F1C29')],
+    'ldoor_gap':  [(0.0, '#0B1B33'), (1.0, '#02040A')],
 })
 COLD_MUL, COLD_ADD = (0.50, 0.74, 1.08), (0.010, 0.035, 0.110)
+PHONE_AT, PHONE_COL = (0.0, -0.25, -0.215), '#A6D8FF'      # where she holds her phone (below the frame), and its light
+UNLIT = ('hull', 'ink', 'hair_line', 'lift_ink', 'room_ink', 'top')   # drawn lines take no light; nor does her dark top
 
 
 def emit(g, col, alpha=None, grade=True):
@@ -228,9 +249,17 @@ def emit(g, col, alpha=None, grade=True):
     at_cold); the lift's lamp failing is at_dim (0 normal .. 1 dark)."""
     if grade:
         x, _, _ = g.position().xyz()
-        inside = (N.absolute(x - g.scene_val('at_band_x')) < g.scene_val('at_band')) * g.scene_val('at_cold')
+        w = g.scene_val('at_band')
+        off = N.absolute(x - g.scene_val('at_band_x'))
+        inside = (1.0 - N.smoothstep(w * 0.88, w * 1.12 + 0.0001, off)) * g.scene_val('at_cold')
         col = tuple(c + (c * k + a - c) * inside for c, k, a in zip(col, COLD_MUL, COLD_ADD))
-        keep = 1.0 - g.scene_val('at_dim')
+        if getattr(g, 'name', '').split('.')[0] not in UNLIT:
+            # her phone lights what is near it and faces it: her chin and mouth, less of her eyes, none of her brow
+            to = g.vec(*PHONE_AT) - g.position()
+            ph = N.smoothstep(0.40, 0.24, to.length()) * N.smoothstep(0.05, 0.45, g.normal().dot(to.normalized()))
+            ph = ph * g.scene_val('at_phone') * 0.66
+            col = tuple(c + (c * 0.62 + p * 0.50 - c) * ph for c, p in zip(col, rgb(PHONE_COL)))
+        keep = 1.0 - g.scene_val('at_dim') * (1.0 - inside * 0.9)      # what the lamp loses, the light from outside keeps
         col = tuple(c * keep for c in col)
     g.emit_rgb(col[0], col[1], col[2], alpha)
 
@@ -256,4 +285,50 @@ def mat_grad(name, bottom, top, z0, z1):
     m, g = N.material(name)
     _, _, z = g.position().xyz()
     finish(g, bottom + (top - bottom) * N.linstep(z0, z1, z))
+    return m
+
+
+def mat_steel(name, base=0.45, fall=0.30, side=0.20, streak=0.045, bands=0.07, along='x', top=0.75, span=1.5):
+    """Brushed steel under the lift's one lamp: darker down the wall and out toward its edges, fine upright
+    brushing, and soft upright bands where the panel throws the lamp back."""
+    m, g = N.material(name)
+    _, _, z = g.position().xyz()
+    px, py, _ = g.position().xyz()
+    ox, oy, _ = g.object_coords().xyz()                     # the brushing belongs to the panel (a door leaf slides)
+    u, wu = (ox, px) if along == 'x' else (oy, py)
+    fine = N.fract(N.sin(N.floor(u * 900.0) * 12.9898) * 43758.5453) - 0.5
+    coarse = N.fract(N.sin(N.floor(u * 210.0) * 78.233) * 12345.678) - 0.5
+    d = base + fine * streak + coarse * (streak * 1.3)
+    d = d + N.sin(u * 11.0 + 0.8) * N.sin(u * 4.3 + 2.1) * bands
+    d = d + N.linstep(top, top - span, z) * fall
+    if side:
+        d = d + wu * wu * (side / (0.95 * 0.95))
+    finish(g, d.clamp01())
+    return m
+
+
+def mat_glass(name='glass', strength=1.0, haze=0.03):
+    """The face of the mirror: clear, except for slanting bands of the lamp's light lying on the glass."""
+    m, g = N.material(name)
+    x, _, z = g.position().xyz()
+    u = x + z * 0.62
+
+    def band(c, w):
+        return 1.0 - N.smoothstep(0.0, w, N.absolute(u - c))
+    a = (band(-0.34, 0.085) * 0.13 + band(-0.20, 0.022) * 0.09 + band(0.22, 0.060) * 0.11 + band(0.335, 0.016) * 0.06) * strength + haze
+    a = a * (1.0 - g.scene_val('at_dim'))
+    r, gg, b = rgb('#DDF2F0')
+    g.emit_rgb(r, gg, b, a)
+    return m
+
+
+def mat_neck(name='neck'):
+    """The neck: skin in front; behind, where the long hair always lies on it, the colour of the hair (so that
+    nothing pale can show through the hair when she bows her head)."""
+    m, g = N.material(name)
+    d = N.over(0.0, 1.0, cast_shadow(g))
+    col = ramp(d, palette(g))
+    _, ny, _ = g.normal().xyz()                       # whatever of it faces backward
+    col = cmix(col, rgb(PAL['hair'][-1][1]), N.smoothstep(0.04, 0.20, ny))
+    emit(g, col)
     return m

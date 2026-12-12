@@ -63,7 +63,7 @@ class Character:
         still = lambda t: (0.0, 0.0, 0.0)
         if self.body:
             b = self.body
-            m['neck'] = look.mat_toon('neck', base=0.0, form=None, cast=1.0)
+            m['neck'] = look.mat_neck('neck')
             m['top'] = look.mat_toon('top', base=0.64, form=None, cast=1.0)
             m['collar'] = look.mat_toon('collar', base=0.0, form=None, cast=1.0)
             v, f = b.neck_arrays()
@@ -146,6 +146,8 @@ def mat_skin(hd, name='skin'):
         lz = (z - 0.0222) * (1.0 / 0.0034)
         lip = (1.0 - N.smoothstep(0.55, 1.0, N.sqrt(lx * lx + lz * lz))) * front * 0.60
         col = look.cmix(col, look.rgb('#F07F8C'), lip)
+        # behind her ears the skull is always under her hair: paint it as hair, so that no skin can show through
+        col = look.cmix(col, look.rgb(look.PAL['hair'][-1][1]), N.smoothstep(0.030, 0.038, y) * (1.0 - g.backfacing()))
         look.emit(g, col)
         return m
     look.finish(g, dark)

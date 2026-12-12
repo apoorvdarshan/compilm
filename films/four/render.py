@@ -85,12 +85,16 @@ def apply(layer, frame):
         ch.pose(yaw=p['yaw'], pitch=p['pitch'], roll=p['roll'], line=story.LINE * (dist / 1.50) ** 0.45,
                 pen=(dist / 1.5) ** 0.55, detail=0.0 if dist >= 2.2 else 1.0 if dist >= 1.0 else 2.0,
                 head_fn=p['head_fn'], t=p['t'], cam_right=tuple(m.col[0]), cam_up=tuple(m.col[1]),
-                cam_dir=tuple(-m.col[2]), rise=0.0, **p['face'])
-        look.set_light(sc, story.LIGHT_HI if dist >= 2.0 else story.LIGHT_FACE)
+                cam_dir=tuple(-m.col[2]), rise=p.get('rise', 0.0), **p['face'])
+        lx, ly, lz = layer.get('light') or (story.LIGHT_HI if dist >= 2.0 else story.LIGHT_FACE)
+        if not layer.get('light'):
+            lx += 0.78 * max(0.0, min(1.0, p['yaw'] / 55.0))      # the light goes round with her face when she turns from it
+        look.set_light(sc, (lx, ly, lz))
     lift.show(*layer['show'])
-    lift.digit(layer['digit'])
+    lift.digit(layer['digit'], layer.get('arrow', True))
     lift.doors(layer['doors'])
     sc['at_band'], sc['at_band_x'], sc['at_cold'], sc['at_dim'] = layer['band'], 0.0, layer['cold'], layer['dim']
+    sc['at_phone'] = layer.get('phone', 0.0)
     sc.render.film_transparent = bool(layer['alpha'])
     sc.render.image_settings.color_mode = 'RGBA' if layer['alpha'] else 'RGB'
     sc.frame_set(frame + 1)

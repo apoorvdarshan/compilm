@@ -122,7 +122,11 @@ class Body:
         lobe = np.clip((front - math.radians(4.0)) / math.radians(20.0), 0.0, 1.0) ** 0.55
         back = np.clip((front - math.radians(75.0)) / math.radians(60.0), 0.0, 1.0)
         width = (0.050 - 0.016 * back * back * (3.0 - 2.0 * back)) * lobe
-        r_in = self.radius(a, np.full(n, self.tz[-1])) + 0.0015
+        # behind the neck there is no collar to see: the hair lies there.  The band narrows to nothing and sinks away
+        gone = np.clip((front - math.radians(98.0)) / math.radians(34.0), 0.0, 1.0)
+        gone = gone * gone * (3.0 - 2.0 * gone)
+        width = width * (1.0 - gone)
+        r_in = self.radius(a, np.full(n, self.tz[-1])) + 0.0015 - 0.0075 * gone
         k = np.linspace(0.0, 1.0, rows)
         top, bottom = [], []
         for kk in k:
@@ -130,6 +134,7 @@ class Body:
             z = self.shoulder_height(a, r)
             c = np.interp(z, self.tz, self.tc)
             p = np.stack([r * np.sin(a), c - r * np.cos(a), z], axis=1)
+            p[:, 2] -= 0.012 * gone
             top.append(p + [0.0, 0.0, 0.0035 + thick])
             bottom.append(p + [0.0, 0.0, 0.0035])
         top = np.array(top).reshape(-1, 3)

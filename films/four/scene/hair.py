@@ -50,7 +50,7 @@ class Blade:
     thickness along it."""
     SIDES = 6
 
-    def __init__(self, name, rest, half_width, thick, stiff=0.04, delay=0.5, sway=0.0, tube=False):
+    def __init__(self, name, rest, half_width, thick, stiff=0.04, delay=0.5, sway=0.0, tube=False, turn=1.0):
         self.name = name
         self.rest = np.asarray(rest, dtype=float)
         self.n = len(self.rest)
@@ -58,6 +58,7 @@ class Blade:
         self.w = np.asarray(half_width, dtype=float)
         self.th = np.asarray(thick, dtype=float)
         self.stiff, self.delay, self.sway, self.tube = stiff, delay, sway, tube
+        self.turn = turn                     # how much of a turn of the head the far end goes round with (1: all)
         self.seed = _rand(name)
 
     def centre(self, head_fn, t, body=None):
@@ -69,7 +70,7 @@ class Blade:
             yaw, pitch, roll = head_fn(ti)
             k = math.exp(-self.s[i] / self.stiff)
             root_w = head_matrix(yaw, pitch, roll) @ root
-            out[i] = root_w + head_matrix(yaw, pitch, roll, k) @ (self.rest[i] - root)
+            out[i] = root_w + head_matrix(yaw * (self.turn + (1.0 - self.turn) * k), pitch, roll, k) @ (self.rest[i] - root)
         if self.sway:
             a, b, c, _ = self.seed
             k = (self.s / max(self.s[-1], 1e-6)) ** 1.6 * self.sway
@@ -174,6 +175,10 @@ class Hair:
         h = self.head
         phi = np.linspace(-np.pi, np.pi, n_around, endpoint=False)
         z0 = self.hairline(phi)
+        # behind, the cap comes further down than the hairline: when she bows her head the long hair hangs clear
+        # of her neck, and what shows there must be hair, not skin
+        k2 = np.clip((np.abs(phi) - math.radians(95.0)) / math.radians(60.0), 0.0, 1.0)
+        z0 = z0 - self.d.get('cap_drop', 0.0) * k2 * k2 * (3.0 - 2.0 * k2)
         t = np.linspace(0.0, 1.0, n_up)
         f = np.sin(t * np.pi / 2.0) ** 0.9
         z = z0[None, :] + (h.H - 1e-4 - z0)[None, :] * f[:, None]
@@ -188,7 +193,23 @@ class Hair:
         p, _ = self.head.place(np.asarray(x, dtype=float), np.asarray(z, dtype=float), lift)
         return p
 
+    def _hang(self, edge, zh, torso):
+        """Where long hair goes below the skull (rest shape, head upright): it is swept behind the shoulders and
+        lies on the upper back, never over the shoulders.  edge: its last point on the skull; zh: heights below."""
+        x0, y0, z0 = edge
+        s = math.atan2(x0, -(y0 - 0.03))                              # its angle from the front
+        s2 = math.copysign(math.pi - (math.pi - abs(s)) * 0.55, s)    # ... drawn in toward the middle of the back
+        zc = np.clip(zh, torso.tz[0], torso.tz[-1])
+        r = np.array([float(torso.radius(s2, z)) for z in zc]) + 0.012
+        c = np.interp(zc, torso.tz, torso.tc)
+        tx, ty = r * math.sin(s2), c - r * math.cos(s2)
+        k = np.clip((z0 - zh) / 0.13, 0.0, 1.0)
+        k = k * k * (3.0 - 2.0 * k)
+        return x0 + (tx - x0) * k, y0 + (ty - y0) * k
+
     def design(self):
+        from .body import Body
+        torso = Body()
         d = self.d
         h = self.head
         cap = d['cap']
@@ -233,10 +254,11 @@ class Hair:
             on = h.polar(np.full(5, phi), zs, relief=False)
             on = on + h.smooth_normal(on) * (cap - 0.001 - 0.010 * np.linspace(1.0, 0.0, 5)[:, None] ** 1.5)
             zh = np.linspace(on[-1, 2], z_end, 22)[1:]
-            rest = np.concatenate([on, np.stack([np.full(21, on[-1, 0]), np.full(21, on[-1, 1]), zh], axis=1)])
+            xh, yh = self._hang(on[-1], zh, torso)
+            rest = np.concatenate([on, np.stack([xh, yh, zh], axis=1)])
             n = len(rest)
             B.append(Blade(f'back{k}', rest, w * _point(n, belly=0.35, tip=0.5, root=0.8),
-                           0.0090 * _point(n, 0.3, 0.5, 0.15), stiff=0.035, delay=0.6))
+                           0.0090 * _point(n, 0.3, 0.5, 0.15), stiff=0.035, delay=0.6, turn=0.45))
         # ---- loose strands
         for k, (pts, r, sway) in enumerate(d['strands']):
             c = geo.resample(geo.spline(pts, 80), 22)
@@ -258,12 +280,10 @@ class Hair:
             on = h.polar(np.full(5, phi), zs, relief=False)
             on = on + h.smooth_normal(on) * (cap - 0.004)
             zh = np.linspace(on[-1, 2], d['curtain_end'], 24)[1:]
-            # below the skull the curtain draws in a little toward the neck before it meets the shoulders
-            kk = np.clip((on[-1, 2] - zh) / 0.09, 0.0, 1.0)
-            kk = kk * kk * (3.0 - 2.0 * kk)
-            pull = 1.0 - 0.10 * kk
-            rest = np.concatenate([on, np.stack([on[-1, 0] * pull, 0.012 + (on[-1, 1] - 0.012) * pull, zh], axis=1)])
-            C.append(Blade(f'curtain{k}', rest, np.zeros(len(rest)), np.full(len(rest), 0.004), stiff=0.035, delay=0.6))
+            # below the skull the curtain goes behind the shoulders and down the back
+            xh, yh = self._hang(on[-1], zh, torso)
+            rest = np.concatenate([on, np.stack([xh, yh, zh], axis=1)])
+            C.append(Blade(f'curtain{k}', rest, np.zeros(len(rest)), np.full(len(rest), 0.004), stiff=0.035, delay=0.6, turn=0.45))
         return self
 
     # ---------------------------------------------------------------- objects

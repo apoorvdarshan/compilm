@@ -30,9 +30,12 @@ LINES = [
 ]
 DIGITS = [(0.0, '1'), (3.0, '2'), (9.5, '3'), (26.9, '4'), (59.5, ' ')]
 OPEN_A, OPEN_B, SHUT_A, SHUT_B = 28.6, 30.4, 45.8, 47.6       # the doors: opening, closing
+ARRIVE = 26.9                                                 # the lift stops at four
+CLICKS = (37.5, 37.9, 38.25, 38.6, 38.9, 39.15)               # she jabs at the button: when each jab starts
 BAND = 0.20                                                   # half the width of the cold light when they are open
 LIGHT_HI = (-0.30, -0.74, 0.63)                               # the lift's lamp, overhead: her fringe shadows her eyes
 LIGHT_FACE = (-0.36, -0.90, 0.34)
+LIGHT_OTHER = (0.06, -0.30, 0.95)                             # the other one is lit from straight above: no eyes, only the smile
 LINE = 0.0020
 
 
@@ -83,6 +86,27 @@ def blinks(times, t, d=0.26):
     return max([keys([(a, 0.0), (a + 0.08, 1.0), (a + 0.14, 1.0), (a + d, 0.0)], t, smooth=False) for a in times] + [0.0])
 
 
+# her breathing: from this second, so many breaths a second, lifting her this far (metres)
+BREATH = [(0.0, 0.26, 0.0016), (16.0, 0.32, 0.0018), (22.0, 0.48, 0.0022), (28.6, 0.70, 0.0027), (48.7, 0.36, 0.0022),
+          (51.9, 0.95, 0.0030), (56.2, 0.0, 0.0030)]
+
+
+def breath(t):
+    """How far her breathing lifts her at time t (metres): slow while she is at ease, quick and shallow once she is
+    afraid, held when she sees it."""
+    phase = 0.0
+    for i, (a, rate, amp) in enumerate(BREATH):
+        b = BREATH[i + 1][0] if i + 1 < len(BREATH) else LENGTH
+        if t >= b:
+            phase += rate * (b - a)
+            continue
+        phase += rate * (t - a)
+        before = BREATH[i - 1][2] if i else amp
+        amp = before + (amp - before) * ease(a, a + 1.0, t)
+        return amp * 0.5 * (1.0 - math.cos(2.0 * math.pi * phase))
+    return 0.0
+
+
 # ---------------------------------------------------------------- the lift
 def digit(t):
     d = DIGITS[0][1]
@@ -100,10 +124,21 @@ def dim(t):
     """The lamp: 0 steady .. 1 out.  It stutters when the lift shudders, and when something comes in."""
     d = 0.30 * bump(13.05, 13.45, t)
     d = max(d, keys([(47.85, 0.0), (47.92, 0.9), (48.02, 0.15), (48.12, 0.85), (48.30, 0.3), (48.42, 0.0)], t, smooth=False) if 47.85 < t < 48.42 else 0.0)
-    d = max(d, keys([(51.55, 0.0), (51.62, 0.95), (51.80, 0.95), (51.88, 0.0)], t, smooth=False) if 51.55 < t < 51.88 else 0.0)
+    d = max(d, keys([(51.55, 0.0), (51.62, 0.97), (51.80, 0.97), (RED_AT, 0.0)], t, smooth=False) if 51.55 < t < RED_AT else 0.0)
+    d = max(d, 0.40 * doors(t))                 # with the doors open the lift's own light gives way to the light outside
+    if t >= 48.42:
+        d = max(d, 0.14)                        # after it has failed once the lamp never quite comes back
     if t >= 58.4:
         d = 1.0
     return d
+
+
+def phone(t):
+    """The light of her phone on her face (0..1): it changes a little as she scrolls, and goes when she looks up."""
+    if t >= 7.8:
+        return 0.0
+    page = math.floor(t / 0.55)
+    return (0.86 + 0.14 * ((math.sin(page * 12.9898) * 43758.5453) % 1.0)) * (1.0 - ease(7.15, 7.75, t))
 
 
 # ---------------------------------------------------------------- her: head and face
@@ -127,7 +162,7 @@ def head_real(t):
     if n == 's7':
         shake = 6.5 * math.sin(2.0 * math.pi * 2.1 * (t - 35.8)) * bump(35.7, 37.3, t)
         down = ease(36.9, 37.4, t) * (1.0 - ease(39.5, 40.0, t))
-        clicks = sum(bump(a, a + 0.22, t) for a in (37.5, 37.9, 38.25, 38.6, 38.9, 39.15))
+        clicks = sum(bump(a, a + 0.22, t) for a in CLICKS)
         return shake + 11.0 * down, 2.0 + 8.0 * down + 1.6 * clicks, -1.0 * down
     if n == 's8':
         no = 3.0 * math.sin(2.0 * math.pi * 2.6 * (t - 44.9)) * bump(44.8, 46.2, t)
@@ -236,11 +271,11 @@ def face_refl(t, tracks):
 
 def head_other(t):
     """The second her in the mirror: she was not there before the lamp stuttered."""
-    return -11.0, 4.0, 13.0 + 4.0 * ease(52.0, 55.0, t)
+    return 7.0, 5.0, -15.0 - 5.0 * ease(52.0, 55.0, t)
 
 
 def face_other(t, tracks):
-    return dict(blink=0.0, wide=0.75, tight=0.0, brow=0.0, gaze=(-0.0020, 0.0006), pupil=0.5, thing=0.0,
+    return dict(blink=0.0, wide=1.0, tight=0.0, brow=0.0, gaze=(0.0008, 0.0004), pupil=0.40, thing=0.0,
                 mouth={'SMILE': 1.0})
 
 
@@ -271,15 +306,46 @@ def mirror_front(c, depth=2.0 * BACK_Y, side=0.0):
     return cam((x - side, y - depth, z), (lx - side, ly - depth, lz), c['lens'])
 
 
-# ---------------------------------------------------------------- the layers of a frame
-TINT = 'colorchannelmixer=rr=0.80:gg=0.90:bb=0.98'
+# ---------------------------------------------------------------- the layers of a frame, and how they are finished
+TINT = 'colorchannelmixer=rr=0.64:gg=0.77:bb=0.88'      # what the glass shows is cooler and dimmer than the lift
+MIR = 'hflip,gblur=sigma=1.3,' + TINT                   # ... flipped, and a little soft
+MIR_FAR = 'hflip,gblur=sigma=2.2,' + TINT
 RECIPES = {                                     # bottom to top: (layer, filter)
-    's1': [('mir', 'hflip,' + TINT), ('main', '')], 's2': [('mir', 'hflip,' + TINT), ('main', '')],
-    's3': [('mir', 'hflip,' + TINT), ('main', '')], 's4': [('mir', 'hflip,' + TINT)], 's5': [('main', '')],
-    's6a': [('main', '')], 's6b': [('mir', 'hflip,' + TINT), ('main', '')], 's7': [('mir', 'hflip,' + TINT), ('main', '')],
-    's8': [('mir', 'hflip,' + TINT), ('main', '')], 's9a': [('bg', 'hflip,' + TINT), ('figb', 'hflip,' + TINT), ('figa', 'hflip,' + TINT)],
-    's9b': [('main', '')], 's9c': [('main', '')],
+    's1': [('mir', MIR), ('main', '')], 's2': [('mir', MIR), ('main', '')], 's3': [('mir', MIR), ('main', '')],
+    's4': [('bg', 'hflip,gblur=sigma=6,' + TINT), ('mir', 'hflip,' + TINT)],
+    's5': [('bg', 'gblur=sigma=5.5'), ('main', '')],
+    's6a': [('main', '')],
+    's6b': [('mir', MIR_FAR), ('main', '')], 's7': [('mir', MIR), ('main', '')], 's8': [('mir', MIR_FAR), ('main', '')],
+    's9a': [('bg', 'hflip,gblur=sigma=6,' + TINT), ('figb', 'hflip,' + TINT), ('figa', 'hflip,' + TINT)],
+    's9b': [('bg', 'gblur=sigma=9'), ('main', '')],
+    's9c': [('main', '')],
 }
+# The camera stand (2D, on the finished picture, as in drawn animation): push = how much closer it is by the end of
+# the shot; shakes = (seconds into the shot, pixels); punch = (seconds into the shot, how much closer, at once);
+# at = the point of the frame it closes in on.
+POST = {
+    's2': dict(push=0.030), 's3': dict(push=0.022, shakes=[(13.05 - 12.0, 9.0)]),
+    's5': dict(push=0.030), 's6a': dict(shakes=[(ARRIVE - 26.0, 7.0)]), 's6b': dict(push=0.045),
+    's7': dict(push=0.035, at=(0.56, 0.5)), 's8': dict(push=0.030, shakes=[(SHUT_B - 43.0, 11.0)]),
+    's9a': dict(push=0.030, punch=(52.95 - 50.0, 0.075), at=(0.47, 0.44), split=(52.95 - 50.0, 0.25, 5)),
+}
+# split = (seconds into the shot, for how long, pixels): the colours of the picture come apart for a moment (the scare)
+FADE_IN = 0.6                                    # the film comes up out of black
+# the light of each part of the story: (from this second, grade) -- see compose.py
+RED_AT = 51.88                                   # the lamp does not come back: the emergency light does
+GRADE = {
+    's1': [(0.0, 'calm')], 's2': [(6.0, 'calm')], 's3': [(12.0, 'calm')], 's4': [(16.0, 'cold')], 's5': [(22.0, 'calm')],
+    's6a': [(26.0, 'calm')], 's6b': [(28.0, 'cold')], 's7': [(33.0, 'cold')], 's8': [(43.0, 'cold'), (SHUT_B, 'sick')],
+    's9a': [(50.0, 'sick'), (RED_AT, 'redm')], 's9b': [(55.0, 'red')], 's9c': [(58.4, None)],
+}
+GLOW = {None: (20, 0.50), 's9c': (26, 0.85), 's6a': (22, 0.70)}      # how far the bright bleeds (pixels), how much
+
+
+def span(name):
+    """(start, end) of a shot in seconds."""
+    names = [n for n, _ in SHOTS]
+    i = names.index(name)
+    return SHOTS[i][1], (SHOTS[i + 1][1] if i + 1 < len(SHOTS) else LENGTH)
 
 
 def tracks(root):
@@ -291,9 +357,9 @@ def tracks(root):
     return out
 
 
-def _pose(head_fn, face_fn, tp, trk):
+def _pose(head_fn, face_fn, tp, trk, rise=0.0):
     yaw, pitch, roll = head_fn(tp)
-    return dict(yaw=yaw, pitch=pitch, roll=roll, face=face_fn(tp, trk), head_fn=head_fn, t=tp)
+    return dict(yaw=yaw, pitch=pitch, roll=roll, face=face_fn(tp, trk), head_fn=head_fn, t=tp, rise=rise)
 
 
 def layers(frame, trk):
@@ -302,8 +368,11 @@ def layers(frame, trk):
     t = frame / FPS
     tp = pose_time(frame)
     n, start = shot(t)
-    real = lambda: _pose(head_real, face_real, tp, trk)
-    refl = lambda: _pose(head_refl, face_refl, tp, trk)
+    f0 = int(round(start * FPS))
+    rise = breath((f0 + ((frame - f0) // 4) * 4) / FPS)                # her breathing is drawn on fours
+    real = lambda: _pose(head_real, face_real, tp, trk, rise)
+    # her true reflection breathes with her; a reflection that has stopped obeying her does not breathe at all
+    refl = lambda breathing=True: _pose(head_refl, face_refl, tp, trk, rise if breathing else 0.0)
     L = []
     if n == 's1':
         c = cam(lerp(CAM_WIDE0, CAM_WIDE1, t / 6.0), LOOK_WIDE)
@@ -316,9 +385,12 @@ def layers(frame, trk):
     elif n == 's4':
         k = (t - 16.0) / 6.0
         c = cam((0.0, -2.05 + 0.40 * k, 0.090), (0.0, 0.0, 0.088))
-        L = [dict(name='mir', cam=c, pose=refl(), show=('sides', 'doorB'))]
+        L = [dict(name='bg', cam=c, pose=None, show=('sides', 'doorB')),
+             dict(name='mir', cam=c, pose=refl(False), show=('glass',), alpha=True)]
     elif n == 's5':
-        L = [dict(name='main', cam=cam(CAM_FACE, LOOK_FACE), pose=real(), show=('sides', 'doorB'))]
+        c = cam(CAM_FACE, LOOK_FACE)
+        L = [dict(name='bg', cam=c, pose=None, show=('sides', 'doorB')),
+             dict(name='main', cam=c, pose=real(), show=(), alpha=True)]
     elif n == 's6a':
         x, z = DISPLAY
         L = [dict(name='main', cam=cam((x + 0.115, -0.60, z), (x + 0.110, BACK_Y, z)), pose=None, show=('back', 'sides'))]
@@ -329,27 +401,28 @@ def layers(frame, trk):
     elif n == 's7':
         c = cam(CAM_MED, LOOK_MED)
         depth = 2.0 * BACK_Y - 0.50 * ease(36.0, 39.2, t)             # it comes up to the glass
-        L = [dict(name='mir', cam=mirror_front(c, depth, side=0.17), pose=refl(), show=('sides', 'doorB')),
+        L = [dict(name='mir', cam=mirror_front(c, depth, side=0.17), pose=refl(False), show=('sides', 'doorB')),
              dict(name='main', cam=c, pose=real(), show=('back', 'sides'), alpha=True)]
     elif n == 's9a':
         c = cam((0.0, -2.75, 0.07), (0.0, 0.0, 0.06))
+        k = ease(RED_AT, 55.0, t)                                     # the other one leans in, slowly
+        cb = cam((-0.108 + 0.024 * k, -2.80 + 0.12 * k, 0.090), (-0.108 + 0.024 * k, 0.0, 0.080))
         L = [dict(name='bg', cam=c, pose=None, show=('sides', 'doorB')),
-             dict(name='figa', cam=cam((0.10, -2.60, 0.07), (0.10, 0.0, 0.06)), pose=refl(), show=(), alpha=True)]
-        if t >= 51.88 or 51.60 <= t:
-            L.append(dict(name='figb', cam=cam((-0.11, -3.05, 0.085), (-0.11, 0.0, 0.075)),
-                          pose=_pose(head_other, face_other, tp, trk) if t >= 51.70 else None, show=(), alpha=True))
-        else:
-            L.append(dict(name='figb', cam=cam((-0.11, -3.05, 0.085), (-0.11, 0.0, 0.075)), pose=None, show=(), alpha=True))
+             dict(name='figb', cam=cb, pose=_pose(head_other, face_other, tp, trk) if t >= 51.70 else None, show=(), alpha=True,
+                  light=LIGHT_OTHER),
+             dict(name='figa', cam=cam((0.10, -2.60, 0.07), (0.10, 0.0, 0.06)), pose=refl(), show=('glass',), alpha=True)]
     elif n == 's9b':
         k = (t - 55.0) / 3.4
-        L = [dict(name='main', cam=cam((0.0, -(0.72 - 0.14 * k), 0.0895), (0.0, 0.0, 0.0895)), pose=real(), show=('sides', 'doorB'))]
+        c = cam((0.0, -(0.72 - 0.14 * k), 0.0895), (0.0, 0.0, 0.0895))
+        L = [dict(name='bg', cam=c, pose=None, show=('sides', 'doorB')),
+             dict(name='main', cam=c, pose=real(), show=(), alpha=True)]
     else:                                                               # s9c: black, and the display
         x, z = DISPLAY
         L = [dict(name='main', cam=cam((x - 0.18, -1.55, z - 0.02), (x - 0.18, BACK_Y, z - 0.02)), pose=None, show=('back',))]
-    state = dict(digit=digit(t), doors=doors(t), band=BAND * doors(t), cold=0.92 if doors(t) > 0.0 else 0.0, dim=dim(t))
+    d = doors(t)
+    state = dict(digit=digit(t), arrow=t < ARRIVE, doors=d, band=BAND * d, cold=0.92 if d > 0.0 else 0.0, dim=dim(t),
+                 phone=phone(t))
     for l in L:
         l.update(state)
         l.setdefault('alpha', False)
-        d = abs(l['cam']['pos'][1] - l['cam']['look'][1]) if l['name'] != 'mir' or n in ('s4',) else None
-        l['dist'] = d
     return n, L

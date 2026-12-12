@@ -100,7 +100,7 @@ FACE = dict(
 # layer).  Heights are in the head's frame: the brows are at about 0.110, the top of the lashes at 0.103.
 HAIR = dict(
     cap=0.0105,                          # thickness of the hair over the skull
-    hairline_front=0.150, hairline_ear=0.046, hairline_nape=0.040,
+    hairline_front=0.150, hairline_ear=0.046, hairline_nape=0.040, cap_drop=0.030,
     fringe_root=0.186, fringe_bend=0.0035, fringe_hover=0.0075, fringe_stiff=0.130,
     fringe=[(-0.040, -0.066, 0.090, 0.0105, 2), (-0.036, -0.058, 0.101, 0.0100, 0), (-0.031, -0.047, 0.108, 0.0105, 1),
             (-0.025, -0.034, 0.113, 0.0100, 0), (-0.018, -0.022, 0.118, 0.0095, 2), (-0.011, -0.011, 0.116, 0.0095, 1),
