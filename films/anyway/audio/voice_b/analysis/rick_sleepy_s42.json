@@ -1,0 +1,36 @@
+{
+ "name": "rick_sleepy_s42",
+ "dur_raw": 2.08,
+ "trim": [
+  0,
+  1.9
+ ],
+ "dur_trim": 1.9,
+ "peak_db": -10.2,
+ "f0_med": 110.3,
+ "f0_p10": 56.7,
+ "f0_p90": 163.3,
+ "range_st": 18.3,
+ "contour_st": -9.6,
+ "voiced_s": 0.81,
+ "loud_s": 1.52,
+ "clarity": 0.7,
+ "stt": {
+  "model": "scribe_v3",
+  "text": "[sighs] Anyway.",
+  "words": [
+   {
+    "text": "[sighs]",
+    "type": "audio_event",
+    "start": 0.12,
+    "end": 0.36
+   },
+   {
+    "text": "Anyway.",
+    "type": "word",
+    "start": 0.82,
+    "end": 1.48
+   }
+  ]
+ }
+}

@@ -1,0 +1,30 @@
+{
+ "name": "hagen_sleepy_s21",
+ "dur_raw": 1.36,
+ "trim": [
+  0,
+  1.36
+ ],
+ "dur_trim": 1.36,
+ "peak_db": -9.3,
+ "f0_med": 82.1,
+ "f0_p10": 63,
+ "f0_p90": 347.8,
+ "range_st": 29.6,
+ "contour_st": 25.3,
+ "voiced_s": 0.42,
+ "loud_s": 0.66,
+ "clarity": 0.74,
+ "stt": {
+  "model": "scribe_v3",
+  "text": "Anyway.",
+  "words": [
+   {
+    "text": "Anyway.",
+    "type": "word",
+    "start": 0.24,
+    "end": 0.84
+   }
+  ]
+ }
+}

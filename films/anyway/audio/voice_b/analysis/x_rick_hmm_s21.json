@@ -1,0 +1,30 @@
+{
+ "name": "x_rick_hmm_s21",
+ "dur_raw": 1.28,
+ "trim": [
+  0.01,
+  1.06
+ ],
+ "dur_trim": 1.05,
+ "peak_db": -15.8,
+ "f0_med": 96.4,
+ "f0_p10": 78.8,
+ "f0_p90": 117.6,
+ "range_st": 6.9,
+ "contour_st": 1.5,
+ "voiced_s": 0.55,
+ "loud_s": 0.55,
+ "clarity": 0.9,
+ "stt": {
+  "model": "scribe_v3",
+  "text": "Hmm.",
+  "words": [
+   {
+    "text": "Hmm.",
+    "type": "word",
+    "start": 0.18,
+    "end": 0.58
+   }
+  ]
+ }
+}

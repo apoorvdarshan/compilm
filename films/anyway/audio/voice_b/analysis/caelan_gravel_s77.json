@@ -1,0 +1,30 @@
+{
+ "name": "caelan_gravel_s77",
+ "dur_raw": 1.36,
+ "trim": [
+  0.17,
+  1.17
+ ],
+ "dur_trim": 1,
+ "peak_db": -17.3,
+ "f0_med": 74.4,
+ "f0_p10": 68.7,
+ "f0_p90": 89.9,
+ "range_st": 4.7,
+ "contour_st": -2.4,
+ "voiced_s": 0.56,
+ "loud_s": 0.64,
+ "clarity": 0.72,
+ "stt": {
+  "model": "scribe_v3",
+  "text": "Anyway.",
+  "words": [
+   {
+    "text": "Anyway.",
+    "type": "word",
+    "start": 0.3,
+    "end": 0.84
+   }
+  ]
+ }
+}

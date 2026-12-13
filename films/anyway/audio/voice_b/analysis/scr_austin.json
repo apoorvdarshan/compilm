@@ -1,0 +1,36 @@
+{
+ "name": "scr_austin",
+ "dur_raw": 1.92,
+ "trim": [
+  0,
+  1.71
+ ],
+ "dur_trim": 1.71,
+ "peak_db": -6.7,
+ "f0_med": 64,
+ "f0_p10": 54.1,
+ "f0_p90": 320,
+ "range_st": 30.8,
+ "contour_st": -7.7,
+ "voiced_s": 1.18,
+ "loud_s": 1.4,
+ "clarity": 0.73,
+ "stt": {
+  "model": "scribe_v3",
+  "text": "[sighs] Anyway.",
+  "words": [
+   {
+    "text": "[sighs]",
+    "type": "audio_event",
+    "start": 0.1,
+    "end": 0.68
+   },
+   {
+    "text": "Anyway.",
+    "type": "word",
+    "start": 0.82,
+    "end": 1.46
+   }
+  ]
+ }
+}

@@ -1,0 +1,30 @@
+{
+ "name": "x_hagen_yawn2_s21",
+ "dur_raw": 2.24,
+ "trim": [
+  0.07,
+  2.23
+ ],
+ "dur_trim": 2.16,
+ "peak_db": -14,
+ "f0_med": 97.6,
+ "f0_p10": 68.1,
+ "f0_p90": 210.5,
+ "range_st": 19.5,
+ "contour_st": -11.4,
+ "voiced_s": 0.77,
+ "loud_s": 0.98,
+ "clarity": 0.79,
+ "stt": {
+  "model": "scribe_v3",
+  "text": "[sighing]",
+  "words": [
+   {
+    "text": "[sighing]",
+    "type": "audio_event",
+    "start": 0.18,
+    "end": 2.16
+   }
+  ]
+ }
+}

@@ -1,0 +1,146 @@
+[
+ {
+  "name": "scr_marshal",
+  "voice": "marshal",
+  "voice_id": "LysucvtFmzi1NVAE0rKp",
+  "text": "[bored, deadpan] …anyway.",
+  "stability": 0.5,
+  "similarity": 0.8,
+  "seed": 11
+ },
+ {
+  "name": "scr_rick",
+  "voice": "rick",
+  "voice_id": "wcATjh8zBDfepqUbl99V",
+  "text": "[bored, deadpan] …anyway.",
+  "stability": 0.5,
+  "similarity": 0.8,
+  "seed": 11
+ },
+ {
+  "name": "scr_hagen",
+  "voice": "hagen",
+  "voice_id": "cQrSgU1CeOOz73lBM5Cb",
+  "text": "[bored, deadpan] …anyway.",
+  "stability": 0.5,
+  "similarity": 0.8,
+  "seed": 11
+ },
+ {
+  "name": "scr_duck",
+  "voice": "duck",
+  "voice_id": "NeftuvdlkwRxyZ4hmirf",
+  "text": "[bored, deadpan] …anyway.",
+  "stability": 0.5,
+  "similarity": 0.8,
+  "seed": 11
+ },
+ {
+  "name": "scr_russell",
+  "voice": "russell",
+  "voice_id": "dT6sKgPdhCdttFiM2eHs",
+  "text": "[bored, deadpan] …anyway.",
+  "stability": 0.5,
+  "similarity": 0.8,
+  "seed": 11
+ },
+ {
+  "name": "scr_sebastian",
+  "voice": "sebastian",
+  "voice_id": "NZCHiZl9ydU4j5Gm7s63",
+  "text": "[bored, deadpan] …anyway.",
+  "stability": 0.5,
+  "similarity": 0.8,
+  "seed": 11
+ },
+ {
+  "name": "scr_kevin",
+  "voice": "kevin",
+  "voice_id": "ynYBwkkizwpjJAinb0br",
+  "text": "[bored, deadpan] …anyway.",
+  "stability": 0.5,
+  "similarity": 0.8,
+  "seed": 11
+ },
+ {
+  "name": "scr_caelan",
+  "voice": "caelan",
+  "voice_id": "482uNsgswFPs3grclyBu",
+  "text": "[bored, deadpan] …anyway.",
+  "stability": 0.5,
+  "similarity": 0.8,
+  "seed": 11
+ },
+ {
+  "name": "scr_grumble",
+  "voice": "grumble",
+  "voice_id": "8TMmdpPgqHKvDOGYP2lN",
+  "text": "[bored, deadpan] …anyway.",
+  "stability": 0.5,
+  "similarity": 0.8,
+  "seed": 11
+ },
+ {
+  "name": "scr_ujjal",
+  "voice": "ujjal",
+  "voice_id": "SIhHalPo6AKqWOgqhp9R",
+  "text": "[bored, deadpan] …anyway.",
+  "stability": 0.5,
+  "similarity": 0.8,
+  "seed": 11
+ },
+ {
+  "name": "scr_chrisdry",
+  "voice": "chrisdry",
+  "voice_id": "cG5aywCwo02La1qAJKNJ",
+  "text": "[bored, deadpan] …anyway.",
+  "stability": 0.5,
+  "similarity": 0.8,
+  "seed": 11
+ },
+ {
+  "name": "scr_austin",
+  "voice": "austin",
+  "voice_id": "Bj9UqZbhQsanLzgalpEG",
+  "text": "[bored, deadpan] …anyway.",
+  "stability": 0.5,
+  "similarity": 0.8,
+  "seed": 11
+ },
+ {
+  "name": "scr_ortman",
+  "voice": "ortman",
+  "voice_id": "TTyZrDYo6LQowrH8mixJ",
+  "text": "[bored, deadpan] …anyway.",
+  "stability": 0.5,
+  "similarity": 0.8,
+  "seed": 11
+ },
+ {
+  "name": "scr_cavendish",
+  "voice": "cavendish",
+  "voice_id": "Cx1u6YPIa1SPiAbYj3gJ",
+  "text": "[bored, deadpan] …anyway.",
+  "stability": 0.5,
+  "similarity": 0.8,
+  "seed": 11
+ },
+ {
+  "name": "scr_potato",
+  "voice": "potato",
+  "voice_id": "0pkdtmrxitYBWv6q9NJO",
+  "text": "[bored, deadpan] …anyway.",
+  "stability": 0.5,
+  "similarity": 0.8,
+  "seed": 11
+ },
+ {
+  "name": "scr_jackslow",
+  "voice": "jackslow",
+  "voice_id": "O4MtuMnH7ahDiPGxxIC7",
+  "text": "[bored, deadpan] …anyway.",
+  "stability": 0.5,
+  "similarity": 0.8,
+  "seed": 11
+ }
+]

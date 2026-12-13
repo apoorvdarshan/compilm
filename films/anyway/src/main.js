@@ -4,7 +4,7 @@ import { FPS, FRAMES } from './story.js';
 const q = new URLSearchParams(location.search);
 const canvas = document.getElementById('film');
 const w = Number(q.get('w') ?? 1080), h = Number(q.get('h') ?? 1920);
-const film = new Film(canvas, w, h, { test: q.get('test'), only: q.get('only') });
+const film = new Film(canvas, w, h, { test: q.get('test'), only: q.get('only'), with: q.get('with'), pick: q.get('pick') });
 window.film = film;
 try { await film.init(); } catch (e) { film.error = String(e.stack || e); console.error(film.error); }
 

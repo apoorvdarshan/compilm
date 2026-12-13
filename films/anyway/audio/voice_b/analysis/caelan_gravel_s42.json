@@ -1,0 +1,36 @@
+{
+ "name": "caelan_gravel_s42",
+ "dur_raw": 2.48,
+ "trim": [
+  0.05,
+  2.48
+ ],
+ "dur_trim": 2.43,
+ "peak_db": -12.6,
+ "f0_med": 75.5,
+ "f0_p10": 69.9,
+ "f0_p90": 92.5,
+ "range_st": 4.9,
+ "contour_st": -0.8,
+ "voiced_s": 0.87,
+ "loud_s": 1.41,
+ "clarity": 0.8,
+ "stt": {
+  "model": "scribe_v3",
+  "text": "Anyway, anyway.",
+  "words": [
+   {
+    "text": "Anyway,",
+    "type": "word",
+    "start": 0.38,
+    "end": 0.9
+   },
+   {
+    "text": "anyway.",
+    "type": "word",
+    "start": 1.7,
+    "end": 2.22
+   }
+  ]
+ }
+}

@@ -1,0 +1,10 @@
+{
+ "kind": "sound effect",
+ "api": "POST /v1/sound-generation",
+ "text": "a tiny bright twinkle ding: a single sparkling star glint chime, anime style, high and clean",
+ "model_id": "eleven_text_to_sound_v3",
+ "duration_seconds": 1.2,
+ "prompt_influence": 0.6,
+ "take": 1,
+ "request_id": null
+}

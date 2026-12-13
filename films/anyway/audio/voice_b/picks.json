@@ -1,0 +1,84 @@
+[
+ {
+  "out": "anyway_01_rick_exhale.wav",
+  "take": "rick_exhale2_s77",
+  "voice": "rick"
+ },
+ {
+  "out": "anyway_02_hagen_bored.wav",
+  "take": "hagen_bored_s21",
+  "voice": "hagen"
+ },
+ {
+  "out": "anyway_03_jack_ultraflat.wav",
+  "take": "jackslow_flat_s77",
+  "voice": "jackslow"
+ },
+ {
+  "out": "anyway_04_grumble_gravel.wav",
+  "take": "grumble_gravel_s77",
+  "voice": "grumble"
+ },
+ {
+  "out": "anyway_05_hagen_low.wav",
+  "take": "hagen_flat_s77",
+  "voice": "hagen"
+ },
+ {
+  "out": "anyway_06_caelan_gravel.wav",
+  "take": "caelan_gravel_s77",
+  "voice": "caelan"
+ },
+ {
+  "out": "anyway_07_jack_deadpan.wav",
+  "take": "scr_jackslow",
+  "voice": "jackslow"
+ },
+ {
+  "out": "anyway_08_rick_plain.wav",
+  "take": "scr_rick",
+  "voice": "rick"
+ },
+ {
+  "out": "anyway_09_grumble_dry.wav",
+  "take": "grumble_dry_s21",
+  "voice": "grumble"
+ },
+ {
+  "out": "anyway_10_caelan_deadpan.wav",
+  "take": "scr_caelan",
+  "voice": "caelan"
+ },
+ {
+  "out": "anyway_01b_rick_exhale_big.wav",
+  "take": "rick_exhale2_s77",
+  "voice": "rick",
+  "pitch": -1.5
+ },
+ {
+  "out": "anyway_02b_hagen_bored_big.wav",
+  "take": "hagen_bored_s21",
+  "voice": "hagen",
+  "pitch": -1.5
+ },
+ {
+  "out": "extra_hmm_hagen.wav",
+  "take": "x_hagen_hmm_s42",
+  "voice": "hagen"
+ },
+ {
+  "out": "extra_hmm_rick.wav",
+  "take": "x_rick_hmm_s21",
+  "voice": "rick"
+ },
+ {
+  "out": "extra_yawn_hagen.wav",
+  "take": "x_hagen_yawn2_s42",
+  "voice": "hagen"
+ },
+ {
+  "out": "extra_yawn_rick.wav",
+  "take": "x_rick_yawn2_s21",
+  "voice": "rick"
+ }
+]

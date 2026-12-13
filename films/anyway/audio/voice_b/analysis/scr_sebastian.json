@@ -1,0 +1,30 @@
+{
+ "name": "scr_sebastian",
+ "dur_raw": 1.52,
+ "trim": [
+  0.03,
+  1.52
+ ],
+ "dur_trim": 1.49,
+ "peak_db": -11.3,
+ "f0_med": 80.4,
+ "f0_p10": 70.2,
+ "f0_p90": 109.6,
+ "range_st": 7.7,
+ "contour_st": -5.3,
+ "voiced_s": 0.95,
+ "loud_s": 1.07,
+ "clarity": 0.81,
+ "stt": {
+  "model": "scribe_v3",
+  "text": "Anyway.",
+  "words": [
+   {
+    "text": "Anyway.",
+    "type": "word",
+    "start": 0.34,
+    "end": 0.86
+   }
+  ]
+ }
+}

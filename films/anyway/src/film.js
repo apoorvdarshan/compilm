@@ -11,14 +11,27 @@ import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import * as ST from './story.js';
 import { PlaceholderApe, PlaceholderLizard } from './chars/placeholders.js';
 
+// [name, path, { opt }]: opt-in modules are left out of the full film unless named in ?with= (or a test's modules list)
+const OPT = { opt: true };
 export const MODULES = [
-  ['sky', './env/sky.js'], ['sea', './env/sea.js'], ['shore', './env/shore.js'], ['city', './env/city.js'], ['street', './env/street.js'], ['life', './env/life.js'],
+  ['sky', './env/sky.js'], ['far', './env/far.js', OPT], ['haze', './env/haze.js', OPT], ['air', './env/air.js', OPT], ['sea', './env/sea.js'], ['shore', './env/shore.js'], ['city', './env/city.js'], ['street', './env/street.js'], ['life', './env/life.js'], ['gags', './env/gags.js', OPT],
   ['ape', './chars/ape.js'], ['lizard', './chars/lizard.js'],
-  ['meteor', './fx/meteor.js'], ['aura', './fx/aura.js'], ['lightning', './fx/lightning.js'], ['debris', './fx/debris.js'], ['dust', './fx/dust.js'], ['splash', './fx/splash.js'],
+  ['meteor', './fx/meteor.js'], ['aura', './fx/aura.js'], ['lightning', './fx/lightning.js'], ['debris', './fx/debris.js'], ['crystals', './fx/crystals.js', OPT], ['dust', './fx/dust.js'], ['splash', './fx/splash.js'], ['hit', './fx/hit.js', OPT], ['sparkles', './fx/sparkles.js', OPT],
   ['cam', './cam/shots.js'],
-  ['post', './look/post.js'], ['anime2d', './fx/anime2d.js'], ['hud', './hud/text.js'],
+  ['rays', './look/rays.js', OPT], ['post', './look/post.js'], ['anime2d', './fx/anime2d.js'], ['hud', './hud/text.js'],
 ];
-
+// alternative takes built in parallel; loaded only when asked for (?pick=ape:ape_b, a test's modules list, ?only=),
+// and then they stand in for their base module everywhere (ctx.get('ape') returns ape_b)
+export const ALTS = [
+  ['sky_b', './env/sky_b.js'], ['sky_c', './env/sky_c.js'], ['sea_b', './env/sea_b.js'], ['shore_b', './env/shore_b.js'], ['city_b', './env/city_b.js'],
+  ['street_b', './env/street_b.js'], ['street_c', './env/street_c.js'],
+  ['ape_b', './chars/ape_b.js'], ['ape_c', './chars/ape_c.js'], ['ape_d', './chars/ape_d.js'],
+  ['lizard_b', './chars/lizard_b.js'], ['lizard_c', './chars/lizard_c.js'], ['lizard_d', './chars/lizard_d.js'],
+  ['meteor_b', './fx/meteor_b.js'], ['aura_b', './fx/aura_b.js'], ['aura_c', './fx/aura_c.js'], ['lightning_b', './fx/lightning_b.js'],
+  ['debris_b', './fx/debris_b.js'], ['dust_b', './fx/dust_b.js'], ['splash_b', './fx/splash_b.js'],
+  ['cam_b', './cam/shots_b.js'], ['cam_c', './cam/shots_c.js'],
+  ['post_b', './look/post_b.js'], ['post_c', './look/post_c.js'], ['anime2d_b', './fx/anime2d_b.js'], ['hud_b', './hud/text_b.js'],
+];const baseOf = (n) => n.split('_')[0];
 const FallbackGrade = {
   uniforms: { tDiffuse: { value: null }, exposure: { value: 1 } },
   vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }`,
@@ -85,29 +98,37 @@ export class Film {
       hdr: (name) => new HDRLoader().loadAsync(`./assets/hdri/${name}.hdr`),
     };
 
-    // which modules: the whole film, a test scene (tests/<name>.js), or ?only=a,b
-    let want = MODULES.map((m) => m[0]);
+    // which modules: the whole film (opt-in ones only if named in ?with=), a test scene (tests/<name>.js), or ?only=a,b;
+    // ?pick=ape:ape_b swaps in an alternative take, which then stands in for its base everywhere
+    const list = (v) => String(v ?? '').split(',').map((x) => x.trim()).filter(Boolean);
+    let want = MODULES.filter((m) => !m[2]?.opt || list(this.opts.with).includes(m[0])).map((m) => m[0]);
     if (this.opts.test) {
       this.test = await import(`../tests/${this.opts.test}.js`);
       want = this.test.modules ?? [];
     }
-    if (this.opts.only) want = this.opts.only.split(',');
-    for (const [name, path] of MODULES) {
-      if (!want.includes(name)) { this.status[name] = 'off'; continue; }
+    if (this.opts.only) want = list(this.opts.only);
+    for (const p of list(this.opts.pick)) { const [b, a] = p.split(':'); if (!a) continue; want = want.filter((w) => baseOf(w) !== b); want.push(a); }
+    for (const [slot, slotPath] of MODULES) {
+      const name = want.find((w) => w !== slot && baseOf(w) === slot) ?? slot;
+      const path = name === slot ? slotPath : ALTS.find((a) => a[0] === name)?.[1];
+      const key = name === slot ? slot : `${slot}=${name}`;
+      if (!want.includes(name) || !path) { this.status[key] = 'off'; continue; }
+      let inst = null;
       try {
         const mod = await import(path);
         const Cls = mod.default;
-        const inst = new Cls(this.ctx);
+        inst = new Cls(this.ctx);
         if (inst.init) await inst.init();
-        this.mods[name] = inst; this.order.push(name); this.status[name] = 'ok';
+        this.mods[name] = inst; if (name !== slot) this.mods[slot] = inst;
+        this.order.push(name); this.status[key] = 'ok';
       } catch (e) {
-        this.status[name] = 'FAILED';
+        if (inst?.root) inst.root.removeFromParent();
+        this.status[key] = 'FAILED';
         const msg = String(e && (e.stack || e.message) || e);
-        if (/Failed to fetch dynamically imported module|404|not found/i.test(msg)) this.status[name] = 'missing';
+        if (/Failed to fetch dynamically imported module|404|not found/i.test(msg)) this.status[key] = 'missing';
         else console.log(`[film] module ${name} failed: ${msg.slice(0, 1500)}`);
       }
-    }
-    // stand-ins for characters that aren't there, so effects that need them still work
+    }    // stand-ins for characters that aren't there, so effects that need them still work
     for (const n of ['ape', 'lizard']) if (!this.mods[n] && (this.opts.test ? (this.test.placeholders ?? []).includes(n) : true)) this.placeholder(n);
     if (this.test?.setup) await this.test.setup(this);
 
@@ -129,6 +150,7 @@ export class Film {
     this.composer = new EffectComposer(r, rt);
     this.composer.renderToScreen = false;
     this.composer.addPass(new RenderPass(this.scene, this.cam));
+    (this.mods.rays?.passes ?? []).forEach((p) => this.composer.addPass(p));
     const postPasses = this.mods.post?.passes;
     if (postPasses?.length) postPasses.forEach((p) => this.composer.addPass(p));
     else { this.composer.addPass(new UnrealBloomPass(new THREE.Vector2(this.w, this.h), 0.35, 0.5, 1.0)); this.composer.addPass(new ShaderPass(FallbackGrade)); }
@@ -174,23 +196,26 @@ export class Film {
     for (const n of this.order) {
       const m = n.startsWith('_') ? this._ph[n.slice(1)] : this.mods[n];
       if (!m) continue;
-      if (m.root) m.root.visible = !shot.hide.includes(n.replace('_', ''));
+      if (m.root) m.root.visible = !shot.hide.includes(n.startsWith('_') ? n.slice(1) : baseOf(n));
       try { m.update?.(t, S); } catch (e) { if (!this._warned?.[n]) { this._warned = { ...(this._warned ?? {}), [n]: 1 }; console.log(`[film] ${n}.update failed: ${String(e.stack || e).slice(0, 800)}`); } }
     }
     try { this.test?.update?.(t, S, this); } catch (e) { console.log('[test] update failed: ' + e.message); }
     return S;
   }
 
-  /** Draw frame f (1 is the first) as the blend of `samples` sub-frames spread over a 180° shutter. */
+  /** Draw frame f (1 is the first) as the blend of `samples` sub-frames spread over a 180° shutter (never across a cut). */
   async renderFrame(f, samples = 1) {
     const r = this.renderer, N = Math.max(1, samples | 0);
+    const tc = (f - 1) / ST.FPS, shot = ST.shotAt(tc), lo = shot.t0, hi = shot.t1 - 1e-4;
     r.setRenderTarget(this.accRT); r.setClearColor(0x000000, 1); r.clear();
     for (let i = 0; i < N; i++) {
-      const t = (f - 1) / ST.FPS + (N > 1 ? ((i + 0.5) / N - 0.5) * 0.5 / ST.FPS : 0);
+      const t = Math.min(hi, Math.max(lo, tc + (N > 1 ? ((i + 0.5) / N - 0.5) * 0.5 / ST.FPS : 0)));
       this.update(Math.max(0, t));
       this.composer.render();
       const au = this.accQuad.material.uniforms; au.tDiffuse.value = this.composer.readBuffer.texture; au.weight.value = 1 / N;
+      const ac = r.autoClear; r.autoClear = false;                     // accumulate: don't clear between sub-frames
       r.setRenderTarget(this.accRT); this.accQuad.render(r);
+      r.autoClear = ac;
     }
     const su = this.showQuad.material.uniforms; su.tDiffuse.value = this.accRT.texture; su.weight.value = 1;
     r.setRenderTarget(null); this.showQuad.render(r);

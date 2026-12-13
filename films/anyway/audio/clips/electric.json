@@ -1,0 +1,11 @@
+{
+ "kind": "sound effect",
+ "api": "POST /v1/sound-generation",
+ "text": "crackling electricity: arcs of lightning snapping and sparking around a glowing power aura, high-voltage buzzing and zapping, anime power-up, no voices",
+ "model_id": "eleven_text_to_sound_v3",
+ "duration_seconds": 8,
+ "prompt_influence": 0.5,
+ "loop": true,
+ "take": 1,
+ "request_id": null
+}

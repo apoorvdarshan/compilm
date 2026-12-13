@@ -1,0 +1,30 @@
+{
+ "name": "grumble_dry_s77",
+ "dur_raw": 1.2,
+ "trim": [
+  0.03,
+  1.09
+ ],
+ "dur_trim": 1.06,
+ "peak_db": -10.4,
+ "f0_med": 77.7,
+ "f0_p10": 69,
+ "f0_p90": 111.1,
+ "range_st": 8.3,
+ "contour_st": -6.6,
+ "voiced_s": 0.51,
+ "loud_s": 0.69,
+ "clarity": 0.75,
+ "stt": {
+  "model": "scribe_v3",
+  "text": "Anyway.",
+  "words": [
+   {
+    "text": "Anyway.",
+    "type": "word",
+    "start": 0.22,
+    "end": 0.72
+   }
+  ]
+ }
+}

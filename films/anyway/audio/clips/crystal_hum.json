@@ -1,0 +1,11 @@
+{
+ "kind": "sound effect",
+ "api": "POST /v1/sound-generation",
+ "text": "an eerie alien crystal hum: a low pulsing dissonant drone with shimmering glassy overtones, unsettling sci-fi energy, no voices",
+ "model_id": "eleven_text_to_sound_v3",
+ "duration_seconds": 4,
+ "prompt_influence": 0.5,
+ "loop": true,
+ "take": 1,
+ "request_id": null
+}

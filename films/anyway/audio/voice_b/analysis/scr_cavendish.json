@@ -1,0 +1,30 @@
+{
+ "name": "scr_cavendish",
+ "dur_raw": 1.44,
+ "trim": [
+  0.05,
+  1.3
+ ],
+ "dur_trim": 1.25,
+ "peak_db": -10,
+ "f0_med": 111.1,
+ "f0_p10": 57.1,
+ "f0_p90": 123.1,
+ "range_st": 13.3,
+ "contour_st": -12.9,
+ "voiced_s": 0.81,
+ "loud_s": 0.81,
+ "clarity": 0.91,
+ "stt": {
+  "model": "scribe_v3",
+  "text": "Anyway.",
+  "words": [
+   {
+    "text": "Anyway.",
+    "type": "word",
+    "start": 0.2,
+    "end": 0.92
+   }
+  ]
+ }
+}

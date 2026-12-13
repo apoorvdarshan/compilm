@@ -1,0 +1,30 @@
+{
+ "name": "grumble_gravel_s21",
+ "dur_raw": 1.2,
+ "trim": [
+  0.06,
+  1.2
+ ],
+ "dur_trim": 1.14,
+ "peak_db": -9.6,
+ "f0_med": 79.6,
+ "f0_p10": 65.3,
+ "f0_p90": 100.6,
+ "range_st": 7.5,
+ "contour_st": -5.1,
+ "voiced_s": 0.29,
+ "loud_s": 0.81,
+ "clarity": 0.77,
+ "stt": {
+  "model": "scribe_v3",
+  "text": "Anyway.",
+  "words": [
+   {
+    "text": "Anyway.",
+    "type": "word",
+    "start": 0.16,
+    "end": 0.76
+   }
+  ]
+ }
+}

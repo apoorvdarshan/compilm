@@ -1,0 +1,30 @@
+{
+ "name": "hagen_flat_s77",
+ "dur_raw": 1.28,
+ "trim": [
+  0.18,
+  1.14
+ ],
+ "dur_trim": 0.96,
+ "peak_db": -8.8,
+ "f0_med": 64.8,
+ "f0_p10": 47.6,
+ "f0_p90": 82.5,
+ "range_st": 9.5,
+ "contour_st": -8.1,
+ "voiced_s": 0.47,
+ "loud_s": 0.64,
+ "clarity": 0.73,
+ "stt": {
+  "model": "scribe_v3",
+  "text": "Anyway.",
+  "words": [
+   {
+    "text": "Anyway.",
+    "type": "word",
+    "start": 0.28,
+    "end": 0.84
+   }
+  ]
+ }
+}

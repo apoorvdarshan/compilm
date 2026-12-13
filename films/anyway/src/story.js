@@ -83,16 +83,17 @@ export const hash2 = (a, b) => hash(a * 157.31 + b * 113.97);
 export function shotAt(t) { for (const s of SHOTS) if (t < s.t1) return s; return SHOTS[SHOTS.length - 1]; }
 
 // The ape's flight after the hit: where his feet (root) are and how he tumbles. u = 0..1 from T.hit to T.splash.
+// Classic cartoon arc: off the tail fast and high, hangs far out over the sea (the twinkle), then drops in at u = 1.
 export function apeFlight(u) {
   const a = LAYOUT.ape, b = LAYOUT.splash;
   const k = 1 - Math.pow(1 - u, 2.2);                 // fast off the tail, slowing with distance
-  const apex = 190;
+  const apex = 190, up = 0.4;
   const x = lerp(a[0], b[0], k), z = lerp(a[2], b[2], k);
-  const y = 4 * apex * k * (1 - k) * (1 - 0.15 * k) + lerp(0, -25, Math.pow(u, 6));
+  const v = u < up ? (up - u) / up : (u - up) / (1 - up);
+  const y = apex * (1 - v * v);                       // up fast, then down into the sea exactly at u = 1 (never below it before)
   const spin = 2 * Math.PI * 2.4 * k;                 // tumbling head over heels
   return { pos: [x, y, z], spin, axis: [0.95, 0, 0.3], scale: 1 };
 }
-
 // Light: one magic-hour sky for the whole film. The sun sits just above the sea horizon, behind the ape from the city.
 export function light(t) {
   const sunDir = new THREE.Vector3(-0.22, 0.035, -1).normalize();

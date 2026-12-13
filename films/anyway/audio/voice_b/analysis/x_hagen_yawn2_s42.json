@@ -1,0 +1,30 @@
+{
+ "name": "x_hagen_yawn2_s42",
+ "dur_raw": 2.32,
+ "trim": [
+  0.08,
+  2.27
+ ],
+ "dur_trim": 2.19,
+ "peak_db": -12.7,
+ "f0_med": 102.6,
+ "f0_p10": 70.5,
+ "f0_p90": 172,
+ "range_st": 15.4,
+ "contour_st": -10.6,
+ "voiced_s": 0.73,
+ "loud_s": 0.92,
+ "clarity": 0.86,
+ "stt": {
+  "model": "scribe_v3",
+  "text": "[sighing]",
+  "words": [
+   {
+    "text": "[sighing]",
+    "type": "audio_event",
+    "start": 0.1,
+    "end": 2.18
+   }
+  ]
+ }
+}

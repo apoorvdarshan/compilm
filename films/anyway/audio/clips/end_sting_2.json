@@ -1,0 +1,10 @@
+{
+ "kind": "sound effect",
+ "api": "POST /v1/sound-generation",
+ "text": "a soft gentle comedic end sting: a light marimba and glockenspiel two-note button, warm, short, quiet",
+ "model_id": "eleven_text_to_sound_v3",
+ "duration_seconds": 1.6,
+ "prompt_influence": 0.55,
+ "take": 2,
+ "request_id": null
+}

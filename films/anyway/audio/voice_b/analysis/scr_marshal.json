@@ -1,0 +1,30 @@
+{
+ "name": "scr_marshal",
+ "dur_raw": 1.36,
+ "trim": [
+  0.05,
+  1.33
+ ],
+ "dur_trim": 1.28,
+ "peak_db": -5.1,
+ "f0_med": 89.9,
+ "f0_p10": 85.1,
+ "f0_p90": 114.3,
+ "range_st": 5.1,
+ "contour_st": -4.7,
+ "voiced_s": 0.92,
+ "loud_s": 0.96,
+ "clarity": 0.93,
+ "stt": {
+  "model": "scribe_v3",
+  "text": "Anyway.",
+  "words": [
+   {
+    "text": "Anyway.",
+    "type": "word",
+    "start": 0.16,
+    "end": 0.98
+   }
+  ]
+ }
+}

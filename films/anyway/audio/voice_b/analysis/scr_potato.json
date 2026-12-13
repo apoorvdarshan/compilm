@@ -1,0 +1,30 @@
+{
+ "name": "scr_potato",
+ "dur_raw": 1.28,
+ "trim": [
+  0.04,
+  1.18
+ ],
+ "dur_trim": 1.14,
+ "peak_db": -1.6,
+ "f0_med": 70.2,
+ "f0_p10": 65.8,
+ "f0_p90": 107.4,
+ "range_st": 8.5,
+ "contour_st": -6,
+ "voiced_s": 0.83,
+ "loud_s": 0.85,
+ "clarity": 0.83,
+ "stt": {
+  "model": "scribe_v3",
+  "text": "Anyway.",
+  "words": [
+   {
+    "text": "Anyway.",
+    "type": "word",
+    "start": 0.14,
+    "end": 0.8
+   }
+  ]
+ }
+}

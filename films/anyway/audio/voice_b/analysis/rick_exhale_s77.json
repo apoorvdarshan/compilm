@@ -1,0 +1,36 @@
+{
+ "name": "rick_exhale_s77",
+ "dur_raw": 2,
+ "trim": [
+  0,
+  2
+ ],
+ "dur_trim": 2,
+ "peak_db": -17.2,
+ "f0_med": 68.7,
+ "f0_p10": 57.3,
+ "f0_p90": 103.9,
+ "range_st": 10.3,
+ "contour_st": -7.3,
+ "voiced_s": 0.53,
+ "loud_s": 1.16,
+ "clarity": 0.76,
+ "stt": {
+  "model": "scribe_v3",
+  "text": "[sighs] Anyway.",
+  "words": [
+   {
+    "text": "[sighs]",
+    "type": "audio_event",
+    "start": 0.1,
+    "end": 1.04
+   },
+   {
+    "text": "Anyway.",
+    "type": "word",
+    "start": 1.16,
+    "end": 1.68
+   }
+  ]
+ }
+}

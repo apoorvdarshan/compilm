@@ -1,0 +1,36 @@
+{
+ "name": "jackslow_flat_s42",
+ "dur_raw": 2.08,
+ "trim": [
+  0.05,
+  2.08
+ ],
+ "dur_trim": 2.03,
+ "peak_db": -3.8,
+ "f0_med": 78.8,
+ "f0_p10": 72.7,
+ "f0_p90": 100.6,
+ "range_st": 5.6,
+ "contour_st": -2.4,
+ "voiced_s": 0.86,
+ "loud_s": 1.11,
+ "clarity": 0.7,
+ "stt": {
+  "model": "scribe_v3",
+  "text": "Anyway, anyway.",
+  "words": [
+   {
+    "text": "Anyway,",
+    "type": "word",
+    "start": 0.12,
+    "end": 0.56
+   },
+   {
+    "text": "anyway.",
+    "type": "word",
+    "start": 1.36,
+    "end": 1.78
+   }
+  ]
+ }
+}

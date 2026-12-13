@@ -1,0 +1,42 @@
+{
+ "name": "scr_kevin",
+ "dur_raw": 3.2,
+ "trim": [
+  0.04,
+  3.17
+ ],
+ "dur_trim": 3.13,
+ "peak_db": -8.1,
+ "f0_med": 100.6,
+ "f0_p10": 89.4,
+ "f0_p90": 130.1,
+ "range_st": 6.5,
+ "contour_st": -3,
+ "voiced_s": 1.57,
+ "loud_s": 2.22,
+ "clarity": 0.79,
+ "stt": {
+  "model": "scribe_v3",
+  "text": "[sighing] Anyway, anyway.",
+  "words": [
+   {
+    "text": "[sighing]",
+    "type": "audio_event",
+    "start": 0.1,
+    "end": 0.68
+   },
+   {
+    "text": "Anyway,",
+    "type": "word",
+    "start": 0.84,
+    "end": 1.4
+   },
+   {
+    "text": "anyway.",
+    "type": "word",
+    "start": 2.24,
+    "end": 2.84
+   }
+  ]
+ }
+}

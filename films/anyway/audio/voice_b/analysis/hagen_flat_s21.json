@@ -1,0 +1,36 @@
+{
+ "name": "hagen_flat_s21",
+ "dur_raw": 2.32,
+ "trim": [
+  0.15,
+  2.32
+ ],
+ "dur_trim": 2.17,
+ "peak_db": -4.4,
+ "f0_med": 71.1,
+ "f0_p10": 50.3,
+ "f0_p90": 90.9,
+ "range_st": 10.2,
+ "contour_st": -0.4,
+ "voiced_s": 0.73,
+ "loud_s": 1.08,
+ "clarity": 0.68,
+ "stt": {
+  "model": "scribe_v3",
+  "text": "Anyway, anyway.",
+  "words": [
+   {
+    "text": "Anyway,",
+    "type": "word",
+    "start": 0.24,
+    "end": 0.68
+   },
+   {
+    "text": "anyway.",
+    "type": "word",
+    "start": 1.6,
+    "end": 2.04
+   }
+  ]
+ }
+}

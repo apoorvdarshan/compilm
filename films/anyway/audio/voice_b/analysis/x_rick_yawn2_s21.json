@@ -1,0 +1,30 @@
+{
+ "name": "x_rick_yawn2_s21",
+ "dur_raw": 2.48,
+ "trim": [
+  0.12,
+  2.48
+ ],
+ "dur_trim": 2.36,
+ "peak_db": -17.3,
+ "f0_med": 139.1,
+ "f0_p10": 65.3,
+ "f0_p90": 216.2,
+ "range_st": 20.7,
+ "contour_st": -16.9,
+ "voiced_s": 0.67,
+ "loud_s": 1.01,
+ "clarity": 0.82,
+ "stt": {
+  "model": "scribe_v3",
+  "text": "[sighing]",
+  "words": [
+   {
+    "text": "[sighing]",
+    "type": "audio_event",
+    "start": 0.18,
+    "end": 2.4
+   }
+  ]
+ }
+}

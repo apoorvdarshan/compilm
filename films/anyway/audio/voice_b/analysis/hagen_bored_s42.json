@@ -1,0 +1,42 @@
+{
+ "name": "hagen_bored_s42",
+ "dur_raw": 2.88,
+ "trim": [
+  0,
+  2.88
+ ],
+ "dur_trim": 2.88,
+ "peak_db": -5.6,
+ "f0_med": 72.7,
+ "f0_p10": 58,
+ "f0_p90": 95.2,
+ "range_st": 8.6,
+ "contour_st": -5.4,
+ "voiced_s": 1.59,
+ "loud_s": 1.85,
+ "clarity": 0.74,
+ "stt": {
+  "model": "scribe_v3",
+  "text": "[sighs] Anyway, anyway.",
+  "words": [
+   {
+    "text": "[sighs]",
+    "type": "audio_event",
+    "start": 0.08,
+    "end": 0.62
+   },
+   {
+    "text": "Anyway,",
+    "type": "word",
+    "start": 0.76,
+    "end": 1.32
+   },
+   {
+    "text": "anyway.",
+    "type": "word",
+    "start": 2.06,
+    "end": 2.6
+   }
+  ]
+ }
+}

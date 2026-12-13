@@ -1,0 +1,36 @@
+{
+ "name": "grumble_dry_s42",
+ "dur_raw": 1.92,
+ "trim": [
+  0,
+  1.71
+ ],
+ "dur_trim": 1.71,
+ "peak_db": -6.7,
+ "f0_med": 89.4,
+ "f0_p10": 65,
+ "f0_p90": 235.3,
+ "range_st": 22.3,
+ "contour_st": -7.2,
+ "voiced_s": 0.6,
+ "loud_s": 1.28,
+ "clarity": 0.75,
+ "stt": {
+  "model": "scribe_v3",
+  "text": "[sighs] Anyway.",
+  "words": [
+   {
+    "text": "[sighs]",
+    "type": "audio_event",
+    "start": 0.1,
+    "end": 0.82
+   },
+   {
+    "text": "Anyway.",
+    "type": "word",
+    "start": 0.88,
+    "end": 1.42
+   }
+  ]
+ }
+}

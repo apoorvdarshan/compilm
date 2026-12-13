@@ -1,0 +1,10 @@
+{
+ "kind": "sound effect",
+ "api": "POST /v1/sound-generation",
+ "text": "anime dramatic zoom-in sound effect: a very fast swoosh that ends in a sharp punchy whip-crack hit, manga style shock zoom",
+ "model_id": "eleven_text_to_sound_v3",
+ "duration_seconds": 0.9,
+ "prompt_influence": 0.6,
+ "take": 2,
+ "request_id": null
+}

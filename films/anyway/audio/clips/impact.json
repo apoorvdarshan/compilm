@@ -1,0 +1,10 @@
+{
+ "kind": "sound effect",
+ "api": "POST /v1/sound-generation",
+ "text": "a huge meteor slamming into a giant creature: a massive deep explosive boom with a sharp crack on top, a sub-bass thump, debris, and a long rumbling tail",
+ "model_id": "eleven_text_to_sound_v3",
+ "duration_seconds": 4,
+ "prompt_influence": 0.5,
+ "take": 1,
+ "request_id": null
+}

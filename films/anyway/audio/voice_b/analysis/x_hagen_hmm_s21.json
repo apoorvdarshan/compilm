@@ -1,0 +1,30 @@
+{
+ "name": "x_hagen_hmm_s21",
+ "dur_raw": 1.28,
+ "trim": [
+  0,
+  1.11
+ ],
+ "dur_trim": 1.11,
+ "peak_db": -11.7,
+ "f0_med": 62.5,
+ "f0_p10": 55.2,
+ "f0_p90": 96.4,
+ "range_st": 9.7,
+ "contour_st": -8.1,
+ "voiced_s": 0.63,
+ "loud_s": 0.63,
+ "clarity": 0.94,
+ "stt": {
+  "model": "scribe_v3",
+  "text": "Hmm.",
+  "words": [
+   {
+    "text": "Hmm.",
+    "type": "word",
+    "start": 0.22,
+    "end": 0.62
+   }
+  ]
+ }
+}

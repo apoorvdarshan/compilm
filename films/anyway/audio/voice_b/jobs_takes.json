@@ -1,0 +1,390 @@
+[
+ {
+  "name": "hagen_bored_s21",
+  "voice": "hagen",
+  "voice_id": "cQrSgU1CeOOz73lBM5Cb",
+  "text": "[bored, unimpressed] …anyway.",
+  "stability": 0.5,
+  "similarity": 0.8,
+  "seed": 21
+ },
+ {
+  "name": "hagen_bored_s42",
+  "voice": "hagen",
+  "voice_id": "cQrSgU1CeOOz73lBM5Cb",
+  "text": "[bored, unimpressed] …anyway.",
+  "stability": 0.5,
+  "similarity": 0.8,
+  "seed": 42
+ },
+ {
+  "name": "hagen_bored_s77",
+  "voice": "hagen",
+  "voice_id": "cQrSgU1CeOOz73lBM5Cb",
+  "text": "[bored, unimpressed] …anyway.",
+  "stability": 0.5,
+  "similarity": 0.8,
+  "seed": 77,
+  "previous_text": "Well. That happened."
+ },
+ {
+  "name": "hagen_sleepy_s21",
+  "voice": "hagen",
+  "voice_id": "cQrSgU1CeOOz73lBM5Cb",
+  "text": "[low, sleepy voice] …anyway.",
+  "stability": 0.5,
+  "similarity": 0.8,
+  "seed": 21
+ },
+ {
+  "name": "hagen_sleepy_s42",
+  "voice": "hagen",
+  "voice_id": "cQrSgU1CeOOz73lBM5Cb",
+  "text": "[low, sleepy voice] …anyway.",
+  "stability": 0.5,
+  "similarity": 0.8,
+  "seed": 42
+ },
+ {
+  "name": "hagen_sleepy_s77",
+  "voice": "hagen",
+  "voice_id": "cQrSgU1CeOOz73lBM5Cb",
+  "text": "[low, sleepy voice] …anyway.",
+  "stability": 0.5,
+  "similarity": 0.8,
+  "seed": 77,
+  "previous_text": "Well. That happened."
+ },
+ {
+  "name": "rick_exhale_s21",
+  "voice": "rick",
+  "voice_id": "wcATjh8zBDfepqUbl99V",
+  "text": "[exhales] …anyway.",
+  "stability": 0.5,
+  "similarity": 0.8,
+  "seed": 21
+ },
+ {
+  "name": "rick_exhale_s42",
+  "voice": "rick",
+  "voice_id": "wcATjh8zBDfepqUbl99V",
+  "text": "[exhales] …anyway.",
+  "stability": 0.5,
+  "similarity": 0.8,
+  "seed": 42
+ },
+ {
+  "name": "rick_exhale_s77",
+  "voice": "rick",
+  "voice_id": "wcATjh8zBDfepqUbl99V",
+  "text": "[exhales] …anyway.",
+  "stability": 0.5,
+  "similarity": 0.8,
+  "seed": 77,
+  "previous_text": "Well. That happened."
+ },
+ {
+  "name": "rick_sleepy_s21",
+  "voice": "rick",
+  "voice_id": "wcATjh8zBDfepqUbl99V",
+  "text": "[sleepy, bored] …anyway.",
+  "stability": 0.5,
+  "similarity": 0.8,
+  "seed": 21
+ },
+ {
+  "name": "rick_sleepy_s42",
+  "voice": "rick",
+  "voice_id": "wcATjh8zBDfepqUbl99V",
+  "text": "[sleepy, bored] …anyway.",
+  "stability": 0.5,
+  "similarity": 0.8,
+  "seed": 42
+ },
+ {
+  "name": "rick_sleepy_s77",
+  "voice": "rick",
+  "voice_id": "wcATjh8zBDfepqUbl99V",
+  "text": "[sleepy, bored] …anyway.",
+  "stability": 0.5,
+  "similarity": 0.8,
+  "seed": 77,
+  "previous_text": "Well. That happened."
+ },
+ {
+  "name": "jackslow_flat_s21",
+  "voice": "jackslow",
+  "voice_id": "O4MtuMnH7ahDiPGxxIC7",
+  "text": "[completely flat, monotone] …anyway.",
+  "stability": 1,
+  "similarity": 0.8,
+  "seed": 21
+ },
+ {
+  "name": "jackslow_flat_s42",
+  "voice": "jackslow",
+  "voice_id": "O4MtuMnH7ahDiPGxxIC7",
+  "text": "[completely flat, monotone] …anyway.",
+  "stability": 1,
+  "similarity": 0.8,
+  "seed": 42
+ },
+ {
+  "name": "jackslow_flat_s77",
+  "voice": "jackslow",
+  "voice_id": "O4MtuMnH7ahDiPGxxIC7",
+  "text": "[completely flat, monotone] …anyway.",
+  "stability": 1,
+  "similarity": 0.8,
+  "seed": 77,
+  "previous_text": "Well. That happened."
+ },
+ {
+  "name": "grumble_gravel_s21",
+  "voice": "grumble",
+  "voice_id": "8TMmdpPgqHKvDOGYP2lN",
+  "text": "[low, gravelly voice, bored] …anyway.",
+  "stability": 0.5,
+  "similarity": 0.8,
+  "seed": 21
+ },
+ {
+  "name": "grumble_gravel_s42",
+  "voice": "grumble",
+  "voice_id": "8TMmdpPgqHKvDOGYP2lN",
+  "text": "[low, gravelly voice, bored] …anyway.",
+  "stability": 0.5,
+  "similarity": 0.8,
+  "seed": 42
+ },
+ {
+  "name": "grumble_gravel_s77",
+  "voice": "grumble",
+  "voice_id": "8TMmdpPgqHKvDOGYP2lN",
+  "text": "[low, gravelly voice, bored] …anyway.",
+  "stability": 0.5,
+  "similarity": 0.8,
+  "seed": 77,
+  "previous_text": "Well. That happened."
+ },
+ {
+  "name": "grumble_dry_s21",
+  "voice": "grumble",
+  "voice_id": "8TMmdpPgqHKvDOGYP2lN",
+  "text": "[unimpressed, dry] …anyway.",
+  "stability": 0.5,
+  "similarity": 0.8,
+  "seed": 21
+ },
+ {
+  "name": "grumble_dry_s42",
+  "voice": "grumble",
+  "voice_id": "8TMmdpPgqHKvDOGYP2lN",
+  "text": "[unimpressed, dry] …anyway.",
+  "stability": 0.5,
+  "similarity": 0.8,
+  "seed": 42
+ },
+ {
+  "name": "grumble_dry_s77",
+  "voice": "grumble",
+  "voice_id": "8TMmdpPgqHKvDOGYP2lN",
+  "text": "[unimpressed, dry] …anyway.",
+  "stability": 0.5,
+  "similarity": 0.8,
+  "seed": 77,
+  "previous_text": "Well. That happened."
+ },
+ {
+  "name": "caelan_gravel_s21",
+  "voice": "caelan",
+  "voice_id": "482uNsgswFPs3grclyBu",
+  "text": "[low, gravelly voice, unimpressed] …anyway.",
+  "stability": 0.5,
+  "similarity": 0.8,
+  "seed": 21
+ },
+ {
+  "name": "caelan_gravel_s42",
+  "voice": "caelan",
+  "voice_id": "482uNsgswFPs3grclyBu",
+  "text": "[low, gravelly voice, unimpressed] …anyway.",
+  "stability": 0.5,
+  "similarity": 0.8,
+  "seed": 42
+ },
+ {
+  "name": "caelan_gravel_s77",
+  "voice": "caelan",
+  "voice_id": "482uNsgswFPs3grclyBu",
+  "text": "[low, gravelly voice, unimpressed] …anyway.",
+  "stability": 0.5,
+  "similarity": 0.8,
+  "seed": 77,
+  "previous_text": "Well. That happened."
+ },
+ {
+  "name": "hagen_flat_s21",
+  "voice": "hagen",
+  "voice_id": "cQrSgU1CeOOz73lBM5Cb",
+  "text": "[completely flat, monotone] …anyway.",
+  "stability": 1,
+  "similarity": 0.8,
+  "seed": 21
+ },
+ {
+  "name": "hagen_flat_s42",
+  "voice": "hagen",
+  "voice_id": "cQrSgU1CeOOz73lBM5Cb",
+  "text": "[completely flat, monotone] …anyway.",
+  "stability": 1,
+  "similarity": 0.8,
+  "seed": 42
+ },
+ {
+  "name": "hagen_flat_s77",
+  "voice": "hagen",
+  "voice_id": "cQrSgU1CeOOz73lBM5Cb",
+  "text": "[completely flat, monotone] …anyway.",
+  "stability": 1,
+  "similarity": 0.8,
+  "seed": 77,
+  "previous_text": "Well. That happened."
+ },
+ {
+  "name": "rick_exhale2_s21",
+  "voice": "rick",
+  "voice_id": "wcATjh8zBDfepqUbl99V",
+  "text": "[small tired exhale] …anyway.",
+  "stability": 0.5,
+  "similarity": 0.8,
+  "seed": 21
+ },
+ {
+  "name": "rick_exhale2_s42",
+  "voice": "rick",
+  "voice_id": "wcATjh8zBDfepqUbl99V",
+  "text": "[small tired exhale] …anyway.",
+  "stability": 0.5,
+  "similarity": 0.8,
+  "seed": 42
+ },
+ {
+  "name": "rick_exhale2_s77",
+  "voice": "rick",
+  "voice_id": "wcATjh8zBDfepqUbl99V",
+  "text": "[small tired exhale] …anyway.",
+  "stability": 0.5,
+  "similarity": 0.8,
+  "seed": 77,
+  "previous_text": "Well. That happened."
+ },
+ {
+  "name": "x_hagen_hmm_s21",
+  "voice": "hagen",
+  "voice_id": "cQrSgU1CeOOz73lBM5Cb",
+  "text": "[bored] …hmm.",
+  "stability": 0.5,
+  "similarity": 0.8,
+  "seed": 21
+ },
+ {
+  "name": "x_hagen_yawn_s21",
+  "voice": "hagen",
+  "voice_id": "cQrSgU1CeOOz73lBM5Cb",
+  "text": "[yawns]",
+  "stability": 0.5,
+  "similarity": 0.8,
+  "seed": 21
+ },
+ {
+  "name": "x_hagen_yawn2_s21",
+  "voice": "hagen",
+  "voice_id": "cQrSgU1CeOOz73lBM5Cb",
+  "text": "[small, lazy yawn] …haaah.",
+  "stability": 0.5,
+  "similarity": 0.8,
+  "seed": 21
+ },
+ {
+  "name": "x_hagen_hmm_s42",
+  "voice": "hagen",
+  "voice_id": "cQrSgU1CeOOz73lBM5Cb",
+  "text": "[bored] …hmm.",
+  "stability": 0.5,
+  "similarity": 0.8,
+  "seed": 42
+ },
+ {
+  "name": "x_hagen_yawn_s42",
+  "voice": "hagen",
+  "voice_id": "cQrSgU1CeOOz73lBM5Cb",
+  "text": "[yawns]",
+  "stability": 0.5,
+  "similarity": 0.8,
+  "seed": 42
+ },
+ {
+  "name": "x_hagen_yawn2_s42",
+  "voice": "hagen",
+  "voice_id": "cQrSgU1CeOOz73lBM5Cb",
+  "text": "[small, lazy yawn] …haaah.",
+  "stability": 0.5,
+  "similarity": 0.8,
+  "seed": 42
+ },
+ {
+  "name": "x_rick_hmm_s21",
+  "voice": "rick",
+  "voice_id": "wcATjh8zBDfepqUbl99V",
+  "text": "[bored] …hmm.",
+  "stability": 0.5,
+  "similarity": 0.8,
+  "seed": 21
+ },
+ {
+  "name": "x_rick_yawn_s21",
+  "voice": "rick",
+  "voice_id": "wcATjh8zBDfepqUbl99V",
+  "text": "[yawns]",
+  "stability": 0.5,
+  "similarity": 0.8,
+  "seed": 21
+ },
+ {
+  "name": "x_rick_yawn2_s21",
+  "voice": "rick",
+  "voice_id": "wcATjh8zBDfepqUbl99V",
+  "text": "[small, lazy yawn] …haaah.",
+  "stability": 0.5,
+  "similarity": 0.8,
+  "seed": 21
+ },
+ {
+  "name": "x_rick_hmm_s42",
+  "voice": "rick",
+  "voice_id": "wcATjh8zBDfepqUbl99V",
+  "text": "[bored] …hmm.",
+  "stability": 0.5,
+  "similarity": 0.8,
+  "seed": 42
+ },
+ {
+  "name": "x_rick_yawn_s42",
+  "voice": "rick",
+  "voice_id": "wcATjh8zBDfepqUbl99V",
+  "text": "[yawns]",
+  "stability": 0.5,
+  "similarity": 0.8,
+  "seed": 42
+ },
+ {
+  "name": "x_rick_yawn2_s42",
+  "voice": "rick",
+  "voice_id": "wcATjh8zBDfepqUbl99V",
+  "text": "[small, lazy yawn] …haaah.",
+  "stability": 0.5,
+  "similarity": 0.8,
+  "seed": 42
+ }
+]

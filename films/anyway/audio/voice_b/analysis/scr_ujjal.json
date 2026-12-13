@@ -1,0 +1,42 @@
+{
+ "name": "scr_ujjal",
+ "dur_raw": 3.2,
+ "trim": [
+  0,
+  3.16
+ ],
+ "dur_trim": 3.16,
+ "peak_db": -17.3,
+ "f0_med": 98.2,
+ "f0_p10": 48.9,
+ "f0_p90": 116.8,
+ "range_st": 15.1,
+ "contour_st": -6.8,
+ "voiced_s": 1.64,
+ "loud_s": 1.78,
+ "clarity": 0.83,
+ "stt": {
+  "model": "scribe_v3",
+  "text": "[sighs] Anyway, anyway.",
+  "words": [
+   {
+    "text": "[sighs]",
+    "type": "audio_event",
+    "start": 0.18,
+    "end": 0.86
+   },
+   {
+    "text": "Anyway,",
+    "type": "word",
+    "start": 1.02,
+    "end": 1.54
+   },
+   {
+    "text": "anyway.",
+    "type": "word",
+    "start": 2.32,
+    "end": 2.88
+   }
+  ]
+ }
+}

@@ -1,0 +1,30 @@
+{
+ "name": "hagen_sleepy_s77",
+ "dur_raw": 1.52,
+ "trim": [
+  0.18,
+  1.44
+ ],
+ "dur_trim": 1.26,
+ "peak_db": -11.5,
+ "f0_med": 84.2,
+ "f0_p10": 68.4,
+ "f0_p90": 333.3,
+ "range_st": 27.4,
+ "contour_st": 24.4,
+ "voiced_s": 0.46,
+ "loud_s": 0.74,
+ "clarity": 0.68,
+ "stt": {
+  "model": "scribe_v3",
+  "text": "Anyway.",
+  "words": [
+   {
+    "text": "Anyway.",
+    "type": "word",
+    "start": 0.34,
+    "end": 0.96
+   }
+  ]
+ }
+}

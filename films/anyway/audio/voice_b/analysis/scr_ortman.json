@@ -1,0 +1,30 @@
+{
+ "name": "scr_ortman",
+ "dur_raw": 1.36,
+ "trim": [
+  0.06,
+  1.12
+ ],
+ "dur_trim": 1.06,
+ "peak_db": -8.4,
+ "f0_med": 93.6,
+ "f0_p10": 87,
+ "f0_p90": 127,
+ "range_st": 6.6,
+ "contour_st": -5.1,
+ "voiced_s": 0.72,
+ "loud_s": 0.74,
+ "clarity": 0.89,
+ "stt": {
+  "model": "scribe_v3",
+  "text": "Anyway.",
+  "words": [
+   {
+    "text": "Anyway.",
+    "type": "word",
+    "start": 0.14,
+    "end": 0.78
+   }
+  ]
+ }
+}

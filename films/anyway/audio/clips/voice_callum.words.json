@@ -1,0 +1,13 @@
+{
+ "model": "scribe_v2",
+ "text": "Anyway",
+ "words": [
+  {
+   "text": "Anyway",
+   "start": 0.34,
+   "end": 0.92,
+   "type": "word",
+   "logprob": -0.02
+  }
+ ]
+}

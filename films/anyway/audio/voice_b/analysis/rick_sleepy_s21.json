@@ -1,0 +1,36 @@
+{
+ "name": "rick_sleepy_s21",
+ "dur_raw": 2.08,
+ "trim": [
+  0.05,
+  1.92
+ ],
+ "dur_trim": 1.87,
+ "peak_db": -12.2,
+ "f0_med": 60.6,
+ "f0_p10": 49.4,
+ "f0_p90": 158.4,
+ "range_st": 20.2,
+ "contour_st": -11.9,
+ "voiced_s": 0.72,
+ "loud_s": 1.53,
+ "clarity": 0.69,
+ "stt": {
+  "model": "scribe_v3",
+  "text": "[sighs] Anyway.",
+  "words": [
+   {
+    "text": "[sighs]",
+    "type": "audio_event",
+    "start": 0.16,
+    "end": 0.68
+   },
+   {
+    "text": "Anyway.",
+    "type": "word",
+    "start": 0.76,
+    "end": 1.5
+   }
+  ]
+ }
+}

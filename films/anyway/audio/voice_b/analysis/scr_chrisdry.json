@@ -1,0 +1,42 @@
+{
+ "name": "scr_chrisdry",
+ "dur_raw": 3.12,
+ "trim": [
+  0,
+  3.09
+ ],
+ "dur_trim": 3.09,
+ "peak_db": -8.5,
+ "f0_med": 96.4,
+ "f0_p10": 50.3,
+ "f0_p90": 108.1,
+ "range_st": 13.2,
+ "contour_st": -1.1,
+ "voiced_s": 1.67,
+ "loud_s": 1.98,
+ "clarity": 0.79,
+ "stt": {
+  "model": "scribe_v3",
+  "text": "[sighs] Anyway, anyway.",
+  "words": [
+   {
+    "text": "[sighs]",
+    "type": "audio_event",
+    "start": 0.08,
+    "end": 0.7
+   },
+   {
+    "text": "Anyway,",
+    "type": "word",
+    "start": 0.8,
+    "end": 1.38
+   },
+   {
+    "text": "anyway.",
+    "type": "word",
+    "start": 2.16,
+    "end": 2.78
+   }
+  ]
+ }
+}

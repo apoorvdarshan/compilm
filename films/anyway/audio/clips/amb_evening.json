@@ -1,0 +1,11 @@
+{
+ "kind": "sound effect",
+ "api": "POST /v1/sound-generation",
+ "text": "a calm summer evening in a small Japanese seaside town: higurashi evening cicadas singing in the trees nearby, soft waves washing on a sandy beach in the distance, a gentle breeze, peaceful, no music, no voices",
+ "model_id": "eleven_text_to_sound_v3",
+ "duration_seconds": 10,
+ "prompt_influence": 0.45,
+ "loop": true,
+ "take": 1,
+ "request_id": null
+}

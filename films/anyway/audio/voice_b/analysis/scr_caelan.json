@@ -1,0 +1,30 @@
+{
+ "name": "scr_caelan",
+ "dur_raw": 1.36,
+ "trim": [
+  0.05,
+  1.17
+ ],
+ "dur_trim": 1.12,
+ "peak_db": -20.3,
+ "f0_med": 74.1,
+ "f0_p10": 69.3,
+ "f0_p90": 102.6,
+ "range_st": 6.8,
+ "contour_st": -5.7,
+ "voiced_s": 0.71,
+ "loud_s": 0.85,
+ "clarity": 0.85,
+ "stt": {
+  "model": "scribe_v3",
+  "text": "Anyway.",
+  "words": [
+   {
+    "text": "Anyway.",
+    "type": "word",
+    "start": 0.16,
+    "end": 0.78
+   }
+  ]
+ }
+}

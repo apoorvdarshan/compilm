@@ -1,0 +1,30 @@
+{
+ "name": "scr_jackslow",
+ "dur_raw": 1.36,
+ "trim": [
+  0.04,
+  1.23
+ ],
+ "dur_trim": 1.19,
+ "peak_db": -4.1,
+ "f0_med": 75.1,
+ "f0_p10": 73.4,
+ "f0_p90": 98.8,
+ "range_st": 5.1,
+ "contour_st": -4.6,
+ "voiced_s": 0.79,
+ "loud_s": 0.87,
+ "clarity": 0.82,
+ "stt": {
+  "model": "scribe_v3",
+  "text": "Anyway.",
+  "words": [
+   {
+    "text": "Anyway.",
+    "type": "word",
+    "start": 0.14,
+    "end": 0.84
+   }
+  ]
+ }
+}

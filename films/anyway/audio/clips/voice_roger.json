@@ -1,0 +1,17 @@
+{
+ "kind": "speech",
+ "api": "POST /v1/text-to-speech/{voice_id}",
+ "voice": "roger",
+ "voice_id": "CwhRBWXzGAHq8TQ4Fs17",
+ "text": "[bored, deadpan, flat] …anyway.",
+ "model_id": "eleven_v4",
+ "voice_settings": {
+  "stability": 0.5,
+  "similarity_boost": 0.8,
+  "style": 0,
+  "use_speaker_boost": true,
+  "speed": 0.92
+ },
+ "seed": 17,
+ "request_id": "Bs4P5iAb4SGikb2dGZrP"
+}

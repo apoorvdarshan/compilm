@@ -1,0 +1,10 @@
+{
+ "kind": "sound effect",
+ "api": "POST /v1/sound-generation",
+ "text": "a gigantic enraged ape monster screaming with all its might: one enormous sustained roaring scream that keeps getting louder and more intense, raw, ragged, primal, kaiju movie",
+ "model_id": "eleven_text_to_sound_v3",
+ "duration_seconds": 8,
+ "prompt_influence": 0.55,
+ "take": 1,
+ "request_id": null
+}

@@ -1,0 +1,86 @@
+{
+ "kind": "music",
+ "api": "POST /v1/music",
+ "model_id": "music_v2_5",
+ "seed": 777,
+ "composition_plan": {
+  "chunks": [
+   {
+    "text": "[Power-up]",
+    "duration_ms": 3800,
+    "positive_styles": [
+     "epic anime power-up battle score",
+     "huge orchestra",
+     "thunderous taiko and war drums",
+     "powerful wordless choir",
+     "driving string ostinato",
+     "starts at once at full intensity",
+     "rising tension",
+     "great production quality"
+    ],
+    "negative_styles": [
+     "lyrics",
+     "sung words",
+     "rap",
+     "EDM",
+     "electronic dance beat",
+     "trap",
+     "lo-fi",
+     "quiet intro",
+     "fade in"
+    ],
+    "context_adherence": "high"
+   },
+   {
+    "text": "[Transformation]",
+    "duration_ms": 4200,
+    "positive_styles": [
+     "over-the-top heroic transformation climax",
+     "massive choir fortissimo",
+     "key change up",
+     "blazing brass fanfare",
+     "pounding drums",
+     "relentless rising",
+     "cymbal swells"
+    ],
+    "negative_styles": [
+     "lyrics",
+     "sung words",
+     "rap",
+     "EDM",
+     "electronic dance beat",
+     "trap",
+     "lo-fi",
+     "quiet intro",
+     "fade in"
+    ],
+    "context_adherence": "high"
+   },
+   {
+    "text": "[Beyond]",
+    "duration_ms": 3000,
+    "positive_styles": [
+     "even bigger",
+     "maximum intensity",
+     "choir and brass at full power",
+     "still rising"
+    ],
+    "negative_styles": [
+     "lyrics",
+     "sung words",
+     "rap",
+     "EDM",
+     "electronic dance beat",
+     "trap",
+     "lo-fi",
+     "quiet intro",
+     "fade in"
+    ],
+    "context_adherence": "high"
+   }
+  ]
+ },
+ "take": 2,
+ "song_id": "zJimAEPqFxQVGrPoITIu",
+ "request_id": null
+}

@@ -1,0 +1,42 @@
+{
+ "name": "scr_russell",
+ "dur_raw": 3.12,
+ "trim": [
+  0,
+  3.12
+ ],
+ "dur_trim": 3.12,
+ "peak_db": -3.5,
+ "f0_med": 74.1,
+ "f0_p10": 66.9,
+ "f0_p90": 98.2,
+ "range_st": 6.6,
+ "contour_st": -4.1,
+ "voiced_s": 1.88,
+ "loud_s": 2.11,
+ "clarity": 0.79,
+ "stt": {
+  "model": "scribe_v3",
+  "text": "[sighs] Anyway, anyway.",
+  "words": [
+   {
+    "text": "[sighs]",
+    "type": "audio_event",
+    "start": 0.1,
+    "end": 0.66
+   },
+   {
+    "text": "Anyway,",
+    "type": "word",
+    "start": 0.84,
+    "end": 1.4
+   },
+   {
+    "text": "anyway.",
+    "type": "word",
+    "start": 2.2,
+    "end": 2.8
+   }
+  ]
+ }
+}

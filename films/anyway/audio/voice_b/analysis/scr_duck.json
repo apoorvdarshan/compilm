@@ -1,0 +1,30 @@
+{
+ "name": "scr_duck",
+ "dur_raw": 1.44,
+ "trim": [
+  0,
+  1.31
+ ],
+ "dur_trim": 1.31,
+ "peak_db": -4,
+ "f0_med": 74.1,
+ "f0_p10": 67.5,
+ "f0_p90": 106.7,
+ "range_st": 7.9,
+ "contour_st": -6,
+ "voiced_s": 0.84,
+ "loud_s": 0.96,
+ "clarity": 0.81,
+ "stt": {
+  "model": "scribe_v3",
+  "text": "Anyway.",
+  "words": [
+   {
+    "text": "Anyway.",
+    "type": "word",
+    "start": 0.18,
+    "end": 0.88
+   }
+  ]
+ }
+}

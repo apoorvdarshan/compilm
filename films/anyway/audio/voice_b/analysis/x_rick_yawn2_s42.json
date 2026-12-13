@@ -1,0 +1,30 @@
+{
+ "name": "x_rick_yawn2_s42",
+ "dur_raw": 2.56,
+ "trim": [
+  0,
+  2.32
+ ],
+ "dur_trim": 2.32,
+ "peak_db": -17.4,
+ "f0_med": 141.6,
+ "f0_p10": 70.5,
+ "f0_p90": 222.2,
+ "range_st": 19.9,
+ "contour_st": -5.5,
+ "voiced_s": 0.6,
+ "loud_s": 0.98,
+ "clarity": 0.8,
+ "stt": {
+  "model": "scribe_v3",
+  "text": "[sighs]",
+  "words": [
+   {
+    "text": "[sighs]",
+    "type": "audio_event",
+    "start": 1.42,
+    "end": 1.78
+   }
+  ]
+ }
+}

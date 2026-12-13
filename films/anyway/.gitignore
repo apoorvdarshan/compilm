@@ -2,3 +2,7 @@ node_modules/
 out/
 .render-slots/
 audio/clips/raw/
+# candidate takes from the alternative audio agents: only the chosen ones get committed
+audio/*_b/**/*.wav
+audio/*_b/**/*.mp3
+audio/*_b/raw/

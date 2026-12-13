@@ -1,0 +1,30 @@
+{
+ "name": "scr_rick",
+ "dur_raw": 1.44,
+ "trim": [
+  0.02,
+  1.27
+ ],
+ "dur_trim": 1.25,
+ "peak_db": -9.7,
+ "f0_med": 76.9,
+ "f0_p10": 63.5,
+ "f0_p90": 103.2,
+ "range_st": 8.4,
+ "contour_st": -4.7,
+ "voiced_s": 0.69,
+ "loud_s": 0.86,
+ "clarity": 0.79,
+ "stt": {
+  "model": "scribe_v3",
+  "text": "Anyway.",
+  "words": [
+   {
+    "text": "Anyway.",
+    "type": "word",
+    "start": 0.14,
+    "end": 0.84
+   }
+  ]
+ }
+}

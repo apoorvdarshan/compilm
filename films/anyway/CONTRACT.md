@@ -87,3 +87,20 @@ Console errors from the page are printed; `modules:` shows which modules loaded.
 3. Look-dev loop: render, LOOK at the stills critically against the reference quality, fix, repeat (at least 3 rounds;
 check scale, silhouette, colour, light, detail density, artefacts). 4. Final full-resolution still(s). 5. Report.
 Only edit your own files (listed in your brief) plus files you create under `tests/` and `assets/`.
+## Wave 2 additions (more agents joined; read this if your brief mentions it)
+- Opt-in modules (new pieces: far, haze, gags, hit, rays) stay out of the full film until the lead promotes them.
+  Render the full film with yours: `node render.mjs --with=far --t=1.5,10.5 --scale=0.5 --out=out/far-film --sheet`.
+- Alternative takes (sky_b, street_b, ape_b, ape_c, lizard_b, lizard_c, aura_b, anime2d_b, cam_b, post_b, hud_b) live in their
+  own files and stand in for their base module when loaded: in a test list `modules: ['sky', 'ape_b']` (then `ctx.get('ape')`
+  returns yours); full film: `node render.mjs --pick=ape:ape_b --t=... --scale=0.5 --out=out/ape_b-film --sheet`.
+  Several takes of the same piece are built at once by different agents and the lead keeps the best one. Make yours the best,
+  and never read or copy another take of the same piece.
+- `rays` passes run on the linear HDR image BEFORE look/post's passes (so bloom and the grade apply on top).
+- About 42 agents share this machine now: keep renders small (--scale=0.4–0.5, ≤6 frames) until your final check.
+## Wave 3 additions
+- About 72 agents share this machine now (10 render slots). Keep test renders at --scale=0.4 or less and ≤5 frames until your
+  final check; only the dailies agent renders the whole film.
+- More alternative takes (same rules as wave 2): ape_d, lizard_d, sky_c, city_b, sea_b, shore_b, street_c, meteor_b, aura_c,
+  lightning_b, debris_b, dust_b, splash_b, cam_c, post_c.
+- New opt-in modules: air, crystals, sparkles (render with --with=...).
+- QA agents (review, determinism, perf, dailies, critic, timing, wide) write reports under out/ and never edit src.

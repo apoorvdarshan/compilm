@@ -1,0 +1,10 @@
+{
+ "kind": "sound effect",
+ "api": "POST /v1/sound-generation",
+ "text": "a gigantic monster walking slowly away: four heavy deep earth-shaking footstep thuds, the ground trembling, debris rattling with each step",
+ "model_id": "eleven_text_to_sound_v3",
+ "duration_seconds": 3,
+ "prompt_influence": 0.5,
+ "take": 2,
+ "request_id": null
+}

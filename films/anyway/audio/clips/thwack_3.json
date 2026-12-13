@@ -1,0 +1,10 @@
+{
+ "kind": "sound effect",
+ "api": "POST /v1/sound-generation",
+ "text": "a comedic cartoon slap: a huge tail smacking someone hard in the face, one crisp loud THWACK with a funny comic punch, short, dry",
+ "model_id": "eleven_text_to_sound_v3",
+ "duration_seconds": 1,
+ "prompt_influence": 0.6,
+ "take": 3,
+ "request_id": null
+}

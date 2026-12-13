@@ -1,0 +1,30 @@
+{
+ "name": "hagen_bored_s77",
+ "dur_raw": 1.36,
+ "trim": [
+  0.07,
+  1.36
+ ],
+ "dur_trim": 1.29,
+ "peak_db": -7.1,
+ "f0_med": 66.9,
+ "f0_p10": 54.6,
+ "f0_p90": 96.4,
+ "range_st": 9.8,
+ "contour_st": -7.5,
+ "voiced_s": 0.77,
+ "loud_s": 0.8,
+ "clarity": 0.81,
+ "stt": {
+  "model": "scribe_v3",
+  "text": "Anyway.",
+  "words": [
+   {
+    "text": "Anyway.",
+    "type": "word",
+    "start": 0.24,
+    "end": 0.9
+   }
+  ]
+ }
+}

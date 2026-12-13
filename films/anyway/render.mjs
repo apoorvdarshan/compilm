@@ -5,6 +5,7 @@
 //   node render.mjs --test=ape --t=5,9 --scale=0.5 --out=out/ape    a module's own test scene (tests/ape.js)
 //   node render.mjs --scale=0.5 --samples=2 --out=out/preview       the whole film, small and quick
 //   node render.mjs --samples=4 --out=out/frames --resume           the whole film, full quality
+//   node render.mjs --with=far,haze --pick=ape:ape_b --t=6 --out=out/try    the film with opt-in modules / an alternative take
 // Options: --range=a-b  --step=n  --samples=n (sub-frames blended per frame, motion blur)  --scale=f  --wide (1920x1080)
 //          --jpeg  --workers=n  --sheet (also write a contact sheet out/<dir>/sheet.jpg)
 // At most SLOTS renders run at once on this machine (other callers wait for a free slot).
@@ -36,7 +37,7 @@ const name = (f) => path.join(outDir, `f${String(f).padStart(5, '0')}.${ext}`);
 if (args.resume) frames = frames.filter((f) => !fs.existsSync(name(f)));
 
 // ---- a machine-wide limit on concurrent renders (many agents share one GPU) ----
-const SLOTS = Number(process.env.RENDER_SLOTS ?? 6);
+const SLOTS = Number(process.env.RENDER_SLOTS ?? 10);
 const slotDir = path.join(HERE, '.render-slots');
 fs.mkdirSync(slotDir, { recursive: true });
 let mySlot = null;
@@ -71,8 +72,7 @@ async function work(list, id) {
   const page = await browser.newPage({ viewport: { width: Math.min(W, 1920), height: Math.min(H, 1920) }, deviceScaleFactor: 1 });
   page.on('console', (m) => { const t = m.text(); if (m.type() === 'error' || m.type() === 'warning' || t.startsWith('[film]') || t.startsWith('[test]')) console.log(`  page ${m.type()}: ${t.slice(0, 2400)}`); });
   page.on('pageerror', (e) => { console.log('  page error:', String(e.stack || e).slice(0, 2400)); failed = true; });
-  const q = `?render=1&w=${W}&h=${H}${args.test ? `&test=${args.test}` : ''}${args.only ? `&only=${args.only}` : ''}`;
-  await page.goto(base + q);
+  const q = `?render=1&w=${W}&h=${H}${args.test ? `&test=${args.test}` : ''}${args.only ? `&only=${args.only}` : ''}${args.with ? `&with=${args.with}` : ''}${args.pick ? `&pick=${args.pick}` : ''}`;  await page.goto(base + q);
   await page.waitForFunction(() => window.film && (window.film.ready || window.film.error), null, { timeout: 300000 });
   const info = await page.evaluate(() => ({ error: window.film.error || null, gpu: window.film.gpu, build: window.film.buildSeconds, status: window.film.status }));
   if (info.error) { console.log('film failed to build:', info.error); failed = true; return; }
