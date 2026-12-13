@@ -5,6 +5,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import * as ST from './story.js';
 import { World, LAMPS, NEON_AT, VENDING } from './world.js';
 import { Ground } from './ground.js';
@@ -42,8 +43,16 @@ export class Film {
     this.gpu = dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : 'webgl';
     this.scene = new THREE.Scene();
     this.cam = new THREE.PerspectiveCamera(46, this.w / this.h, 0.03, 900);
-    this.world = new World(this.scene);
-    this.ground = new Ground(this.scene, this.w, this.h);
+    // photo textures (Poly Haven, CC0): asphalt, walls, pavement
+    const load = (p, srgb) => new Promise((res, rej) => new THREE.TextureLoader().load(p, (t) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 16; if (srgb) t.colorSpace = THREE.SRGBColorSpace; res(t); }, undefined, rej));
+    const set = async (id) => { const [diff, nor, rough] = await Promise.all([load(`./assets/tex/${id}/diff.jpg`, true), load(`./assets/tex/${id}/nor.jpg`), load(`./assets/tex/${id}/rough.jpg`)]); return { diff, nor, rough }; };
+    const TEX = {}; for (const id of ['asphalt_02', 'beige_wall_001', 'concrete_wall_008', 'concrete_pavement_02', 'brick_wall_001']) TEX[id] = await set(id);
+    // photo skies (Poly Haven, CC0) light the street's materials: a night street, and a sunrise for the morning
+    const pm = new THREE.PMREMGenerator(r);
+    const hdr = async (n) => { const t = await new HDRLoader().loadAsync(`./assets/hdri/${n}.hdr`); t.mapping = THREE.EquirectangularReflectionMapping; const e = pm.fromEquirectangular(t).texture; t.dispose(); return e; };
+    this.envNight = await hdr('night'); this.envMorning = await hdr('morning');
+    this.world = new World(this.scene, TEX);
+    this.ground = new Ground(this.scene, this.w, this.h, TEX);
     this.rain = new Rain(this.scene);
     this.scene.fog = new THREE.FogExp2(0x000000, 0.02);
     this.hemi = new THREE.HemisphereLight(0xffffff, 0x222222, 1); this.scene.add(this.hemi);
@@ -87,6 +96,9 @@ export class Film {
     const s = this.state(t);
     const c = ST.camera(t);
     this.cam.position.set(...c.pos); this.cam.lookAt(...c.look); this.cam.fov = c.fov; this.cam.updateProjectionMatrix();
+    const morning = s.sky.day > 0.3;
+    this.scene.environment = morning ? this.envMorning : this.envNight;
+    this.scene.environmentIntensity = morning ? 0.25 + 0.5 * s.sky.day : 0.12 + 0.1 * s.power;
     this.scene.fog.color.copy(s.fogCol); this.scene.fog.density = s.fogDen;
     this.hemi.color.copy(s.ambient).multiplyScalar(1.1 + 1.6 * s.sky.day); this.hemi.groundColor.copy(s.ambient).multiplyScalar(0.3);
     this.sun.position.copy(s.sunDir).multiplyScalar(80).add(new THREE.Vector3(0, 0, 30)); this.sun.target.position.set(0, 0, 30); this.sun.color.copy(s.sunCol); this.sun.intensity = 2.5;

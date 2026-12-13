@@ -10,6 +10,7 @@ export const LAMPS = [new THREE.Vector3(-4.6, 5.2, 7), new THREE.Vector3(4.6, 5.
 export const NEON_AT = new THREE.Vector3(-WALK + 0.9, 4.2, 9.5);
 export const VENDING = new THREE.Vector3(WALK - 0.45, 0.95, 5.2);
 
+let TEX = null;
 const rnd = (i, k = 0) => { const x = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return x - Math.floor(x); };
 
 function skyMaterial() {
@@ -53,8 +54,11 @@ function facade(w, h, seed) {
   const em = document.createElement('canvas'); em.width = W; em.height = H;
   const g = cv.getContext('2d'), e = em.getContext('2d');
   const hue = [[214, 205, 190], [190, 196, 200], [178, 150, 130], [205, 190, 170], [150, 160, 168], [226, 220, 205]][Math.floor(rnd(seed, 1) * 6)];
-  g.fillStyle = `rgb(${hue})`; g.fillRect(0, 0, W, H);
-  for (let i = 0; i < 2500; i++) { g.fillStyle = `rgba(0,0,0,${0.02 + 0.04 * rnd(seed, i)})`; g.fillRect(rnd(seed, i * 2) * W, rnd(seed, i * 3) * H, 2 + rnd(i) * 6, 2 + rnd(i, 4) * 10); }
+  const wallId = ['beige_wall_001', 'concrete_wall_008', 'brick_wall_001', 'beige_wall_001', 'concrete_wall_008'][Math.floor(rnd(seed, 2) * 5)];
+  const img = TEX[wallId].diff.image, tile = (wallId === 'brick_wall_001' ? 2.0 : 3.0) * P;
+  const pat = g.createPattern(img, 'repeat'); pat.setTransform(new DOMMatrix().scale(tile / img.width));
+  g.fillStyle = pat; g.fillRect(0, 0, W, H);
+  g.globalCompositeOperation = 'multiply'; g.fillStyle = `rgb(${hue})`; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over';
   // rain streaks down the wall
   for (let i = 0; i < 40; i++) { const x = rnd(seed, i + 77) * W; const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, 'rgba(40,40,45,0.0)'); gr.addColorStop(1, 'rgba(40,40,45,0.18)'); g.fillStyle = gr; g.fillRect(x, rnd(i, 9) * H * 0.5, 3 + rnd(i) * 8, H); }
   e.fillStyle = '#000'; e.fillRect(0, 0, W, H);
@@ -90,7 +94,7 @@ function facade(w, h, seed) {
   e.fillStyle = 'rgba(0,0,0,0.7)'; for (let k = 0; k < 5; k++) e.fillRect(sx + 8 + k * sw / 5, sy + sh * 0.25, 6, sh * 0.72);
   const map = new THREE.CanvasTexture(cv); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8;
   const emap = new THREE.CanvasTexture(em); emap.colorSpace = THREE.SRGBColorSpace; emap.anisotropy = 8;
-  return { map, emap };
+  return { map, emap, wallId };
 }
 
 function signTexture(words, colour, glow, vertical = true) {
@@ -116,15 +120,16 @@ function vendingTexture() {
 }
 
 export class World {
-  constructor(scene) {
-    this.scene = scene;
+  constructor(scene, tex) {
+    this.scene = scene; TEX = tex;
     this.sky = new THREE.Mesh(new THREE.SphereGeometry(500, 48, 24), skyMaterial()); this.sky.frustumCulled = false; scene.add(this.sky);
     this.emissive = [];               // [material, base intensity, kind]
     const std = (c, r = 0.85) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: 0 });
     const dark = std(0x2a2d33, 0.7), metal = new THREE.MeshStandardMaterial({ color: 0x8a9098, roughness: 0.45, metalness: 0.6 });
     // sidewalks and curbs
     for (const s of [-1, 1]) {
-      const walk = new THREE.Mesh(new THREE.BoxGeometry(WALK - ROAD, 0.14, 90), std(0x8f8c88, 0.9));
+      const pv = TEX.concrete_pavement_02, rep = (t) => { const c = t.clone(); c.repeat.set((WALK - ROAD) / 1.5, 90 / 1.5); c.needsUpdate = true; return c; };
+      const walk = new THREE.Mesh(new THREE.BoxGeometry(WALK - ROAD, 0.14, 90), new THREE.MeshStandardMaterial({ map: rep(pv.diff), normalMap: rep(pv.nor), roughnessMap: rep(pv.rough), color: 0x9a9894 }));
       walk.position.set(s * (ROAD + WALK) / 2, 0.07, 40); walk.receiveShadow = true; scene.add(walk);
       const curb = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.16, 90), std(0xb4b1ab, 0.8)); curb.position.set(s * ROAD, 0.08, 40); scene.add(curb);
     }
@@ -134,8 +139,9 @@ export class World {
       let z = -6;
       while (z < 80) {
         const w = 4.5 + rnd(n, 2) * 5, h = (z < 30 ? 7.5 + rnd(n, 3) * 7 : 10 + rnd(n, 3) * 14) + (z > 50 ? 8 : 0), d = 10;
-        const { map, emap } = facade(w, h, n);
-        const front = new THREE.MeshStandardMaterial({ map, emissiveMap: emap, emissive: 0xffffff, emissiveIntensity: 0, roughness: 0.82 });
+        const { map, emap, wallId } = facade(w, h, n);
+        const tl = wallId === 'brick_wall_001' ? 2.0 : 3.0, wt = (t) => { const c = t.clone(); c.repeat.set((s > 0 ? -1 : 1) * w / tl, h / tl); c.needsUpdate = true; return c; };
+        const front = new THREE.MeshStandardMaterial({ map, emissiveMap: emap, emissive: 0xffffff, emissiveIntensity: 0, roughness: 0.82, normalMap: wt(TEX[wallId].nor), normalScale: new THREE.Vector2(0.8, 0.8) });
         const side = std(new THREE.Color().setHSL(0.08, 0.06, 0.45 + 0.2 * rnd(n, 7)));
         const mats = s < 0 ? [front, side, side, side, side, side] : [side, front, side, side, side, side];
         const b = new THREE.Mesh(new THREE.BoxGeometry(d, h, w), mats);

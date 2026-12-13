@@ -16,13 +16,14 @@ const shader = {
     lightPos: { value: Array.from({ length: N_LIGHTS }, () => new THREE.Vector3()) },
     lightCol: { value: Array.from({ length: N_LIGHTS }, () => new THREE.Color()) },
     spotPos: { value: new THREE.Vector3() }, spotDir: { value: new THREE.Vector3(0, -1, 0) }, spotCol: { value: new THREE.Color() },
+    tAsDiff: { value: null }, tAsNor: { value: null }, tAsRough: { value: null },
     splashes: { value: Array.from({ length: 6 }, () => new THREE.Vector4(0, 0, -99, 0)) },
   },
   vertexShader: /* glsl */`
     uniform mat4 textureMatrix; varying vec4 vUv; varying vec3 vW;
     void main(){ vUv = textureMatrix * vec4(position, 1.); vW = (modelMatrix * vec4(position, 1.)).xyz; gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.); }`,
   fragmentShader: NOISE + /* glsl */`
-    uniform sampler2D tDiffuse; uniform float time, rain, size, wet, fogDen; uniform vec3 ambient, fogCol;
+    uniform sampler2D tDiffuse, tAsDiff, tAsNor, tAsRough; uniform float time, rain, size, wet, fogDen; uniform vec3 ambient, fogCol;
     uniform vec3 lightPos[${N_LIGHTS}]; uniform vec3 lightCol[${N_LIGHTS}];
     uniform vec3 spotPos, spotDir, spotCol;
     uniform vec4 splashes[6];               // x, z, start time, strength: footsteps and the ring
@@ -84,15 +85,17 @@ const shader = {
       float damp = clamp(wet + smoothstep(-0.25, 0.0, field) * 0.8, 0., 1.);   // the asphalt stays dark around the edge
 
       // asphalt: dark binder with stones in it; a faded white line runs through
-      float stones = smoothstep(0.55, 0.9, vnoise(p * 60.)) * 0.6 + vnoise(p * 140.) * 0.4;
-      vec3 alb = vec3(0.10, 0.10, 0.11) * (0.75 + 0.45 * stones) * (0.8 + 0.4 * fbm(p * 3.));
+      vec2 tuv = p / 2.6;
+      vec3 alb = texture2D(tAsDiff, tuv).rgb * (0.8 + 0.4 * fbm(p * 0.6));
+      vec3 tn = texture2D(tAsNor, tuv).xyz * 2. - 1.;
+      float trough = texture2D(tAsRough, tuv).g;
       float line = smoothstep(0.08, 0.07, abs(p.x)) * step(fract(p.y / 5.), 0.55) * (0.55 + 0.45 * smoothstep(0.3, 0.7, fbm(p * 9.)));
       line += smoothstep(0.07, 0.06, abs(abs(p.x) - 3.05)) * 0.8;
       alb = mix(alb, vec3(0.55, 0.55, 0.52), line * 0.75);
       alb *= mix(1.0, 0.45, damp);                       // wet things are darker
 
       // normal: grit everywhere; on the water, the rain and the splashes
-      vec2 grit = vec2(vnoise(p * 90.) - .5, vnoise(p * 90. + 5.) - .5) * 0.08;
+      vec2 grit = vec2(tn.x, -tn.y) * 0.55;
       vec2 rip = ripples(p, time, rain * 0.85) * (0.35 + 0.65 * water);
       for (int k = 0; k < 6; k++) rip += splash(p, splashes[k]) * water;
       vec3 N = normalize(vec3(mix(grit, rip, water) + rip * (1. - water) * damp * 0.3, 1.).xzy);
@@ -114,7 +117,7 @@ const shader = {
       // light from the lamp, the shop and the sign; and a taxi's headlights when it passes
       vec3 diff = ambient;
       vec3 spec = vec3(0.);
-      float rough = mix(0.75, 0.42, damp); rough = mix(rough, 0.06, water);
+      float rough = mix(trough, trough * 0.45, damp); rough = mix(rough, 0.06, water);
       for (int i = 0; i < ${N_LIGHTS}; i++){
         vec3 Ld = lightPos[i] - vW; float dist = length(Ld); vec3 L = Ld / dist;
         vec3 c = lightCol[i] / (1. + dist * dist);
@@ -134,12 +137,13 @@ const shader = {
 };
 
 export class Ground {
-  constructor(scene, w, h) {
+  constructor(scene, w, h, TEX) {
     this.mesh = new Reflector(new THREE.PlaneGeometry(6.8, 110, 1, 1), { shader, textureWidth: w, textureHeight: h, clipBias: 0.0, multisample: 4 });
     this.mesh.rotation.x = -Math.PI / 2;
     this.mesh.position.set(0, 0, 50);
     scene.add(this.mesh);
     this.u = this.mesh.material.uniforms;
+    const a = TEX.asphalt_02; this.u.tAsDiff.value = a.diff; this.u.tAsNor.value = a.nor; this.u.tAsRough.value = a.rough;
   }
   update(s) {
     const u = this.u;
