@@ -405,7 +405,7 @@ if (problems.length) {
 }
 
 for (const p of pages) await write(p.path, renderPage(p, byPath))
-// The home page lists every film (the newest first) from the film pages' own facts.
+// The home page lists every film (the newest first, large; the rest as cards) from the film pages' own facts.
 const films = filmsOf(pages)
 const homeFilm = (p, i) => {
   const s = slugOf(p), sizes = '(min-width: 1308px) 1180px, 100vw'
@@ -437,6 +437,26 @@ const homeFilm = (p, i) => {
         </div>
       </article>`
 }
+// Older films sit in a grid of small cards under the newest one, so the page stays short as the list grows.
+const homeFilmCard = (p) => {
+  const s = slugOf(p)
+  return `        <article class="film-card" id="${s}">
+          <a class="film-card-frame" href="${p.path}" aria-label="About ${esc(p.h1)}">
+            <picture>
+              <source type="image/webp" srcset="/images/${s}-960.webp 960w" sizes="(min-width: 900px) 380px, 100vw">
+              <img src="/images/${s}-960.jpg" width="960" height="409" alt="${esc(p.alt)}" loading="lazy" decoding="async">
+            </picture>
+          </a>
+          <h3 class="film-card-title"><a href="${p.path}">${esc(p.h1)}</a></h3>
+          <p class="film-card-text">${esc(p.synopsis)}</p>
+          <p class="film-card-meta">${esc(p.length)} · ${esc(p.model)} · ${esc(p.language)}</p>
+          <div class="film-card-links">
+            <a href="https://www.youtube.com/watch?v=${esc(p.video)}">Watch</a>
+            <a href="${esc(p.code)}">Code</a>
+          </div>
+        </article>`
+}
+const homeFilms = (list) => [homeFilm(list[0], 0), ...(list.length > 1 ? [`      <div class="film-grid">\n${list.slice(1).map(homeFilmCard).join('\n')}\n      </div>`] : [])].join('\n\n')
 const homeFilmLd = (p) => ld({
   '@context': 'https://schema.org', '@type': 'VideoObject', name: p.h1, description: p.summary, thumbnailUrl: [`${SITE}${p.image}`], uploadDate: p.uploaded, duration: p.duration,
   url: `https://www.youtube.com/watch?v=${p.video}`, embedUrl: `https://www.youtube.com/embed/${p.video}`, publisher: { '@type': 'Organization', name: 'Compilm', url: `${SITE}/` },
@@ -447,7 +467,7 @@ for (const [file, active] of [['index.html', null], ['work/index.html', '/work/'
   let html = await readFile(path, 'utf8')
   if (file === 'index.html') {
     for (const mark of ['films', 'films-ld', 'films-table']) if (!html.includes(`<!-- ${mark}:start -->`) || !html.includes(`<!-- ${mark}:end -->`)) throw new Error(`public/index.html has lost its ${mark} markers`)
-    html = html.replace(/<!-- films:start -->[\s\S]*?<!-- films:end -->/, () => `<!-- films:start -->\n${films.map(homeFilm).join('\n\n')}\n      <!-- films:end -->`)
+    html = html.replace(/<!-- films:start -->[\s\S]*?<!-- films:end -->/, () => `<!-- films:start -->\n${homeFilms(films)}\n      <!-- films:end -->`)
     html = html.replace(/<!-- films-ld:start -->[\s\S]*?<!-- films-ld:end -->/, () => `<!-- films-ld:start -->\n${films.map(homeFilmLd).join('\n')}\n  <!-- films-ld:end -->`)
     html = html.replace(/<!-- films-table:start -->[\s\S]*?<!-- films-table:end -->/, () => `<!-- films-table:start -->\n${filmFactsTable(films)}\n      <!-- films-table:end -->`)
   }

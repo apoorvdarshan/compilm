@@ -172,89 +172,53 @@
         </div>
       </article>
 
-      <article class="film" id="seed">
-        <figure class="film-frame">
-          <picture>
-            <source type="image/webp" srcset="/images/seed-960.webp 960w, /images/seed-1920.webp 1920w" sizes="(min-width: 1308px) 1180px, 100vw">
-            <img src="/images/seed-1920.jpg" srcset="/images/seed-960.jpg 960w, /images/seed-1920.jpg 1920w" sizes="(min-width: 1308px) 1180px, 100vw"
-                 width="1920" height="818" alt="A young maple in full leaf stands beside a rusted lamp post on the corner of an empty city street, in low golden light." loading="lazy" decoding="async">
-          </picture>
-        </figure>
-        <div class="film-head">
-          <h3 class="film-title">seed</h3>
-          <p class="film-status">Out now</p>
-        </div>
-        <div class="prose">
-          <p>A maple key spins down into a dead city and lands in a crack in the sidewalk. It grows through a thousand years of seasons and storms while the city crumbles around it, until the streets are a forest and a new key falls from its crown.</p>
-          <p class="credits">90 seconds. Made entirely in code by Claude Fable 5.2, directed by Apoorv Darshan. Sound by ElevenLabs.</p>
-        </div>
-        <dl class="film-facts">
-          <div><dt>Made by</dt><dd>Claude Fable 5.2</dd></div>
-          <div><dt>Language</dt><dd>JavaScript and GLSL</dd></div>
-          <div><dt>Tech stack</dt><dd>Three.js on WebGL, drawn in headless Chrome; ffmpeg; ElevenLabs for sound</dd></div>
-        </dl>
-        <div class="actions">
-          <a class="button" href="https://www.youtube.com/watch?v=9URHbIkW48c">Watch on YouTube</a>
-          <a href="/films/seed/">About the film</a>
-          <a href="https://github.com/apoorvdarshan/compilm/tree/main/films/seed/three">Read the code</a>
-        </div>
-      </article>
-
-      <article class="film" id="satellite">
-        <figure class="film-frame">
-          <picture>
-            <source type="image/webp" srcset="/images/satellite-960.webp 960w, /images/satellite-1920.webp 1920w" sizes="(min-width: 1308px) 1180px, 100vw">
-            <img src="/images/satellite-1920.jpg" srcset="/images/satellite-960.jpg 960w, /images/satellite-1920.jpg 1920w" sizes="(min-width: 1308px) 1180px, 100vw"
-                 width="1920" height="818" alt="A communications satellite with two long solar wings hangs over the dark Earth, with a thin green line of airglow along the horizon." loading="lazy" decoding="async">
-          </picture>
-        </figure>
-        <div class="film-head">
-          <h3 class="film-title">satellite</h3>
-          <p class="film-status">Out now</p>
-        </div>
-        <div class="prose">
-          <p>A communications satellite hangs over the night side of the Earth, listening to the world's radio voices. Then the lights go out, one country after another, until it is alone. It keeps searching. In the dark, far below, one light comes on.</p>
-          <p class="credits">86 seconds. Made entirely in code by Claude Opus 5.5, directed by Apoorv Darshan. Sound by ElevenLabs.</p>
-        </div>
-        <dl class="film-facts">
-          <div><dt>Made by</dt><dd>Claude Opus 5.5</dd></div>
-          <div><dt>Language</dt><dd>Python</dd></div>
-          <div><dt>Tech stack</dt><dd>Blender 5.3 and Cycles; ffmpeg; ElevenLabs for sound</dd></div>
-        </dl>
-        <div class="actions">
-          <a class="button" href="https://www.youtube.com/watch?v=w-j8NjaFq3w">Watch on YouTube</a>
-          <a href="/films/satellite/">About the film</a>
-          <a href="https://github.com/apoorvdarshan/compilm/tree/main/films/satellite">Read the code</a>
-        </div>
-      </article>
-
-      <article class="film" id="blink">
-        <figure class="film-frame">
-          <picture>
-            <source type="image/webp" srcset="/images/blink-960.webp 960w, /images/blink-1920.webp 1920w" sizes="(min-width: 1308px) 1180px, 100vw">
-            <img src="/images/blink-1920.jpg" srcset="/images/blink-960.jpg 960w, /images/blink-1920.jpg 1920w" sizes="(min-width: 1308px) 1180px, 100vw"
-                 width="1920" height="818" alt="A glowing white cursor stands on top of a laptop lid at night, with city lights blurred behind a rainy window." loading="lazy" decoding="async">
-          </picture>
-        </figure>
-        <div class="film-head">
-          <h3 class="film-title">blink</h3>
-          <p class="film-status">Out now</p>
-        </div>
-        <div class="prose">
-          <p>A terminal cursor waits for its programmer to go to bed. Then it pushes out of the laptop screen, explores the desk, squeezes out under the window, flies over the city at night and races home before dawn.</p>
-          <p class="credits">84 seconds. Made entirely in code by Claude Opus 5.5, directed by Apoorv Darshan. Sound by ElevenLabs.</p>
-        </div>
-        <dl class="film-facts">
-          <div><dt>Made by</dt><dd>Claude Opus 5.5</dd></div>
-          <div><dt>Language</dt><dd>Python</dd></div>
-          <div><dt>Tech stack</dt><dd>Blender 5.3 and Cycles; ffmpeg; ElevenLabs for sound</dd></div>
-        </dl>
-        <div class="actions">
-          <a class="button" href="https://www.youtube.com/watch?v=W0XzeUd7pP4">Watch on YouTube</a>
-          <a href="/films/blink/">About the film</a>
-          <a href="https://github.com/apoorvdarshan/compilm/tree/main/films/blink">Read the code</a>
-        </div>
-      </article>
+      <div class="film-grid">
+        <article class="film-card" id="seed">
+          <a class="film-card-frame" href="/films/seed/" aria-label="About seed">
+            <picture>
+              <source type="image/webp" srcset="/images/seed-960.webp 960w" sizes="(min-width: 900px) 380px, 100vw">
+              <img src="/images/seed-960.jpg" width="960" height="409" alt="A young maple in full leaf stands beside a rusted lamp post on the corner of an empty city street, in low golden light." loading="lazy" decoding="async">
+            </picture>
+          </a>
+          <h3 class="film-card-title"><a href="/films/seed/">seed</a></h3>
+          <p class="film-card-text">A maple key spins down into a dead city and lands in a crack in the sidewalk. It grows through a thousand years of seasons and storms while the city crumbles around it, until the streets are a forest and a new key falls from its crown.</p>
+          <p class="film-card-meta">90 seconds · Claude Fable 5.2 · JavaScript and GLSL</p>
+          <div class="film-card-links">
+            <a href="https://www.youtube.com/watch?v=9URHbIkW48c">Watch</a>
+            <a href="https://github.com/apoorvdarshan/compilm/tree/main/films/seed/three">Code</a>
+          </div>
+        </article>
+        <article class="film-card" id="satellite">
+          <a class="film-card-frame" href="/films/satellite/" aria-label="About satellite">
+            <picture>
+              <source type="image/webp" srcset="/images/satellite-960.webp 960w" sizes="(min-width: 900px) 380px, 100vw">
+              <img src="/images/satellite-960.jpg" width="960" height="409" alt="A communications satellite with two long solar wings hangs over the dark Earth, with a thin green line of airglow along the horizon." loading="lazy" decoding="async">
+            </picture>
+          </a>
+          <h3 class="film-card-title"><a href="/films/satellite/">satellite</a></h3>
+          <p class="film-card-text">A communications satellite hangs over the night side of the Earth, listening to the world's radio voices. Then the lights go out, one country after another, until it is alone. It keeps searching. In the dark, far below, one light comes on.</p>
+          <p class="film-card-meta">86 seconds · Claude Opus 5.5 · Python</p>
+          <div class="film-card-links">
+            <a href="https://www.youtube.com/watch?v=w-j8NjaFq3w">Watch</a>
+            <a href="https://github.com/apoorvdarshan/compilm/tree/main/films/satellite">Code</a>
+          </div>
+        </article>
+        <article class="film-card" id="blink">
+          <a class="film-card-frame" href="/films/blink/" aria-label="About blink">
+            <picture>
+              <source type="image/webp" srcset="/images/blink-960.webp 960w" sizes="(min-width: 900px) 380px, 100vw">
+              <img src="/images/blink-960.jpg" width="960" height="409" alt="A glowing white cursor stands on top of a laptop lid at night, with city lights blurred behind a rainy window." loading="lazy" decoding="async">
+            </picture>
+          </a>
+          <h3 class="film-card-title"><a href="/films/blink/">blink</a></h3>
+          <p class="film-card-text">A terminal cursor waits for its programmer to go to bed. Then it pushes out of the laptop screen, explores the desk, squeezes out under the window, flies over the city at night and races home before dawn.</p>
+          <p class="film-card-meta">84 seconds · Claude Opus 5.5 · Python</p>
+          <div class="film-card-links">
+            <a href="https://www.youtube.com/watch?v=W0XzeUd7pP4">Watch</a>
+            <a href="https://github.com/apoorvdarshan/compilm/tree/main/films/blink">Code</a>
+          </div>
+        </article>
+      </div>
       <!-- films:end -->
     </section>
 
