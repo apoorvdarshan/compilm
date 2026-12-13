@@ -11,7 +11,7 @@ updated: 2026-12-13
 related: [/how/anyway-agents-in-parallel/, /films/seed/, /films/four/, /work/teaser/]
 video: iBwZL4NNGSI
 uploaded: "2026-12-13T14:32:34Z"
-duration: PT21S
+duration: PT22S
 image: /images/anyway-1920.jpg
 alt: "Over a seaside town at sunset, the giant ape screams inside a towering gold aura full of lightning and flying debris, while a bored mint-green giant lizard stands beside him."
 length: "21 seconds"
