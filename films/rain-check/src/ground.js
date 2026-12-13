@@ -86,7 +86,7 @@ const shader = {
 
       // asphalt: dark binder with stones in it; a faded white line runs through
       vec2 tuv = p / 2.6;
-      vec3 alb = texture2D(tAsDiff, tuv).rgb * (0.8 + 0.4 * fbm(p * 0.6));
+      vec3 alb = mix(vec3(0.20, 0.20, 0.25), texture2D(tAsDiff, tuv).rgb, 0.25) * (0.9 + 0.2 * fbm(p * 0.3));
       vec3 tn = texture2D(tAsNor, tuv).xyz * 2. - 1.;
       float trough = texture2D(tAsRough, tuv).g;
       float line = smoothstep(0.08, 0.07, abs(p.x)) * step(fract(p.y / 5.), 0.55) * (0.55 + 0.45 * smoothstep(0.3, 0.7, fbm(p * 9.)));
@@ -95,7 +95,7 @@ const shader = {
       alb *= mix(1.0, 0.45, damp);                       // wet things are darker
 
       // normal: grit everywhere; on the water, the rain and the splashes
-      vec2 grit = vec2(tn.x, -tn.y) * 0.55;
+      vec2 grit = vec2(tn.x, -tn.y) * 0.12;
       vec2 rip = ripples(p, time, rain * 0.85) * (0.35 + 0.65 * water);
       for (int k = 0; k < 6; k++) rip += splash(p, splashes[k]) * water;
       vec3 N = normalize(vec3(mix(grit, rip, water) + rip * (1. - water) * damp * 0.3, 1.).xzy);

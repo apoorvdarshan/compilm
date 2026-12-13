@@ -25,8 +25,47 @@ const Finish = {
       c += vec3(-.01, .005, .035) * (1. - smoothstep(0., .4, l));       // cool blue shadows
       c *= mix(vec3(1.), vec3(1.04, 1.0, .95), smoothstep(.5, 1., l));  // warm highlights
       c *= 1. - .35 * smoothstep(.45, 1.1, length(q));
-      c += (h(vUv * 1000. + frame) - .5) * .028;
+      c += (h(vUv * 1000. + frame) - .5) * .008;
       gl_FragColor = vec4(c * fade, 1.);
+    }`,
+};
+
+// Kuwahara filter: flattens the picture into smooth painted patches with crisp borders, like an anime background
+const Paint = {
+  uniforms: { tDiffuse: { value: null }, res: { value: new THREE.Vector2() } },
+  vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }`,
+  fragmentShader: `
+    uniform sampler2D tDiffuse; uniform vec2 res; varying vec2 vUv;
+    void main(){
+      const int R = 4; vec2 px = 1. / res;
+      vec3 m[4]; vec3 s[4];
+      for (int k = 0; k < 4; k++){ m[k] = vec3(0.); s[k] = vec3(0.); }
+      for (int j = -R; j <= R; j++) for (int i = -R; i <= R; i++){
+        vec3 c = texture2D(tDiffuse, vUv + vec2(i, j) * px).rgb;
+        if (i <= 0 && j <= 0){ m[0] += c; s[0] += c * c; }
+        if (i >= 0 && j <= 0){ m[1] += c; s[1] += c * c; }
+        if (i <= 0 && j >= 0){ m[2] += c; s[2] += c * c; }
+        if (i >= 0 && j >= 0){ m[3] += c; s[3] += c * c; }
+      }
+      float n = float((R + 1) * (R + 1)); float best = 1e9; vec3 col = vec3(0.);
+      for (int k = 0; k < 4; k++){ vec3 mu = m[k] / n; vec3 v = abs(s[k] / n - mu * mu); float sv = v.r + v.g + v.b; if (sv < best){ best = sv; col = mu; } }
+      gl_FragColor = vec4(col, 1.);
+    }`,
+};
+// ink: thin dark lines where the painted colour changes sharply
+const Ink = {
+  uniforms: { tDiffuse: { value: null }, res: { value: new THREE.Vector2() } },
+  vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }`,
+  fragmentShader: `
+    uniform sampler2D tDiffuse; uniform vec2 res; varying vec2 vUv;
+    float L(vec2 o){ return dot(texture2D(tDiffuse, vUv + o / res).rgb, vec3(.299, .587, .114)); }
+    void main(){
+      vec3 c = texture2D(tDiffuse, vUv).rgb;
+      float gx = L(vec2(1, 0)) - L(vec2(-1, 0)) + .5 * (L(vec2(1, 1)) - L(vec2(-1, 1)) + L(vec2(1, -1)) - L(vec2(-1, -1)));
+      float gy = L(vec2(0, 1)) - L(vec2(0, -1)) + .5 * (L(vec2(1, 1)) - L(vec2(1, -1)) + L(vec2(-1, 1)) - L(vec2(-1, -1)));
+      float e = smoothstep(.10, .28, length(vec2(gx, gy)));
+      c = mix(c, c * vec3(.25, .22, .35), e * .7);
+      gl_FragColor = vec4(c, 1.);
     }`,
 };
 
@@ -51,9 +90,9 @@ export class Film {
     const pm = new THREE.PMREMGenerator(r);
     const hdr = async (n) => { const t = await new HDRLoader().loadAsync(`./assets/hdri/${n}.hdr`); t.mapping = THREE.EquirectangularReflectionMapping; const e = pm.fromEquirectangular(t).texture; t.dispose(); return e; };
     this.envNight = await hdr('night'); this.envMorning = await hdr('morning');
-    this.world = new World(this.scene, TEX);
+    this.world = new World(this.scene, TEX); this.world.toon();
     this.ground = new Ground(this.scene, this.w, this.h, TEX);
-    this.rain = new Rain(this.scene);
+    this.rainScene = new THREE.Scene(); this.rain = new Rain(this.rainScene);
     this.scene.fog = new THREE.FogExp2(0x000000, 0.02);
     this.hemi = new THREE.HemisphereLight(0xffffff, 0x222222, 1); this.scene.add(this.hemi);
     this.sun = new THREE.DirectionalLight(0xffffff, 0); this.sun.castShadow = true; this.sun.shadow.mapSize.set(2048, 2048);
@@ -66,6 +105,9 @@ export class Film {
     this.bloom = new UnrealBloomPass(new THREE.Vector2(this.w, this.h), 0.35, 0.45, 1.1);
     this.composer.addPass(this.bloom);
     this.composer.addPass(new OutputPass());
+    this.paint = new ShaderPass(Paint); this.paint.uniforms.res.value.set(this.w, this.h); this.composer.addPass(this.paint);
+    this.ink = new ShaderPass(Ink); this.ink.uniforms.res.value.set(this.w, this.h); this.composer.addPass(this.ink);
+    const rp = new RenderPass(this.rainScene, this.cam); rp.clear = false; rp.clearDepth = true; this.composer.addPass(rp);   // rain drawn crisp on top of the painting
     this.finish = new ShaderPass(Finish); this.composer.addPass(this.finish);
     this.buildSeconds = ((performance.now() - t0) / 1000).toFixed(1);
     this.ready = true;
@@ -79,7 +121,7 @@ export class Film {
     const fogCol = new THREE.Color().setRGB(...sky.horizon).multiplyScalar(0.55).lerp(new THREE.Color().setRGB(...sky.zenith), 0.4);
     const lamp = new THREE.Color(1, 0.85, 0.62);
     const lights = [
-      ...LAMPS.map((L) => ({ pos: L.clone(), col: lamp.clone().multiplyScalar(18 * pw) })),
+      ...LAMPS.map((L) => ({ pos: L.clone(), col: lamp.clone().multiplyScalar(7 * pw) })),
       { pos: NEON_AT.clone(), col: new THREE.Color(1, 0.25, 0.68).multiplyScalar(4 * nv) },
       { pos: VENDING.clone().add(new THREE.Vector3(-0.6, 0.3, 0)), col: new THREE.Color(0.8, 0.9, 1).multiplyScalar(1.0 * pw) },
       { pos: sunDir.clone().multiplyScalar(80), col: sunCol.clone().multiplyScalar(6400) },
@@ -104,7 +146,7 @@ export class Film {
     this.sun.position.copy(s.sunDir).multiplyScalar(80).add(new THREE.Vector3(0, 0, 30)); this.sun.target.position.set(0, 0, 30); this.sun.color.copy(s.sunCol); this.sun.intensity = 2.5;
     s.lights.slice(0, 6).forEach((l, i) => { const m = Math.max(l.col.r, l.col.g, l.col.b, 1e-6); this.points[i].color.copy(l.col).multiplyScalar(1 / m); this.points[i].intensity = m * 1.5; });
     this.world.update(s); this.ground.update(s);
-    this.rain.update(s, new THREE.Color(0.55, 0.5, 0.6).multiplyScalar(0.3 + s.power * 0.3 + s.flash * 2 + s.sky.day * 0.6));
+    this.rain.update(s, new THREE.Color(0.55, 0.5, 0.6).multiplyScalar(0.7 + s.power * 0.3 + s.flash * 2 + s.sky.day * 0.4));
     this.finish.uniforms.frame.value = f;
     this.finish.uniforms.fade.value = ST.smooth(0, 1.2, t) * (1 - ST.smooth(72.5, 73.5, t) * 0);
     this.composer.render();

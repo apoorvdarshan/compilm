@@ -6,7 +6,7 @@ import { NOISE } from './glsl.js';
 
 export const ROAD = 3.4;            // half width of the road
 export const WALK = 5.4;            // where the buildings start (half width of the street)
-export const LAMPS = [new THREE.Vector3(-4.6, 5.2, 7), new THREE.Vector3(4.6, 5.2, 19), new THREE.Vector3(-4.6, 5.2, 31), new THREE.Vector3(4.6, 5.2, 43)];
+export const LAMPS = [new THREE.Vector3(-4.6, 5.2, 13), new THREE.Vector3(4.6, 5.2, 19), new THREE.Vector3(-4.6, 5.2, 31), new THREE.Vector3(4.6, 5.2, 43)];
 export const NEON_AT = new THREE.Vector3(-WALK + 0.9, 4.2, 9.5);
 export const VENDING = new THREE.Vector3(WALK - 0.45, 0.95, 5.2);
 
@@ -56,11 +56,10 @@ function facade(w, h, seed) {
   const hue = [[214, 205, 190], [190, 196, 200], [178, 150, 130], [205, 190, 170], [150, 160, 168], [226, 220, 205]][Math.floor(rnd(seed, 1) * 6)];
   const wallId = ['beige_wall_001', 'concrete_wall_008', 'brick_wall_001', 'beige_wall_001', 'concrete_wall_008'][Math.floor(rnd(seed, 2) * 5)];
   const img = TEX[wallId].diff.image, tile = (wallId === 'brick_wall_001' ? 2.0 : 3.0) * P;
-  const pat = g.createPattern(img, 'repeat'); pat.setTransform(new DOMMatrix().scale(tile / img.width));
-  g.fillStyle = pat; g.fillRect(0, 0, W, H);
-  g.globalCompositeOperation = 'multiply'; g.fillStyle = `rgb(${hue})`; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over';
+  const wg = g.createLinearGradient(0, 0, 0, H); wg.addColorStop(0, `rgb(${hue.map((v) => Math.min(255, v + 25))})`); wg.addColorStop(1, `rgb(${hue.map((v) => v * 0.8)})`);
+  g.fillStyle = wg; g.fillRect(0, 0, W, H);
   // rain streaks down the wall
-  for (let i = 0; i < 40; i++) { const x = rnd(seed, i + 77) * W; const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, 'rgba(40,40,45,0.0)'); gr.addColorStop(1, 'rgba(40,40,45,0.18)'); g.fillStyle = gr; g.fillRect(x, rnd(i, 9) * H * 0.5, 3 + rnd(i) * 8, H); }
+  for (let i = 0; i < 0; i++) { const x = rnd(seed, i + 77) * W; const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, 'rgba(40,40,45,0.0)'); gr.addColorStop(1, 'rgba(40,40,45,0.18)'); g.fillStyle = gr; g.fillRect(x, rnd(i, 9) * H * 0.5, 3 + rnd(i) * 8, H); }
   e.fillStyle = '#000'; e.fillRect(0, 0, W, H);
   const floorH = 3.0 * P, shopH = 3.4 * P;
   const cols = Math.max(2, Math.round(w / 1.7)), cw = W / cols;
@@ -129,7 +128,7 @@ export class World {
     // sidewalks and curbs
     for (const s of [-1, 1]) {
       const pv = TEX.concrete_pavement_02, rep = (t) => { const c = t.clone(); c.repeat.set((WALK - ROAD) / 1.5, 90 / 1.5); c.needsUpdate = true; return c; };
-      const walk = new THREE.Mesh(new THREE.BoxGeometry(WALK - ROAD, 0.14, 90), new THREE.MeshStandardMaterial({ map: rep(pv.diff), normalMap: rep(pv.nor), roughnessMap: rep(pv.rough), color: 0x9a9894 }));
+      const walk = new THREE.Mesh(new THREE.BoxGeometry(WALK - ROAD, 0.14, 90), new THREE.MeshStandardMaterial({ color: 0xa9a6b4 }));
       walk.position.set(s * (ROAD + WALK) / 2, 0.07, 40); walk.receiveShadow = true; scene.add(walk);
       const curb = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.16, 90), std(0xb4b1ab, 0.8)); curb.position.set(s * ROAD, 0.08, 40); scene.add(curb);
     }
@@ -141,7 +140,7 @@ export class World {
         const w = 4.5 + rnd(n, 2) * 5, h = (z < 30 ? 7.5 + rnd(n, 3) * 7 : 10 + rnd(n, 3) * 14) + (z > 50 ? 8 : 0), d = 10;
         const { map, emap, wallId } = facade(w, h, n);
         const tl = wallId === 'brick_wall_001' ? 2.0 : 3.0, wt = (t) => { const c = t.clone(); c.repeat.set((s > 0 ? -1 : 1) * w / tl, h / tl); c.needsUpdate = true; return c; };
-        const front = new THREE.MeshStandardMaterial({ map, emissiveMap: emap, emissive: 0xffffff, emissiveIntensity: 0, roughness: 0.82, normalMap: wt(TEX[wallId].nor), normalScale: new THREE.Vector2(0.8, 0.8) });
+        const front = new THREE.MeshStandardMaterial({ map, emissiveMap: emap, emissive: 0xffffff, emissiveIntensity: 0, roughness: 0.82 });
         const side = std(new THREE.Color().setHSL(0.08, 0.06, 0.45 + 0.2 * rnd(n, 7)));
         const mats = s < 0 ? [front, side, side, side, side, side] : [side, front, side, side, side, side];
         const b = new THREE.Mesh(new THREE.BoxGeometry(d, h, w), mats);
@@ -207,10 +206,21 @@ export class World {
     // the vending machine on the right, glowing
     const vm = new THREE.MeshStandardMaterial({ map: vendingTexture(), emissiveMap: vendingTexture(), emissive: 0xffffff, emissiveIntensity: 0, roughness: 0.4 });
     const vbox = new THREE.Mesh(new THREE.BoxGeometry(0.75, 1.9, 0.9), [vm, vm, dark, dark, dark, dark]);
-    vbox.position.copy(VENDING); vbox.castShadow = true; scene.add(vbox); this.emissive.push([vm, 0.28, 'vm']);
+    vbox.position.copy(VENDING); vbox.castShadow = true; scene.add(vbox); this.emissive.push([vm, 0.16, 'vm']);
     // a guard rail along the left sidewalk, and a manhole
     for (let z = 0; z < 40; z += 2.5) { const post = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.8, 0.06), std(0xe8e8e8, 0.5)); post.position.set(-ROAD - 0.3, 0.5, z); scene.add(post); }
     const rail = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.08, 40), std(0xe8e8e8, 0.5)); rail.position.set(-ROAD - 0.3, 0.85, 20); scene.add(rail);
+  }
+
+  toon() {
+    const cv = document.createElement('canvas'); cv.width = 4; cv.height = 1; const g = cv.getContext('2d');
+    [60, 140, 210, 255].forEach((v, i) => { g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(i, 0, 1, 1); });
+    const grad = new THREE.CanvasTexture(cv); grad.minFilter = grad.magFilter = THREE.NearestFilter; grad.generateMipmaps = false;
+    const done = new Map();
+    const swap = (m) => { if (!m || !m.isMeshStandardMaterial) return m; if (done.has(m)) return done.get(m);
+      const t = new THREE.MeshToonMaterial({ color: m.color, map: m.map, emissive: m.emissive, emissiveMap: m.emissiveMap, emissiveIntensity: m.emissiveIntensity, gradientMap: grad, transparent: m.transparent, side: m.side });
+      done.set(m, t); for (const e of this.emissive) if (e[0] === m) e[0] = t; for (const e of this.signs) if (e[0] === m) e[0] = t; this.lampMats = this.lampMats.map((x) => (x === m ? t : x)); return t; };
+    this.scene.traverse((o) => { if (o.isMesh && o.material) o.material = Array.isArray(o.material) ? o.material.map(swap) : swap(o.material); });
   }
 
   update(s) {
