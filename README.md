@@ -10,6 +10,7 @@ Website: https://compilm.com · YouTube: [@compilm](https://www.youtube.com/@com
 
 | Film | Length | Made by | Language and tech stack | Code |
 | --- | --- | --- | --- | --- |
+| **four** · [watch on YouTube](https://youtu.be/KDLIlA7cDzg) | 60 s | Claude Fable 5.2, directed by Apoorv Darshan | Python: Blender 5.3.1 with Cycles, no .blend file; Japanese voices by ElevenLabs | [`films/four`](films/four) |
 | **seed** · [watch on YouTube](https://youtu.be/9URHbIkW48c) | 90 s | Claude Fable 5.2, directed by Apoorv Darshan | JavaScript and GLSL: Three.js on WebGL, drawn in headless Chrome | [`films/seed/three`](films/seed/three) |
 | **satellite** · [watch on YouTube](https://youtu.be/w-j8NjaFq3w) | 86 s | Claude Opus 5.5, directed by Apoorv Darshan | Python: Blender 5.3 and Cycles | [`films/satellite`](films/satellite) |
 | **blink** · [watch on YouTube](https://youtu.be/W0XzeUd7pP4) | 84 s | Claude Opus 5.5, directed by Apoorv Darshan | Python: Blender 5.3 and Cycles | [`films/blink`](films/blink) |

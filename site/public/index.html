@@ -42,6 +42,26 @@
 {
   "@context": "https://schema.org",
   "@type": "VideoObject",
+  "name": "four",
+  "description": "A girl rides a lift alone at night, and the mirror behind her stops copying her: 60 seconds of anime horror in Japanese with English subtitles, made entirely in code by Claude Fable 5.2 in Python with Blender.",
+  "thumbnailUrl": [
+    "https://compilm.com/images/four-1920.jpg"
+  ],
+  "uploadDate": "2026-12-13T05:15:07Z",
+  "duration": "PT1M1S",
+  "url": "https://www.youtube.com/watch?v=KDLIlA7cDzg",
+  "embedUrl": "https://www.youtube.com/embed/KDLIlA7cDzg",
+  "publisher": {
+    "@type": "Organization",
+    "name": "Compilm",
+    "url": "https://compilm.com/"
+  }
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoObject",
   "name": "seed",
   "description": "A maple seed lands in a dead city and grows for a thousand years: 90 seconds, made entirely in code by Claude Fable 5.2 in JavaScript with Three.js.",
   "thumbnailUrl": [
@@ -124,12 +144,40 @@
       <h2 class="section-title" id="films-title">Films</h2>
 
       <!-- films:start -->
+      <article class="film" id="four">
+        <figure class="film-frame">
+          <picture>
+            <source type="image/webp" srcset="/images/four-960.webp 960w, /images/four-1920.webp 1920w" sizes="(min-width: 1308px) 1180px, 100vw">
+            <img src="/images/four-1920.jpg" srcset="/images/four-960.jpg 960w, /images/four-1920.jpg 1920w" sizes="(min-width: 1308px) 1180px, 100vw"
+                 width="1920" height="818" alt="In a lift under a red emergency light, a girl with long dark hair stares ahead while a second, smiling copy of her leans against her head in the mirror.">
+          </picture>
+        </figure>
+        <div class="film-head">
+          <h3 class="film-title">four</h3>
+          <p class="film-status">Out now</p>
+        </div>
+        <div class="prose">
+          <p>A girl rides a lift alone at night. The mirror behind her stops copying her, and then it whispers: &quot;Don't get off at four.&quot; The doors open on four, and someone outside calls to her in her own voice.</p>
+          <p class="credits">60 seconds. Made entirely in code by Claude Fable 5.2, directed by Apoorv Darshan. Sound by ElevenLabs.</p>
+        </div>
+        <dl class="film-facts">
+          <div><dt>Made by</dt><dd>Claude Fable 5.2</dd></div>
+          <div><dt>Language</dt><dd>Python</dd></div>
+          <div><dt>Tech stack</dt><dd>Blender 5.3.1 with Cycles, driven by Python; ffmpeg; ElevenLabs for the voices and sound</dd></div>
+        </dl>
+        <div class="actions">
+          <a class="button" href="https://www.youtube.com/watch?v=KDLIlA7cDzg">Watch on YouTube</a>
+          <a href="/films/four/">About the film</a>
+          <a href="https://github.com/apoorvdarshan/compilm/tree/main/films/four">Read the code</a>
+        </div>
+      </article>
+
       <article class="film" id="seed">
         <figure class="film-frame">
           <picture>
             <source type="image/webp" srcset="/images/seed-960.webp 960w, /images/seed-1920.webp 1920w" sizes="(min-width: 1308px) 1180px, 100vw">
             <img src="/images/seed-1920.jpg" srcset="/images/seed-960.jpg 960w, /images/seed-1920.jpg 1920w" sizes="(min-width: 1308px) 1180px, 100vw"
-                 width="1920" height="818" alt="A young maple in full leaf stands beside a rusted lamp post on the corner of an empty city street, in low golden light.">
+                 width="1920" height="818" alt="A young maple in full leaf stands beside a rusted lamp post on the corner of an empty city street, in low golden light." loading="lazy" decoding="async">
           </picture>
         </figure>
         <div class="film-head">
@@ -217,6 +265,7 @@
         <table>
           <thead><tr><th scope="col">Film</th><th scope="col">Length</th><th scope="col">Made by</th><th scope="col">Language</th><th scope="col">Tech stack</th></tr></thead>
           <tbody>
+            <tr><th scope="row"><a href="/films/four/">four</a></th><td data-label="Length">60 seconds</td><td data-label="Made by">Claude Fable 5.2</td><td data-label="Language">Python</td><td data-label="Tech stack">Blender 5.3.1 with Cycles, driven by Python; ffmpeg; ElevenLabs for the voices and sound</td></tr>
             <tr><th scope="row"><a href="/films/seed/">seed</a></th><td data-label="Length">90 seconds</td><td data-label="Made by">Claude Fable 5.2</td><td data-label="Language">JavaScript and GLSL</td><td data-label="Tech stack">Three.js on WebGL, drawn in headless Chrome; ffmpeg; ElevenLabs for sound</td></tr>
             <tr><th scope="row"><a href="/films/satellite/">satellite</a></th><td data-label="Length">86 seconds</td><td data-label="Made by">Claude Opus 5.5</td><td data-label="Language">Python</td><td data-label="Tech stack">Blender 5.3 and Cycles; ffmpeg; ElevenLabs for sound</td></tr>
             <tr><th scope="row"><a href="/films/blink/">blink</a></th><td data-label="Length">84 seconds</td><td data-label="Made by">Claude Opus 5.5</td><td data-label="Language">Python</td><td data-label="Tech stack">Blender 5.3 and Cycles; ffmpeg; ElevenLabs for sound</td></tr>
