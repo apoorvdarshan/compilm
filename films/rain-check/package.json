@@ -1,0 +1,12 @@
+{
+  "name": "rain-check",
+  "private": true,
+  "type": "module",
+  "description": "rain check: a Compilm film, drawn frame by frame with Three.js",
+  "dependencies": {
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "playwright-core": "1.66.0"
+  }
+}
