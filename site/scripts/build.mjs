@@ -23,15 +23,16 @@ const CONTRA_PAY = 'https://contra.com/payment-link/'
 // Section index pages, in the order they appear in the footer.
 const HUBS = {
   films: { path: '/films/', title: 'Films', h1: 'Films', description: 'Every Compilm film: short films made entirely in code, with the story, credits, stills and the code behind each one.', intro: 'Every Compilm film, with its story, credits and the code that made it.' },
-  how: { path: '/how/', title: "How it's made", h1: "How it's made", description: 'How blink, the first Compilm film, was built in code: Blender driven by Python, procedural materials, cameras as functions, rendering in Cycles and sound placed by a cue sheet.', intro: "How blink was built in code, one piece at a time, with real excerpts from its source." },
+  how: { path: '/how/', title: "How it's made", h1: "How it's made", description: 'How the Compilm films are built in code: Blender driven by Python, Three.js in a browser, toon shading, mirrors, lip-sync, rendering and sound.', intro: "How each Compilm film was built in code, one piece at a time, with real excerpts from its source." },
   for: { path: '/for/', title: 'Launch films for every kind of launch', h1: 'Launch films for…', description: 'How a short film made in code fits different launches: apps, SaaS, Product Hunt, open source, AI startups, developer tools, games, hardware and more.', intro: 'What a short launch film can do for different kinds of launches, and which package fits.' },
   guides: { path: '/guides/', title: 'Launch video guides', h1: 'Launch video guides', description: 'Practical guides for launch videos: sizes and lengths for X, LinkedIn, Instagram, YouTube and Product Hunt, plus a launch checklist.', intro: 'Sizes, lengths and checklists for getting a launch video right on every channel.' },
   compare: { path: '/compare/', title: 'Compare', h1: 'Compare', description: 'How films made entirely in code compare with motion graphics and AI video generators, and when each one is the better choice.', intro: 'How films made in code compare with other ways of making a launch video.' },
+  glossary: { path: '/glossary/', title: 'Glossary', h1: 'Glossary', description: 'Plain explanations of the terms behind films made in code: frames as functions of time, toon shading, ink lines, lip-sync, loudness and more.', intro: 'Short, plain explanations of the words used across the site, each with an example from a Compilm film.' },
   blog: { path: '/blog/', title: 'Blog', h1: 'Blog', description: 'News and notes from Compilm, a studio that makes short films entirely in code.', intro: 'News and notes from the studio.' },
 }
-const SECTION_LABEL = { films: 'Films', work: 'Commission', for: 'Launch films for', how: "How it's made", guides: 'Guides', compare: 'Compare', faq: 'FAQ', blog: 'Blog' }
-const SECTION_PATH = { films: '/films/', work: '/work/', for: '/for/', how: '/how/', guides: '/guides/', compare: '/compare/', faq: '/faq/', blog: '/blog/' }
-const ARTICLE_SECTIONS = new Set(['how', 'guides', 'compare', 'blog', 'for'])
+const SECTION_LABEL = { films: 'Films', work: 'Commission', for: 'Launch films for', how: "How it's made", guides: 'Guides', compare: 'Compare', glossary: 'Glossary', faq: 'FAQ', blog: 'Blog' }
+const SECTION_PATH = { films: '/films/', work: '/work/', for: '/for/', how: '/how/', guides: '/guides/', compare: '/compare/', glossary: '/glossary/', faq: '/faq/', blog: '/blog/' }
+const ARTICLE_SECTIONS = new Set(['how', 'guides', 'compare', 'blog', 'for', 'glossary'])
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 const isoDate = (d) => (d instanceof Date ? d.toISOString().slice(0, 10) : String(d ?? '').slice(0, 10))
@@ -108,6 +109,7 @@ const FOOTER = `  <footer class="site-footer">
         <li><a href="/for/">Launch films for</a></li>
         <li><a href="/guides/">Guides</a></li>
         <li><a href="/compare/">Compare</a></li>
+        <li><a href="/glossary/">Glossary</a></li>
         <li><a href="/faq/">FAQ</a></li>
         <li><a href="/blog/">Blog</a></li>
       </ul>

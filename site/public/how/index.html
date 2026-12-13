@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>How it's made | Compilm</title>
-  <meta name="description" content="How blink, the first Compilm film, was built in code: Blender driven by Python, procedural materials, cameras as functions, rendering in Cycles and sound placed by a cue sheet.">
+  <meta name="description" content="How the Compilm films are built in code: Blender driven by Python, Three.js in a browser, toon shading, mirrors, lip-sync, rendering and sound.">
   <link rel="canonical" href="https://compilm.com/how/">
   <meta name="theme-color" content="#000000">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -18,7 +18,7 @@
   <meta property="og:site_name" content="Compilm">
   <meta property="og:url" content="https://compilm.com/how/">
   <meta property="og:title" content="How it's made | Compilm">
-  <meta property="og:description" content="How blink, the first Compilm film, was built in code: Blender driven by Python, procedural materials, cameras as functions, rendering in Cycles and sound placed by a cue sheet.">
+  <meta property="og:description" content="How the Compilm films are built in code: Blender driven by Python, Three.js in a browser, toon shading, mirrors, lip-sync, rendering and sound.">
   <meta property="og:image" content="https://compilm.com/og.png">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:site" content="@compilmstudio">
@@ -48,7 +48,7 @@
   "@type": "CollectionPage",
   "name": "How it's made",
   "url": "https://compilm.com/how/",
-  "description": "How blink, the first Compilm film, was built in code: Blender driven by Python, procedural materials, cameras as functions, rendering in Cycles and sound placed by a cue sheet.",
+  "description": "How the Compilm films are built in code: Blender driven by Python, Three.js in a browser, toon shading, mirrors, lip-sync, rendering and sound.",
   "mainEntity": {
     "@type": "ItemList",
     "itemListElement": [
@@ -85,30 +85,210 @@
       {
         "@type": "ListItem",
         "position": 6,
+        "url": "https://compilm.com/how/four-camera-stand/",
+        "name": "A 2D camera stand in ffmpeg: push-ins, jolts and a punch"
+      },
+      {
+        "@type": "ListItem",
+        "position": 7,
+        "url": "https://compilm.com/how/four-colour-ramps/",
+        "name": "Colour ramps per material: how four's palette works"
+      },
+      {
+        "@type": "ListItem",
+        "position": 8,
+        "url": "https://compilm.com/how/four-directing-japanese-voices/",
+        "name": "One voice, three performances: directing four's Japanese"
+      },
+      {
+        "@type": "ListItem",
+        "position": 9,
+        "url": "https://compilm.com/how/four-drawing-on-twos/",
+        "name": "Drawn on twos: animating four like hand-drawn anime"
+      },
+      {
+        "@type": "ListItem",
+        "position": 10,
+        "url": "https://compilm.com/how/four-grading-in-ffmpeg/",
+        "name": "Grading four in ffmpeg: calm, cold, sick and red"
+      },
+      {
+        "@type": "ListItem",
+        "position": 11,
+        "url": "https://compilm.com/how/four-hair-follow-through/",
+        "name": "Hair that follows through, with no simulation, in four"
+      },
+      {
+        "@type": "ListItem",
+        "position": 12,
+        "url": "https://compilm.com/how/four-ink-lines/",
+        "name": "Ink lines in four: inverted hulls with painted weight"
+      },
+      {
+        "@type": "ListItem",
+        "position": 13,
+        "url": "https://compilm.com/how/four-layered-rendering/",
+        "name": "Layered rendering in four: one character, several passes"
+      },
+      {
+        "@type": "ListItem",
+        "position": 14,
+        "url": "https://compilm.com/how/four-light-of-the-moment/",
+        "name": "The light of the moment: phone, doors and lamp in four"
+      },
+      {
+        "@type": "ListItem",
+        "position": 15,
+        "url": "https://compilm.com/how/four-lip-sync-from-kana/",
+        "name": "Lip-sync from Japanese kana: how four's mouths move"
+      },
+      {
+        "@type": "ListItem",
+        "position": 16,
+        "url": "https://compilm.com/how/four-mixing-and-mastering/",
+        "name": "Mixing four in numpy: placing sounds and mastering"
+      },
+      {
+        "@type": "ListItem",
+        "position": 17,
+        "url": "https://compilm.com/how/four-ray-cast-shadows/",
+        "name": "Ray-cast shadows in four: one ray per point, no noise"
+      },
+      {
+        "@type": "ListItem",
+        "position": 18,
+        "url": "https://compilm.com/how/four-rendering-on-a-macbook-air/",
+        "name": "Rendering four on a fanless MacBook Air"
+      },
+      {
+        "@type": "ListItem",
+        "position": 19,
+        "url": "https://compilm.com/how/four-story-clock/",
+        "name": "One file as the film's clock: how four is timed"
+      },
+      {
+        "@type": "ListItem",
+        "position": 20,
+        "url": "https://compilm.com/how/four-subtitles-with-blender-text/",
+        "name": "Subtitles drawn by Blender: four's English captions"
+      },
+      {
+        "@type": "ListItem",
+        "position": 21,
+        "url": "https://compilm.com/how/four-the-lift-set/",
+        "name": "Building the lift in four: steel, glass and seven segments"
+      },
+      {
+        "@type": "ListItem",
+        "position": 22,
+        "url": "https://compilm.com/how/four-the-mirror/",
+        "name": "The mirror in four: a reflection made from camera maths"
+      },
+      {
+        "@type": "ListItem",
+        "position": 23,
+        "url": "https://compilm.com/how/four-toon-shading-without-lights/",
+        "name": "Anime shading with no lights: emission-only materials"
+      },
+      {
+        "@type": "ListItem",
+        "position": 24,
         "url": "https://compilm.com/how/procedural-materials/",
         "name": "Procedural materials in blink: node graphs, no textures"
       },
       {
         "@type": "ListItem",
-        "position": 7,
+        "position": 25,
         "url": "https://compilm.com/how/rendering-in-cycles/",
         "name": "Rendering blink in Cycles on an Apple M4 GPU"
       },
       {
         "@type": "ListItem",
-        "position": 8,
+        "position": 26,
+        "url": "https://compilm.com/how/satellite-atmosphere-per-ray/",
+        "name": "An atmosphere for every ray: satellite's sky from orbit"
+      },
+      {
+        "@type": "ListItem",
+        "position": 27,
+        "url": "https://compilm.com/how/satellite-blackout-wave/",
+        "name": "The blackout wave: how satellite turns the lights off"
+      },
+      {
+        "@type": "ListItem",
+        "position": 28,
+        "url": "https://compilm.com/how/satellite-city-lights-from-orbit/",
+        "name": "City lights from orbit: thousands of points in a shader"
+      },
+      {
+        "@type": "ListItem",
+        "position": 29,
+        "url": "https://compilm.com/how/satellite-earth-at-true-scale/",
+        "name": "The Earth at true scale: building satellite's planet"
+      },
+      {
+        "@type": "ListItem",
+        "position": 30,
+        "url": "https://compilm.com/how/satellite-orbit-clock/",
+        "name": "An orbit on the clock: timing satellite's 86 seconds"
+      },
+      {
+        "@type": "ListItem",
+        "position": 31,
         "url": "https://compilm.com/how/scoring-with-eleven-music/",
         "name": "Scoring blink with Eleven Music, section by section"
       },
       {
         "@type": "ListItem",
-        "position": 9,
+        "position": 32,
+        "url": "https://compilm.com/how/seed-ageing-a-city/",
+        "name": "Ageing a city in shaders: rust, moss, snow and collapse"
+      },
+      {
+        "@type": "ListItem",
+        "position": 33,
+        "url": "https://compilm.com/how/seed-cartoon-lighting/",
+        "name": "Cartoon light in seed: two tones and a coloured shade"
+      },
+      {
+        "@type": "ListItem",
+        "position": 34,
+        "url": "https://compilm.com/how/seed-frame-by-number/",
+        "name": "A film as a web page: how seed draws any frame by number"
+      },
+      {
+        "@type": "ListItem",
+        "position": 35,
+        "url": "https://compilm.com/how/seed-from-draft-to-cartoon/",
+        "name": "From Blender draft to Three.js cartoon: remaking seed"
+      },
+      {
+        "@type": "ListItem",
+        "position": 36,
+        "url": "https://compilm.com/how/seed-ink-lines/",
+        "name": "Ink lines from shapes: how seed outlines its world"
+      },
+      {
+        "@type": "ListItem",
+        "position": 37,
+        "url": "https://compilm.com/how/seed-sub-frame-blending/",
+        "name": "Sub-frame blending in seed: blur, focus and smooth edges"
+      },
+      {
+        "@type": "ListItem",
+        "position": 38,
+        "url": "https://compilm.com/how/seed-tree-through-a-thousand-years/",
+        "name": "One maple, a thousand years: growing seed's tree in shaders"
+      },
+      {
+        "@type": "ListItem",
+        "position": 39,
         "url": "https://compilm.com/how/sound-cue-sheet/",
         "name": "The sound cue sheet: 71 sounds placed on their frames"
       },
       {
         "@type": "ListItem",
-        "position": 10,
+        "position": 40,
         "url": "https://compilm.com/how/the-laptop-in-code/",
         "name": "The laptop in code: backlit keys and a live terminal"
       }
@@ -135,7 +315,7 @@
     <nav class="breadcrumbs wrap" aria-label="Breadcrumb"><ol><li><a href="/">Home</a></li><li aria-current="page">How it's made</li></ol></nav>
     <section class="hero hero-article wrap">
       <h1 class="page-title page-title-article">How it's made</h1>
-      <p class="lede lede-article">How blink was built in code, one piece at a time, with real excerpts from its source.</p>
+      <p class="lede lede-article">How each Compilm film was built in code, one piece at a time, with real excerpts from its source.</p>
     </section>
     <section class="section wrap" aria-label="How it's made">
       <ul class="cards">
@@ -144,9 +324,39 @@
         <li><a href="/how/building-a-city-in-code/"><strong>Building a city at night in code for blink</strong><span>Streets, buildings, lit windows, lamps, cars and a dawn sky, all generated by one Python module.</span></a></li>
         <li><a href="/how/cameras-in-code/"><strong>Cameras in code: 20 shots, each a function of time</strong><span>Each of blink's 20 shots is a function that says where the camera is, what it looks at and what is sharp.</span></a></li>
         <li><a href="/how/encoding-for-social/"><strong>Encoding blink: PNG frames to an MP4 for sharing</strong><span>A nine-line shell script turns the rendered frames and the mix into the MP4 that gets uploaded.</span></a></li>
+        <li><a href="/how/four-camera-stand/"><strong>A 2D camera stand in ffmpeg: push-ins, jolts and a punch</strong><span>How ffmpeg adds a drawn-animation camera stand to four's finished frames: slow push-ins, jolts when the lift shudders and a punch-in on the scare.</span></a></li>
+        <li><a href="/how/four-colour-ramps/"><strong>Colour ramps per material: how four's palette works</strong><span>Each material in four has its own colour ramp from light to shadow, which made it possible to repaint the whole film without touching its drawing.</span></a></li>
+        <li><a href="/how/four-directing-japanese-voices/"><strong>One voice, three performances: directing four's Japanese</strong><span>How one ElevenLabs Japanese voice plays the girl, her reflection and the voice outside, with bracket tags and a corridor treatment in the mix.</span></a></li>
+        <li><a href="/how/four-drawing-on-twos/"><strong>Drawn on twos: animating four like hand-drawn anime</strong><span>Why four's character moves on twos and breathes on fours, and how that halves the rendering by copying frames that did not change.</span></a></li>
+        <li><a href="/how/four-grading-in-ffmpeg/"><strong>Grading four in ffmpeg: calm, cold, sick and red</strong><span>The four grades of four, from calm to emergency red, and the glow, vignette and grain added to every frame with ffmpeg.</span></a></li>
+        <li><a href="/how/four-hair-follow-through/"><strong>Hair that follows through, with no simulation, in four</strong><span>How four's hair swings and settles after a head turn without a physics simulation, so every frame can still be rendered on its own.</span></a></li>
+        <li><a href="/how/four-ink-lines/"><strong>Ink lines in four: inverted hulls with painted weight</strong><span>How four draws its outlines with inverted hulls, weighted heavier on the jaw and lighter on the skull, and thinned as the camera moves away.</span></a></li>
+        <li><a href="/how/four-layered-rendering/"><strong>Layered rendering in four: one character, several passes</strong><span>Each shot of four is made of separate renders of the one character, a holdout hole for the mirror, and an ffmpeg recipe that stacks them.</span></a></li>
+        <li><a href="/how/four-light-of-the-moment/"><strong>The light of the moment: phone, doors and lamp in four</strong><span>How four's phone glow, cold door light and failing lamp are a few scene values that every material reads after its colour ramp.</span></a></li>
+        <li><a href="/how/four-lip-sync-from-kana/"><strong>Lip-sync from Japanese kana: how four's mouths move</strong><span>How four turns ElevenLabs' per-character timings of Japanese kana into mouth shapes, one beat per kana.</span></a></li>
+        <li><a href="/how/four-mixing-and-mastering/"><strong>Mixing four in numpy: placing sounds and mastering</strong><span>How four's mix places every sound by measuring it, and how a look-ahead limiter masters it to -16 LUFS.</span></a></li>
+        <li><a href="/how/four-ray-cast-shadows/"><strong>Ray-cast shadows in four: one ray per point, no noise</strong><span>One deterministic ray toward the light from each point gives four hard, clean cast shadows without lamps or render noise.</span></a></li>
+        <li><a href="/how/four-rendering-on-a-macbook-air/"><strong>Rendering four on a fanless MacBook Air</strong><span>What it took to render four on a MacBook Air: Metal in Cycles, one kind of layer at a time, and copying unchanged frames.</span></a></li>
+        <li><a href="/how/four-story-clock/"><strong>One file as the film's clock: how four is timed</strong><span>Everything that happens in four is a function of time in one file, scene/story.py, read by the renderer, the sound mix and the subtitles.</span></a></li>
+        <li><a href="/how/four-subtitles-with-blender-text/"><strong>Subtitles drawn by Blender: four's English captions</strong><span>How four's English subtitles and end title are rendered as Blender text on transparent film and timed from the voice takes.</span></a></li>
+        <li><a href="/how/four-the-lift-set/"><strong>Building the lift in four: steel, glass and seven segments</strong><span>How four's lift is made from flat rectangles with brushed steel, a glass sheen, sliding doors and a floor display built from seven segments.</span></a></li>
+        <li><a href="/how/four-the-mirror/"><strong>The mirror in four: a reflection made from camera maths</strong><span>How four's mirror works: a second camera behind the glass for a true reflection, and a second pose for a reflection that stops obeying her.</span></a></li>
+        <li><a href="/how/four-toon-shading-without-lights/"><strong>Anime shading with no lights: emission-only materials</strong><span>How four gets flat anime light from emission-only materials that compute their own light and shadow, with nothing to light and no render noise.</span></a></li>
         <li><a href="/how/procedural-materials/"><strong>Procedural materials in blink: node graphs, no textures</strong><span>Walnut grain, brushed metal and rain on glass, each built node by node in Python, with no image textures.</span></a></li>
         <li><a href="/how/rendering-in-cycles/"><strong>Rendering blink in Cycles on an Apple M4 GPU</strong><span>The Cycles settings behind blink's 2,016 frames, and the 44-line script that renders them one at a time.</span></a></li>
+        <li><a href="/how/satellite-atmosphere-per-ray/"><strong>An atmosphere for every ray: satellite's sky from orbit</strong><span>How satellite computes its blue limb, orange terminator and green airglow line from the geometry of every camera ray.</span></a></li>
+        <li><a href="/how/satellite-blackout-wave/"><strong>The blackout wave: how satellite turns the lights off</strong><span>How one number, the blackout, turns off satellite's cities region by region, with the flicker of a failing grid and one city held to the end.</span></a></li>
+        <li><a href="/how/satellite-city-lights-from-orbit/"><strong>City lights from orbit: thousands of points in a shader</strong><span>How satellite draws city lights the way they look from orbit: separate points placed by a population field, never a smooth glow.</span></a></li>
+        <li><a href="/how/satellite-earth-at-true-scale/"><strong>The Earth at true scale: building satellite's planet</strong><span>How satellite builds the Earth at true scale 400 km below the camera, from warped noise continents to glinting oceans, with no parallax.</span></a></li>
+        <li><a href="/how/satellite-orbit-clock/"><strong>An orbit on the clock: timing satellite's 86 seconds</strong><span>How satellite's clock turns 86 seconds into an orbit: the ground sliding by, the sun behind the satellite, the blackout and the slide into shadow.</span></a></li>
         <li><a href="/how/scoring-with-eleven-music/"><strong>Scoring blink with Eleven Music, section by section</strong><span>An 84-second score written as a composition plan in Python, then generated, compared and chosen by its loudness.</span></a></li>
+        <li><a href="/how/seed-ageing-a-city/"><strong>Ageing a city in shaders: rust, moss, snow and collapse</strong><span>How seed's city is built once and aged by its shaders through a thousand years, from rusting cars to towers sinking into a forest.</span></a></li>
+        <li><a href="/how/seed-cartoon-lighting/"><strong>Cartoon light in seed: two tones and a coloured shade</strong><span>The single lighting model every surface in seed shares: two flat tones, a brush-like edge, coloured shade and the sun's beams in the haze.</span></a></li>
+        <li><a href="/how/seed-frame-by-number/"><strong>A film as a web page: how seed draws any frame by number</strong><span>How seed is built as a web page that draws any frame from its number, rendered frame by frame by Chrome without a window.</span></a></li>
+        <li><a href="/how/seed-from-draft-to-cartoon/"><strong>From Blender draft to Three.js cartoon: remaking seed</strong><span>How seed's Blender draft gave the film its story, timing and sound, and why the picture was rebuilt from scratch as a cartoon in Three.js.</span></a></li>
+        <li><a href="/how/seed-ink-lines/"><strong>Ink lines from shapes: how seed outlines its world</strong><span>How seed finds its ink lines in a pass after drawing, from depth, the way surfaces face and where parts meet.</span></a></li>
+        <li><a href="/how/seed-sub-frame-blending/"><strong>Sub-frame blending in seed: blur, focus and smooth edges</strong><span>How blending 24 to 48 sub-frames into each frame gives seed its motion blur, depth of field and smooth edges.</span></a></li>
+        <li><a href="/how/seed-tree-through-a-thousand-years/"><strong>One maple, a thousand years: growing seed's tree in shaders</strong><span>How one object in seed is the sprout, the sapling and the giant: each point of the tree knows the year it was born, and the shaders show any year.</span></a></li>
         <li><a href="/how/sound-cue-sheet/"><strong>The sound cue sheet: 71 sounds placed on their frames</strong><span>The build writes down when every sound happens, and a 77-line script turns that list into the finished mix.</span></a></li>
         <li><a href="/how/the-laptop-in-code/"><strong>The laptop in code: backlit keys and a live terminal</strong><span>77 keys, a lid on a hinge, a screen with sub-pixels and a terminal where every typed character is its own object.</span></a></li>
       </ul>
@@ -174,6 +384,7 @@
         <li><a href="/for/">Launch films for</a></li>
         <li><a href="/guides/">Guides</a></li>
         <li><a href="/compare/">Compare</a></li>
+        <li><a href="/glossary/">Glossary</a></li>
         <li><a href="/faq/">FAQ</a></li>
         <li><a href="/blog/">Blog</a></li>
       </ul>

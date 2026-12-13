@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mixing four in numpy: placing sounds and mastering | Compilm</title>
+  <meta name="description" content="four's sound is placed by code: each ElevenLabs effect is trimmed to its first sound or lined up on its loudest moment, then the mix is limited to -16 LUFS.">
+  <link rel="canonical" href="https://compilm.com/how/four-mixing-and-mastering/">
+  <meta name="theme-color" content="#000000">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/site.webmanifest">
+  <link rel="alternate" type="application/rss+xml" title="Compilm blog" href="/blog/rss.xml">
+  <link rel="preload" href="/fonts/JetBrainsMono-Bold.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/InstrumentSans-Regular.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/styles.css">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Compilm">
+  <meta property="og:url" content="https://compilm.com/how/four-mixing-and-mastering/">
+  <meta property="og:title" content="Mixing four in numpy: placing sounds and mastering | Compilm">
+  <meta property="og:description" content="four's sound is placed by code: each ElevenLabs effect is trimmed to its first sound or lined up on its loudest moment, then the mix is limited to -16 LUFS.">
+  <meta property="og:image" content="https://compilm.com/og.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:site" content="@compilmstudio">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Home",
+      "item": "https://compilm.com/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "How it's made",
+      "item": "https://compilm.com/how/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "Mixing four in numpy: placing sounds and mastering",
+      "item": "https://compilm.com/how/four-mixing-and-mastering/"
+    }
+  ]
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "url": "https://compilm.com/how/four-mixing-and-mastering/",
+  "name": "Mixing four in numpy: placing sounds and mastering",
+  "description": "four's sound is placed by code: each ElevenLabs effect is trimmed to its first sound or lined up on its loudest moment, then the mix is limited to -16 LUFS.",
+  "@type": "Article",
+  "headline": "Mixing four in numpy: placing sounds and mastering",
+  "datePublished": "2026-12-13",
+  "dateModified": "2026-12-13",
+  "image": "https://compilm.com/og.png",
+  "mainEntityOfPage": "https://compilm.com/how/four-mixing-and-mastering/",
+  "author": {
+    "@type": "Organization",
+    "@id": "https://compilm.com/#organization",
+    "name": "Compilm",
+    "url": "https://compilm.com/"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "@id": "https://compilm.com/#organization",
+    "name": "Compilm",
+    "url": "https://compilm.com/",
+    "logo": {
+      "@type": "ImageObject",
+      "url": "https://compilm.com/icon-512.png"
+    }
+  }
+}
+  </script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to the content</a>
+
+  <header class="site-header wrap">
+    <a class="brand" href="/" aria-label="Compilm home">compilm<span class="cursor" aria-hidden="true"></span></a>
+    <nav class="site-nav" aria-label="Main">
+      <a href="/films/">Films</a>
+      <a href="/work/">Commission</a>
+      <a href="/how/" aria-current="page">How it's made</a>
+      <a href="/guides/">Guides</a>
+      <a href="https://github.com/apoorvdarshan/compilm">GitHub</a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <nav class="breadcrumbs wrap" aria-label="Breadcrumb"><ol><li><a href="/">Home</a></li><li><a href="/how/">How it's made</a></li><li aria-current="page">Mixing four in numpy: placing sounds and mastering</li></ol></nav>
+    <section class="hero hero-article wrap">
+      <h1 class="page-title page-title-article">Mixing four in numpy: placing sounds and mastering</h1>
+      <p class="lede lede-article">How four's mix places every sound by measuring it, and how a look-ahead limiter masters it to -16 LUFS.</p>
+      <p class="meta">Published 13 December 2026</p>
+    </section>
+
+    <article class="section wrap">
+      <div class="prose article">
+<p><a href="/films/four/">four</a> has five spoken lines and about a dozen generated sounds: the lift&#39;s hum, the floor beeps, the arrival chime, doors, button clicks, a lamp&#39;s buzz, a drone, a sting and one breath in the dark. They are placed on the film&#39;s clock by <code>audio/mix.py</code>, and none is placed by ear.</p>
+<p><img src="/images/four/still-745.jpg" alt="The doors open on four: a dark corridor and cold light on her face" loading="lazy" decoding="async"></p>
+<h2>Measure, then place</h2>
+<p>Each effect is decoded with ffmpeg into a numpy array and measured. Most are trimmed to their first sound: the point where the smoothed loudness first passes 6 percent of its peak. Some are lined up on their loudest moment instead. The doors-closing effect is placed so that its thud, wherever it falls in the file, lands at 47.6 seconds, the moment the doors meet in the picture.</p>
+<p>The button clicks are cut from a recording of a few single clicks. Each of her six jabs at the button, listed in the clock, gets one click at the lowest point of the jab.</p>
+<h2>Levels by loudness, not peaks</h2>
+<p>Long sounds such as the hum and the drone are set by their average loudness, measured only over their audible parts; short ones such as beeps and the sting are set by their peak. Long sounds are looped with a one-second cross-fade. The hum drops by almost half when the lamp stutters, and a very quiet version stays after the doors close: the lift is stopped, not dead.</p>
+<h2>Mastering to -16 LUFS</h2>
+<p>The mix is measured with ffmpeg&#39;s EBU R128 meter, raised toward -16 LUFS and passed through a look-ahead limiter written in numpy. Wherever the signal would pass -1.5 dBFS, the limiter finds the lowest gain needed within a 12 millisecond window and smooths it over the same window, so the gain is already down when the peak arrives and nothing clicks. If the limiter takes back too much loudness, the gain is raised once more and the mix limited again.</p>
+<p>At the black cut the whole mix stops in four milliseconds, and one breath is heard in the dark.</p>
+<h2>Read the code</h2>
+<p>Everything is in <a href="https://github.com/apoorvdarshan/compilm/blob/main/films/four/audio/mix.py" rel="noopener">films/four/audio/mix.py</a>. blink placed its sounds from a cue sheet written by the Blender build: see <a href="/how/sound-cue-sheet/">the sound cue sheet</a>.</p>
+      </div>
+      <section class="faq" aria-labelledby="faq-title">
+        <h2 id="faq-title">Questions</h2>
+        <details>
+          <summary>Why measure each sound before placing it?</summary>
+          <p>Generated effects often start with silence or peak in the middle. A door&#39;s thud may come two seconds into its file, so the file is placed so that the thud lands on the frame the doors close.</p>
+        </details>
+        <details>
+          <summary>How loud is the final mix?</summary>
+          <p>-16 LUFS integrated, with true peaks at about -1.3 dBFS, measured with ffmpeg&#39;s EBU R128 meter.</p>
+        </details>
+      </section>
+      <section class="sources" aria-labelledby="sources-title">
+        <h2 id="sources-title">Sources</h2>
+        <ul>
+          <li><a href="https://tech.ebu.ch/publications/r128" rel="noopener">EBU R 128, Loudness normalisation and permitted maximum level of audio signals</a></li>
+          <li><a href="https://elevenlabs.io/docs/api-reference/text-to-sound-effects/convert" rel="noopener">Sound effects API, ElevenLabs API reference</a></li>
+        </ul>
+      </section>
+    </article>
+    <section class="section wrap" aria-labelledby="related-title">
+      <h2 class="section-title" id="related-title">Related</h2>
+      <ul class="cards">
+        <li><a href="/how/four-directing-japanese-voices/"><strong>One voice, three performances: directing four's Japanese</strong><span>How one ElevenLabs Japanese voice plays the girl, her reflection and the voice outside, with bracket tags and a corridor treatment in the mix.</span></a></li>
+        <li><a href="/how/four-story-clock/"><strong>One file as the film's clock: how four is timed</strong><span>Everything that happens in four is a function of time in one file, scene/story.py, read by the renderer, the sound mix and the subtitles.</span></a></li>
+        <li><a href="/how/sound-cue-sheet/"><strong>The sound cue sheet: 71 sounds placed on their frames</strong><span>The build writes down when every sound happens, and a 77-line script turns that list into the finished mix.</span></a></li>
+        <li><a href="/films/four/"><strong>four</strong><span>A girl rides a lift alone at night, and the mirror behind her stops copying her: 60 seconds of anime horror in Japanese with English subtitles, made entirely in code by Claude Fable 5.2 in Python with Blender.</span></a></li>
+      </ul>
+    </section>
+    <section class="section wrap cta" aria-labelledby="cta-title">
+      <h2 class="section-title" id="cta-title">Commission a film</h2>
+      <div class="prose">
+        <p>We make short films for launches, entirely in code. Packages start at $149, from a five-second title sting to a 90-second launch film.</p>
+      </div>
+      <div class="actions">
+        <a class="button" href="mailto:apoorvdarshan@gmail.com?subject=Commission%20a%20Compilm%20film">Email us</a>
+        <a class="button button-outline" href="https://www.upwork.com/freelancers/apoorvdarshan">Hire us on Upwork</a>
+        <a class="button button-outline" href="https://contra.com/apoorvxi/services">Hire us on Contra</a>
+        <a href="/work/#packages">See the packages</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <ul class="footer-links footer-pages">
+        <li><a href="/films/">Films</a></li>
+        <li><a href="/work/">Commission</a></li>
+        <li><a href="/how/">How it's made</a></li>
+        <li><a href="/for/">Launch films for</a></li>
+        <li><a href="/guides/">Guides</a></li>
+        <li><a href="/compare/">Compare</a></li>
+        <li><a href="/glossary/">Glossary</a></li>
+        <li><a href="/faq/">FAQ</a></li>
+        <li><a href="/blog/">Blog</a></li>
+      </ul>
+      <ul class="footer-links">
+        <li><a href="https://www.youtube.com/@compilm">YouTube</a></li>
+        <li><a href="https://www.instagram.com/compilmstudio/">Instagram</a></li>
+        <li><a href="https://www.linkedin.com/company/compilm">LinkedIn</a></li>
+        <li><a href="https://x.com/compilmstudio">X</a></li>
+        <li><a href="https://github.com/apoorvdarshan/compilm">GitHub</a></li>
+        <li><a href="https://www.producthunt.com/products/compilm">Product Hunt</a></li>
+        <li><a href="https://ko-fi.com/apoorvdarshan">Ko-fi</a></li>
+      </ul>
+      <p>© 2026 Compilm. Directed by <a href="https://apoorvdarshan.com">Apoorv Darshan</a>.</p>
+    </div>
+  </footer>
+</body>
+</html>

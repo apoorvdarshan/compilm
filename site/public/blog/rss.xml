@@ -7,6 +7,69 @@
     <description>News and notes from Compilm, a studio that makes short films entirely in code.</description>
     <language>en</language>
     <item>
+      <title>Four films, four ways of making a film in code</title>
+      <link>https://compilm.com/blog/four-films-four-ways/</link>
+      <guid isPermaLink="true">https://compilm.com/blog/four-films-four-ways/</guid>
+      <pubDate>Sun, 13 Dec 2026 12:00:00 GMT</pubDate>
+      <description>blink, satellite, seed and four were each made in code differently: path-traced Blender, a planet at true scale, a Three.js cartoon and emission-only anime.</description>
+    </item>
+    <item>
+      <title>How a Compilm film is made, from pitch to premiere</title>
+      <link>https://compilm.com/blog/how-a-compilm-film-is-made-from-pitch-to-premiere/</link>
+      <guid isPermaLink="true">https://compilm.com/blog/how-a-compilm-film-is-made-from-pitch-to-premiere/</guid>
+      <pubDate>Sun, 13 Dec 2026 12:00:00 GMT</pubDate>
+      <description>The steps behind a Compilm film, as four went through them: pitches, an approved script, an early still, a full render, a critical review, then the launch.</description>
+    </item>
+    <item>
+      <title>Introducing four, our first anime</title>
+      <link>https://compilm.com/blog/introducing-four/</link>
+      <guid isPermaLink="true">https://compilm.com/blog/introducing-four/</guid>
+      <pubDate>Sun, 13 Dec 2026 12:00:00 GMT</pubDate>
+      <description>four is a 60-second anime horror short made in code: a girl in a lift, and a mirror that stops copying her. Japanese with English subtitles.</description>
+    </item>
+    <item>
+      <title>Introducing satellite, our second film</title>
+      <link>https://compilm.com/blog/introducing-satellite/</link>
+      <guid isPermaLink="true">https://compilm.com/blog/introducing-satellite/</guid>
+      <pubDate>Sun, 13 Dec 2026 12:00:00 GMT</pubDate>
+      <description>satellite is an 86-second film made in code: a satellite listens as the world's lights go out. What it is, how it was made and where to watch it.</description>
+    </item>
+    <item>
+      <title>Introducing seed, our third film</title>
+      <link>https://compilm.com/blog/introducing-seed/</link>
+      <guid isPermaLink="true">https://compilm.com/blog/introducing-seed/</guid>
+      <pubDate>Sun, 13 Dec 2026 12:00:00 GMT</pubDate>
+      <description>seed is a 90-second film made in code: a maple seed grows for a thousand years in a dead city. Our first film drawn as a cartoon in Three.js.</description>
+    </item>
+    <item>
+      <title>Making four: what the first cut got wrong</title>
+      <link>https://compilm.com/blog/making-four-what-the-first-cut-got-wrong/</link>
+      <guid isPermaLink="true">https://compilm.com/blog/making-four-what-the-first-cut-got-wrong/</guid>
+      <pubDate>Sun, 13 Dec 2026 12:00:00 GMT</pubDate>
+      <description>The first finished cut of four was rejected. A frank list of what was wrong with it, from a pastel lift to hair like a cape, and how each was fixed in code.</description>
+    </item>
+    <item>
+      <title>Rendering short films on a laptop</title>
+      <link>https://compilm.com/blog/rendering-films-on-a-laptop/</link>
+      <guid isPermaLink="true">https://compilm.com/blog/rendering-films-on-a-laptop/</guid>
+      <pubDate>Sun, 13 Dec 2026 12:00:00 GMT</pubDate>
+      <description>All four Compilm films rendered on Apple M4 laptops, from four hours for blink to under an hour for four. What made each fast or slow, and what we learned.</description>
+    </item>
+    <item>
+      <title>What the AI writes, and what the director decides</title>
+      <link>https://compilm.com/blog/what-ai-writes-and-what-the-director-decides/</link>
+      <guid isPermaLink="true">https://compilm.com/blog/what-ai-writes-and-what-the-director-decides/</guid>
+      <pubDate>Sun, 13 Dec 2026 12:00:00 GMT</pubDate>
+      <description>In a Compilm film AI writes every line of code. The director picks the story, approves the script and stills, judges every cut and sound, and turns cuts down.</description>
+    </item>
+    <item>
+      <title>Why four is in Japanese, with English subtitles</title>
+      <link>https://compilm.com/blog/why-four-is-in-japanese/</link>
+      <guid isPermaLink="true">https://compilm.com/blog/why-four-is-in-japanese/</guid>
+      <pubDate>Sun, 13 Dec 2026 12:00:00 GMT</pubDate>
+      <description>four is an anime, so it speaks Japanese. Why the film uses one Japanese voice for every role, kana for lip-sync and subtitles drawn into the picture.</description>
+    </item>
+    <item>
       <title>Introducing Compilm and blink</title>
       <link>https://compilm.com/blog/introducing-compilm-and-blink/</link>
       <guid isPermaLink="true">https://compilm.com/blog/introducing-compilm-and-blink/</guid>

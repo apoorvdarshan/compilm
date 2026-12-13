@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>One maple, a thousand years: growing seed's tree in shaders | Compilm</title>
+  <meta name="description" content="seed's maple is worked out once as it stands in its thousandth year. Every point remembers when the growing tip passed it, so shaders can show the tree at any age.">
+  <link rel="canonical" href="https://compilm.com/how/seed-tree-through-a-thousand-years/">
+  <meta name="theme-color" content="#000000">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/site.webmanifest">
+  <link rel="alternate" type="application/rss+xml" title="Compilm blog" href="/blog/rss.xml">
+  <link rel="preload" href="/fonts/JetBrainsMono-Bold.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/InstrumentSans-Regular.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/styles.css">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Compilm">
+  <meta property="og:url" content="https://compilm.com/how/seed-tree-through-a-thousand-years/">
+  <meta property="og:title" content="One maple, a thousand years: growing seed's tree in shaders | Compilm">
+  <meta property="og:description" content="seed's maple is worked out once as it stands in its thousandth year. Every point remembers when the growing tip passed it, so shaders can show the tree at any age.">
+  <meta property="og:image" content="https://compilm.com/og.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:site" content="@compilmstudio">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Home",
+      "item": "https://compilm.com/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "How it's made",
+      "item": "https://compilm.com/how/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "One maple, a thousand years: growing seed's tree in shaders",
+      "item": "https://compilm.com/how/seed-tree-through-a-thousand-years/"
+    }
+  ]
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "url": "https://compilm.com/how/seed-tree-through-a-thousand-years/",
+  "name": "One maple, a thousand years: growing seed's tree in shaders",
+  "description": "seed's maple is worked out once as it stands in its thousandth year. Every point remembers when the growing tip passed it, so shaders can show the tree at any age.",
+  "@type": "Article",
+  "headline": "One maple, a thousand years: growing seed's tree in shaders",
+  "datePublished": "2026-12-13",
+  "dateModified": "2026-12-13",
+  "image": "https://compilm.com/og.png",
+  "mainEntityOfPage": "https://compilm.com/how/seed-tree-through-a-thousand-years/",
+  "author": {
+    "@type": "Organization",
+    "@id": "https://compilm.com/#organization",
+    "name": "Compilm",
+    "url": "https://compilm.com/"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "@id": "https://compilm.com/#organization",
+    "name": "Compilm",
+    "url": "https://compilm.com/",
+    "logo": {
+      "@type": "ImageObject",
+      "url": "https://compilm.com/icon-512.png"
+    }
+  }
+}
+  </script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to the content</a>
+
+  <header class="site-header wrap">
+    <a class="brand" href="/" aria-label="Compilm home">compilm<span class="cursor" aria-hidden="true"></span></a>
+    <nav class="site-nav" aria-label="Main">
+      <a href="/films/">Films</a>
+      <a href="/work/">Commission</a>
+      <a href="/how/" aria-current="page">How it's made</a>
+      <a href="/guides/">Guides</a>
+      <a href="https://github.com/apoorvdarshan/compilm">GitHub</a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <nav class="breadcrumbs wrap" aria-label="Breadcrumb"><ol><li><a href="/">Home</a></li><li><a href="/how/">How it's made</a></li><li aria-current="page">One maple, a thousand years: growing seed's tree in shaders</li></ol></nav>
+    <section class="hero hero-article wrap">
+      <h1 class="page-title page-title-article">One maple, a thousand years: growing seed's tree in shaders</h1>
+      <p class="lede lede-article">How one object in seed is the sprout, the sapling and the giant: each point of the tree knows the year it was born, and the shaders show any year.</p>
+      <p class="meta">Published 13 December 2026</p>
+    </section>
+
+    <article class="section wrap">
+      <div class="prose article">
+<p>The maple in <a href="/films/seed/">seed</a> starts as a seed leaf a few millimetres long and ends as a 22 metre giant with a lamp post swallowed in its bark. It is one object the whole time. The tree is worked out once, as it stands in its thousandth year, and the shaders show it as it was in any year before that.</p>
+<p><img src="/images/seed/still-1585.jpg" alt="The trunk of the giant maple in a forest, a lamp post leaning in its bark" loading="lazy" decoding="async"></p>
+<h2>Every point knows its birthday</h2>
+<p>In <code>src/tree.js</code> every branch is a line of points, and every point carries the year the growing tip passed it. The leader&#39;s height follows a table: 15 cm after the first year, 1.4 m by the fourth, 5.4 m at twenty years, 13.5 m at a hundred, 22 m at a thousand. A point at 5 m was therefore born in about year eighteen.</p>
+<p>When a frame is drawn, the shader knows the year. Wood born after that year has no thickness at all, so the branch simply is not there yet. Wood thickens with age, so the trunk widens through the centuries while the youngest twigs stay thin.</p>
+<h2>Branches, shed and kept</h2>
+<p>A real maple loses its lowest branches as its crown rises. The tree does too: the young tree&#39;s branches each have a year of death and are shed, lowest first. The limbs that stay set out when the leader passes them and reach for the edge of the crown for centuries, inside an envelope that leans out over the street junction. Twigs grow in opposite pairs, each pair turned a quarter from the last, as maples grow. Roots rise out of the ground as the tree ages and heave the paving.</p>
+<h2>Every leaf, every year</h2>
+<p>There are about 50,000 leaves, each with its own frame and stalk. Through each year a leaf opens in spring, turns gold in autumn, falls, drifting with the wind to the ground, and comes back the next spring. Bark goes from a green shoot to a brown twig to grey, furrowed bark. The first leaves of all are two narrow seed leaves, the first thing to open after the rain.</p>
+<h2>Read the code</h2>
+<p>Everything above is in <a href="https://github.com/apoorvdarshan/compilm/blob/main/films/seed/three/src/tree.js" rel="noopener">films/seed/three/src/tree.js</a>, about 400 lines.</p>
+      </div>
+      <section class="faq" aria-labelledby="faq-title">
+        <h2 id="faq-title">Questions</h2>
+        <details>
+          <summary>How big is the tree?</summary>
+          <p>About 2,300 branches and 50,000 leaves in its thousandth year, 22 metres tall.</p>
+        </details>
+        <details>
+          <summary>How fast does it grow?</summary>
+          <p>Slowly at first, as a seedling does: 15 cm in its first year, 1.4 m by its fourth, 13.5 m at a hundred years and 22 m at a thousand.</p>
+        </details>
+      </section>
+
+    </article>
+    <section class="section wrap" aria-labelledby="related-title">
+      <h2 class="section-title" id="related-title">Related</h2>
+      <ul class="cards">
+        <li><a href="/films/seed/"><strong>seed</strong><span>A maple seed lands in a dead city and grows for a thousand years: 90 seconds, made entirely in code by Claude Fable 5.2 in JavaScript with Three.js.</span></a></li>
+        <li><a href="/how/seed-frame-by-number/"><strong>A film as a web page: how seed draws any frame by number</strong><span>How seed is built as a web page that draws any frame from its number, rendered frame by frame by Chrome without a window.</span></a></li>
+        <li><a href="/how/seed-ageing-a-city/"><strong>Ageing a city in shaders: rust, moss, snow and collapse</strong><span>How seed's city is built once and aged by its shaders through a thousand years, from rusting cars to towers sinking into a forest.</span></a></li>
+        <li><a href="/how/seed-cartoon-lighting/"><strong>Cartoon light in seed: two tones and a coloured shade</strong><span>The single lighting model every surface in seed shares: two flat tones, a brush-like edge, coloured shade and the sun's beams in the haze.</span></a></li>
+      </ul>
+    </section>
+    <section class="section wrap cta" aria-labelledby="cta-title">
+      <h2 class="section-title" id="cta-title">Commission a film</h2>
+      <div class="prose">
+        <p>We make short films for launches, entirely in code. Packages start at $149, from a five-second title sting to a 90-second launch film.</p>
+      </div>
+      <div class="actions">
+        <a class="button" href="mailto:apoorvdarshan@gmail.com?subject=Commission%20a%20Compilm%20film">Email us</a>
+        <a class="button button-outline" href="https://www.upwork.com/freelancers/apoorvdarshan">Hire us on Upwork</a>
+        <a class="button button-outline" href="https://contra.com/apoorvxi/services">Hire us on Contra</a>
+        <a href="/work/#packages">See the packages</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <ul class="footer-links footer-pages">
+        <li><a href="/films/">Films</a></li>
+        <li><a href="/work/">Commission</a></li>
+        <li><a href="/how/">How it's made</a></li>
+        <li><a href="/for/">Launch films for</a></li>
+        <li><a href="/guides/">Guides</a></li>
+        <li><a href="/compare/">Compare</a></li>
+        <li><a href="/glossary/">Glossary</a></li>
+        <li><a href="/faq/">FAQ</a></li>
+        <li><a href="/blog/">Blog</a></li>
+      </ul>
+      <ul class="footer-links">
+        <li><a href="https://www.youtube.com/@compilm">YouTube</a></li>
+        <li><a href="https://www.instagram.com/compilmstudio/">Instagram</a></li>
+        <li><a href="https://www.linkedin.com/company/compilm">LinkedIn</a></li>
+        <li><a href="https://x.com/compilmstudio">X</a></li>
+        <li><a href="https://github.com/apoorvdarshan/compilm">GitHub</a></li>
+        <li><a href="https://www.producthunt.com/products/compilm">Product Hunt</a></li>
+        <li><a href="https://ko-fi.com/apoorvdarshan">Ko-fi</a></li>
+      </ul>
+      <p>© 2026 Compilm. Directed by <a href="https://apoorvdarshan.com">Apoorv Darshan</a>.</p>
+    </div>
+  </footer>
+</body>
+</html>

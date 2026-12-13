@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Grading four in ffmpeg: calm, cold, sick and red | Compilm</title>
+  <meta name="description" content="Each part of four has its own grade, applied by ffmpeg after compositing: calm, cold, sick and an emergency red, then a glow, dark corners and fine grain.">
+  <link rel="canonical" href="https://compilm.com/how/four-grading-in-ffmpeg/">
+  <meta name="theme-color" content="#000000">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/site.webmanifest">
+  <link rel="alternate" type="application/rss+xml" title="Compilm blog" href="/blog/rss.xml">
+  <link rel="preload" href="/fonts/JetBrainsMono-Bold.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/InstrumentSans-Regular.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/styles.css">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Compilm">
+  <meta property="og:url" content="https://compilm.com/how/four-grading-in-ffmpeg/">
+  <meta property="og:title" content="Grading four in ffmpeg: calm, cold, sick and red | Compilm">
+  <meta property="og:description" content="Each part of four has its own grade, applied by ffmpeg after compositing: calm, cold, sick and an emergency red, then a glow, dark corners and fine grain.">
+  <meta property="og:image" content="https://compilm.com/og.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:site" content="@compilmstudio">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Home",
+      "item": "https://compilm.com/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "How it's made",
+      "item": "https://compilm.com/how/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "Grading four in ffmpeg: calm, cold, sick and red",
+      "item": "https://compilm.com/how/four-grading-in-ffmpeg/"
+    }
+  ]
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "url": "https://compilm.com/how/four-grading-in-ffmpeg/",
+  "name": "Grading four in ffmpeg: calm, cold, sick and red",
+  "description": "Each part of four has its own grade, applied by ffmpeg after compositing: calm, cold, sick and an emergency red, then a glow, dark corners and fine grain.",
+  "@type": "Article",
+  "headline": "Grading four in ffmpeg: calm, cold, sick and red",
+  "datePublished": "2026-12-13",
+  "dateModified": "2026-12-13",
+  "image": "https://compilm.com/og.png",
+  "mainEntityOfPage": "https://compilm.com/how/four-grading-in-ffmpeg/",
+  "author": {
+    "@type": "Organization",
+    "@id": "https://compilm.com/#organization",
+    "name": "Compilm",
+    "url": "https://compilm.com/"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "@id": "https://compilm.com/#organization",
+    "name": "Compilm",
+    "url": "https://compilm.com/",
+    "logo": {
+      "@type": "ImageObject",
+      "url": "https://compilm.com/icon-512.png"
+    }
+  }
+}
+  </script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to the content</a>
+
+  <header class="site-header wrap">
+    <a class="brand" href="/" aria-label="Compilm home">compilm<span class="cursor" aria-hidden="true"></span></a>
+    <nav class="site-nav" aria-label="Main">
+      <a href="/films/">Films</a>
+      <a href="/work/">Commission</a>
+      <a href="/how/" aria-current="page">How it's made</a>
+      <a href="/guides/">Guides</a>
+      <a href="https://github.com/apoorvdarshan/compilm">GitHub</a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <nav class="breadcrumbs wrap" aria-label="Breadcrumb"><ol><li><a href="/">Home</a></li><li><a href="/how/">How it's made</a></li><li aria-current="page">Grading four in ffmpeg: calm, cold, sick and red</li></ol></nav>
+    <section class="hero hero-article wrap">
+      <h1 class="page-title page-title-article">Grading four in ffmpeg: calm, cold, sick and red</h1>
+      <p class="lede lede-article">The four grades of four, from calm to emergency red, and the glow, vignette and grain added to every frame with ffmpeg.</p>
+      <p class="meta">Published 13 December 2026</p>
+    </section>
+
+    <article class="section wrap">
+      <div class="prose article">
+<p>The renders of <a href="/films/four/">four</a> are clean and flat. The mood comes afterwards, in <code>compose.py</code>, where every frame passes through a grade chosen by the part of the story it belongs to.</p>
+<p><img src="/images/four/still-1380.jpg" alt="Extreme close-up of her eyes under the red emergency light: pale skin, red shadows, black lashes" loading="lazy" decoding="async"></p>
+<h2>Four grades</h2>
+<p>The <code>GRADE</code> table in <code>story.py</code> says which grade a shot uses, and from which second. Calm is used in the opening: shadows nudged toward blue, highlights a little warmer, a gentle contrast curve. Cold is for the mirror speaking and the open doors: shadows pushed further toward blue and a deeper curve. Sick follows the doors shutting: green pushed into shadows and midtones, highlights pulled down, so the lift feels unwell.</p>
+<p>Red is the emergency light, from 51.88 seconds. It is a channel mix followed by separate curves per channel: bright areas stay pale, midtones go red, darks fall to black. The mirror&#39;s picture reaches this step already cooler and dimmer than the lift, so it gets its own, more open version of the red grade.</p>
+<p>A grade begins on the frame nearest its time. An early version rounded that wrongly, and the red light never appeared in the full render, only in single test frames. The fix was to compare frame numbers instead of times.</p>
+<h2>Glow</h2>
+<p>After the grade, the bright parts of the picture are pulled out with a curve, blurred by about 20 pixels and screened back over the frame at half strength. The floor display, the doors&#39; light and highlights in her eyes bleed slightly into their surroundings, as they would through a lens.</p>
+<h2>Dark corners and grain</h2>
+<p>A single picture, generated once, darkens the corners and the bottom of the frame. It is laid over every shot except the black title card. Last, a little temporal noise is added, which hides banding in the soft gradients when the film is compressed for YouTube.</p>
+<h2>Read the code</h2>
+<p><code>GRADES</code>, the glow and the vignette are in <a href="https://github.com/apoorvdarshan/compilm/blob/main/films/four/compose.py" rel="noopener">compose.py</a>; <code>GRADE</code> and <code>GLOW</code> are in <code>scene/story.py</code>.</p>
+      </div>
+      <section class="faq" aria-labelledby="faq-title">
+        <h2 id="faq-title">Questions</h2>
+        <details>
+          <summary>Why is the red light a grade and not a lamp?</summary>
+          <p>A grade can keep three tones: pale where the light is strong, red in the middle and black in the dark. Lighting the scene red would have flattened everything into one red.</p>
+        </details>
+        <details>
+          <summary>Why add grain to a clean render?</summary>
+          <p>The soft gradients of the walls and vignette band visibly when compressed. A little moving grain breaks up the bands.</p>
+        </details>
+      </section>
+      <section class="sources" aria-labelledby="sources-title">
+        <h2 id="sources-title">Sources</h2>
+        <ul>
+          <li><a href="https://ffmpeg.org/ffmpeg-filters.html#colorchannelmixer" rel="noopener">colorchannelmixer and curves filters, FFmpeg Filters Documentation</a></li>
+        </ul>
+      </section>
+    </article>
+    <section class="section wrap" aria-labelledby="related-title">
+      <h2 class="section-title" id="related-title">Related</h2>
+      <ul class="cards">
+        <li><a href="/how/four-camera-stand/"><strong>A 2D camera stand in ffmpeg: push-ins, jolts and a punch</strong><span>How ffmpeg adds a drawn-animation camera stand to four's finished frames: slow push-ins, jolts when the lift shudders and a punch-in on the scare.</span></a></li>
+        <li><a href="/how/four-light-of-the-moment/"><strong>The light of the moment: phone, doors and lamp in four</strong><span>How four's phone glow, cold door light and failing lamp are a few scene values that every material reads after its colour ramp.</span></a></li>
+        <li><a href="/how/four-colour-ramps/"><strong>Colour ramps per material: how four's palette works</strong><span>Each material in four has its own colour ramp from light to shadow, which made it possible to repaint the whole film without touching its drawing.</span></a></li>
+        <li><a href="/films/four/"><strong>four</strong><span>A girl rides a lift alone at night, and the mirror behind her stops copying her: 60 seconds of anime horror in Japanese with English subtitles, made entirely in code by Claude Fable 5.2 in Python with Blender.</span></a></li>
+      </ul>
+    </section>
+    <section class="section wrap cta" aria-labelledby="cta-title">
+      <h2 class="section-title" id="cta-title">Commission a film</h2>
+      <div class="prose">
+        <p>We make short films for launches, entirely in code. Packages start at $149, from a five-second title sting to a 90-second launch film.</p>
+      </div>
+      <div class="actions">
+        <a class="button" href="mailto:apoorvdarshan@gmail.com?subject=Commission%20a%20Compilm%20film">Email us</a>
+        <a class="button button-outline" href="https://www.upwork.com/freelancers/apoorvdarshan">Hire us on Upwork</a>
+        <a class="button button-outline" href="https://contra.com/apoorvxi/services">Hire us on Contra</a>
+        <a href="/work/#packages">See the packages</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <ul class="footer-links footer-pages">
+        <li><a href="/films/">Films</a></li>
+        <li><a href="/work/">Commission</a></li>
+        <li><a href="/how/">How it's made</a></li>
+        <li><a href="/for/">Launch films for</a></li>
+        <li><a href="/guides/">Guides</a></li>
+        <li><a href="/compare/">Compare</a></li>
+        <li><a href="/glossary/">Glossary</a></li>
+        <li><a href="/faq/">FAQ</a></li>
+        <li><a href="/blog/">Blog</a></li>
+      </ul>
+      <ul class="footer-links">
+        <li><a href="https://www.youtube.com/@compilm">YouTube</a></li>
+        <li><a href="https://www.instagram.com/compilmstudio/">Instagram</a></li>
+        <li><a href="https://www.linkedin.com/company/compilm">LinkedIn</a></li>
+        <li><a href="https://x.com/compilmstudio">X</a></li>
+        <li><a href="https://github.com/apoorvdarshan/compilm">GitHub</a></li>
+        <li><a href="https://www.producthunt.com/products/compilm">Product Hunt</a></li>
+        <li><a href="https://ko-fi.com/apoorvdarshan">Ko-fi</a></li>
+      </ul>
+      <p>© 2026 Compilm. Directed by <a href="https://apoorvdarshan.com">Apoorv Darshan</a>.</p>
+    </div>
+  </footer>
+</body>
+</html>

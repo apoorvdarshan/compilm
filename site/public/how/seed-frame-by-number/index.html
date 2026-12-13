@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A film as a web page: how seed draws any frame by number | Compilm</title>
+  <meta name="description" content="seed is a web page that builds the whole film once with Three.js and can then draw any frame from its number. Headless Chrome saves each frame as an image.">
+  <link rel="canonical" href="https://compilm.com/how/seed-frame-by-number/">
+  <meta name="theme-color" content="#000000">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/site.webmanifest">
+  <link rel="alternate" type="application/rss+xml" title="Compilm blog" href="/blog/rss.xml">
+  <link rel="preload" href="/fonts/JetBrainsMono-Bold.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/InstrumentSans-Regular.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/styles.css">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Compilm">
+  <meta property="og:url" content="https://compilm.com/how/seed-frame-by-number/">
+  <meta property="og:title" content="A film as a web page: how seed draws any frame by number | Compilm">
+  <meta property="og:description" content="seed is a web page that builds the whole film once with Three.js and can then draw any frame from its number. Headless Chrome saves each frame as an image.">
+  <meta property="og:image" content="https://compilm.com/og.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:site" content="@compilmstudio">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Home",
+      "item": "https://compilm.com/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "How it's made",
+      "item": "https://compilm.com/how/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "A film as a web page: how seed draws any frame by number",
+      "item": "https://compilm.com/how/seed-frame-by-number/"
+    }
+  ]
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "url": "https://compilm.com/how/seed-frame-by-number/",
+  "name": "A film as a web page: how seed draws any frame by number",
+  "description": "seed is a web page that builds the whole film once with Three.js and can then draw any frame from its number. Headless Chrome saves each frame as an image.",
+  "@type": "Article",
+  "headline": "A film as a web page: how seed draws any frame by number",
+  "datePublished": "2026-12-13",
+  "dateModified": "2026-12-13",
+  "image": "https://compilm.com/og.png",
+  "mainEntityOfPage": "https://compilm.com/how/seed-frame-by-number/",
+  "author": {
+    "@type": "Organization",
+    "@id": "https://compilm.com/#organization",
+    "name": "Compilm",
+    "url": "https://compilm.com/"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "@id": "https://compilm.com/#organization",
+    "name": "Compilm",
+    "url": "https://compilm.com/",
+    "logo": {
+      "@type": "ImageObject",
+      "url": "https://compilm.com/icon-512.png"
+    }
+  }
+}
+  </script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to the content</a>
+
+  <header class="site-header wrap">
+    <a class="brand" href="/" aria-label="Compilm home">compilm<span class="cursor" aria-hidden="true"></span></a>
+    <nav class="site-nav" aria-label="Main">
+      <a href="/films/">Films</a>
+      <a href="/work/">Commission</a>
+      <a href="/how/" aria-current="page">How it's made</a>
+      <a href="/guides/">Guides</a>
+      <a href="https://github.com/apoorvdarshan/compilm">GitHub</a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <nav class="breadcrumbs wrap" aria-label="Breadcrumb"><ol><li><a href="/">Home</a></li><li><a href="/how/">How it's made</a></li><li aria-current="page">A film as a web page: how seed draws any frame by number</li></ol></nav>
+    <section class="hero hero-article wrap">
+      <h1 class="page-title page-title-article">A film as a web page: how seed draws any frame by number</h1>
+      <p class="lede lede-article">How seed is built as a web page that draws any frame from its number, rendered frame by frame by Chrome without a window.</p>
+      <p class="meta">Published 13 December 2026</p>
+    </section>
+
+    <article class="section wrap">
+      <div class="prose article">
+<p><a href="/films/seed/">seed</a> is a web page. Open it and JavaScript builds the whole film in the browser with Three.js: the city, the maple, the weather and the cameras. From then on the page can draw any frame of the film from its number alone. Rendering the film means asking the page for frame 1, then frame 2, and so on to frame 2,160.</p>
+<p><img src="/images/seed/still-440.jpg" alt="A seedling with gold leaves in a crack in the paving, rusted cars blurred behind it" loading="lazy" decoding="async"></p>
+<h2>Build once, draw any frame</h2>
+<p><code>src/film.js</code> builds everything once. After that, a frame is a pure function of film time. <code>src/story.js</code> says what year the maple has reached, which season it is, what the weather is doing and how far the city has gone back to green. <code>src/shots.js</code> says where the camera is. Nothing depends on the previous frame, so any frame can be drawn first, last or alone.</p>
+<h2>Chrome without a window</h2>
+<p><code>render.mjs</code> starts a small local web server, opens the page in Chrome through Playwright with no window, at exactly 1920 by 818 pixels, and asks it for one frame at a time. Chrome draws the frame on the graphics card through WebGL and the script saves what the canvas shows as a PNG. A flag lets two pages draw at once, which is nearly twice as fast. Another skips frames that are already on disk, so a stopped render picks up where it left off.</p>
+<p>ffmpeg then joins the 2,160 frames with the sound into the finished film.</p>
+<h2>A clock with years in it</h2>
+<p>seed covers a thousand years in 90 seconds, so its clock does more than count seconds. Each shot maps film time to a year: three years in the eight seconds of the seasons shot, decades in the next six, centuries in the long rise over the junction. The year then drives everything else, from the height of the tree to how far each tower has broken off.</p>
+<h2>Read the code</h2>
+<p>The page is <a href="https://github.com/apoorvdarshan/compilm/tree/main/films/seed/three" rel="noopener">films/seed/three/index.html</a>, the film is built in <code>src/film.js</code> and the renderer is <code>render.mjs</code>. The same idea, a film whose every frame is a function of its time, runs through all the Compilm films; for blink it is described in <a href="/how/animation-functions-of-time/">animation as functions of time</a>.</p>
+      </div>
+      <section class="faq" aria-labelledby="faq-title">
+        <h2 id="faq-title">Questions</h2>
+        <details>
+          <summary>Why render a film in a browser?</summary>
+          <p>WebGL in Chrome draws on the graphics card, and a page that can draw any frame on request is easy to automate. The whole film rendered in about half an hour on an Apple M4 laptop.</p>
+        </details>
+        <details>
+          <summary>Can you watch it live?</summary>
+          <p>Yes. Served locally, the page plays the film with its sound in real time, a little rougher than the rendered frames. Space pauses and the arrow keys step a frame.</p>
+        </details>
+      </section>
+      <section class="sources" aria-labelledby="sources-title">
+        <h2 id="sources-title">Sources</h2>
+        <ul>
+          <li><a href="https://playwright.dev/docs/intro" rel="noopener">Playwright documentation</a></li>
+          <li><a href="https://threejs.org/docs/" rel="noopener">three.js documentation</a></li>
+        </ul>
+      </section>
+    </article>
+    <section class="section wrap" aria-labelledby="related-title">
+      <h2 class="section-title" id="related-title">Related</h2>
+      <ul class="cards">
+        <li><a href="/films/seed/"><strong>seed</strong><span>A maple seed lands in a dead city and grows for a thousand years: 90 seconds, made entirely in code by Claude Fable 5.2 in JavaScript with Three.js.</span></a></li>
+        <li><a href="/how/seed-sub-frame-blending/"><strong>Sub-frame blending in seed: blur, focus and smooth edges</strong><span>How blending 24 to 48 sub-frames into each frame gives seed its motion blur, depth of field and smooth edges.</span></a></li>
+        <li><a href="/how/seed-tree-through-a-thousand-years/"><strong>One maple, a thousand years: growing seed's tree in shaders</strong><span>How one object in seed is the sprout, the sapling and the giant: each point of the tree knows the year it was born, and the shaders show any year.</span></a></li>
+        <li><a href="/how/animation-functions-of-time/"><strong>Animation as functions of time: how blink moves</strong><span>A table of beats, a function for every moving thing and a loop that bakes it all to keyframes.</span></a></li>
+      </ul>
+    </section>
+    <section class="section wrap cta" aria-labelledby="cta-title">
+      <h2 class="section-title" id="cta-title">Commission a film</h2>
+      <div class="prose">
+        <p>We make short films for launches, entirely in code. Packages start at $149, from a five-second title sting to a 90-second launch film.</p>
+      </div>
+      <div class="actions">
+        <a class="button" href="mailto:apoorvdarshan@gmail.com?subject=Commission%20a%20Compilm%20film">Email us</a>
+        <a class="button button-outline" href="https://www.upwork.com/freelancers/apoorvdarshan">Hire us on Upwork</a>
+        <a class="button button-outline" href="https://contra.com/apoorvxi/services">Hire us on Contra</a>
+        <a href="/work/#packages">See the packages</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <ul class="footer-links footer-pages">
+        <li><a href="/films/">Films</a></li>
+        <li><a href="/work/">Commission</a></li>
+        <li><a href="/how/">How it's made</a></li>
+        <li><a href="/for/">Launch films for</a></li>
+        <li><a href="/guides/">Guides</a></li>
+        <li><a href="/compare/">Compare</a></li>
+        <li><a href="/glossary/">Glossary</a></li>
+        <li><a href="/faq/">FAQ</a></li>
+        <li><a href="/blog/">Blog</a></li>
+      </ul>
+      <ul class="footer-links">
+        <li><a href="https://www.youtube.com/@compilm">YouTube</a></li>
+        <li><a href="https://www.instagram.com/compilmstudio/">Instagram</a></li>
+        <li><a href="https://www.linkedin.com/company/compilm">LinkedIn</a></li>
+        <li><a href="https://x.com/compilmstudio">X</a></li>
+        <li><a href="https://github.com/apoorvdarshan/compilm">GitHub</a></li>
+        <li><a href="https://www.producthunt.com/products/compilm">Product Hunt</a></li>
+        <li><a href="https://ko-fi.com/apoorvdarshan">Ko-fi</a></li>
+      </ul>
+      <p>© 2026 Compilm. Directed by <a href="https://apoorvdarshan.com">Apoorv Darshan</a>.</p>
+    </div>
+  </footer>
+</body>
+</html>

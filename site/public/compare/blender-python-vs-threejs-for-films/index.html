@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Blender with Python vs Three.js for making films in code | Compilm</title>
+  <meta name="description" content="Compilm has made films both ways: Blender driven by Python and rendered in Cycles, and Three.js in a browser. What each is better at, from the films themselves.">
+  <link rel="canonical" href="https://compilm.com/compare/blender-python-vs-threejs-for-films/">
+  <meta name="theme-color" content="#000000">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/site.webmanifest">
+  <link rel="alternate" type="application/rss+xml" title="Compilm blog" href="/blog/rss.xml">
+  <link rel="preload" href="/fonts/JetBrainsMono-Bold.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/InstrumentSans-Regular.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/styles.css">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Compilm">
+  <meta property="og:url" content="https://compilm.com/compare/blender-python-vs-threejs-for-films/">
+  <meta property="og:title" content="Blender with Python vs Three.js for making films in code | Compilm">
+  <meta property="og:description" content="Compilm has made films both ways: Blender driven by Python and rendered in Cycles, and Three.js in a browser. What each is better at, from the films themselves.">
+  <meta property="og:image" content="https://compilm.com/og.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:site" content="@compilmstudio">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Home",
+      "item": "https://compilm.com/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Compare",
+      "item": "https://compilm.com/compare/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "Blender + Python vs Three.js for films",
+      "item": "https://compilm.com/compare/blender-python-vs-threejs-for-films/"
+    }
+  ]
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "url": "https://compilm.com/compare/blender-python-vs-threejs-for-films/",
+  "name": "Blender + Python vs Three.js for films",
+  "description": "Compilm has made films both ways: Blender driven by Python and rendered in Cycles, and Three.js in a browser. What each is better at, from the films themselves.",
+  "@type": "Article",
+  "headline": "Blender + Python vs Three.js for films",
+  "datePublished": "2026-12-13",
+  "dateModified": "2026-12-13",
+  "image": "https://compilm.com/og.png",
+  "mainEntityOfPage": "https://compilm.com/compare/blender-python-vs-threejs-for-films/",
+  "author": {
+    "@type": "Organization",
+    "@id": "https://compilm.com/#organization",
+    "name": "Compilm",
+    "url": "https://compilm.com/"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "@id": "https://compilm.com/#organization",
+    "name": "Compilm",
+    "url": "https://compilm.com/",
+    "logo": {
+      "@type": "ImageObject",
+      "url": "https://compilm.com/icon-512.png"
+    }
+  }
+}
+  </script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to the content</a>
+
+  <header class="site-header wrap">
+    <a class="brand" href="/" aria-label="Compilm home">compilm<span class="cursor" aria-hidden="true"></span></a>
+    <nav class="site-nav" aria-label="Main">
+      <a href="/films/">Films</a>
+      <a href="/work/">Commission</a>
+      <a href="/how/">How it's made</a>
+      <a href="/guides/">Guides</a>
+      <a href="https://github.com/apoorvdarshan/compilm">GitHub</a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <nav class="breadcrumbs wrap" aria-label="Breadcrumb"><ol><li><a href="/">Home</a></li><li><a href="/compare/">Compare</a></li><li aria-current="page">Blender + Python vs Three.js for films</li></ol></nav>
+    <section class="hero hero-article wrap">
+      <h1 class="page-title page-title-article">Blender + Python vs Three.js for films</h1>
+      <p class="lede lede-article">What Blender with Python and Three.js each do well for films made in code, from blink, satellite, seed and four.</p>
+      <p class="meta">Published 13 December 2026</p>
+    </section>
+
+    <article class="section wrap">
+      <div class="prose article">
+<p>Compilm has built films with two very different engines. <a href="/films/blink/">blink</a>, <a href="/films/satellite/">satellite</a> and <a href="/films/four/">four</a> are Python scripts that drive Blender and render in Cycles. <a href="/films/seed/">seed</a> is JavaScript with Three.js, drawn in a browser. Here is what each was like to make films with.</p>
+<h2>Side by side</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th></th>
+<th>Blender + Python</th>
+<th>Three.js in a browser</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Rendering</td>
+<td>Cycles path tracer (or emission-only shading)</td>
+<td>WebGL rasterising on the graphics card</td>
+</tr>
+<tr>
+<td>Realistic light</td>
+<td>Built in: global illumination, depth of field</td>
+<td>Has to be designed: shadow maps, haze, sub-frames</td>
+</tr>
+<tr>
+<td>Stylised looks</td>
+<td>Possible with custom node graphs</td>
+<td>Natural: you write the lighting function</td>
+</tr>
+<tr>
+<td>Speed per frame</td>
+<td>blink about 7 s, four about 1 s</td>
+<td>seed about 1 s with 24 sub-frames</td>
+</tr>
+<tr>
+<td>Watching live</td>
+<td>No, frames must render</td>
+<td>Yes, the page plays the film</td>
+</tr>
+<tr>
+<td>Tooling</td>
+<td>Node graphs built from Python</td>
+<td>Plain JavaScript and GLSL</td>
+</tr>
+</tbody></table></div>
+<h2>Where Blender shines</h2>
+<p>Physically based light. satellite&#39;s Earth with its atmosphere computed per ray, blink&#39;s city at night with motion blur and bokeh: Cycles does the hard part. Python scripts can build anything Blender can, and node graphs give fine control over materials.</p>
+<h2>Where Three.js shines</h2>
+<p>Full control of the look and fast iteration. seed&#39;s cartoon light is one function every surface shares, and the page can play the film in real time while it is being made. See <a href="/how/seed-frame-by-number/">a film as a web page</a>.</p>
+<h2>Stylised in Blender anyway</h2>
+<p>four shows Blender can do flat anime too, by giving up its lighting: every material is emission only and computes its own light. See <a href="/how/four-toon-shading-without-lights/">anime shading with no lights</a>.</p>
+<h2>Choosing</h2>
+<p>Realistic light and complex optics point to Blender. A designed, stylised look, fast iteration or a film that should also run live in a page point to Three.js. Both produce code you can read and change.</p>
+      </div>
+
+      <section class="sources" aria-labelledby="sources-title">
+        <h2 id="sources-title">Sources</h2>
+        <ul>
+          <li><a href="https://docs.blender.org/api/current/" rel="noopener">Blender Python API documentation</a></li>
+          <li><a href="https://threejs.org/docs/" rel="noopener">three.js documentation</a></li>
+        </ul>
+      </section>
+    </article>
+    <section class="section wrap" aria-labelledby="related-title">
+      <h2 class="section-title" id="related-title">Related</h2>
+      <ul class="cards">
+        <li><a href="/how/seed-frame-by-number/"><strong>A film as a web page: how seed draws any frame by number</strong><span>How seed is built as a web page that draws any frame from its number, rendered frame by frame by Chrome without a window.</span></a></li>
+        <li><a href="/how/blender-python-film/"><strong>How blink is built by one Python script in Blender</strong><span>One script, nine scene modules and an empty Blender scene: how blink's build.py puts the whole film together.</span></a></li>
+        <li><a href="/how/four-toon-shading-without-lights/"><strong>Anime shading with no lights: emission-only materials</strong><span>How four gets flat anime light from emission-only materials that compute their own light and shadow, with nothing to light and no render noise.</span></a></li>
+      </ul>
+    </section>
+    <section class="section wrap cta" aria-labelledby="cta-title">
+      <h2 class="section-title" id="cta-title">Commission a film</h2>
+      <div class="prose">
+        <p>We make short films for launches, entirely in code. Packages start at $149, from a five-second title sting to a 90-second launch film.</p>
+      </div>
+      <div class="actions">
+        <a class="button" href="mailto:apoorvdarshan@gmail.com?subject=Commission%20a%20Compilm%20film">Email us</a>
+        <a class="button button-outline" href="https://www.upwork.com/freelancers/apoorvdarshan">Hire us on Upwork</a>
+        <a class="button button-outline" href="https://contra.com/apoorvxi/services">Hire us on Contra</a>
+        <a href="/work/#packages">See the packages</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <ul class="footer-links footer-pages">
+        <li><a href="/films/">Films</a></li>
+        <li><a href="/work/">Commission</a></li>
+        <li><a href="/how/">How it's made</a></li>
+        <li><a href="/for/">Launch films for</a></li>
+        <li><a href="/guides/">Guides</a></li>
+        <li><a href="/compare/">Compare</a></li>
+        <li><a href="/glossary/">Glossary</a></li>
+        <li><a href="/faq/">FAQ</a></li>
+        <li><a href="/blog/">Blog</a></li>
+      </ul>
+      <ul class="footer-links">
+        <li><a href="https://www.youtube.com/@compilm">YouTube</a></li>
+        <li><a href="https://www.instagram.com/compilmstudio/">Instagram</a></li>
+        <li><a href="https://www.linkedin.com/company/compilm">LinkedIn</a></li>
+        <li><a href="https://x.com/compilmstudio">X</a></li>
+        <li><a href="https://github.com/apoorvdarshan/compilm">GitHub</a></li>
+        <li><a href="https://www.producthunt.com/products/compilm">Product Hunt</a></li>
+        <li><a href="https://ko-fi.com/apoorvdarshan">Ko-fi</a></li>
+      </ul>
+      <p>© 2026 Compilm. Directed by <a href="https://apoorvdarshan.com">Apoorv Darshan</a>.</p>
+    </div>
+  </footer>
+</body>
+</html>
