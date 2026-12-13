@@ -587,9 +587,23 @@ class Lines {
 // ---------------------------------------------------------------- layout
 const PLAZA = { x0: -110, x1: 140, z0: 40, z1: 122 };
 const LANE = { x0: -27, x1: 7, z0: 133, z1: 318 };
-const CAMS = [[-40, 6, 150], [-150, 24, 330], [96, 30, 145], [78, 54, 112], [-200, 30, 260], [-60, 14, 70], [22, 28, 96], [7, 47, 64]];
+// camera positions from src/cam/shots.js (start and end of each move) — buildings near a camera are capped by heightCap
+const CAMS = [
+  [-37, 16, 116], [-36.5, 15.2, 111.5],          // E   bye: from the plaza edge out to sea, over the house landing spot
+  [43, 31, 120], [41.5, 31.5, 116.5],            // D   flick: medium low angle on the lizard
+  [-2, 46, 182], [5, 49, 172],                   // C3  the whole city: mid-air over the lane looking north
+  [66.5, 54, 137],                               // F   "…anyway.": close on the lizard's face
+  [-74, 30, 166], [-70, 31, 160],                // G   end card: wide over the bay
+];
+// sightlines that must stay low (x0, x1, z0, z1, max height): E looks over LAYOUT.house at the sea
+const KEEP_LOW = [[-45, -25, 90, 120, 10]];
+// the elevated railway (life module: z 132, deck y 8–12, piers every 32 m): nothing of ours in this corridor
+// except the road that runs under it (centred on the viaduct so the piers stand in its median)
+const CORR = { z0: 126, z1: 138, zc: 132 };
+const inCorr = (z0, z1, m = 0) => z1 > CORR.z0 - m && z0 < CORR.z1 + m;
+const COAST_ROAD = { z: 34.75, w: 9.5 };          // the shore module's coastal road (z 30..39.5), listed for the traffic
 const NS = [[-690, 10], [-612, 12], [-532, 10], [-456, 14], [-382, 10], [-306, 12], [-232, 10], [-160, 14], [-88, 10], [-10, 6], [62, 22], [138, 10], [210, 12], [286, 10], [360, 14], [436, 10], [510, 12], [586, 10], [662, 12]];
-const EW = [[128, 12], [196, 8], [262, 8], [330, 14], [398, 10], [462, 10], [528, 14], [596, 10], [664, 12]];
+const EW = [[CORR.zc, 12], [196, 8], [262, 8], [330, 14], [398, 10], [462, 10], [528, 14], [596, 10], [664, 12]];
 const HILL_ROADS = [712, 780, 850, 922, 996, 1070];
 const hillRoadZ = (i, x) => HILL_ROADS[i] + 11 * Math.sin(x / 95 + i * 1.7) + 6 * Math.sin(x / 37 + i);
 
@@ -605,6 +619,7 @@ function heightCap(x, z, hw = 0) {
     if (d < 16 && cy < 16) return -1;
     if (d < 70) cap = Math.min(cap, Math.max(5.5, cy - 6 + Math.max(0, d - 18) * 0.25));
   }
+  for (const [x0, x1, z0, z1, h] of KEEP_LOW) if (x + hw > x0 && x - hw < x1 && z + hw > z0 && z - hw < z1) cap = Math.min(cap, h);
   if (z < 210 && x > -100 && x < 150) cap = Math.min(cap, 14);
   if (z < 300 && x > -70 && x < 50) cap = Math.min(cap, 10.5);
   return cap;
@@ -612,6 +627,7 @@ function heightCap(x, z, hw = 0) {
 function blocked(x0, z0, x1, z1) {
   if (x1 > PLAZA.x0 - 1 && x0 < PLAZA.x1 + 1 && z0 < PLAZA.z1 + 1) return true;
   if (x1 > LANE.x0 && x0 < LANE.x1 && z1 > LANE.z0 && z0 < LANE.z1) return true;
+  if (inCorr(z0, z1, 1)) return true;
   for (const p of [LAYOUT.plazaApe, LAYOUT.plazaLizard]) {
     const cx = Math.max(x0, Math.min(p.c[0], x1)), cz = Math.max(z0, Math.min(p.c[1], z1));
     if (Math.hypot(cx - p.c[0], cz - p.c[1]) < p.r + 8) return true;
@@ -930,13 +946,13 @@ export default class City {
     this.root = new THREE.Group(); this.root.name = 'city';
     ctx.scene.add(this.root);
     this.groundY = groundY;
-    this.lots = []; this.roads = [];
+    this.lots = []; this.roads = []; this.strips = [];
     const t0 = performance.now();
     this.mat = this.facadeMaterial();
     const C = this.C = { lines: new Lines(), props: { ac: [], laundry: [], av: [], lamps: [], poles: [], signals: [], vend: [] }, chunks: new Map(), trees: [], fronts: [] };
     this.ground = new Geo();       // roads, pads, plaza (no shadow casting)
     const steps = [['roads', () => this.buildRoads()], ['plaza', () => this.buildPlaza()], ['blocks', () => this.buildBlocks()], ['hill', () => this.buildHill()], ['shrine', () => this.buildShrine()],
-      ['poles', () => this.buildPoles()], ['terrain', () => this.buildTerrain()], ['forest', () => this.buildForest()], ['meshes', () => this.buildMeshes()], ['trees', () => this.buildTrees()]];
+      ['poles', () => this.buildPoles()], ['laneFill', () => this.buildLaneFill()], ['terrain', () => this.buildTerrain()], ['forest', () => this.buildForest()], ['meshes', () => this.buildMeshes()], ['trees', () => this.buildTrees()]];
     this.timing = {};
     for (const [n, f] of steps) { const a = performance.now(); try { f(); } catch (e) { console.log(`[city] ${n} failed: ${String(e.stack || e).slice(0, 900)}`); } this.timing[n] = Math.round(performance.now() - a); }
     this.buildMs = Math.round(performance.now() - t0);
@@ -975,7 +991,7 @@ export default class City {
       const a = p(t0, -w / 2), b = p(t0, w / 2), c = p(t1, w / 2), d = p(t1, -w / 2);
       this.gquad(g, [...a, ...b, ...c, ...d], [0, t0, w, t0, w, t1, 0, t1]);
     }
-    this.roads.push({ a: [xa, za], b: [xb, zb], w });
+    this.strips.push({ a: [xa, za], b: [xb, zb], w, width: w });
   }
   gquad(g, p, t) {   // ground quad: make sure it faces up
     const e1x = p[3] - p[0], e1z = p[5] - p[2], e2x = p[9] - p[0], e2z = p[11] - p[2];
@@ -999,7 +1015,7 @@ export default class City {
     }
     // east-west
     for (const [z, w] of EW) {
-      const gap = z > LANE.z0 - 6 && z < LANE.z1 + 6;
+      const gap = z - w / 2 > LANE.z0 - 6 && z < LANE.z1 + 6;     // the viaduct road (z 126..138) runs across the lane's mouth
       const xs = NS.filter(([x, nw]) => { const [a, b] = nsExtent(x, nw); return z > a && z < b; }).map(([x, nw]) => [x, nw]).sort((a, b) => a[0] - b[0]);
       const cuts = [[-720, 0]];
       for (const c of xs) cuts.push(c);
@@ -1016,25 +1032,71 @@ export default class City {
       }
     }
     void ewAt;
+    // the viaduct road: a low planted median under the deck, broken at every crossing (the piers stand in it)
+    {
+      const g = this.ground, zc = CORR.zc;
+      const xs = NS.filter(([x, nw]) => { const [a, b] = nsExtent(x, nw); return zc > a && zc < b; }).map(([x, nw]) => [x - nw / 2 - 3, x + nw / 2 + 3]).sort((p, q) => p[0] - q[0]);
+      let xa = -716;
+      for (const [c0, c1] of [...xs, [716, 720]]) {
+        const xb = c0;
+        if (xb - xa > 6) {
+          g.set(K.PLAIN, { col: [170, 166, 158], seed: 0.4, h: 1 });
+          g.box(xa, -0.1, zc - 1.75, xb, 0.24, zc + 1.75, { top: false });
+          g.set(K.GRASS, { seed: 0.6 });
+          g.top(xa + 0.15, zc - 1.6, xb - 0.15, zc + 1.6, 0.24);
+        }
+        xa = c1;
+      }
+    }
     // hillside roads: wiggly, draped
     for (let i = 0; i < HILL_ROADS.length; i++) {
       const pts = []; for (let x = -720; x <= 720; x += 12) pts.push([x, hillRoadZ(i, x)]);
       for (let k = 0; k < pts.length - 1; k++) this.roadStrip(pts[k][0], pts[k][1], pts[k + 1][0], pts[k + 1][1], 6.5, 0, 0.7);
     }
     // the lane's tail and a road up the hill on the avenue axis is the shrine stair (built in buildShrine)
+    this.listRoads();
+  }
+  // Public road list for the traffic (life module): whole straight runs (crossings included) with both w and width,
+  // clipped to flat ground (cars sit at y = 0), plus the shore module's coastal road. The hill roads wiggle up the
+  // slope and are left out. Fields: a, b ([x, z]), w = width (metres), lanes 2, prom (coastal road), viaduct (under the rail).
+  listRoads() {
+    const out = [];
+    const push = (xa, za, xb, zb, w, extra = {}) => {
+      const L = Math.hypot(xb - xa, zb - za), n = Math.max(1, Math.ceil(L / 8));
+      const P = (u) => [xa + (xb - xa) * u, za + (zb - za) * u];
+      let s0 = null;
+      for (let i = 0; i <= n; i++) {
+        const u = i / n, [x, z] = P(u), ok = groundY(x, z) < 0.35;
+        if (ok && s0 === null) s0 = u;
+        if (s0 !== null && (!ok || i === n)) {
+          const u1 = ok ? u : (i - 1) / n;
+          if ((u1 - s0) * L > 40) out.push({ a: P(s0), b: P(u1), w, width: w, lanes: 2, ...extra });
+          s0 = null;
+        }
+      }
+    };
+    push(-1500, COAST_ROAD.z, 1500, COAST_ROAD.z, COAST_ROAD.w, { prom: true });
+    for (const [x, w] of NS) { const [a, b] = nsExtent(x, w); push(x, a, x, b, w); }
+    for (const [z, w] of EW) {
+      const gap = z - w / 2 > LANE.z0 - 6 && z < LANE.z1 + 6, extra = Math.abs(z - CORR.zc) < 0.1 ? { viaduct: true } : {};
+      if (gap) { push(-720, z, LANE.x0, z, w, extra); push(LANE.x1, z, 720, z, w, extra); } else push(-720, z, 720, z, w, extra);
+    }
+    this.roads = out;
   }
 
   // ------------------------------------------------------------ plaza: one paved, marked surface over both plazas
   buildPlaza() {
     const g = this.ground; g.set(K.PLAZA, { seed: 0.4 });
     const { x0, x1, z0, z1 } = PLAZA, s = 6;
-    for (let x = x0; x < x1; x += s) for (let z = z0; z < z1 + 0.01; z += s) {
-      const xb = Math.min(x1, x + s), zb = Math.min(z1 + 6, z + s);
+    const ze = CORR.z0;                 // the paving runs up to the viaduct road's north edge
+    for (let x = x0; x < x1; x += s) for (let z = z0; z < ze - 0.01; z += s) {
+      const xb = Math.min(x1, x + s), zb = Math.min(ze, z + s);
       g.top(x, z, xb, zb, 0.035);
     }
     // curbs along the plaza's east and west ends
     g.set(K.PLAIN, { col: [176, 174, 168], seed: 0.2, h: 1 });
-    g.box(x0 - 0.4, -0.2, z0, x0, 0.15, z1 + 6); g.box(x1, -0.2, z0, x1 + 0.4, 0.15, z1 + 6);
+    g.box(x0 - 0.4, -0.2, z0, x0, 0.15, ze); g.box(x1, -0.2, z0, x1 + 0.4, 0.15, ze);
+    void z1;
   }
 
   // ------------------------------------------------------------ blocks, lots, buildings
@@ -1284,7 +1346,8 @@ export default class City {
       let prev = null;
       for (const [x, z, a] of poles) {
         const y = groundY(x, z) + 0.15, h = 11 + R() * 1.5;
-        if (blockedPole(x, z)) { prev = null; continue; }
+        if (blockedPole(x, z) || inCorr(z, z, 1.5)) { prev = null; continue; }
+        if (prev && inCorr(Math.min(prev.z, z), Math.max(prev.z, z), 1)) prev = null;     // no wires through the viaduct
         P.poles.push([x, y, z, a, h]);
         const nx = -Math.sin(a), nz = Math.cos(a);
         const tops = [[0.95, h - 0.3], [-0.95, h - 0.3], [0, h + 0.1], [0.75, h - 1.6], [-0.75, h - 1.6], [0.25, h - 4.2], [-0.25, h - 4.6]];
@@ -1295,13 +1358,13 @@ export default class City {
             L.sag(prev.x + prev.nx * po, prev.y + phh, prev.z + prev.nz * po, x + nx * o, y + hh, z + nz * o, (k >= 5 ? 0.5 : 0.35) + R() * 0.3, w, wireC, 10);
           }
         }
-        for (const f of near(x, z).slice(0, R() < 0.5 ? 1 : 2)) L.sag(x, y + h - 4.4, z, f[0], f[1], f[2], 0.4, 0.018, wireC, 8);
+        for (const f of near(x, z).filter((f) => !inCorr(Math.min(z, f[2]), Math.max(z, f[2]), 1)).slice(0, R() < 0.5 ? 1 : 2)) L.sag(x, y + h - 4.4, z, f[0], f[1], f[2], 0.4, 0.018, wireC, 8);
         prev = { x, y, z, nx, nz, tops };
       }
     };
     const blockedPole = (x, z) => (x > PLAZA.x0 - 2 && x < PLAZA.x1 + 2 && z < PLAZA.z1 + 2) || (x > LANE.x0 - 1 && x < LANE.x1 + 1 && z > LANE.z0 - 2 && z < LANE.z1 + 2);
     for (const [x, w] of NS) { const [a, b] = nsExtent(x, w); const sx = x + (w / 2 + 0.7) * (R() < 0.5 ? -1 : 1); line([[sx, a + 2], [sx, b]], w); }
-    for (const [z, w] of EW) { const sz = z + (w / 2 + 0.7) * (R() < 0.5 ? -1 : 1); line([[-700, sz], [700, sz]], w); }
+    for (const [z, w] of EW) { const sz = z + (w / 2 + 0.7) * (R() < 0.5 ? -1 : 1); if (Math.abs(z - CORR.zc) > 0.1) line([[-700, sz], [700, sz]], w); }   // the viaduct carries its own wires
     for (let i = 0; i < HILL_ROADS.length; i++) { const pts = []; for (let x = -700; x <= 700; x += 20) pts.push([x, hillRoadZ(i, x) + 4]); line(pts, 6.5); }
     // street lamps along the wide roads and the avenue, signals at big crossings
     for (const [x, w] of NS) {
@@ -1318,6 +1381,43 @@ export default class City {
       P.signals.push([x + w / 2 + 1, 0.15, z - ew / 2 - 1, 0, ew], [x - w / 2 - 1, 0.15, z + ew / 2 + 1, Math.PI, ew]);
     }
   }
+  // ------------------------------------------------------------ the lane's houses for the other shots
+  // The street module draws the shot-A lane in full detail and is hidden after A, which left an empty strip under C3's
+  // camera. This is a lighter stand-in (paving, the lane's asphalt, a row of houses on each side facing it), shown in
+  // every shot except A. Its houses keep their small props to themselves (nothing leaks into shot A).
+  buildLaneFill() {
+    const R = mulberry(2468), g = new Geo();
+    const Cx = { lines: new Lines(), props: { ac: [], laundry: [], av: [], lamps: [], poles: [], signals: [], vend: [] }, chunks: new Map(), trees: [], fronts: [] };
+    const LX0 = LAYOUT.street.x - LAYOUT.street.width / 2, LX1 = LAYOUT.street.x + LAYOUT.street.width / 2;   // -12.75 .. -7.25
+    const z0 = CORR.z1 + 0.5, z1 = LANE.z1;
+    g.set(K.PAVE, { col: [124, 120, 114], seed: 0.37 });
+    g.top(LANE.x0, z0, LX0, z1, 0.15); g.top(LX1, z0, LANE.x1, z1, 0.15);
+    g.set(K.PLAIN, { col: [182, 180, 174], seed: 0.3, h: 1 });
+    g.wall(LX0, z0, LX0, z1, -0.3, 0.15); g.wall(LX1, z1, LX1, z0, -0.3, 0.15);
+    g.set(K.ROAD, { seed: 0.52, tint: 55, style: 16, h: (z1 - z0) / 2 });
+    g.top(LX0, z0, LX1, z1, 0.04);
+    // the cross streets that stop at the lane (cut in buildRoads) meet it here
+    const cross = EW.filter(([z, w]) => z - w / 2 > LANE.z0 - 6 && z < LANE.z1 + 6).map(([z, w]) => [z - w / 2 - 1, z + w / 2 + 1, z, w]);
+    g.set(K.ROAD, { seed: 0.5, tint: 80, style: 16, h: 17 });
+    for (const [, , z, w] of cross) { g.top(LANE.x0, z - w / 2, LX0, z + w / 2, 0.16); g.top(LX1, z - w / 2, LANE.x1, z + w / 2, 0.16); }
+    for (const side of [-1, 1]) {
+      const edge = side < 0 ? LX0 - 0.4 : LX1 + 0.4, room = side < 0 ? edge - LANE.x0 : LANE.x1 - edge;
+      let z = z0 + 1.5 + R() * 2;
+      while (z < z1 - 8) {
+        const len = 8.5 + R() * 4.5, hw = len / 2 - 0.55 - R() * 0.4, hd = Math.min(5.4, room / 2 - 1.1 - R() * 0.8);
+        const hit = cross.find(([a, b]) => z + len > a && z < b);
+        if (hit) { z = hit[1] + 0.5; continue; }
+        const set = 1.0 + R() * 1.4, cx = edge + side * (set + hd), cz = z + len / 2;
+        g.frame(cx, cz, side < 0 ? -Math.PI / 2 : Math.PI / 2);
+        house(Cx, g, R, hw, hd, 0.15, { floors: R() < 0.7 ? 2 : 1 });
+        if (R() < 0.6) { g.set(K.BLOCK, { col: pick(R, [[178, 176, 170], [160, 156, 150], [196, 190, 180]]), seed: R(), h: 1.3 }); g.box(-hw - 0.2, 0.15, hd + set - 0.35, -0.9, 1.45, hd + set - 0.2, { base: 0.15 }); g.box(0.9, 0.15, hd + set - 0.35, hw + 0.2, 1.45, hd + set - 0.2, { base: 0.15 }); }
+        g.noframe();
+        z += len;
+      }
+    }
+    const m = g.mesh(this.mat, true); m.name = 'laneFill'; this.root.add(m); this.laneFill = m;
+  }
+
   // ------------------------------------------------------------ terrain under and around the town
   buildTerrain() {
     const xs = [], zs = [];
@@ -1492,13 +1592,15 @@ export default class City {
       const tz = zz + sd * 8.4; if (Math.abs(x - 62) < 16 || NS.some(([nx, nw]) => Math.abs(x - nx) < nw / 2 + 3)) continue;
       if (R() < 0.75) list.push({ kind: 'street', x, z: tz, y: 0.15, height: 6 + R() * 2, seed: Math.floor(R() * 1000), rotY: R() * 6.28 });
     }
+    list = list.filter((t) => !inCorr(t.z - 3.5, t.z + 3.5) && !KEEP_LOW.some(([x0, x1, z0, z1]) => t.x > x0 - 4 && t.x < x1 + 4 && t.z > z0 - 4 && t.z < z1 + 4));
     if (list.length > 430) { const keep = []; const Rk = mulberry(3); for (const t of list) { const d = Math.hypot(t.x, t.z - 250); if (d < 450 || Rk() < 0.35) keep.push(t); } list = keep.slice(0, 430); }
     this.treeCount = list.length;
     const g = Foliage.scatter(list);
     if (g) this.root.add(g);
   }
 
-  update(t) {
+  update(t, S) {
+    if (this.laneFill) this.laneFill.visible = (S?.shot ?? 'A') !== 'A';      // the street module owns the lane in shot A
     if (this.avMat) { const k = Math.sin(t * Math.PI * 2 * 0.8) > 0.2 ? 1 : 0.08; this.avMat.color.setRGB(5 * k, 0.25 * k, 0.12 * k); }
   }
 }

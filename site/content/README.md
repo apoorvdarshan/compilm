@@ -17,6 +17,8 @@ summary: "One sentence shown on the section's index page"
 published: 2026-12-09         # first published (blog, how, guides, compare)
 updated: 2026-12-09           # last meaningful change; used for the sitemap's lastmod
 related: [/work/launch-film/, /how/rendering-in-cycles/]   # 2 to 5 internal paths
+draft: true                   # optional: the build leaves the page out of the site entirely (see Drafts below)
+vertical: true                # optional, for 9:16 films: a vertical player, and the images of one paragraph side by side
 faq:                          # optional; rendered as a FAQ section with FAQPage data
   - q: "Question?"
     a: "Answer in one to three sentences."
@@ -49,6 +51,15 @@ The body is Markdown: no H1 (the template adds it), start with an intro paragrap
 for sections, tables where they help. Images: `![alt text](/images/blink/still-901.jpg)`.
 Link to other pages with their paths, for example `[launch film](/work/launch-film/)`.
 The template adds a "Commission a film" block at the end of every page, so don't write your own.
+
+## Drafts
+
+A page with `draft: true` is skipped by the build: no page, no card on a hub or the home page, no sitemap entry. So a
+film's pages can wait in `content/` until the film is out. Mark what is still missing with `TODO` and a note (`#`
+comments in the front matter, `<!-- TODO: ... -->` in the body), or with `{MODEL}` and `{YOUTUBE_ID}`. The build refuses
+to publish a page that still contains any of them. To publish a draft, fill in every placeholder, delete the TODO notes,
+then delete the `draft: true` line. Drafts now: `films/anyway.md` and `how/anyway-agents-in-parallel.md` (they link to
+each other, so publish them together).
 
 ## Writing rules
 
@@ -138,6 +149,23 @@ and every frame is rendered one by one. Directed by Apoorv Darshan. Website http
   1,241 copies in 52 minutes. Mix mastered to -16 LUFS (blink -15, satellite -18).
 - Stills: `/images/four/still-60.jpg`, `still-430`, `still-745`, `still-960`, `still-1300`, `still-1380`.
 
+**…anyway** (the fifth Compilm film; a DRAFT until it is out: check every number here against `films/anyway/` first. TODO):
+- 21 seconds, 30 fps, 630 frames, 1080×1920 (9:16), the first vertical Compilm film: a meme film with original
+  characters. Made entirely in code by {MODEL}, directed by Apoorv Darshan. Watch: TODO. Code:
+  https://github.com/apoorvdarshan/compilm/tree/main/films/anyway (no code licence is stated; do not claim one. TODO: check).
+- Story: a meteor hits a giant ape on a seaside promenade at sunset. A crystal takes hold of him and he powers up like
+  an anime hero: a gold aura, lightning, floating cars, hair that spikes up and turns gold. A bored giant lizard flicks him
+  out to sea with its tail and says "…anyway." Both monsters are our own designs and have no names; never name or compare
+  them with characters from other films.
+- JavaScript and GLSL with Three.js 0.187, drawn frame by frame by headless Chrome (Playwright), 4 sub-frames a frame over
+  a 180° shutter. Built by about 70 AI agents at the same time, each owning one piece in its own file, to one written
+  contract (`films/anyway/CONTRACT.md`) and one clock (`src/story.js`); some pieces in up to four separate takes, the best
+  one kept; review agents that only checked. 8 shots and an end card.
+- Downloaded: 10 CC0 textures from Poly Haven (an HDRI only in the sky_b take), five fonts under the SIL Open Font
+  License, the Three.js library. TODO: the final list.
+- Sound: all from ElevenLabs: 27 sound effects, the one line (Eleven v4) and one Eleven Music score, placed as 42 sound
+  events, mastered to -14 LUFS. TODO: confirm. Render time: TODO. Stills: TODO.
+
 **Packages** (prices in US dollars; 50% to start, 50% on delivery, except the title sting, which is paid in
 full when you book; the client gets the finished film in the formats they need and the code that made it):
 
@@ -162,6 +190,7 @@ page; Contra only loads it on the sites allowed in its embed settings (compilm.c
 Hubs are generated automatically: `/films/`, `/for/`, `/how/`, `/guides/`, `/compare/`, `/blog/`.
 
 - Films: `/films/seed/`, `/films/satellite/`, `/films/blink/`
+- Drafts, left out of the build until `draft: true` is removed: `/films/anyway/`, `/how/anyway-agents-in-parallel/`
 - Packages: `/work/title-sting/`, `/work/teaser/`, `/work/launch-film/`, `/work/custom/`
 - Launch films for: `/for/app-launches/`, `/for/saas/`, `/for/product-hunt/`, `/for/open-source/`,
   `/for/ai-startups/`, `/for/developer-tools/`, `/for/mobile-apps/`, `/for/games/`, `/for/crowdfunding/`,

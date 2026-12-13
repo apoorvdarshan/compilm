@@ -10,7 +10,14 @@ import { makeCar } from '../props/vehicles.js';
 import { LAYOUT, T, clamp, smooth, lerp } from '../story.js';
 
 const AX = LAYOUT.ape[0], AZ = LAYOUT.ape[2];
-const GRAV = 20;                                                    // film gravity (m/s²): a touch heavier than real so the fall fits shot E
+const GRAV = 20;                                                    // film gravity (m/s²) of the float phase and the little house's drop
+const GF = 34;                                                      // the debris rain after the hit: heavier, so the sky is clear before the twinkle
+const V0MAX = 16;                                                   // fastest a piece is thrown down when the aura lets go (m/s); above that it gets heavier
+const VBMAX = 6.5;                                                  // bounce speed cap after a fast landing (m/s)
+const SUN_W = new THREE.Vector3(-0.22, 0.035, -1).normalize();      // story.light().sunDir (constant over the film)
+// ground height where a piece lands (env/shore.js): promenade y 0, the stepped seawall (crest 0.9 m at z -1.5..1), the beach
+// sloping from -0.28 at the wall foot (z -5.5) to the waterline (-0.6 at z -30), and the sea beyond (pieces half sink)
+const groundAt = (x, z) => (z >= 1.0 ? 0 : z >= -1.5 ? 0.9 : z >= -5.5 ? lerp(-0.3, 0.9, (z + 5.5) / 4) : z >= -30 ? Math.min(-0.22, -0.6 + ((z + 30) / 24.5) * 0.32) : -1.2);
 const DEC = { x0: -105, x1: 105, z0: -5, z1: 125, k: 19.5 };        // crack decal extent (m) and mask pixels per metre
 
 // ---------------------------------------------------------------- deterministic helpers
@@ -37,13 +44,54 @@ function perlin(seed) {
 const NZ = perlin(11);
 const fbm = (x, y, z, o = 4) => { let s = 0, a = 0.5, f = 1; for (let i = 0; i < o; i++) { s += a * NZ(x * f, y * f, z * f); f *= 2.03; a *= 0.5; } return s; };
 const ramp = (u, tau) => u - tau * (1 - Math.exp(-u / tau));          // ∫(1 - e^(-u/τ)): an angle whose speed eases in
-// height above the landing height after falling from rest at h0, with a couple of small bounces (restitution e)
-function dropY(tau, h0, e) {
-  const ti = Math.sqrt(2 * h0 / GRAV);
-  if (tau < ti) return h0 - 0.5 * GRAV * tau * tau;
-  let v = e * GRAV * ti, t0 = ti;
-  for (let k = 0; k < 3; k++) { const d = 2 * v / GRAV; if (tau < t0 + d) { const u = tau - t0; return v * u - 0.5 * GRAV * u * u; } t0 += d; v *= e; }
+// time to fall h0 metres under gravity g, starting with downward speed v0
+const fallTime = (h0, g = GRAV, v0 = 0) => (Math.sqrt(v0 * v0 + 2 * g * h0) - v0) / g;
+// height above the landing height after falling from h0 (gravity g, thrown down at v0), with a couple of small bounces
+// (restitution e, first bounce speed capped at vb)
+function dropY(tau, h0, e, g = GRAV, v0 = 0, vb = Infinity) {
+  const ti = fallTime(h0, g, v0);
+  if (tau < ti) return h0 - v0 * tau - 0.5 * g * tau * tau;
+  let v = Math.min(vb, e * (v0 + g * ti)), t0 = ti;
+  for (let k = 0; k < 3; k++) { const d = 2 * v / g; if (tau < t0 + d) { const u = tau - t0; return v * u - 0.5 * g * u * u; } t0 += d; v *= e; }
   return 0;
+}
+// when the aura lets go: pick the release time tf (not before tMin) and the fall (g, v0) so a piece floating at floatY(t)
+// touches down at tLand. Low pieces keep floating a little longer and drop from rest; high ones are released at tMin and
+// thrown down (v0 <= V0MAX), or fall heavier still if that is not enough.
+function planFall(floatY, yLand, tLand, tMin, g0 = GF) {
+  let tf = tLand - 1;
+  for (let i = 0; i < 6; i++) { const h = Math.max(0.05, floatY(tf) - yLand); tf = clamp(tLand - Math.sqrt(2 * h / g0), tMin, tLand - 0.25); }
+  const h0 = Math.max(0.05, floatY(tf) - yLand), tau = tLand - tf;
+  let g = g0, v0 = Math.max(0, (h0 - 0.5 * g * tau * tau) / tau);
+  if (v0 > V0MAX) { v0 = V0MAX; g = 2 * (h0 - v0 * tau) / (tau * tau); }
+  return { tf, g, v0 };
+}
+
+// ---------------------------------------------------------------- the sunlit rim
+// Shot E looks into the low sun, so everything in the sky is backlit: without help the falling pieces read as black specks.
+// A hard-edged warm rim on the silhouette side that faces the sun (anime style), strongest when the piece sits against the
+// sun-side sky. One shared program; uRim fades it up after the hit, uRimK is per material (rough rock 1, painted props less).
+const RIM = { uRim: { value: 0.35 }, uSunW: { value: SUN_W }, uRimCol: { value: new THREE.Color(1.0, 0.6, 0.33) } };
+const RIM_FS = `{
+  vec3 rN = normalize(normal), rV = normalize(vViewPosition), rL = normalize((viewMatrix * vec4(uSunW, 0.0)).xyz);
+  float rNV = clamp(dot(rN, rV), 0.0, 1.0);
+  float rEdge = smoothstep(0.3, 0.6, 1.0 - rNV);
+  float rSide = smoothstep(-0.38, 0.22, dot(rN, rL));
+  float rBack = smoothstep(-0.35, 0.8, dot(-rV, rL));
+  float rim = rEdge * rSide * (0.3 + 0.7 * rBack) * uRim * uRimK;
+  float rSheen = (1.0 - rNV) * smoothstep(-0.1, 0.9, dot(-rV, rL)) * uRim * uRimK;
+  outgoingLight += uRimCol * (rim * (0.9 + 1.4 * dot(diffuseColor.rgb, vec3(0.3, 0.5, 0.2))) * 3.4 + rSheen * 0.3 * (0.35 + diffuseColor.rgb));
+}
+`;
+function addRim(mat, k = 1, baseKey = '') {
+  const prev = mat.onBeforeCompile;
+  mat.onBeforeCompile = (sh, r) => {
+    prev?.call(mat, sh, r);
+    Object.assign(sh.uniforms, { uRim: RIM.uRim, uSunW: RIM.uSunW, uRimCol: RIM.uRimCol, uRimK: { value: k } });
+    sh.fragmentShader = 'uniform float uRim, uRimK;\nuniform vec3 uSunW, uRimCol;\n' + sh.fragmentShader.replace('#include <opaque_fragment>', RIM_FS + '#include <opaque_fragment>');
+  };
+  mat.customProgramCacheKey = () => baseKey + 'debris-rim-v1';
+  return mat;
 }
 // box-projected UVs for a non-indexed geometry (metres * scale)
 function boxUV(g, scale = 1) {
@@ -477,6 +525,25 @@ export default class Debris {
       vendFrontR: S({ map: canvasTex(vr), emissiveMap: canvasTex(vre), emissive: 0xffffff, emissiveIntensity: 1.8, roughness: 0.25 }),
       vendFrontB: S({ map: canvasTex(vb), emissiveMap: canvasTex(vbe), emissive: 0xffffff, emissiveIntensity: 1.8, roughness: 0.25 }),
     };
+    const M = this.mats;
+    for (const k of ['rock', 'soilRock', 'clodRock', 'asphalt', 'strata', 'soil', 'concrete', 'tetra']) addRim(M[k], 1);
+    for (const k of ['plaster', 'plasterB', 'wood', 'trim', 'soffit', 'roof', 'roofB', 'door', 'frame', 'steel', 'dark', 'vendBody', 'vendRed', 'vendBlue']) addRim(M[k], 0.6);
+    this.rimClones = new Map();
+  }
+
+  // the cars' materials are shared with the parked cars of other modules: give the flying ones rim-lit clones
+  rimCar(root) {
+    root.traverse((o) => {
+      if (!o.isMesh || o.userData.isOutline || Array.isArray(o.material) || !o.material?.isMeshStandardMaterial) return;
+      const src = o.material;
+      if (!this.rimClones.has(src.uuid)) {
+        const c = src.clone(); c.onBeforeCompile = src.onBeforeCompile;
+        const key = typeof src.customProgramCacheKey === 'function' ? String(src.customProgramCacheKey()) : '';
+        this.rimClones.set(src.uuid, addRim(c, 0.75, key.length < 64 ? key + '+' : ''));
+      }
+      o.material = this.rimClones.get(src.uuid);
+    });
+    return root;
   }
 
   genCracks() {
@@ -585,10 +652,10 @@ export default class Debris {
     ];
     const modes = ['side', 'roof', 'upright', 'roof', 'side', 'upright', 'roof'];
     cars.forEach(([kind, color, x, z, yaw], i) => {
-      let car; try { car = flatten(makeCar({ kind, color, lights: 0, seed: 100 + i })); } catch (e) { console.log('[debris] makeCar failed: ' + e.message); return; }
+      let car; try { car = this.rimCar(flatten(makeCar({ kind, color, lights: 0, seed: 100 + i }))); } catch (e) { console.log('[debris] makeCar failed: ' + e.message); return; }
       this.addItem(car, { kind: 'car', rest: [x, 0, z], yaw, tl: 5.65 + 1.9 * r(), H: capFront(x, z, 10 + 30 * r()), landMode: modes[i % modes.length], e: 0.16, seed: 900 + i, spinW: 0.08 + 0.22 * r(), drift: Math.abs(x) > 80 ? 2 : 4 + 6 * r() });
     });
-    try { const bus = flatten(makeCar({ kind: 'bus', color: 0xe9e3d2, lights: 0, seed: 77 })); this.addItem(bus, { kind: 'bus', rest: [14, 0, 66], yaw: 0.55, tl: 7.1, H: 17, landMode: 'side', e: 0.1, spinW: 0.07, drift: 3, kick: 4 }); } catch (e) { console.log('[debris] bus failed: ' + e.message); }
+    try { const bus = this.rimCar(flatten(makeCar({ kind: 'bus', color: 0xe9e3d2, lights: 0, seed: 77 }))); this.addItem(bus, { kind: 'bus', rest: [14, 0, 66], yaw: 0.55, tl: 7.1, H: 17, landMode: 'side', e: 0.1, spinW: 0.07, drift: 3, kick: 4 }); } catch (e) { console.log('[debris] bus failed: ' + e.message); }
     const h1 = buildHouse(M, { seed: 5, W: 6.4, D: 5.2, floorH: 2.75, floors: 2, plaster: 'plaster', door: -1.6, balcony: 3.2, balconyX: 1.2, antenna: true,
       windows: [['front', 1.2, 0, 2.4, 1.9, true, 1.15], ['front', 1.2, 1, 1.5, 1.1, true], ['front', -1.6, 1, 0.9, 1.0, true], ['left', 0.8, 0, 1.2, 1.0, true], ['left', -1.0, 1, 1.2, 1.0, true], ['right', 0.4, 1, 1.5, 1.0, true], ['back', 0.8, 0, 1.6, 1.0, false], ['back', -1.5, 1, 1.2, 1.0, true]] });
     const hx = LAYOUT.house[0], hz = LAYOUT.house[2];
@@ -655,6 +722,29 @@ export default class Debris {
       const big = Math.max(it.half.x, it.half.z) > 2.6 || it.kind === 'clod' || it.kind === 'bus';
       it.H = Math.min(it.H, big ? 11 : 17); it.kick = Math.min(it.kick, 1.5); it.vUp = Math.min(it.vUp, 0.12); it.bobA = Math.min(it.bobA, 0.7);
     }
+    this.planItemFalls();
+  }
+
+  // The fall. The hit cuts the aura: a release wave runs out from him (T.hit + r/260 m/s) and everything is down by ~14.25,
+  // so the sky is clear for the twinkle (14.6). The little house drops from rest under GRAV and touches down at T.landed.
+  planItemFalls() {
+    const fy = (it) => (tt) => { this.floatPose(it, tt, _p1, _q1); return _p1.y; };
+    this.items.forEach((it, i) => {
+      if (it === this.house) {
+        let tf = T.landed - 1.45;
+        for (let k = 0; k < 10; k++) tf = T.landed - fallTime(Math.max(0.05, fy(it)(tf) - it.yLand));
+        it.tf = tf; it.g = GRAV; it.v0 = 0;
+        return;
+      }
+      const r = mulberry(5150 + i * 37);
+      const tMin = T.hit + 0.05 + it.r0 / 260 + 0.12 * r();
+      const tLand = 13.48 + 0.74 * Math.pow(r(), 0.85);
+      let plan = planFall(fy(it), it.yLand, tLand, tMin);
+      this.floatPose(it, plan.tf, _p1, _q1);
+      const gy = groundAt(_p1.x, _p1.z);                    // beach / seawall pieces: land on the real ground
+      if (Math.abs(gy) > 0.01) { it.yLand += gy; plan = planFall(fy(it), it.yLand, tLand, tMin); }
+      Object.assign(it, plan, { vb: VBMAX });
+    });
   }
 
   crackTimeAt(x, z) {
@@ -670,11 +760,11 @@ export default class Debris {
   buildSwarm() {
     const r = mulberry(2024), M = this.mats;
     const pick = () => { for (let k = 0; k < 50; k++) { const s = this.cracks[Math.floor(r() * this.cracks.length)]; const x = s[0] + (r() - 0.5) * 2.5, z = s[1] + (r() - 0.5) * 2.5; if (z > 1.5 && this.valid(x, z, 0.5) && Math.hypot(x - AX, z - AZ) < 80) return [x, z, s[5]]; } return [AX - 30, AZ + 30, 5.5]; };
-    const mk = (geos, mats, count, sz, Hs) => {
+    const mk = (geos, mats, count, sz, Hs, mid) => {
       const meshes = geos.map((g) => { const m = new THREE.InstancedMesh(g, mats, count); m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; this.root.add(m); return m; });
       const P = [];
       for (let gi = 0; gi < geos.length; gi++) for (let i = 0; i < count; i++) {
-        const [x, z, ct] = pick(), sc = sz[0] + (sz[1] - sz[0]) * Math.pow(r(), 1.8);
+        const [x, z, ct] = pick(), sc0 = sz[0] + (sz[1] - sz[0]) * Math.pow(r(), 1.8), sc = sc0 * (1 + mid[0] * smooth(mid[1], mid[2], sc0));   // mid pieces a little bigger so they read
         const H = Hs[0] + (Hs[1] - Hs[0]) * Math.pow(r(), 1.6);
         P.push({ mesh: meshes[gi], i, x, z, sc, H, tl: Math.max(5.15, ct + 0.15 + 2.6 * r()), D: 1.6 + 1.6 * r(), ph: r() * 6.28, bobA: 0.3 + 0.9 * r(), bobW: 0.6 + r(),
           ax: new THREE.Vector3(r() - 0.5, r() - 0.5, r() - 0.5).normalize(), w: 0.4 + 2.0 * r(), drift: 2 + 8 * r(), tf: T.fall - 0.45 + 0.7 * r(), hidden: 0.8 + sc, e: 0.3, q0: new THREE.Quaternion().setFromEuler(new THREE.Euler(r() * 6, r() * 6, r() * 6)) });
@@ -683,7 +773,32 @@ export default class Debris {
     };
     const pg = [0, 1, 2].map((i) => rockGeo(1500 + i, 1, { detail: 1 }));
     const cg = [0, 1, 2, 3].map((i) => { const q = i % 4; const uvTop = (x, z) => [((q & 1) * 12 + 6 + x * 3) / 24, 1 - ((q >> 1) * 12 + 6 + z * 3) / 24]; return slabGeo(1600 + i, 1, 0.38, { uvTop, n: 12, deep: 0.25 }); });
-    this.swarm = [...mk(pg, M.rock, 180, [0.14, 0.85], [1.5, 55]), ...mk(cg, [M.asphalt, M.strata, M.soil], 46, [0.5, 1.9], [3, 55])];
+    this.swarm = [...mk(pg, M.rock, 180, [0.14, 0.85], [1.5, 55], [0.32, 0.2, 0.5]), ...mk(cg, [M.asphalt, M.strata, M.soil], 46, [0.5, 1.9], [3, 55], [0.2, 0.6, 1.2])];
+    // the fall (see planItemFalls): crumbs come down first, the rest by ~14.2
+    const rf = mulberry(2025);
+    for (const p of this.swarm) {
+      const tMin = T.hit + 0.04 + Math.hypot(p.x - AX, p.z - AZ) / 260 + 0.1 * rf();
+      const tLand = p.sc < 0.3 ? 13.22 + 0.55 * rf() : 13.4 + 0.8 * Math.pow(rf(), 0.9);
+      const fy = (tt) => this.swarmFloat(p, tt)[1];
+      let plan = planFall(fy, p.sc * 0.45, tLand, tMin);
+      const f = this.swarmFloat(p, plan.tf), gy = groundAt(f[0], f[2]);
+      if (Math.abs(gy) > 0.01) { p.gy = gy; plan = planFall(fy, p.sc * 0.45 + gy, tLand, tMin); }
+      Object.assign(p, plan);
+    }
+  }
+
+  swarmFloat(p, tt) {
+    const u = Math.max(0, tt - p.tl), L = smooth(0, p.D, u), dx = p.x - AX, dz = p.z - AZ, rl = Math.hypot(dx, dz) || 1, rr = p.drift * L;
+    const kick = tt > T.gold ? 4 * (1 - Math.exp(-(tt - T.gold) * 2.5)) : 0;
+    return [p.x + dx / rl * rr, -p.hidden + (p.H + p.hidden) * L + (p.bobA * Math.sin(p.bobW * tt + p.ph) + kick) * L, p.z + dz / rl * rr];
+  }
+  // where a swarm piece is at t: { x, y, z, qt (time its tumble is frozen at), yl (its landing height) }
+  swarmPose(p, t) {
+    const yl = p.sc * 0.45 + (p.gy ?? 0);
+    if (t < p.tl) return { x: p.x, y: -p.hidden, z: p.z, qt: p.tl, yl };
+    if (t < p.tf) { const f = this.swarmFloat(p, t); return { x: f[0], y: f[1], z: f[2], qt: t, yl }; }
+    const f0 = this.swarmFloat(p, p.tf), g = p.g ?? GRAV, v0 = p.v0 ?? 0, h0 = Math.max(0.05, f0[1] - yl);
+    return { x: f0[0], y: yl + dropY(t - p.tf, h0, p.e, g, v0, VBMAX), z: f0[2], qt: Math.min(t, p.tf + fallTime(h0, g, v0)), yl };
   }
 
   buildRim() {
@@ -861,9 +976,10 @@ export default class Debris {
     }
     if (t < it.tf) { this.floatPose(it, t, P, Q); return; }
     this.floatPose(it, it.tf, _p0, _q0);
-    const tau = t - it.tf, h0 = Math.max(0.05, _p0.y - it.yLand), ti = Math.sqrt(2 * h0 / GRAV), k = smooth(0, 1, Math.min(1, tau / ti));
+    const g = it.g ?? GRAV, v0 = it.v0 ?? 0;
+    const tau = t - it.tf, h0 = Math.max(0.05, _p0.y - it.yLand), ti = fallTime(h0, g, v0), k = smooth(0, 1, Math.min(1, tau / ti));
     P.x = lerp(_p0.x, it.land ? it.land[0] : _p0.x, k); P.z = lerp(_p0.z, it.land ? it.land[1] : _p0.z, k);
-    P.y = it.yLand + dropY(tau, h0, it.e);
+    P.y = it.yLand + dropY(tau, h0, it.e, g, v0, it.vb ?? Infinity);
     this.floatPose(it, Math.min(t, it.tf + ti), _p1, _q1);
     Q.copy(_q1).slerp(it.qLand, k);
     if (tau > ti) {
@@ -874,23 +990,15 @@ export default class Debris {
 
   update(t, S) {
     const heat = this.heat(t, S);
+    RIM.uRim.value = 0.35 + 0.65 * smooth(T.hit, T.hit + 0.35, t);
     const U = this.decalU; U.uTime.value = t; U.uHeat.value = heat; U.uSpread.value = t > T.hit ? 1 : clamp((S.power ?? 0) * 1.25 + 0.15);
     const sm = this.smoke.material.uniforms; sm.uTime.value = t; sm.uHeat.value = heat; sm.uSmoke.value = smooth(4.7, 5.6, t) * (0.55 + 0.45 * Math.min(1, heat + 0.3));
     for (const it of this.items) this.pose(it, t, it.pivot.position, it.pivot.quaternion);
     const up = new Set();
     for (const p of this.swarm) {
-      let x, y, z, qt = t;
-      if (t < p.tl) { x = p.x; z = p.z; y = -p.hidden; qt = p.tl; }
-      else {
-        const fl = (tt) => { const u = Math.max(0, tt - p.tl), L = smooth(0, p.D, u), dx = p.x - AX, dz = p.z - AZ, rl = Math.hypot(dx, dz) || 1, rr = p.drift * L;
-          const kick = tt > T.gold ? 4 * (1 - Math.exp(-(tt - T.gold) * 2.5)) : 0;
-          return [p.x + dx / rl * rr, -p.hidden + (p.H + p.hidden) * L + (p.bobA * Math.sin(p.bobW * tt + p.ph) + kick) * L, p.z + dz / rl * rr]; };
-        if (t < p.tf) [x, y, z] = fl(t);
-        else { const f0 = fl(p.tf), yl = p.sc * 0.45, h0 = Math.max(0.05, f0[1] - yl), ti = Math.sqrt(2 * h0 / GRAV); x = f0[0]; z = f0[2]; y = yl + dropY(t - p.tf, h0, p.e); qt = Math.min(t, p.tf + ti); }
-      }
-      const u = Math.max(0, qt - p.tl);
+      const o = this.swarmPose(p, t), u = Math.max(0, o.qt - p.tl);
       _q1.setFromAxisAngle(p.ax, p.w * ramp(u, 0.8)).multiply(p.q0);
-      _m.compose(_v.set(x, y, z), _q1, _s.setScalar(p.sc));
+      _m.compose(_v.set(o.x, o.y, o.z), _q1, _s.setScalar(p.sc));
       p.mesh.setMatrixAt(p.i, _m); up.add(p.mesh);
     }
     for (const m of up) m.instanceMatrix.needsUpdate = true;

@@ -61,7 +61,7 @@ function runRender(renderArgs, logPath) {
       else if ((m = line.match(/^DONE (\d+) frames in (\d+)s/))) { res.ok = true; res.tDone = ts; }
       else if (line.trim() === 'FAILED') { res.ok = false; res.tDone = ts; }
       else if (line.startsWith('film failed to build')) { res.errors.push(line.trim()); }
-      else if (/page (error|warning)/.test(line) || /\[film\] .*(failed|error)/i.test(line)) res.errors.push(line.trim());
+      else if (/page (error|warning)/.test(line) || /\[film\] .*(failed|error)/i.test(line)) { res.errors.push(line.trim()); if (/status of 404/.test(line)) res.n404 = (res.n404 ?? 0) + 1; }
     };
     const feed = (d) => { buf += d; let i; while ((i = buf.indexOf('\n')) >= 0) { onLine(buf.slice(0, i)); buf = buf.slice(i + 1); } };
     child.stdout.on('data', feed); child.stderr.on('data', feed);
@@ -85,7 +85,7 @@ function encode(dir, stamp) {
   if (hasWav) a.push('-i', wav);
   a.push('-i', srt, '-map', '0:v');
   if (hasWav) a.push('-map', '1:a');
-  a.push('-map', `${hasWav ? 2 : 1}:s`, '-c:v', 'libx264', '-preset', 'medium', '-crf', '18', '-pix_fmt', 'yuv420p', '-r', String(ST.FPS), '-g', '30');
+  a.push('-map', `${hasWav ? 2 : 1}:s`, '-c:v', 'libx264', '-preset', 'medium', '-crf', '20', '-pix_fmt', 'yuv420p', '-r', String(ST.FPS), '-g', '30');
   if (hasWav) a.push('-c:a', 'aac', '-b:a', '160k');
   a.push('-c:s', 'mov_text', '-metadata:s:s:0', 'language=eng', '-metadata', `title=…anyway dailies ${stamp}`, '-t', (lead / ST.FPS).toFixed(3), '-movflags', '+faststart', mp4);
   try { execFileSync('ffmpeg', a, { stdio: ['ignore', 'pipe', 'pipe'] }); } catch (e) { say('encode failed: ' + String(e.stderr || e.message).slice(0, 400)); return null; } finally { fs.rmSync(srt, { force: true }); }
@@ -171,6 +171,20 @@ function appendLog(md) {
   fs.appendFileSync(LOG, md);
 }
 
+// src files changed since a time (so a visual change can be traced to a module), and which alternative takes exist
+function srcChanges(sinceMs, untilMs = Infinity) {
+  const out = [];
+  const walk = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) walk(p); else if (/\.js$/.test(e.name) && !/\.(dev|bak)\.js$/.test(e.name)) { const m = fs.statSync(p).mtimeMs; if (m > sinceMs && m <= untilMs) out.push([path.relative(path.join(FILM, 'src'), p), m]); } } };
+  walk(path.join(FILM, 'src'));
+  return out.sort((a, b) => a[1] - b[1]).map(([p, m]) => `${p} ${clock(new Date(m)).slice(0, 5)}`);
+}
+function altFilesPresent() {
+  const src = fs.readFileSync(path.join(FILM, 'src', 'film.js'), 'utf8');
+  const m = src.match(/export const ALTS = \[([\s\S]*?)\];/);
+  if (!m) return [];
+  return [...m[1].matchAll(/\['(\w+)',\s*'\.\/([^']+)'\]/g)].filter(([, , p]) => fs.existsSync(path.join(FILM, 'src', p))).map(([, n]) => n);
+}
+
 async function round(n = 1) {
   const stamp = uniqueStamp('r');
   const dir = path.join(OUT, `r${stamp}`);
@@ -199,13 +213,20 @@ async function round(n = 1) {
   const changes = [];
   if (prev) for (const [k, v] of Object.entries(res.status)) if (prev.status?.[k] !== v) changes.push(`${k}: ${prev.status?.[k] ?? '–'} → ${v}`);
   const by = (v) => Object.entries(res.status).filter(([, x]) => x === v).map(([k]) => k);
-  const rec = { stamp, n, started: started.toISOString(), clock: clock(started), status: res.status, frames, spf: sum.spf, slow: sum.slow, build: attempts[0].build, total: attempts.reduce((s, a) => s + a.total, 0), waitedSlot: attempts[0].waitedSlot, gpu: attempts[0].gpu, errors: errs, black, mp4: enc?.mp4 ?? null, sheet, dir, probe: pr, attempts: attempts.length, ok: frames === ST.FRAMES };
+  const changed = srcChanges(prev ? Date.parse(prev.started) : 0, started.getTime());
+  const during = srcChanges(started.getTime());
+  const alts = altFilesPresent();
+  const n404 = attempts[0].n404 ?? 0, unexplained404 = Math.max(0, n404 - by('missing').length);
+  const rec = { stamp, n, started: started.toISOString(), clock: clock(started), status: res.status, frames, spf: sum.spf, slow: sum.slow, build: attempts[0].build, total: attempts.reduce((s, a) => s + a.total, 0), waitedSlot: attempts[0].waitedSlot, gpu: attempts[0].gpu, errors: errs, black, mp4: enc?.mp4 ?? null, sheet, dir, probe: pr, attempts: attempts.length, ok: frames === ST.FRAMES, changed, alts, n404, unexplained404 };
   fs.writeFileSync(ROUNDS, JSON.stringify([...readRounds(), rec], null, 1));
   const md = [`\n## Round ${n} · r${stamp} · started ${clock(started)} · ${rec.ok ? 'complete' : `INCOMPLETE (${frames}/${ST.FRAMES} frames)`}\n`,
     `- modules ok (${by('ok').length}): ${by('ok').join(', ') || '–'}`,
     `- **failed:** ${by('FAILED').join(', ') || 'none'} · missing (no file yet): ${by('missing').join(', ') || 'none'}`,
     changes.length ? `- changed since round ${prev.n}: ${changes.join('; ')}` : prev ? `- module status unchanged since round ${prev.n}` : null,
     `- timing: ${sum.spf ? sum.spf.toFixed(2) : '–'} s/frame at ${res.w}×${res.h} (1 sample) · build ${attempts[0].build ?? '–'} s · whole round ${rec.total.toFixed(0)} s${attempts[0].waitedSlot ? ' (waited for a render slot)' : ''}${sum.slow ? ` · slowest stretch ${sum.slow.t0.toFixed(1)}–${sum.slow.t1.toFixed(1)} s at ${sum.slow.spf.toFixed(2)} s/frame` : ''}${attempts.length > 1 ? ` · ${attempts.length} attempts (resumed after a stop)` : ''}`,
+    prev ? `- src changed between round ${prev.n} and this round's start: ${changed.length ? changed.join(', ') : 'nothing'}${during.length ? ` · edited while this round rendered (may or may not be in it): ${during.join(', ')}` : ''}` : null,
+    `- alternative takes with a file: ${alts.length ? alts.join(', ') : 'none yet'}`,
+    `- 404s: ${n404} (${by('missing').length} = missing modules)${unexplained404 ? ` · **${unexplained404} unexplained (a referenced asset is missing?)**` : ''}`,
     `- page errors/warnings: ${errs.length ? errs.length + ' unique' : 'none'}${errs.length ? '\n' + errs.slice(0, 8).map((e) => `  - \`${e.replace(/`/g, "'")}\``).join('\n') : ''}`,
     black.length ? `- black stretches: ${black.map(([a, b]) => `${a.toFixed(2)}–${b.toFixed(2)} s`).join(', ')}` : `- black stretches: none`,
     `- files: \`${enc?.mp4 ?? '(no video)'}\`${pr ? ` (${pr.duration.toFixed(2)} s; ${pr.streams.join(', ')})` : ''} · \`${sheet ?? '(no sheet)'}\` · frames \`${dir}/\` · render log \`${logPath}\``,
@@ -230,6 +251,7 @@ async function alts() {
   fs.mkdirSync(root, { recursive: true });
   const logPath = path.join(OUT, `render_alts_${stamp}.log`);
   const pieces = (args.pieces ? args.pieces.split(',') : Object.keys(PIECES)).filter((p) => PIECES[p]);
+  for (const p of pieces) if (args[`${p}-t`]) PIECES[p].t = args[`${p}-t`].split(',').map(Number);
   const withArg = ALT_WITH && ALT_WITH !== 'none' ? [`--with=${ALT_WITH}`] : [];
   // one render of the film as it is (every base take, all times) + one per alternative take that has a file
   const baseTimes = [...new Set(pieces.flatMap((p) => PIECES[p].t))].sort((a, b) => a - b);
@@ -276,7 +298,7 @@ async function alts() {
     summary.push(`- ${p} (t = ${P.t.join(', ')} s): ${col.map((c) => `${c.take} ${c.st}`).join(' · ')} → \`${out}\``);
   }
   const errs = Object.entries(results).flatMap(([k, r]) => summarize(r).uniq.map((e) => `${k}: ${e}`));
-  appendLog(`\n## Alternative takes · alts_${stamp} · ${clock()}\n${summary.join('\n')}\n- renders: ${Object.entries(results).map(([k, r]) => `${k} ${r.ok ? 'ok' : 'FAILED'} (build ${r.build ?? '–'} s)`).join(', ')}${withArg.length ? ` · with ${ALT_WITH}` : ''} · scale ${ALT_SCALE}\n- page errors/warnings: ${errs.length ? '\n' + [...new Set(errs)].slice(0, 10).map((e) => `  - \`${e.replace(/`/g, "'")}\``).join('\n') : 'none'}\n- frames \`${root}/\` · render log \`${logPath}\`\n`);
+  appendLog(`\n## Alternative takes · alts_${stamp} · ${clock()}\n${summary.join('\n')}\n- renders (render.mjs result / module status): ${Object.entries(results).map(([k, r]) => { const ms = k === 'base' ? 'base modules' : (r.status?.[`${k.split('_')[0]}=${k}`] ?? '?'); return `${k} ${r.ok ? 'rendered' : 'RENDER FAILED'}/${ms} (build ${r.build ?? '–'} s)`; }).join(', ')}${withArg.length ? ` · with ${ALT_WITH}` : ''} · scale ${ALT_SCALE}\n- page errors/warnings: ${errs.length ? '\n' + [...new Set(errs)].slice(0, 10).map((e) => `  - \`${e.replace(/`/g, "'")}\``).join('\n') : 'none'}\n- frames \`${root}/\` · render log \`${logPath}\`\n`);
   fs.writeFileSync(path.join(root, 'alts.json'), JSON.stringify({ stamp, skipped, results: Object.fromEntries(Object.entries(results).map(([k, r]) => [k, { ok: r.ok, status: r.status, build: r.build, total: r.total, errors: summarize(r).uniq }])), sheets }, null, 1));
   say(`alts ${stamp} done: ${sheets.join(' ')}`);
   return sheets;

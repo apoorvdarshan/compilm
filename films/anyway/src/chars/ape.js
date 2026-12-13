@@ -74,6 +74,71 @@ function gradient(f, x, y, z, e) {
   const l = Math.sqrt(gx * gx + gy * gy + gz * gz) || 1; return [gx / l, gy / l, gz / l, l / (2 * e)];
 }
 
+// ---------------------------------------------------------------- ink: anime brush strokes and filled marks lying on a surface
+// (built once in the head's design space by ray-casting the SDF; skinned later with the same head/jaw weights as the mesh)
+function rayHit(f, o, d) {
+  let t = 0;
+  for (let i = 0; i < 160 && t < 24; i++) {
+    const x = o[0] + d[0] * t, y = o[1] + d[1] * t, z = o[2] + d[2] * t, v = f(x, y, z);
+    if (v < 0.003) return [x, y, z];
+    t += Math.max(v * 0.7, 0.004);
+  }
+  return null;
+}
+function toSurf(f, p) {
+  let q = p;
+  for (let i = 0; i < 4; i++) { const d = f(q[0], q[1], q[2]), g = gradient(f, q[0], q[1], q[2], 0.02), k = d / Math.max(g[3], 0.3); q = [q[0] - g[0] * k, q[1] - g[1] * k, q[2] - g[2] * k]; }
+  const g = gradient(f, q[0], q[1], q[2], 0.02);
+  return { p: q, n: [g[0], g[1], g[2]] };
+}
+class Ink {
+  constructor(f) { this.f = f; this.P = []; this.I = []; }
+  hit(p, dir) {
+    const l = Math.hypot(dir[0], dir[1], dir[2]), d = [dir[0] / l, dir[1] / l, dir[2] / l];
+    const h = rayHit(this.f, [p[0] - d[0] * 7, p[1] - d[1] * 7, (p[2] ?? 8) - d[2] * 7], d);
+    return h ? toSurf(this.f, h) : null;
+  }
+  // a tapered brush stroke through control points [x, y, z?] (cast along dir), width w, thickest at 'peak'
+  stroke(pts, w, o = {}) {
+    const dir = o.dir ?? [0, 0, -1], lift = o.lift ?? 0.035, m = o.peak ?? 0.5, N = o.n ?? 18, pw = o.pow ?? 0.6;
+    const ctrl = [];
+    for (const p of pts) { const h = this.hit([p[0], p[1], p[2] ?? o.z ?? 10.5], dir); if (h) ctrl.push(new THREE.Vector3(...h.p)); }
+    if (ctrl.length < 2) return;
+    const curve = new THREE.CatmullRomCurve3(ctrl, false, 'centripetal');
+    const sp = [];
+    for (let i = 0; i < N; i++) { const c = curve.getPoint(i / (N - 1)); sp.push(toSurf(this.f, [c.x, c.y, c.z])); }
+    const b0 = this.P.length / 3;
+    for (let i = 0; i < N; i++) {
+      const u = i / (N - 1), a = sp[Math.max(0, i - 1)].p, b = sp[Math.min(N - 1, i + 1)].p, n = sp[i].n;
+      const tx = b[0] - a[0], ty = b[1] - a[1], tz = b[2] - a[2];
+      let sx = n[1] * tz - n[2] * ty, sy = n[2] * tx - n[0] * tz, sz = n[0] * ty - n[1] * tx; const sl = Math.hypot(sx, sy, sz) || 1; sx /= sl; sy /= sl; sz /= sl;
+      const uu = u < m ? (0.5 * u) / m : 0.5 + (0.5 * (u - m)) / (1 - m);
+      const hw = 0.5 * w * Math.max(0.05, Math.pow(Math.sin(Math.PI * uu), pw));
+      const p = sp[i].p, q = [p[0] + n[0] * lift, p[1] + n[1] * lift, p[2] + n[2] * lift];
+      this.P.push(q[0] + sx * hw, q[1] + sy * hw, q[2] + sz * hw, q[0] - sx * hw, q[1] - sy * hw, q[2] - sz * hw);
+    }
+    for (let i = 0; i < N - 1; i++) { const a = b0 + i * 2; this.I.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+  }
+  // a filled mark: a 2D outline (metres, x right / y up in the tangent plane at c) draped over the surface
+  blob(c, outline, o = {}) {
+    const dir = o.dir ?? [0, 0, -1], lift = o.lift ?? 0.04;
+    const h = this.hit(c, dir); if (!h) return;
+    const n = h.n;
+    let ux = 1 - n[0] * n[0], uy = -n[0] * n[1], uz = -n[0] * n[2]; const ul = Math.hypot(ux, uy, uz) || 1; ux /= ul; uy /= ul; uz /= ul;
+    const vx = n[1] * uz - n[2] * uy, vy = n[2] * ux - n[0] * uz, vz = n[0] * uy - n[1] * ux;
+    const b0 = this.P.length / 3;
+    const put = (s) => this.P.push(s.p[0] + s.n[0] * lift, s.p[1] + s.n[1] * lift, s.p[2] + s.n[2] * lift);
+    put(h);
+    for (const [ox, oy] of outline) {
+      const g = [h.p[0] + ux * ox + vx * oy + n[0] * 1.2, h.p[1] + uy * ox + vy * oy + n[1] * 1.2, h.p[2] + uz * ox + vz * oy + n[2] * 1.2];
+      const hh = rayHit(this.f, g, [-n[0], -n[1], -n[2]]);
+      put(hh ? toSurf(this.f, hh) : { p: [g[0] - n[0] * 1.2, g[1] - n[1] * 1.2, g[2] - n[2] * 1.2], n });
+    }
+    const k = outline.length;
+    for (let i = 0; i < k; i++) this.I.push(b0, b0 + 1 + i, b0 + 1 + ((i + 1) % k));
+  }
+}
+
 // fur tufts: sample points near c, project them onto the base surface, grow a tapered spike along normal + flow
 function tufts(S, o) {
   const fb = (x, y, z) => S.base(x, y, z);
@@ -256,18 +321,24 @@ function headShape() {
     { c: [2.5, 50.5, -4.5], r: [3, 2.5, 1.5], flow: [0.2, -0.8, -0.7], face: [0, -0.1, -1], n: 6, len: [1.8, 3.0], rad: [0.9, 1.3] },
     { c: [5.6, 55.5, 0.5], r: [1.0, 1.5, 2.5], flow: [0.8, -0.2, -0.6], face: [1, 0.3, 0], n: 5, len: [1.4, 2.2], rad: [0.7, 1.0] },
     { c: [2.5, 56, -3.5], r: [2.5, 1.5, 1.5], flow: [0.2, 0.2, -1], face: [0, 0.3, -1], n: 4, len: [1.5, 2.4], rad: [0.8, 1.1] },
+    // cheek ruffs: jagged tufts flaring out and back from the cheeks (they break the face silhouette in close-ups)
+    { c: [6.0, 50.9, 4.8], r: [0.9, 1.7, 1.6], flow: [1, -0.25, -0.45], face: [1, 0, 0.3], n: 7, len: [1.5, 2.5], rad: [0.62, 0.95] },
+    { c: [5.6, 48.6, 5.4], r: [1.0, 1.0, 1.4], flow: [0.9, -0.7, -0.2], face: [0.8, -0.3, 0.4], n: 5, len: [1.3, 2.1], rad: [0.55, 0.85] },
   ];
   R.forEach((o, i) => both((s) => tufts(S, { ...o, c: [s * o.c[0], o.c[1], o.c[2]], flow: [s * o.flow[0], o.flow[1], o.flow[2]], face: [s * o.face[0], o.face[1], o.face[2]], tag: 'head', seed: 100 + i * 13 + (s > 0 ? 1 : 7), k: 0.45, tip: 0.1 })));
   return S;
 }
 
-// head vs jaw: hard split at the mouth slit, soft over the cheeks behind the corners
+// head vs jaw: hard split at the mouth slit. Toward the corners both lips meet (the upper lip follows the jaw a little,
+// the lower lip a little less), so the gape opens as a rounded oval with pinched corners instead of a box.
 function jawWeight(x, y, z) {
-  const ax = Math.abs(x);
-  let below = sstep(0.22, -0.22, y - 48.5);
-  const corner = sstep(2.6, 5.6, ax);
-  below = lerp(below, sstep(50.6, 46.0, y) * (1 - 0.5 * sstep(4.2, 6.2, ax)), corner);
-  return clamp(below * sstep(1.0, 4.2, z) * sstep(43.8, 46.2, y) * (1 - sstep(6.2, 7.6, ax)));
+  const ax = Math.abs(x), dy = y - 48.5;
+  const open = Math.pow(Math.max(0, 1 - Math.pow(ax / 4.1, 2.1)), 0.72);       // 1 mid-mouth -> 0 at the corner
+  const wu = 0.4 * (1 - open), wl = 1 - 0.6 * (1 - open);                      // lip weights at the slit
+  const above = wu * (1 - sstep(0.25, 2.4, dy));
+  const below = 1 - (1 - wl) * (1 - sstep(0.25, 2.4, -dy));
+  const w = lerp(below, above, sstep(-0.22, 0.22, dy));
+  return clamp(w * sstep(1.0, 4.2, z) * sstep(43.8, 46.2, y) * (1 - sstep(6.2, 7.6, ax)));
 }
 
 // ---------------------------------------------------------------- colours (linear)
@@ -282,6 +353,7 @@ const vnoise = (x, y, z) => {
   const l = (a, b, t) => a + (b - a) * t;
   return l(l(l(hh(ix, iy, iz), hh(ix + 1, iy, iz), u), l(hh(ix, iy + 1, iz), hh(ix + 1, iy + 1, iz), u), v), l(l(hh(ix, iy, iz + 1), hh(ix + 1, iy, iz + 1), u), l(hh(ix, iy + 1, iz + 1), hh(ix + 1, iy + 1, iz + 1), u), v), w);
 };
+const INK = new THREE.Color(0x1d120e), INK_DEEP = new THREE.Color(0x070404), _c1 = new THREE.Color();
 const mix3 = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 function furCol(x, y, z) { const n = vnoise(x * 0.18, y * 0.18, z * 0.18) * 0.7 + vnoise(x * 0.5, y * 0.5, z * 0.5) * 0.3; return mix3(COL.fur, COL.fur2, sstep(0.35, 0.75, n)); }
 
@@ -361,7 +433,7 @@ void main() {
 }
 `;
 const OVERLAY_FS = `
-uniform float uTime; uniform float uFront; uniform float uVein; uniform float uGold;
+uniform float uTime; uniform float uFront; uniform float uVein; uniform float uGold; uniform float uRim;
 uniform vec3 uCrystal; uniform vec3 uVeinCol; uniform vec3 uGoldCol;
 varying vec3 vRest; varying vec3 vN; varying vec3 vV;
 ${SNOISE}
@@ -387,8 +459,9 @@ void main() {
     }
   }
   if (uGold > 0.001) {
-    float ndv = clamp(dot(normalize(vN), normalize(vV)), 0., 1.);
-    col += uGoldCol * pow(1. - ndv, 4.0) * uGold;
+    float fres = 1. - clamp(dot(normalize(vN), normalize(vV)), 0., 1.);
+    float band = smoothstep(0.6, 0.6 + fwidth(fres) * 1.5 + 0.02, fres);
+    col += uGoldCol * (pow(fres, 4.0) * 0.55 + band * uRim) * uGold;
   }
   gl_FragColor = vec4(col, 1.);
 }
@@ -632,7 +705,8 @@ export default class Ape {
       const ax = Math.abs(x);
       // face mask: a heart around the eyes and the muzzle, fur above the brow and on the sides
       const ex = ax / 5.7, ey = (y - 50.3) / 4.5;
-      let face = sstep(1.0, 0.9, Math.sqrt(ex * ex + ey * ey)) * sstep(2.6, 4.6, z);
+      const zig = Math.abs((((Math.atan2(ey, ex) * 9) / Math.PI) % 2 + 2) % 2 - 1) * sstep(-0.7, 0.1, ey);   // fur teeth on the sides
+      let face = sstep(0.98, 0.92, Math.sqrt(ex * ex + ey * ey) * (1 + 0.075 * zig)) * sstep(2.6, 4.6, z);
       const browTop = 54.75 - 0.5 * sstep(0, 1.6, ax) + 0.25 * sstep(1.6, 4.5, ax);
       face *= sstep(browTop + 0.15, browTop - 0.15, y);
       const ear = sstep(5.9, 6.4, ax) * sstep(1.5, 0.6, Math.abs(y - 52.3)) * sstep(-1.2, 0.5, z) * sstep(0.1, 0.5, ax > 0 ? Math.sign(x) * nx : 0);
@@ -679,9 +753,10 @@ export default class Ape {
     const furFlow = (x, y, z, nx, ny, nz) => { const ax = Math.abs(x), sx = Math.sign(x); return ax > 21 && y < 31 && y > 18 ? [sx * 0.3, 0.45, -1] : [sx * 0.3, -1, -0.35]; };
     this.fur = furShells(this.bodyMesh, { spacing: 1.3, length: 2.3, width: 1.25, lift: 0.14, curl: 0.25, mask: furMask, flow: furFlow, material: this.furMat, seed: 7, outline: { color: 0x1d120e, px: 2.0 } });
 
+    this.furOl = this.fur.children.find((c) => c.userData.isOutline) ?? null;
     // ---- overlay: cyan veins + gold rim (additive, skinned, pushed out a hair)
     this.ovU = {
-      uTime: { value: 0 }, uFront: { value: 0 }, uVein: { value: 0 }, uGold: { value: 0 },
+      uTime: { value: 0 }, uFront: { value: 0 }, uVein: { value: 0 }, uGold: { value: 0 }, uRim: { value: 0.3 },
       uCrystal: { value: new THREE.Vector3(-11.5, 48, 2.5) }, uVeinCol: { value: new THREE.Color(0.18, 1.25, 1.9) }, uGoldCol: { value: new THREE.Color(1.6, 0.9, 0.18) },
     };
     this.ovMat = new THREE.ShaderMaterial({ uniforms: this.ovU, vertexShader: OVERLAY_VS, fragmentShader: OVERLAY_FS, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
@@ -755,25 +830,45 @@ export default class Ape {
     throat.position.set(0, 48.5, 4.2); upper.add(throat);
     this.teeth = { upper, lower };
 
-    // ---- hair: a short dark tuft that becomes tall gold super-spikes
-    const sg = spikeGeometry();
-    this.hairMat = toonMaterial({ color: new THREE.Color(...COL.fur), rim: 0xffb07a, rimStrength: 0.5, emissive: 0x000000 });
-    this.spikes = [];
-    const SP = [
-      [[0, 0.1, 0.8], [0, 1, -0.22], [0, 0.5, -0.85], 11, 2.6, 2.1],
-      [[1.7, -0.2, 1.4], [0.38, 1, 0.08], [0.25, 0.55, -0.6], 8.6, 2.1, 1.75], [[-1.7, -0.2, 1.4], [-0.38, 1, 0.08], [-0.25, 0.55, -0.6], 8.6, 2.1, 1.75],
-      [[2.7, -0.7, -0.4], [0.72, 0.85, -0.3], [0.45, 0.45, -0.7], 9.2, 2.3, 1.85], [[-2.7, -0.7, -0.4], [-0.72, 0.85, -0.3], [-0.45, 0.45, -0.7], 9.2, 2.3, 1.85],
-      [[0, -0.9, -2.2], [0, 0.78, -0.72], [0, 0.3, -0.95], 9.6, 2.3, 1.95],
-      [[2.0, -1.5, -2.6], [0.55, 0.6, -0.8], [0.35, 0.25, -0.9], 8.0, 2.0, 1.6], [[-2.0, -1.5, -2.6], [-0.55, 0.6, -0.8], [-0.35, 0.25, -0.9], 8.0, 2.0, 1.6],
-      [[3.7, -1.9, -1.2], [1, 0.45, -0.35], [0.7, 0.1, -0.7], 6.6, 1.6, 1.4], [[-3.7, -1.9, -1.2], [-1, 0.45, -0.35], [-0.7, 0.1, -0.7], 6.6, 1.6, 1.4],
-    ];
-    const crown = V(0, 58.7, 0.6);
-    for (const [b, gd, td, L, sh, w] of SP) {
-      const g = new THREE.Group(); this._head(g, crown.clone().add(V(...b)));
-      const m = new THREE.Mesh(sg, this.hairMat); g.add(m); m.castShadow = true;
-      const ol = outline(m, { color: 0x1d120e });
-      this.spikes.push({ g, m, ol, gd: V(...gd).normalize(), td: V(...td).normalize(), L, sh, w });
+    // ---- hair: a short dark tuft that becomes gold super-form flames sweeping back. One mesh of curved blades,
+    // re-posed on the CPU every frame (pure function of t), with an ink line and an additive gold glow line.
+    this.hairG = new THREE.Group(); this.headRig.add(this.hairG); this.hairG.position.copy(vHC).negate();
+    const crown = [0, 58.7, 0.6], H = [];
+    const addH = (b, r, sw, L, sh, w, ph) => H.push({ b: V(crown[0] + b[0], crown[1] + b[1], crown[2] + b[2]), r: V(...r).normalize(), s: V(...sw).normalize(), L, sh, w, ph });
+    addH([0, 0.3, 2.7], [0, 1, 0.3], [0, 0.5, -1], 8.8, 2.4, 2.4, 0.0);
+    addH([0, -0.6, -1.7], [0, 0.85, -0.55], [0, 0.18, -1], 11.8, 2.4, 2.5, 2.3);
+    for (const sd of [-1, 1]) {
+      addH([sd * 1.95, 0.0, 2.25], [sd * 0.38, 1, 0.22], [sd * 0.32, 0.42, -1], 7.8, 2.1, 2.05, 0.9 + sd);
+      addH([sd * 0.95, 0.35, 0.55], [sd * 0.14, 1, 0.02], [sd * 0.14, 0.6, -1], 11.2, 2.6, 2.45, 1.7 + sd * 0.6);
+      addH([sd * 2.85, -0.35, 0.35], [sd * 0.62, 1, 0.02], [sd * 0.5, 0.42, -1], 9.8, 2.3, 2.15, 2.9 + sd * 0.4);
+      addH([sd * 2.15, -1.25, -2.25], [sd * 0.42, 0.62, -0.7], [sd * 0.34, 0.06, -1], 10.2, 2.2, 2.15, 3.7 + sd * 0.8);
+      addH([sd * 3.85, -1.6, -0.55], [sd * 1, 0.62, -0.1], [sd * 0.62, 0.16, -1], 8.2, 1.8, 1.75, 4.6 + sd * 0.3);
+      addH([sd * 3.35, -2.6, -2.4], [sd * 0.9, 0.22, -0.6], [sd * 0.5, -0.14, -1], 7.2, 1.6, 1.55, 5.3 + sd * 0.5);
     }
+    this.hair = H;
+    const SEG = 8, RINGS = 12, nvs = SEG * (RINGS + 1);
+    this.hairSeg = SEG; this.hairRings = RINGS;
+    const hidx = [];
+    for (let k = 0; k < H.length; k++) for (let j = 0; j < RINGS; j++) for (let i = 0; i < SEG; i++) {
+      const a = k * nvs + j * SEG + i, b = k * nvs + j * SEG + ((i + 1) % SEG); hidx.push(a, a + SEG, b, b, a + SEG, b + SEG);
+    }
+    const hg = new THREE.BufferGeometry();
+    for (const n of ['position', 'normal', 'color']) hg.setAttribute(n, new THREE.BufferAttribute(new Float32Array(H.length * nvs * 3), 3));
+    hg.setIndex(hidx);
+    this.hairGeo = hg;
+    this.hairMat = toonMaterial({ color: 0xffffff, vertexColors: true, rim: 0xffb07a, rimStrength: 0.5, emissive: 0x000000, term: 0.25 });
+    { const obc = this.hairMat.onBeforeCompile; this.hairMat.onBeforeCompile = (sh, r) => { obc(sh, r); sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n#ifdef USE_COLOR\ntotalEmissiveRadiance *= vColor.rgb;\n#endif\n'); }; this.hairMat.customProgramCacheKey = () => 'toonv2-apehair'; }
+    this.hairMesh = new THREE.Mesh(hg, this.hairMat); this.hairMesh.castShadow = true; this.hairMesh.frustumCulled = false; this.hairG.add(this.hairMesh);
+    this.hairOl = outline(this.hairMesh, { color: 0x1d120e });
+    this.hairGlow = outline(this.hairMesh, { color: 0xffc040, px: 7, depthBias: 0.6 });
+    Object.assign(this.hairGlow.material, { blending: THREE.AdditiveBlending, transparent: true, depthWrite: false });
+    this.hairGlow.renderOrder = 3;
+    this._hairTop = V(0, 60, 0);
+    this._poseHair(0, 0, 0);
+
+    // ---- face ink: nostrils, nose wings, muzzle folds, mouth corners, chin, under-eyes; anger creases fade in with the brow
+    this._buildInk();
+
     // ---- the crystal cluster (left shoulder = -x), on the clavicle so it follows the shrug
     const fb = (x, y, z) => this.bodyShape.base(x, y, z);
     let p = [-11.5, 49, 2.8];
@@ -806,12 +901,99 @@ export default class Ape {
     this.upperLip = hoff(this.headRig, 0, 48.85, 10.9); this.lowerLip = hoff(this.jawRig, 0, 48.15, 10.6);
   }
 
+  _poseHair(t, gg, ge) {
+    const H = this.hair, SEG = this.hairSeg, RINGS = this.hairRings, nvs = SEG * (RINGS + 1);
+    const Pa = this.hairGeo.attributes.position.array, Ca = this.hairGeo.attributes.color.array;
+    const rise = new THREE.Vector3(), side = new THREE.Vector3(), p0 = new THREE.Vector3(), p1 = new THREE.Vector3(), p2 = new THREE.Vector3(), p3 = new THREE.Vector3();
+    const c = new THREE.Vector3(), d = new THREE.Vector3(), nr = new THREE.Vector3(), sd = new THREE.Vector3();
+    let topY = -1e9, topZ = 0;
+    for (let k = 0; k < H.length; k++) {
+      const h = H[k], L = lerp(h.sh * 0.8, h.L, ge), wv = h.w * lerp(0.62, 1.0, gg), fl = gg * L;
+      rise.copy(h.s).lerp(h.r, lerp(0.3, 1.0, gg)).normalize();                  // the dark tuft lies back on the scalp
+      side.crossVectors(rise, h.s); if (side.lengthSq() < 1e-5) side.set(1, 0, 0); side.normalize();
+      p0.copy(h.b);
+      p1.copy(h.b).addScaledVector(rise, 0.45 * L);
+      p2.copy(h.b).addScaledVector(rise, 0.62 * L).addScaledVector(h.s, 0.22 * L);
+      p3.copy(h.b).addScaledVector(rise, 0.5 * L).addScaledVector(h.s, 0.7 * L);
+      // flames lick: middle and tip sway, phase-shifted per blade
+      p2.addScaledVector(side, 0.05 * fl * Math.sin(t * 8.3 + h.ph)).addScaledVector(rise, 0.03 * fl * Math.sin(t * 6.1 + h.ph * 2.1));
+      p3.addScaledVector(side, 0.08 * fl * Math.sin(t * 7.1 + h.ph * 1.3)).addScaledVector(rise, 0.05 * fl * Math.sin(t * 9.7 + h.ph * 0.7));
+      if (p3.y > topY) { topY = p3.y; topZ = p3.z; }
+      for (let j = 0; j <= RINGS; j++) {
+        const v = j / RINGS, iv = 1 - v;
+        c.set(0, 0, 0).addScaledVector(p0, iv * iv * iv).addScaledVector(p1, 3 * iv * iv * v).addScaledVector(p2, 3 * iv * v * v).addScaledVector(p3, v * v * v);
+        d.set(0, 0, 0).addScaledVector(p1.clone().sub(p0), 3 * iv * iv).addScaledVector(p2.clone().sub(p1), 6 * iv * v).addScaledVector(p3.clone().sub(p2), 3 * v * v);
+        c.addScaledVector(side, 0.035 * fl * v * Math.sin(v * 5.0 - t * 11.0 + h.ph));
+        d.normalize();
+        nr.crossVectors(d, side).normalize(); sd.crossVectors(d, nr);
+        const prof = Math.pow(iv, 1.1) * (1 + 0.55 * Math.sin(Math.PI * v)), rx = 0.5 * wv * prof, rz = 0.27 * wv * prof;
+        // deep orange at the root -> gold -> pale yellow tips (dark fur before the transformation)
+        const g1 = sstep(0.0, 0.5, v), g2 = sstep(0.5, 1.0, v);
+        const gr = 1.0, gG = lerp(lerp(0.3, 0.6, g1), 0.9, g2), gB = lerp(lerp(0.025, 0.09, g1), 0.45, g2);
+        const fr = lerp(COL.fur[0], gr, gg), fgc = lerp(COL.fur[1], gG, gg), fb = lerp(COL.fur[2], gB, gg);
+        for (let i = 0; i < SEG; i++) {
+          const a = (i / SEG) * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a), o = (k * nvs + j * SEG + i) * 3;
+          Pa[o] = c.x + sd.x * ca * rx + nr.x * sa * rz; Pa[o + 1] = c.y + sd.y * ca * rx + nr.y * sa * rz; Pa[o + 2] = c.z + sd.z * ca * rx + nr.z * sa * rz;
+          Ca[o] = fr; Ca[o + 1] = fgc; Ca[o + 2] = fb;
+        }
+      }
+    }
+    this._hairTop.set(0, topY, topZ);
+    this.hairGeo.attributes.position.needsUpdate = true; this.hairGeo.attributes.color.needsUpdate = true;
+    this.hairGeo.computeVertexNormals(); this.hairGeo.computeBoundingSphere();
+  }
+
+  _buildInk() {
+    const hs = this.headShape, f = (x, y, z) => hs.eval(x, y, z);
+    const ink = new Ink(f), anger = new Ink(f);
+    const FWD = [0, 0, -1], UPF = [0, 0.38, -1];
+    for (const s of [-1, 1]) {
+      // nostrils: two big flared teardrops on the nose pad, outer ends lifted
+      const no = [];
+      for (let i = 0; i < 14; i++) { const a = (i / 14) * Math.PI * 2, rx = 0.64 * (1 + 0.24 * Math.cos(a)), ry = 0.32 * (1 - 0.2 * Math.cos(a)); const lx = Math.cos(a) * rx, ly = Math.sin(a) * ry, ro = 0.5; no.push([s * (lx * Math.cos(ro) - ly * Math.sin(ro)), lx * Math.sin(ro) + ly * Math.cos(ro)]); }
+      ink.blob([s * 1.0, 50.0, 11.1], no, { dir: UPF, lift: 0.045 });
+      // nose wings: the outer edge of the nose pad
+      ink.stroke([[s * 1.95, 51.25], [s * 2.45, 50.6], [s * 2.3, 49.95], [s * 1.7, 49.55]], 0.17, { peak: 0.45 });
+      // muzzle folds (naso-labial), from beside the nose round the muzzle toward the mouth corners
+      ink.stroke([[s * 2.75, 51.55], [s * 3.6, 50.75], [s * 4.15, 49.75], [s * 4.3, 49.05]], 0.15, { peak: 0.3 });
+      // mouth corners: a short downturned crease beyond each end of the slit (on the side of the muzzle)
+      ink.stroke([[s * 4.0, 48.95, 7], [s * 4.55, 48.45, 7], [s * 4.75, 47.75, 7]], 0.14, { dir: [-s, 0, -0.55], peak: 0.35 });
+      // under the eyes: tension lines along the lower socket rim
+      ink.stroke([[s * 1.55, 50.3], [s * 2.6, 49.98], [s * 3.75, 50.35]], 0.1, { peak: 0.55 });
+      ink.stroke([[s * 2.0, 49.7], [s * 2.9, 49.5], [s * 3.6, 49.72]], 0.07, { peak: 0.5 });
+      // anger: furrows between the brows and snarl wrinkles across the nose bridge
+      anger.stroke([[s * 0.42, 52.55], [s * 0.55, 53.2], [s * 0.82, 53.85]], 0.12, { peak: 0.35 });
+      anger.stroke([[s * 1.15, 52.8], [s * 1.45, 53.35]], 0.08, { peak: 0.4 });
+    }
+    ink.stroke([[-1.75, 46.95], [0, 46.62], [1.75, 46.95]], 0.12, { dir: UPF });                // chin crease under the lower lip
+    anger.stroke([[-0.32, 52.7], [0, 53.4], [0.12, 54.0]], 0.1, { peak: 0.4 });
+    for (const [y, hw] of [[52.15, 0.95], [51.75, 0.85], [51.38, 0.65]]) anger.stroke([[-hw, y - 0.12], [0, y + 0.06], [hw, y - 0.12]], 0.085, { dir: UPF, z: 9.4 });
+    const BI = this.boneIndex;
+    const mk = (src, mat) => {
+      const nv = src.P.length / 3, Pp = new Float32Array(nv * 3), si = new Uint16Array(nv * 4), sw = new Float32Array(nv * 4);
+      for (let v = 0; v < nv; v++) {
+        const x = src.P[v * 3], y = src.P[v * 3 + 1], z = src.P[v * 3 + 2], q = hp([x, y, z]), j = jawWeight(x, y, z);
+        Pp[v * 3] = q[0]; Pp[v * 3 + 1] = q[1]; Pp[v * 3 + 2] = q[2];
+        si[v * 4] = BI.head; si[v * 4 + 1] = BI.jaw; sw[v * 4] = 1 - j; sw[v * 4 + 1] = j;
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.BufferAttribute(Pp, 3)); g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4));
+      g.setIndex(src.I); g.computeBoundingSphere();
+      const m = new THREE.SkinnedMesh(g, mat); this.body.add(m); m.bind(this.skeleton, this.bodyMesh.bindMatrix); m.frustumCulled = false; m.renderOrder = 1;
+      return m;
+    };
+    this.inkMat = new THREE.MeshBasicMaterial({ color: 0x1a0e0b, side: THREE.DoubleSide });
+    this.angerMat = new THREE.MeshBasicMaterial({ color: 0x1a0e0b, side: THREE.DoubleSide, transparent: true, opacity: 0, depthWrite: false });
+    this.ink = mk(ink, this.inkMat); this.inkAnger = mk(anger, this.angerMat); this.inkAnger.renderOrder = 2;
+    this.stats.ink = (ink.I.length + anger.I.length) / 3;
+  }
+
   // ---------------------------------------------------------------- interface
   joint(name, target = new THREE.Vector3()) {
     this.root.updateMatrixWorld(true);
     if (name === 'eyeL' || name === 'eyeR') { const e = this.eyes[name === 'eyeL' ? 0 : 1]; return e.g.getWorldPosition(target); }
     if (name === 'crystal') return target.set(0, 2.6, 0).applyMatrix4(this.crystalGroup.matrixWorld);
-    if (name === 'hairTop') { const s = this.spikes[0]; return target.set(0, 1, 0.22).applyMatrix4(s.m.matrixWorld); }
+    if (name === 'hairTop') return target.copy(this._hairTop).applyMatrix4(this.hairG.matrixWorld);
     if (name === 'mouth') {
       const a = this.upperLip.o.clone().applyMatrix4(this.upperLip.obj.matrixWorld), b = this.lowerLip.o.clone().applyMatrix4(this.lowerLip.obj.matrixWorld);
       return target.copy(a).add(b).multiplyScalar(0.5);
@@ -906,25 +1088,30 @@ export default class Ape {
       e.brow.rotation.set(0, 0, e.s < 0 ? -a : a);
       e.brow.position.copy(e.browRest); e.brow.position.y += p.browUp * 0.7 - Math.max(0, p.brow) * 0.3; e.brow.position.z += Math.max(0, p.brow) * 0.15;
     }
-    // ---- hair spikes
+    // ---- hair: tuft -> gold flames
     const gg = clamp(gold), ge = gg <= 0 ? 0 : gg >= 1 ? 1 : 1 + 2.2 * Math.pow(gg - 1, 3) + 1.2 * Math.pow(gg - 1, 2);
-    this.spikes.forEach((s, i) => {
-      const dir = s.td.clone().lerp(s.gd, gg).normalize();
-      const wob = 0.05 * gg * Math.sin(t * 13 + i * 1.7);
-      dir.x += wob; dir.z += wob * 0.6; dir.normalize();
-      s.g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
-      const len = lerp(s.sh * 0.8, s.L, ge), w = s.w * lerp(1.0, 1.9, gg);
-      s.m.scale.set(w, len, w);
-    });
-    const goldC = new THREE.Color(1.0, 0.52, 0.06);
-    this.hairMat.color.setRGB(...COL.fur).lerp(goldC, gg);
-    this.hairMat.emissive.setRGB(1.0, 0.5, 0.06).multiplyScalar(gg * (0.35 + 2.0 * gf + 0.1 * Math.sin(t * 17)));
-    if (this.hairMat.userData.uniforms?.rimColor) this.hairMat.userData.uniforms.rimColor.value.set(0xffb07a).lerp(new THREE.Color(1.0, 0.95, 0.6), gg);
-    for (const s of this.spikes) { const oc = s.ol.material.uniforms?.olColor?.value ?? s.ol.material.color; oc?.setRGB(0.114, 0.07, 0.055).lerp(new THREE.Color(0.32, 0.1, 0.01), gg); }
-    if (this.mat.userData.uniforms?.rimColor) {
-      this.mat.userData.uniforms.rimColor.value.set(0xffb07a).lerp(new THREE.Color(1.0, 0.72, 0.22), gg);
-      this.mat.userData.uniforms.rimStrength.value = 0.9 + 0.35 * gg;
+    this._poseHair(t, gg, ge);
+    this.hairMat.emissive.setRGB(1.0, 0.72, 0.32).multiplyScalar(gg * (0.8 + 2.2 * gf + 0.15 * Math.sin(t * 17)));
+    const HU = this.hairMat.userData.uniforms;
+    HU.rimColor.value.set(0xffb07a).lerp(_c1.setRGB(1.0, 0.97, 0.75), gg); HU.rimStrength.value = 0.5 + 0.9 * gg;
+    this.hairOl.material.uniforms.olColor.value.copy(INK).lerp(_c1.setRGB(0.06, 0.012, 0.002), gg);
+    this.hairGlow.visible = gg > 0.01;
+    this.hairGlow.material.uniforms.olColor.value.setRGB(2.4, 1.35, 0.25).multiplyScalar(gg * (0.5 + 1.4 * gf + 0.1 * Math.sin(t * 23)));
+    // ---- powered up: keep the silhouette readable inside the aura (heavier, darker ink; darker core; crisp gold rim)
+    const pk = sstep(0.2, 0.85, S.power) * (1 - sstep(T.hit, T.hit + 0.08, t));
+    for (const ol of this.outlines) { ol.material.uniforms.olPx.value = 2.6 + 2.2 * pk; ol.material.uniforms.olColor.value.copy(INK).lerp(INK_DEEP, pk); }
+    if (this.furOl) { this.furOl.material.uniforms.olPx.value = 2.0 + 1.7 * pk; this.furOl.material.uniforms.olColor.value.copy(INK).lerp(INK_DEEP, pk); }
+    this.hairOl.material.uniforms.olPx.value = 2.6 + 1.6 * pk;
+    for (const U of [this.mat.userData.uniforms, this.furMat.userData.uniforms]) {
+      U.rimColor.value.set(0xffb07a).lerp(_c1.setRGB(1.0, 0.78, 0.3), Math.max(gg, 0.8 * pk));
+      U.rimStrength.value = 0.9 + 0.35 * gg + 0.9 * pk;
+      U.rimWidth.value = 0.56 - 0.1 * pk;
+      U.toonAmbient.value = 2.6 - 0.95 * pk;
     }
+    this.ovU.uRim.value = 0.25 + 0.95 * pk;
+    // ---- anger creases follow the brow
+    const ang = clamp(p.brow);
+    this.angerMat.opacity = ang; this.inkAnger.visible = ang > 0.01;
     // ---- crystal, veins, gold rim
     const cr = S.crystal;
     this.crystalGroup.visible = cr > 0.001;

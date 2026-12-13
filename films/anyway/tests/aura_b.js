@@ -15,3 +15,8 @@ export async function setup(film) {
     const b = new T.Mesh(new T.BoxGeometry(14, h, 14), m); b.position.set(x, h / 2, z); b.castShadow = b.receiveShadow = true; film.scene.add(b);
   }
 }
+// 12.85-12.95: a side view of the flight to check the comet trail (everything else: the film's cameras)
+export function camera(t, S, film) {
+  if (t > 12.85 && t < 12.95) { const a = film.ctx.get('ape').bounds().center; return { pos: [a.x + 260, a.y + 20, a.z + 120], look: [a.x, a.y, a.z], fov: 40 }; }
+  return null;
+}

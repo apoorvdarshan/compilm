@@ -49,7 +49,7 @@ export default class CamB {
     this.mDir = V(-0.207, 0.773, -0.599).normalize();
     this.Ci = V(LAYOUT.crystal[0], LAYOUT.crystal[1], LAYOUT.crystal[2] + 3);
     // rest proportions of whichever ape / lizard is loaded (posed at a calm moment, camera-independent)
-    this.apeFace = V(0, 52, 38); this.apeEyeDist = 6.5; this.lizHeadRest = V(62, 58, 78); this.lizRootRest = V(...LAYOUT.lizard);
+    this.apeFace = V(0, 52, 38); this.apeEyeDist = 6.5; this.lizEyeDist = 7; this.lizHeadRest = V(62, 58, 78); this.lizRootRest = V(...LAYOUT.lizard);
     try {
       const ape = ctx.get('ape');
       if (ape) {
@@ -64,16 +64,19 @@ export default class CamB {
       if (liz) {
         liz.update?.(10.0, storyState(10.0));
         const h = liz.joint('head', V()), eL = liz.joint('eyeL', V()), eR = liz.joint('eyeR', V());
-        if (Number.isFinite(h.x)) this.lizHeadRest.copy(eL.distanceTo(eR) > 0.3 ? eL.add(eR).multiplyScalar(0.5) : h);
+        const ed = eL.distanceTo(eR); if (ed > 0.3 && ed < 40) this.lizEyeDist = ed;
+        if (Number.isFinite(h.x)) this.lizHeadRest.copy(ed > 0.3 ? eL.add(eR).multiplyScalar(0.5) : h);
         if (liz.root) this.lizRootRest.copy(liz.root.position);
       }
     } catch (e) { console.log('[cam_b] lizard calibration failed: ' + e.message); }
-    console.log(`[cam_b] ape face ${this.apeFace.toArray().map((v) => v.toFixed(1))} eyes ${this.apeEyeDist.toFixed(1)} m; lizard eyes ${this.lizHeadRest.toArray().map((v) => v.toFixed(1))}`);
+    console.warn(`[cam_b] liz eyes ${this.lizEyeDist.toFixed(1)} m; ape face ${this.apeFace.toArray().map((v) => v.toFixed(1))} eyes ${this.apeEyeDist.toFixed(1)} m; lizard eyes ${this.lizHeadRest.toArray().map((v) => v.toFixed(1))}`);
     this.root = null;
   }
 
   // ------------------------------------------------------------------ helpers
   fov(p, k = 0.78) { return 2 * Math.atan(Math.tan(p * D2R / 2) * lerp(1, k, this.wk)) / D2R; }       // portrait fov -> this aspect
+  // frame height (m at the subject) that holds a subject W wide and H tall at this aspect
+  fit(W, H) { return Math.max(W / this.aspect, H); }
   fovFor(heightAtD, d) { return 2 * Math.atan(heightAtD / 2 / Math.max(d, 0.1)) / D2R; }
   // a look point that puts `subject` at NDC (sx, sy) for a camera at pos with vertical fov (deg)
   lookFor(pos, subject, sx, sy, fovDeg) {
@@ -85,11 +88,10 @@ export default class CamB {
     try { const c = this.ctx.get(who); if (c?.joint) { const v = c.joint(name, V()); if (Number.isFinite(v.x) && Number.isFinite(v.y)) return v; } } catch (e) { /* fall back */ }
     return fb.clone();
   }
-  // pose the characters at t before reading joints; the shared camera gets a provisional pose first, so a module that
-  // aims at the camera (the lizard's glance) never sees a stale camera from another frame
-  pose(t, S, prov) {
-    const cam = this.ctx.camera;
-    if (prov) { cam.position.set(...prov.pos); cam.up.set(0, 1, 0); cam.lookAt(...prov.look); cam.fov = prov.fov; cam.updateProjectionMatrix(); cam.updateMatrixWorld(); }
+  // pose the characters at t before reading joints (the film updates modules only after asking for the camera).
+  // Only camera-independent data is read back: ape joints (the ape never looks at the lens) and the lizard's ROOT
+  // (its head may aim at the camera, so its framing uses its calibrated rest head + root motion instead)
+  pose(t, S) {
     for (const n of ['ape', 'lizard']) { try { this.ctx.get(n)?.update?.(t, S); } catch (e) { /* the film reports it */ } }
   }
   meteorHead(t) {
@@ -111,10 +113,10 @@ export default class CamB {
   // ------------------------------------------------------------------ the shots
   A(t, S) {
     const u = sat(t / 2.6);
-    const z = 290 - 14 * (1.25 * u - 0.25 * u * u);
+    const z = 287 - 13.5 * (1.25 * u - 0.25 * u * u);
     const walk = 1 - ss(1.9, 2.5, t);                                   // the step bob dies as the meteor lands
     const ph = t * 2 * Math.PI * 1.85;
-    const pos = V(LAYOUT.street.x + 0.035 * Math.sin(ph * 0.5) * walk, 1.6 + 0.028 * Math.sin(ph) * walk - 0.012 * walk, z);
+    const pos = V(LAYOUT.street.x - 1.3 - 0.5 * u + 0.035 * Math.sin(ph * 0.5) * walk, 1.6 + 0.028 * Math.sin(ph) * walk - 0.012 * walk, z);
     const fov = this.fov(62, 0.74);
     // look up the lane at the ape, then ride the meteor down onto the shoulder
     const lane = V(-3, 13, 30);
@@ -137,15 +139,16 @@ export default class CamB {
     const p1 = punch(t, T.zoom1), p2 = punch(t, T.zoom2);
     const vert = s5(2.92, 3.29, t);                                     // the dolly-zoom
     const tele = ss(2.6, 2.95, t);
-    const Hf0 = lerp(46, 34, tele);                                     // crystal + neck -> face (m of frame height)
-    const Hf1 = 21 * lerp(1, 0.94, ss(3.4, 3.85, t));                   // punch 1: the whole head
+    const e = this.apeEyeDist;
+    const Hf0 = lerp(this.fit(5.6 * e, 5.0 * e), this.fit(4.5 * e, 4.4 * e), tele);   // crystal + neck -> the whole head
+    const Hf1 = this.fit(2.5 * e, 1.9 * e) * lerp(1, 0.94, ss(3.4, 3.85, t));        // punch 1: the face fills the frame
     const az = lerp(-24, -9, ss(2.6, 3.25, t)) * D2R + lerp(0, -3 * D2R, Math.min(p2, 1));
     const camSide = dirYP(fy + az, 0);
     const near = f.eL.dot(camSide) > f.eR.dot(camSide) ? f.eL : f.eR;   // the eye nearer the lens
-    const Hf2 = lerp(10.5, this.apeEyeDist * 1.3, this.wk) * lerp(1, 0.9, ss(3.95, 4.4, t));   // punch 2: the eye
+    const Hf2 = (this.wk > 0.5 ? this.fit(1.6 * e, 0.7 * e) : this.fit(1.12 * e, 0.8 * e)) * lerp(1, 0.9, ss(3.95, 4.4, t));   // punch 2: the eye (both in 16:9)
     let Hf = lerp(Hf0, Hf1, p1); Hf = lerp(Hf, Hf2, p2);
-    let d = lerp(lerp(128, 118, tele), 38, vert);
-    d = lerp(d, 35, ss(T.zoom1, 3.85, t)); d -= 3 * Math.min(p2, 1) + 2 * ss(3.9, 4.4, t);
+    let d = lerp(lerp(22 * e, 20.5 * e, tele), 7 * e, vert);
+    d = lerp(d, 6.4 * e, ss(T.zoom1, 3.85, t)); d -= 0.35 * e * Math.min(p2, 1) + 0.25 * e * ss(3.9, 4.4, t);
     // where the lens points: crystal + neck first, rising with the veins to the face, then the eye
     let tgt = cr.clone().lerp(f.mid, 0.5).add(V(0, -2, 0)).lerp(f.mid, ss(2.66, 3.05, t));
     tgt = tgt.lerp(this._w.copy(near).lerp(f.mid, this.wk), Math.min(p2, 1));
@@ -177,11 +180,11 @@ export default class CamB {
     const th0 = lerp(-50, -28, this.wk) * D2R;
     const th = th0 + v0 * (t - 7.2) - 270 * D2R * sp;
     const bell = Math.sin(Math.PI * sp);
-    const R = lerp(60, 54, ss(9.0, 9.4, t)) + 8 * bell;
-    const y = lerp(32, 30, ss(9.0, 9.4, t)) + 12 * bell;
+    const R = lerp(94, 84, ss(9.0, 9.4, t)) + 10 * bell;
+    const y = lerp(40, 34, ss(9.0, 9.4, t)) + 14 * bell;
     const pos = V(O.x + R * Math.sin(th), y, O.z + R * Math.cos(th));
-    const fov = this.fov(lerp(44, 40, ss(9.0, 9.4, t)) + 7 * bell, 0.78);
-    const look = this.lookFor(pos, O, 0, lerp(0.02, -0.12, ss(8.9, 9.4, t)), fov);
+    const fov = this.fov(lerp(46, 42, ss(9.0, 9.4, t)) + 8 * bell, 0.78);
+    const look = this.lookFor(pos, O, 0, lerp(0.0, -0.08, ss(8.9, 9.4, t)), fov);
     const roll = 0.2 * bell + 0.03 * Math.sin(t * 1.3);
     return { pos, look, fov, roll, hand: 0.3, shakeK: 1.9, near: 0.5, shadow: { center: [O.x, 30, O.z], radius: 85 } };
   }
@@ -190,11 +193,11 @@ export default class CamB {
     const u = ss(9.4, 12.0, t);
     const creep = Math.pow(sat((t - 9.4) / 2.6), 1.5);                  // creeping, gathering pace
     const ape = V(0, 40, 30), liz = this.lizHeadRest.clone().add(V(0, -6, 0));
-    const P0 = V(-62, 92, 250);
+    const P0 = V(-66, 84, 252);
     const pos = P0.clone().lerp(liz, 0.26 * creep);
     const fov = this.fov(lerp(76, 60, creep), 0.62);
-    const M = ape.clone().lerp(liz, lerp(0.34, 0.6, creep));
-    const look = this.lookFor(pos, M, 0, -0.12, fov);
+    const M = ape.clone().lerp(liz, lerp(0.16, 0.56, creep));
+    const look = this.lookFor(pos, M, 0, -0.2, fov);
     return { pos, look, fov, roll: lerp(0.0, 0.015, u), hand: 0.12, shakeK: 0.7, near: 1, shadow: { center: [31, 20, 60], radius: 190 } };
   }
 
@@ -205,9 +208,9 @@ export default class CamB {
     const fl = apeFlight(Math.min(1, Math.max(0, S.fly)));
     const apeFly = V(fl.pos[0], fl.pos[1] + 32, fl.pos[2]);
     const apeTgt = t < T.hit ? V(0, 34, 30) : V(0, 34, 30).lerp(apeFly, 0.55 * ss(T.hit + 0.04, 13.0, t));
-    const fovL = this.fov(34, 0.8), fovA = this.fov(40, 0.8);
-    const [yl, pl] = ypOf(this.lookFor(pos, lizC, 0, 0.05, fovL).sub(pos));
-    const [ya, pa] = ypOf(this.lookFor(pos, apeTgt, 0, 0.02, fovA).sub(pos));
+    const fovL = this.fov(46, 0.8), fovA = this.fov(58, 0.8);
+    const [yl, pl] = ypOf(this.lookFor(pos, lizC, -0.05, -0.12, fovL).sub(pos));
+    const [ya, pa] = ypOf(this.lookFor(pos, apeTgt.clone().add(V(0, 6, 0)), -0.08, 0.0, fovA).sub(pos));
     // the whip: eases in with the tail, lands hard on contact with a small overshoot
     const wp = sat((t - 12.31) / (T.hit - 0.012 - 12.31));
     let w = Math.pow(wp * wp * (3 - 2 * wp), 1.35);
@@ -220,13 +223,13 @@ export default class CamB {
 
   E(t, S) {
     // locked off. Only the house thud nudges it.
-    const pos = V(-36, 11, 117);
+    const pos = V(-36, 7, 117);
     const fov = this.fov(58, 0.7);
     const house = V(...LAYOUT.house), splash = V(...LAYOUT.splash);
     const [yh] = ypOf(house.clone().sub(pos)), [ys] = ypOf(splash.clone().sub(pos));
     const yaw = lerpAng(yh, ys, 0.52);
     const thud = pulse(t - T.landed, 16);
-    const look = pos.clone().add(dirYP(yaw, 4.0 * D2R - 0.006 * thud * Math.cos(Math.max(0, t - T.landed) * 45)).multiplyScalar(100));
+    const look = pos.clone().add(dirYP(yaw, 6.5 * D2R - 0.006 * thud * Math.cos(Math.max(0, t - T.landed) * 45)).multiplyScalar(100));
     return { pos, look, fov, roll: 0, hand: 0, shakeK: 0, near: 0.5, shadow: { center: [-30, 4, 60], radius: 90 } };
   }
 
@@ -235,11 +238,12 @@ export default class CamB {
     const head0 = this.lizHeadRest.clone();
     const tgt = head0.clone().lerp(headNow, 0.5);
     const push = ss(16.0, 18.6, t) * 0.85 + 0.15 * sat((t - 16.0) / 3.4);
-    const d = lerp(76, 50, push);
-    const pos = head0.clone().addScaledVector(dirYP(-8 * D2R, -4 * D2R), d);
+    const e = this.lizEyeDist;
+    const d = lerp(10 * e, 7 * e, push);
+    const pos = head0.clone().addScaledVector(dirYP(-8 * D2R, -5 * D2R), d);
     pos.y = Math.max(pos.y, 20);
-    const fov = this.fov(lerp(25, 23.5, push), 0.85);
-    const look = this.lookFor(pos, tgt, 0, 0.12, fov);
+    const fov = this.fovFor(lerp(this.fit(3.6 * e, 3.2 * e), this.fit(2.6 * e, 2.3 * e), push), d);
+    const look = this.lookFor(pos, tgt, 0, 0.1, fov);
     return { pos, look, fov, roll: 0, hand: 0.1, shakeK: 0.5, near: 0.5, shadow: { center: head0.toArray(), radius: 60 } };
   }
 
@@ -255,10 +259,8 @@ export default class CamB {
   camera(t, S) {
     const id = S.shot;
     const fn = (this[id] ?? this.G).bind(this);
-    // provisional pass (characters as last posed), pose the characters at t, then the real framing
-    let c = fn(t, S);
-    this.pose(t, S, { pos: c.pos.toArray(), look: c.look.toArray(), fov: c.fov });
-    c = fn(t, S);
+    this.pose(t, S);
+    const c = fn(t, S);
     // handheld drift + shake (screen-consistent: scaled by the lens)
     const pos = c.pos;
     let [yaw, pitch] = ypOf(c.look.clone().sub(pos));

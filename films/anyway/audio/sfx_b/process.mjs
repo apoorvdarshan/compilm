@@ -63,10 +63,11 @@ function lowShare(c, t0, t1, fc = 150) {
   const s = D.slice(c, Math.max(0, t0), t1), lo = D.filter(D.filter(s, 'lp', fc), 'lp', fc);
   let a = 0, b = 0; for (let i = 0; i < D.len(s); i++) { a += lo.l[i] ** 2 + lo.r[i] ** 2; b += s.l[i] ** 2 + s.r[i] ** 2; } return b > 0 ? a / b : 0;
 }
-/** the sharpest level rise (10 ms windows) where the level after it is within `minDb` of the peak */
+/** the sharpest level rise (10 ms windows) in the 0.25 s up to the loudest moment, where the level after it is within `minDb` of the peak */
 function sharpestRise(c, minDb = -12) {
   const e = envMax(c, 0.004), P = maxOf(e), w = Math.round(0.01 * SR); let best = -1e9, at = 0;
-  for (let i = w; i < e.length - w; i += 24) { if (e[i + w] < P * db(minDb)) continue; const j = todb(e[i + w]) - todb(Math.max(e[i - w], P * 1e-4)); if (j > best) { best = j; at = i; } }
+  const L = Math.round(loudest(c, 0.01) * SR), i0 = Math.max(w, L - Math.round(0.25 * SR)), i1 = Math.min(e.length - w, L + Math.round(0.004 * SR));
+  for (let i = i0; i < i1; i += 12) { if (e[i + w] < P * db(minDb)) continue; const j = todb(e[i + w]) - todb(Math.max(e[i - w], P * 1e-4)); if (j > best) { best = j; at = i; } }
   return { t: at / SR, jump: best };
 }
 function onsets(c, rise = 8, minDb = -24) {
@@ -96,7 +97,7 @@ for (const [cue, spec] of Object.entries(CUES)) {
     let c = D.decode(src);
     const rawDur = D.len(c) / SR, rawPeak = todb(D.peak(c));
     c = D.filter(c, 'hp', 20, 0.707);                                       // DC and sub-sonic rumble out
-    const tr = kind === 'hit' ? trim(c, -36, -60, 0.004, 0.03) : trim(c, -50, -60, 0.01, 0.03);
+    const tr = kind === 'hit' ? trim(c, -30, -60, 0.004, 0.03) : trim(c, -50, -60, 0.01, 0.03);
     c = fades(tr.c, kind === 'hit' ? 0.0015 : 0.008, Math.min(0.12, 0.15 * D.len(tr.c) / SR));
     c = level(c);
     const name = `${cue}_${k}.wav`; W(name, c);
@@ -118,7 +119,7 @@ for (const [cue, spec] of Object.entries(CUES)) {
       f = level(fades(f, 0.008, 0.25)); W(`${cue}_${k}_fit.wav`, f);
       r.fit = { file: `${cue}_${k}_fit.wav`, dur: target, rate: +rate.toFixed(3), semis: +(12 * Math.log2(rate)).toFixed(2), note: 'place at 12.7 s; ends at 15.3 s' };
     }
-    if (cue === 'meteor_whoosh') {
+    if (cue === 'meteor_whoosh' && lo >= 1.4) {
       const target = spec.until - spec.at, endT = lo + 0.002, build = endT;
       let seg = D.slice(c, 0, endT), rate = build / target;
       if (rate > 1 && rate < 1.4) seg = D.varispeed(seg, rate, target); else rate = 1;
@@ -126,7 +127,7 @@ for (const [cue, spec] of Object.entries(CUES)) {
       f = fades(f, D.len(seg) / SR > target ? 0.12 : 0.004, 0.003); f = level(f); W(`${cue}_${k}_fit.wav`, f);
       r.fit = { file: `${cue}_${k}_fit.wav`, dur: +(D.len(f) / SR).toFixed(3), build: +build.toFixed(3), rate: +rate.toFixed(3), semis: +(12 * Math.log2(rate)).toFixed(2), note: 'place at 0.5 s; its loudest moment is the last sample (2.15 s)' };
     }
-    if (cue === 'zoom') {
+    if (cue === 'zoom' && hitR.t > 0.42) {
       const preMax = 0.42, postMax = 0.55, a = Math.max(0, hitR.t - preMax), b = Math.min(dur, hitR.t + postMax);
       let f = D.slice(c, a, b); f = fades(f, a > 0 ? 0.06 : 0.004, 0.12); f = level(f); W(`${cue}_${k}_fit.wav`, f);
       r.fit = { file: `${cue}_${k}_fit.wav`, dur: +(D.len(f) / SR).toFixed(3), hit: +(hitR.t - a).toFixed(3), note: 'pre-hit build ≤ 0.42 s, tail ≤ 0.55 s, so two fit 0.55 s apart' };
@@ -134,11 +135,13 @@ for (const [cue, spec] of Object.entries(CUES)) {
     report[cue].push(r);
   });
   // spectrogram sheet: the takes stacked, same time scale
-  const files = report[cue].map((r) => path.join(HERE, r.file));
-  const maxDur = Math.max(...report[cue].map((r) => r.dur));
+  for (let g0 = 0; g0 < report[cue].length; g0 += 4) {
+  const grp = report[cue].slice(g0, g0 + 4), files = grp.map((r) => path.join(HERE, r.file));
+  const maxDur = Math.max(...grp.map((r) => r.dur));
   const fc = files.map((_, i) => `[${i}:a]apad=whole_dur=${maxDur.toFixed(3)},showspectrumpic=s=900x170:legend=1:fscale=log:scale=log:drange=90:color=intensity[v${i}]`).join(';') + ';' + files.map((_, i) => `[v${i}]`).join('') + `vstack=inputs=${files.length}`;
-  const ff = spawnSync('ffmpeg', ['-y', '-v', 'error', ...files.flatMap((f) => ['-i', f]), '-filter_complex', fc, '-frames:v', '1', path.join(REVIEW, `${cue}.png`)], { encoding: 'utf8' });
+  const ff = spawnSync('ffmpeg', ['-y', '-v', 'error', ...files.flatMap((f) => ['-i', f]), '-filter_complex', fc, '-frames:v', '1', path.join(REVIEW, g0 ? `${cue}_${g0 / 4 + 1}.png` : `${cue}.png`)], { encoding: 'utf8' });
   if (ff.status !== 0) console.log('spectrogram failed for', cue, ff.stderr.slice(0, 300));
+  }
 }
 writeFileSync(path.join(REVIEW, 'analysis.json'), JSON.stringify(report, null, 1) + '\n');
 for (const [cue, rs] of Object.entries(report)) for (const r of rs) console.log(cue, JSON.stringify({ f: r.file, dur: r.dur, hit: r.hit, jump: r.hitJumpDb, loud: r.loudest, ons: r.onsets.slice(0, 6), crest: r.crestDb, cHit: r.centroidHit, cLate: r.centroidLate, low: r.low150Share, ring30: r.ring30, corr: r.stereoCorr, ...(r.pitchSemis !== undefined ? { pf: r.pitchFrom, pt: r.pitchTo, ps: r.pitchSemis, down: r.stepsDown, up: r.jumpsUp, prom: r.meanProm, vd: r.voicedDur } : {}), ...(r.fit ? { fit: r.fit } : {}) }));

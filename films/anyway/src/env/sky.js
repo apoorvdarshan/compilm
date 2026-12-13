@@ -119,6 +119,7 @@ const FRAG = (NC) => /* glsl */`
 uniform vec3 uSun;
 uniform float uTime, uPower, uGold, uFlash, uCalm;
 uniform vec3 uFlashCol;
+uniform vec3 uFog;
 uniform highp sampler2D uSph;
 uniform vec4 uCB[NC];
 uniform vec4 uCI[NC];
@@ -222,38 +223,47 @@ vec3 shadeCloud(int c, vec3 lp, vec3 nl, float thin, float rh, vec3 rd, float tw
   vec4 B = uCB[c]; vec4 I = uCI[c];
   float sy = I.w; vec3 isc = vec3(1., 1. / sy, 1.);
   vec3 nm = normalize((lp - vec3(0., mix(I.z, lp.y, 0.5), 0.)) * isc);
-  vec3 n = normalize(mix(normalize(nl * isc), nm, nl.y < -0.99 ? 0. : 0.5));
+  bool base = nl.y < -0.99;
   vec3 Lk = normalize(uSun + vec3(0., 0.32, 0.) - vec3(rd.x, 0., rd.z) * 0.55);
   vec3 Ll = normalize(Lk * isc);
   int s0 = int(I.x), cnt = int(I.y);
   float od = 0., occ = 0.;
-  vec3 P = lp + nl * rh * 0.3;
-  vec3 Pa = lp + nl * rh * 0.55;
+  // shadow rays start a little toward the light and AO probes go out along the smooth cluster normal,
+  // so neither falls into the neighbouring puff at a seam (that made dark rings: the dimples)
+  vec3 P = lp + (nl * 0.12 + Ll * 0.3) * rh;
+  vec3 Pa = lp + normalize(nl + nm * 1.5) * rh * 0.6;
+  vec3 nb = vec3(0.);
   for (int i = 0; i < cnt; i++) {
     int k = s0 + i;
     vec4 S = texelFetch(uSph, ivec2(k & 1023, k >> 10), 0);
+    vec3 dp = lp - S.xyz; float dl = length(dp);
+    nb += dp / max(dl, 1e-3) * exp(-7. * max((dl - S.w) / S.w, -0.1));    // smooth-union normal: seams blend
     vec3 o2 = S.xyz - P; float bb = dot(o2, Ll);
     vec3 oa = S.xyz - Pa; occ += max(0., 1. - dot(oa, oa) / (S.w * S.w));
     if (bb <= 0.) continue;
     vec3 q = o2 - Ll * bb; float x = 1. - dot(q, q) / (S.w * S.w);
     if (x > 0.) od += x * S.w;
   }
+  vec3 ns = normalize(nb * isc + nl * isc * 0.15);
+  vec3 n = base ? nl : normalize(mix(ns, nm, 0.4));
   float T = exp(-od / (B.w * 0.16));
-  float ao = exp(-occ * 0.45);
+  float ao = exp(-occ * 0.3);
   float wy = B.y + lp.y * sy;
   float alt = smoothstep(800., 9000., wy);
   vec3 sunC = mix(vec3(1.0, 0.28, 0.12), vec3(1.0, 0.42, 0.27), alt) * 1.75;
   float ndl = dot(n, Lk);
-  float diff = smoothstep(0.0, 0.42, ndl);
-  float rimS = pow(1. - abs(dot(normalize(nl * isc), rd)), 4.) * smoothstep(-0.05, 0.5, dot(normalize(nl * isc), Lk));
-  float lit = (diff * 0.85 + rimS * 0.9) * T;
-  lit = mix(lit, floor(lit * 4. + 0.5) / 4., 0.2);
+  float diff = smoothstep(-0.05, 0.5, ndl);
+  vec3 ne = base ? nl : normalize(mix(ns, nm, 0.7));
+  float rimS = pow(1. - abs(dot(ne, rd)), 4.) * smoothstep(-0.05, 0.5, dot(ne, Lk)) * (1. - 0.6 * thin);
+  float lit = (diff * 0.85 + rimS * 0.8) * T;
+  float lq = lit * 4.; lq = (floor(lq) + smoothstep(0.3, 0.7, fract(lq))) / 4.;      // soft posterize: no contour rings
+  lit = mix(lit, lq, 0.25);
   vec2 nh = normalize(n.xz + vec2(1e-5, 0.)); float sunw = pow(0.5 + 0.5 * dot(nh, normalize(uSun.xz)), 2.);
   vec3 side = mix(vec3(0.16, 0.12, 0.32), vec3(0.55, 0.20, 0.20), sunw);
   vec3 up = vec3(0.08, 0.10, 0.32);
   vec3 dn = mix(vec3(0.15, 0.09, 0.18), vec3(0.55, 0.20, 0.12), sunw);
   vec3 amb = n.y > 0. ? mix(side, up, n.y) : mix(side, dn, -n.y);
-  vec3 col = 0.95 * (sunC * lit + amb * (0.45 + 0.55 * ao) * (1. - 0.3 * lit));
+  vec3 col = 0.95 * (sunC * lit + amb * (0.5 + 0.5 * ao) * (1. - 0.3 * lit));
   col += vec3(0.42, 0.04, 0.12) * clamp(lit * (1. - lit) * 4., 0., 1.) * (0.6 + 0.4 * sunw);   // saturated pink at the terminator
   float fwd = max(dot(rd, uSun), 0.);
   float lining = (pow(fwd, 5.) * 0.9 + pow(fwd, 50.) * 4.) * pow(1. - thin, 3.);
@@ -296,7 +306,7 @@ vec4 cumulus(vec3 rd, vec3 ro, float pixA, out float tNear) {
       float te = bb - hh, tx = bb + hh;
       vec3 nn = (lro + lrd * te - S.xyz) / re;
       if (d2 >= re * re) nn = -q / max(d, 1e-3);
-      else { vec2 g = vec2(vn(uv * 3.3 + fk * 1.7), vn(uv * 3.3 + fk * 1.7 + 17.3)) - 0.5; nn = normalize(nn + (tu * g.x + tv * g.y) * 0.35); }
+      else { vec2 g = vec2(vn(uv * 3.3 + fk * 1.7), vn(uv * 3.3 + fk * 1.7 + 17.3)) - 0.5; nn = normalize(nn + (tu * g.x + tv * g.y) * 0.12); }
       if (lrd.y > 1e-5) {
         float tp = (baseL - lro.y) / lrd.y;
         if (tp > te) { te = tp; nn = vec3(0., -1., 0.); }
@@ -318,49 +328,116 @@ vec4 cumulus(vec3 rd, vec3 ro, float pixA, out float tNear) {
   return vec4(cc, A);
 }
 
+// ---- the power-up: a spiralling eyewall of storm cloud ringing the city around the ape, a glowing gold eye above it.
+// The wall is the inner face of a slightly flared cylinder r = WR + WK (y - WY0) about the axis (0, *, 30), seen from inside
+// (every camera of the film is within ~200 m of the axis), so it faces the lens instead of lying flat (no streaks).
+// Three nested shells of billowing cloud (sheared into a helix, turning with t) give it depth; above the rim, the eye.
+const vec2 VC = vec2(0., 30.);
+const float WR = 820., WK = 0.15, WY0 = 270., WY1 = 1000.;
+float vtxN(vec3 q) { return vn3(q) * 0.52 + vn3(q * 2.03 + 3.1) * 0.28 + vn3(q * 4.1 + 7.7) * 0.13 + vn3(q * 8.3 + 1.3) * 0.07; }
+float vtxN2(vec3 q) { return vn3(q) * 0.65 + vn3(q * 2.03 + 3.1) * 0.35; }
+// ray vs the shell's cone: the far (inner-face) hit for a camera inside; returns t or -1
+float wallHit(vec3 ro, vec3 rd, float R0) {
+  vec2 o = ro.xz - VC;
+  float a0 = R0 + WK * (ro.y - WY0);
+  float A = dot(rd.xz, rd.xz) - WK * WK * rd.y * rd.y;
+  if (abs(A) < 1e-6) return -1.;
+  float B = 2. * (dot(o, rd.xz) - WK * rd.y * a0);
+  float Cc = dot(o, o) - a0 * a0;
+  float D = B * B - 4. * A * Cc;
+  if (D < 0.) return -1.;
+  float sq = sqrt(D);
+  float t1 = (-B - sq) / (2. * A), t2 = (-B + sq) / (2. * A);
+  float tn = min(t1, t2), tf = max(t1, t2);
+  float t = tn > 1. ? tn : tf;
+  if (t <= 1.) return -1.;
+  float y = ro.y + rd.y * t;
+  if (R0 + WK * (y - WY0) <= 0.) return -1.;
+  return t;
+}
+// one shell: premultiplied colour + alpha. fs: shell index 0 (inner, ragged) .. 2 (outer, solid)
+vec4 wallShell(vec3 ro, vec3 rd, float t, float fs, float P, float pixA, out float yHit) {
+  vec3 hp = ro + rd * t;
+  yHit = hp.y;
+  if (hp.y < WY0 - 300. || hp.y > WY1 + 220.) return vec4(0.);
+  vec2 d = hp.xz - VC; float rr = length(d);
+  vec2 er = d / max(rr, 1e-3);
+  // helical swirl: the sample point turns about the axis with height and time
+  float ang = uTime * (0.26 - 0.05 * fs) + hp.y * 0.0012 + fs * 2.1;
+  float ca = cos(ang), sa = sin(ang);
+  vec3 q = vec3(ca * d.x - sa * d.y, hp.y * 1.3, sa * d.x + ca * d.y) / 230. + vec3(fs * 5.3, 0., fs * 2.9);
+  float n = vtxN(q);
+  // ragged base with hanging lobes, lumpy rim, growing with the power
+  float yb = WY0 + 110. * (vtxN2(q * 0.33 + 9.) - 0.5) * 2. + 120. * (1. - smoothstep(0.1, 0.8, P));
+  float yt = WY1 + 120. * (vtxN2(q * 0.4 + 4.) - 0.5) * 2. - 160. * fs;
+  float prof = smoothstep(yb - 140., yb + 220., hp.y) * (1. - smoothstep(yt - 280., yt + 60., hp.y));
+  float grow = smoothstep(0.03, 0.85, P);
+  float thr = mix(1.15, 0.52 - 0.08 * fs, grow);
+  float dens = n * 0.95 + prof * 0.62 - thr;
+  float fw = t * pixA / (230. * max(abs(dot(rd, vec3(er.x, 0., er.y))), 0.25));
+  float aa = clamp(fw * 1.5, 0.015, 0.25);
+  float al = smoothstep(-aa, aa, dens) * smoothstep(0., 0.2, prof);
+  if (al <= 0.002) return vec4(0.);
+  // billow normal: the noise as a height field bulging toward the axis
+  vec3 tg = vec3(-er.y, 0., er.x);
+  float n0 = vtxN2(q), nT = vtxN2(q + vec3(ca * tg.x - sa * tg.z, 0., sa * tg.x + ca * tg.z) * 0.18), nU = vtxN2(q + vec3(0., 0.18 * 1.3, 0.));
+  vec3 Nin = normalize(vec3(-er.x, WK, -er.y));
+  vec3 nrm = normalize(Nin - tg * (nT - n0) / 0.18 * 0.9 - vec3(0., 1., 0.) * (nU - n0) / 0.18 * 0.9);
+  // light: the gold eye above the axis, the low sun behind the wall, warm bounce from the sunset city below
+  vec3 Le = normalize(vec3(VC.x, WY1 + 900., VC.y) - hp);
+  float de = clamp(dot(nrm, Le) * 0.6 + 0.4, 0., 1.);
+  float dq = de * 3.; dq = (floor(dq) + smoothstep(0.25, 0.75, fract(dq))) / 3.;
+  de = mix(de, dq, 0.45);
+  float hgt = smoothstep(yb, yt, hp.y);
+  float core = smoothstep(0., 0.5, dens);
+  vec3 body = mix(vec3(0.14, 0.085, 0.19), vec3(0.075, 0.06, 0.15), core * (0.4 + 0.6 * fs * 0.5));
+  body *= 0.85 + 0.3 * hgt;
+  float gl = uGold * 1.45 + P * 0.38;
+  vec3 col = body;
+  col += vec3(1.0, 0.56, 0.20) * gl * de * de * (0.18 + 0.82 * hgt * hgt) * (1. - 0.35 * fs);
+  float edge = 1. - smoothstep(0.0, 0.28, dens);
+  col += vec3(1.0, 0.62, 0.26) * gl * edge * hgt * 0.55;                                   // thin edges glow with the eye
+  float fwd = pow(max(dot(normalize(rd.xz + 1e-5), normalize(uSun.xz)), 0.), 3.);
+  col += vec3(1.25, 0.46, 0.22) * fwd * edge * (1. - hgt) * 0.9;                           // sun through the ragged base
+  col += vec3(0.42, 0.17, 0.18) * max(-nrm.y, 0.) * (1. - hgt) * 0.55;                     // sunset bounce on the undersides
+  float fl = uFlash * 0.6 + step(0.84, h13(vec3(floor(uTime * 9.), fs, 3.))) * smoothstep(0.5, 1.0, P) * 1.6 * smoothstep(0.55, 0.8, vn3(q * 0.35 + floor(uTime * 9.)));
+  col += mix(uFlashCol, vec3(0.75, 0.85, 1.0), step(uFlash, 0.05)) * fl * (0.4 + 0.6 * core) * (0.4 + 0.8 * edge);
+  return vec4(col * al, al);
+}
 vec3 vortex(vec3 col, vec3 rd, vec3 ro, float pixA) {
   float P = uPower;
-  if (rd.y <= 0.002) return col;
-  vec2 C = vec2(0., 30.);
-  float form = smoothstep(0.0, 0.25, P);
-  float tE = (1000. - ro.y) / rd.y; vec2 pe = ro.xz + rd.xz * tE - C; float rE = length(pe);
-  float eye = uGold * (1.6 * exp(-rE / 140.) + 0.45 * exp(-rE / 700.)) + P * 0.3 * exp(-rE / 600.);
-  col += vec3(1.0, 0.62, 0.22) * eye * form;
-  col = mix(col, col * vec3(0.72, 0.68, 0.86), 0.35 * P * (1. - uGold * 0.5) * smoothstep(0.08, 0.5, rd.y));
-  for (int k = 0; k < 4; k++) {
-    float fk = float(k);
-    float Y = 960. - fk * 140.;
-    float rin = 90. + fk * 150.;
-    float rout = 1500. + fk * 700.;
-    if (ro.y >= Y) continue;
-    float tp = (Y - ro.y) / rd.y;
-    vec2 p = ro.xz + rd.xz * tp - C;
-    float r = length(p);
-    if (r > rout) continue;
-    float ang = atan(p.y, p.x);
-    float sp = ang - 2.3 * log(r / 120. + 1.) + uTime * (0.34 - 0.05 * fk) + fk * 1.9;
-    vec3 q3 = vec3(cos(sp) * 3.4, sin(sp) * 3.4, r / 170. + fk * 4.1);
-    float nz = fbm3(q3);
-    float arms = 0.5 + 0.5 * sin(sp * 5. + nz * 3.5);
-    float m = smoothstep(rin, rin * 1.7, r) * (1. - smoothstep(rout * 0.5, rout, r));
-    float d0 = (nz * 0.8 + arms * 0.32) * m;
-    float thr = mix(1.2, 0.40, smoothstep(0.02, 0.9, P));
-    float fwp = tp * pixA / max(rd.y, 0.06);
-    float aa = clamp(fwp / 160., 0.012, 0.25);
-    float d = smoothstep(thr - aa, thr + aa, d0);
-    if (d <= 0.) continue;
-    float inner = exp(-r / 450.);
-    float edge = 1. - smoothstep(thr, thr + 0.22, d0);
-    vec3 base = mix(vec3(0.16, 0.10, 0.20), vec3(0.05, 0.045, 0.11), smoothstep(thr, thr + 0.35, d0));
-    vec3 cc = base;
-    cc += vec3(1.0, 0.55, 0.18) * (uGold * 1.1 + P * 0.25) * (inner + 0.12 * exp(-r / 1400.)) * (0.2 + 1.1 * edge);
-    float sl = pow(max(0.5 + 0.5 * dot(normalize(p + vec2(1e-3, 0.)), normalize(uSun.xz)), 0.), 3.);
-    cc += vec3(1.2, 0.42, 0.22) * 0.7 * sl * edge * (1. - inner);
-    float fl = uFlash * 0.7 + step(0.86, h12(vec2(floor(uTime * 9.), fk))) * smoothstep(0.55, 1.0, P) * 1.4 * vn(p / 300. + floor(uTime * 9.));
-    cc += mix(uFlashCol, vec3(0.75, 0.85, 1.0), step(uFlash, 0.05)) * fl * (0.35 + 0.65 * nz) * (0.5 + edge);
-    col = mix(col, cc, d * form);
+  float form = smoothstep(0.0, 0.2, P);
+  // which part of the sky: under the wall (the sunset gap), the wall, or the eye above the rim
+  float tO = wallHit(ro, rd, WR + 170.);
+  float yO = tO > 0. ? ro.y + rd.y * tO : (rd.y > 0. ? 1e5 : -1e5);
+  float above = smoothstep(WY1 - 150., WY1 + 250., yO);
+  // the storm darkens and cools the sky it covers; the eye glows gold
+  float cover = smoothstep(WY0 - 260., WY0 + 80., yO) * form;
+  col = mix(col, col * vec3(0.62, 0.58, 0.80), 0.55 * cover * (1. - above));
+  if (rd.y > 0.) {
+    vec3 E = normalize(vec3(VC.x, WY1 + 1400., VC.y) - ro);
+    float ce = max(dot(rd, E), 0.);
+    float tp = (WY1 + 900. - ro.y) / max(rd.y, 0.02); vec2 pe = ro.xz + rd.xz * tp - VC; float rE = length(pe);
+    float sp = atan(pe.y, pe.x) - 2.6 * log(rE / 160. + 1.) + uTime * 0.45;
+    float arms = 0.5 + 0.5 * sin(sp * 3. + 2.5 * vn(pe / 420. + 3.));
+    float gE = (uGold * 1.9 + P * 0.42) * form;
+    vec3 eye = vec3(1.0, 0.60, 0.24) * gE * (0.55 + 0.9 * pow(ce, 6.) + 2.2 * pow(ce, 40.)) * mix(0.7, 1.25, arms);
+    eye += vec3(1.0, 0.85, 0.55) * gE * 1.6 * exp(-rE / 260.);
+    col = mix(col, col * 0.45 + eye, above);
   }
-  return col;
+  // the wall: three shells, inner first
+  vec4 acc = vec4(0.);
+  for (int i = 0; i < 3; i++) {
+    float fs = float(i);
+    float t = wallHit(ro, rd, WR + fs * 80.);
+    if (t < 0.) continue;
+    float yH;
+    vec4 c = wallShell(ro, rd, t, fs, P, pixA, yH);
+    acc.rgb += (1. - acc.a) * c.rgb; acc.a += (1. - acc.a) * c.a;
+    if (acc.a > 0.995) break;
+  }
+  acc *= form;
+  return col * (1. - acc.a) + acc.rgb;
 }
 
 void main() {
@@ -384,6 +461,16 @@ void main() {
     col = mix(col, ac.rgb, ac.a);                     // the dappled sheet always sits behind the towers
     col = col * (1. - cu.a) + cu.rgb;
   }
+  // aerial haze: the last degrees above the horizon melt into the fog colour of the far sea, most toward the sun
+  {
+    float e = abs(rd.y);
+    vec2 hz = normalize(rd.xz + vec2(1e-6, 0.)), hs = normalize(uSun.xz);
+    float ts = pow(0.5 + 0.5 * dot(hz, hs), 2.);
+    float hw = (1. - smoothstep(0.0, mix(0.03, 0.06, ts), e));
+    hw = hw * hw * (3. - 2. * hw);
+    vec3 hc = uFog * (1. + 0.6 * ts) + sunGlow(normalize(vec3(rd.x, 0.004, rd.z)), sunAng) * 0.35;
+    col = mix(col, hc, hw * mix(0.45, 0.8, ts) * (1. - uCalm * 0.5));
+  }
   if (uCalm < 0.5 && uPower > 0.001) col = vortex(col, rd, ro, pixA);
   gl_FragColor = vec4(max(col, 0.), 1.);
 }
@@ -398,7 +485,7 @@ export default class Sky {
     this.uniforms = {
       uSun: { value: L.sunDir.clone().normalize() },
       uTime: { value: 0 }, uPower: { value: 0 }, uGold: { value: 0 }, uFlash: { value: 0 }, uCalm: { value: 0 },
-      uFlashCol: { value: new THREE.Color(1, 1, 1) },
+      uFlashCol: { value: new THREE.Color(1, 1, 1) }, uFog: { value: L.fogColor.clone() },
       uSph: { value: tex }, uCB: { value: CB }, uCI: { value: CI },
     };
     this.material = new THREE.ShaderMaterial({
@@ -441,5 +528,7 @@ export default class Sky {
     u.uFlash.value = S.flash ?? 0;
     const fc = S.flashColor ?? [1, 1, 1];
     u.uFlashCol.value.setRGB(fc[0], fc[1], fc[2]);
+    const fog = this.ctx.scene.fog;
+    u.uFog.value.copy(fog?.color ?? S.light.fogColor);
   }
 }

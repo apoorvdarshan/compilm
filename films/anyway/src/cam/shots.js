@@ -74,6 +74,34 @@ function slerpDir(a, b, k) {
   return an.multiplyScalar(Math.sin((1 - k) * om) / s).add(bn.multiplyScalar(Math.sin(k * om) / s));
 }
 
+// tan(vfov/2) needed so every point sits inside the frame (composed for 9:16), with the camera rolled by `roll`
+function fitTan(pos, look, pts, roll = 0, aspect = 9 / 16) {
+  const f = look.clone().sub(pos).normalize();
+  const r = new THREE.Vector3().crossVectors(f, UP).normalize();
+  const u = new THREE.Vector3().crossVectors(r, f);
+  const c = Math.cos(roll), s = Math.sin(roll);
+  let m = 0;
+  for (const p of pts) {
+    const d = p.clone().sub(pos), z = d.dot(f);
+    if (z < 0.5) continue;
+    const x0 = d.dot(r) / z, y0 = d.dot(u) / z;
+    m = Math.max(m, Math.abs(-s * x0 + c * y0), Math.abs(c * x0 + s * y0) / aspect);
+  }
+  return m;
+}
+const fovOfTan = (k) => (2 * Math.atan(k)) / DEG;
+// a sampled track { t0, dt, p: [Vector3] }: linear lookup, and a smoothed one (triangle window of half-width w seconds)
+function trackLin(tr, t) {
+  const f = clamp((t - tr.t0) / tr.dt, 0, tr.p.length - 1.001), i = Math.floor(f);
+  return tr.p[i].clone().lerp(tr.p[i + 1], f - i);
+}
+function trackSmooth(tr, t, w) {
+  if (!(w > 0)) return trackLin(tr, t);
+  const acc = new THREE.Vector3(); let n = 0;
+  for (let k = -6; k <= 6; k++) { const a = 1 - Math.abs(k) / 7; acc.addScaledVector(trackLin(tr, t + (k / 6) * w), a); n += a; }
+  return acc.multiplyScalar(1 / n);
+}
+
 export default class Cameras {
   constructor(ctx) {
     this.ctx = ctx;
@@ -95,24 +123,40 @@ export default class Cameras {
     this.measured = true;
     const take = (key, v) => { if (v && Number.isFinite(v.x) && v.distanceTo(this.J[key]) < 12) this.J[key].copy(v); };
     const mid = (a, b) => a.clone().add(b).multiplyScalar(0.5);
+    const film = this.ctx.film, savedS = film?.S, cam = this.ctx.camera, savedPos = cam?.position.clone();
+    // characters may re-pose themselves to film.S.t inside joint(): point film.S at the time being sampled
+    const poseAt = (ch, t) => { const S = state(t); if (film) film.S = S; ch.update?.(t, S); };
     try {
       const ape = this.ctx.get('ape');
       if (ape?.joint) {
-        const t = 3.3; ape.update?.(t, state(t));
+        poseAt(ape, 3.3);
         const j = (n) => ape.joint(n, new THREE.Vector3());
         take('apeHead', j('head')); take('apeEyes', mid(j('eyeL'), j('eyeR'))); take('apeMouth', j('mouth'));
         take('apeChest', j('chest')); take('apeCrystal', j('crystal')); take('apeHair', j('hairTop'));
+        // the flight (E): his chest from the hit to the splash, as the real character draws it
+        const tr = { t0: T.hit, dt: 0.05, p: [] };
+        for (let t = T.hit; t <= T.splash + 0.1; t += tr.dt) { poseAt(ape, t); const v = ape.joint('chest', new THREE.Vector3()); if (!Number.isFinite(v.x)) throw new Error('bad'); tr.p.push(v); }
+        if (tr.p.length > 4) this.apeTr = tr;
       }
     } catch (e) { /* keep the defaults */ }
     try {
       const liz = this.ctx.get('lizard');
       if (liz?.joint) {
-        const t = 16.4; liz.update?.(t, state(t));
+        if (cam) cam.position.set(68, 44, 168);                 // F's camera: the lizard looks at it during "...anyway."
+        poseAt(liz, 16.4);
         const j = (n) => liz.joint(n, new THREE.Vector3());
         take('lizHead', j('head')); take('lizEyes', mid(j('eyeL'), j('eyeR'))); take('lizMouth', j('mouth')); take('lizChest', j('chest'));
+        const tr = { t0: 15.6, dt: 0.05, p: [] };
+        for (let t = tr.t0; t <= 19.9; t += tr.dt) { poseAt(liz, t); const v = liz.joint('head', new THREE.Vector3()); if (!Number.isFinite(v.x)) throw new Error('bad'); tr.p.push(v); }
+        if (tr.p.length > 4) this.lizTr = tr;
       }
     } catch (e) { /* keep the defaults */ }
+    if (film) film.S = savedS;
+    if (cam && savedPos) cam.position.copy(savedPos);
   }
+
+  // the ape's chest in flight: the measured track when we have it, else the story's arc
+  apeTrack(t) { return this.apeTr ? trackSmooth(this.apeTr, t, 0.08) : this.apeBody(t); }
 
   // where the ape's body is while flying (root from story.apeFlight, lifted to the chest and turned by the tumble)
   apeBody(t) {
@@ -159,36 +203,49 @@ export default class Cameras {
     const cr = this.J.apeCrystal;
     const toC = cr.clone().sub(pos);
     const pc = pitchOf(toC) / DEG, yc = yawOf(toC) / DEG;
-    // down the lane -> up into the sky as the meteor comes over the rooftops -> settle on the shoulder for the hit
-    // the meteor (fx/meteor.js) enters at the upper left at ~0.55 s at ~34° up and dives onto the shoulder:
-    // tilt up to meet it and drift left with it, hold while it comes down, settle on the shoulder for the hit
-    const pitch = keys([[0, -4.5], [0.5, -4], [1.15, pc + 1.5], [1.8, pc + 2.2], [2.15, pc], [2.6, pc + 0.5]], t);
-    const yaw = keys([[0, 1.5], [0.5, 1.0], [1.15, -4.0], [1.8, yc - 1.2], [2.15, yc], [2.6, yc]], t);
+    // the hit framing: his crystal shoulder and face through the gap in the lane trees, a little low so the
+    // meteor's last dive has sky above it
+    const fp = cr.clone().lerp(this.J.apeHead, 0.55).add(V(0, -3, 0));
+    const toF = fp.clone().sub(pos);
+    const pf = pitchOf(toF) / DEG, yf = yawOf(toF) / DEG;
+    // down the lane -> up into the sky to meet the meteor (fx/meteor.js: enters upper left ~0.55 s, ~34° up) ->
+    // follow its dive while the lens pushes in on the ape -> hold on him for the hit
+    const pitch = keys([[0, -4.5], [0.5, -4], [1.15, pc + 1.5], [1.7, pf + 2.4], [2.1, pf], [2.6, pf + 0.3]], t);
+    const yaw = keys([[0, 1.5], [0.5, 1.0], [1.15, -4.0], [1.7, yf - 1.0], [2.1, yf], [2.6, yf + 0.15]], t);
     const look = pos.clone().addScaledVector(dirYP(yaw * DEG, pitch * DEG), 100);
-    const fov = keys([[0, mm(23)], [0.9, mm(23)], [2.15, mm(30)], [2.6, mm(31)]], t);
+    // lens (mm): wide down the lane, then a long push onto the ape as the meteor dives, a small punch on the hit
+    const lens = keys([[0, 23], [0.9, 23], [1.45, 27], [2.1, 64], [2.6, 68]], t);
+    const fov = mm(lens) * (1 - 0.09 * clamp(punch(t, T.impact, 0.06, 0.25)));
     const roll = (0.35 * Math.sin(ph * 0.5 + 0.2) * walk - 0.6 * smooth(0.9, 1.8, t) * (1 - smooth(1.8, 2.4, t))) * DEG;
     return { pos, look, fov, roll, near: 0.08, hand: 0.12, shake: 1.0,
-      shadow: shadowBox([...box(L.x - 9, L.x + 9, 0, 9, L.z0 - 15, pos.z + 4)], 34) };
+      shadow: { center: [-10, 6, 225], radius: 48 } };
   }
 
   // ---------------------------------------------------------------- B 2.6–4.4 tight on the ape
   B(t, S) {
-    const E = this.J.apeEyes, C = this.J.apeCrystal, M = this.J.apeMouth;
-    // low angle from his front-left (screen-left = the crystal side), creeping in
+    const E = this.J.apeEyes, C = this.J.apeCrystal, M = this.J.apeMouth, Hr = this.J.apeHair;
+    // low angle from his front-left (screen-left = the crystal side), far enough back that the whole face (15.5 m
+    // wide) plus the shoulder crystal fit even at the tightest punch; creeping in a little
     const creep = easeInOut((t - 2.6) / 1.8);
-    const pos = V(-17, 37, 79).lerp(V(-14, 38.5, 73), creep);
-    // the aim climbs from the glowing shoulder up the neck to the eyes as the veins crawl
+    const dir = V(-0.31, -0.17, 0.94).normalize();
+    const pos = E.clone().addScaledVector(dir, lerp(63, 57, creep)).add(V(lerp(-1.5, 0, creep), 0, 0));
+    // what must stay in frame at the tightest punch: both cheeks, the crown, the chin, the crystal and its glow
+    const hw = 7.75;
+    const pts = [V(E.x - hw, E.y, E.z - 3), V(E.x + hw, E.y, E.z - 3), V(E.x - hw * 0.8, E.y + 6, E.z - 4), V(E.x + hw * 0.8, E.y + 6, E.z - 4),
+      Hr.clone().add(V(0, 1, 0)), M.clone().add(V(0, -3.5, 0)), C.clone().add(V(-3, 0, 0)), C.clone().add(V(0, 3, 0)), C.clone().add(V(0, -3, 0))];
+    const bb = pts.reduce((a, p) => { a.min.min(p); a.max.max(p); return a; }, { min: V(1e9, 1e9, 1e9), max: V(-1e9, -1e9, -1e9) });
+    const aimT = bb.min.clone().add(bb.max).multiplyScalar(0.5).add(V(0, -1.2, 0));
+    // the aim climbs from the glowing shoulder up the neck to the face as the veins crawl
     const climb = easeInOut5(inv(2.72, 3.28, t));
-    const shoulder = C.clone().lerp(M, 0.35).add(V(1.5, 2, 0));
-    const face = E.clone().lerp(M, 0.25);
-    let aim = shoulder.clone().lerp(face, climb);
+    const shoulder = C.clone().lerp(M, 0.4).add(V(0.5, -1, 0));
     const p1 = punch(t, T.zoom1), p2 = punch(t, T.zoom2);
-    aim.lerp(E.clone().add(V(0, 0.4, 0)), clamp(p1 * 0.9) * 0.8 + clamp(p2) * 0.2);
-    const fov = mm(38) * Math.pow(0.6, p1) * Math.pow(0.62, p2);
-    const roll = (-2.5 * clamp(p1) + 6.5 * clamp(p2) + 1.5 * (1 - climb)) * DEG;
-    const look = aim;
-    return { pos, look, fov, roll, near: 1, hand: 0.22, shake: 1.2,
-      shadow: shadowBox(box(-24, 18, 30, 66, 18, 46), 30) };
+    const aim = shoulder.clone().lerp(aimT, Math.max(climb * 0.85, clamp(p1)));
+    const roll = (-2.5 * clamp(p1) + 4.5 * clamp(p2) + 1.5 * (1 - climb)) * DEG;
+    // lens: 1.45x the tight fit before the punches, 1.2x after the first, the fit (with a 10% margin) after the second
+    const tight = fitTan(pos, aimT, pts, 4.5 * DEG) * 1.1;
+    const fov = fovOfTan(tight * 1.45 * Math.pow(1.2 / 1.45, p1) * Math.pow(1 / 1.2, p2));
+    return { pos, look: aim, fov, roll, near: 1, hand: 0.22, shake: 1.2,
+      shadow: shadowBox(box(-26, 18, 26, 66, 18, 50), 32) };
   }
 
   // ---------------------------------------------------------------- C1 4.4–7.2 low heroic wide
@@ -256,29 +313,38 @@ export default class Cameras {
   // ---------------------------------------------------------------- E 13.0–16.0 bye
   E(t, S) {
     const u = inv(13.0, 16.0, t);
-    const pos = V(-37, 16, 116).lerp(V(-36.5, 15.2, 111.5), easeInOut(u));
-    const hold = V(50, 52, -784);                                                // sun in the left third, his fall line in the right third
-    const ape = this.apeBody(Math.min(t, T.splash - 0.05));
-    const lead = ape.clone().add(V(-60, -30, 0));                                  // keep him in the upper right, the sun coming into frame
-    const k = easeInOut(inv(13.15, 14.35, t));
-    const tgt = lead.clone().lerp(hold, k);
-    const look = tgt;
-    const fov = keys([[13.0, mm(25)], [14.0, mm(26)], [16.0, mm(29)]], t);
+    const pos = V(-37.5, 12.5, 119).lerp(V(-36.5, 11.5, 114.5), easeInOut(u));
+    const ape = this.apeTrack(Math.min(t, T.splash - 0.02));
+    // the hold: the sun at the left edge, the upside-down house landing low centre (LAYOUT.house), his fall line
+    // (the twinkle, then the splash) in the right third
+    const hold = pos.clone().addScaledVector(dirYP(4.5 * DEG, 1.0 * DEG), 1000);
+    // early on lean toward him so the tumble reads, then settle into the hold before the house lands (14.4)
+    const lean = 0.45 * (1 - smooth(13.3, 14.2, t));
+    const dir = slerpDir(hold.clone().sub(pos), ape.clone().sub(pos), lean);
+    const look = pos.clone().addScaledVector(dir, 200);
+    const fov = keys([[13.0, 50], [13.4, 52], [14.25, 69], [16.0, 70]], t);
     const roll = keys([[13.0, -2.2], [14.2, -0.4], [16, 0]], t) * DEG;
     return { pos, look, fov, roll, near: 0.5, hand: 0.09, shake: 0.6,
-      shadow: shadowBox(box(-80, 25, 0, 22, 20, pos.z + 3), 70) };
+      shadow: shadowBox(box(-80, 25, 0, 30, 30, pos.z + 3), 72) };
   }
 
   // ---------------------------------------------------------------- F 16.0–19.4 "…anyway."
   F(t, S) {
-    const Eye = this.J.lizEyes, M = this.J.lizMouth;
-    const face = Eye.clone().lerp(M, 0.42);
-    const push = easeInOut(inv(16.0, 18.6, t));
-    const pos = face.clone().add(V(4.5, -3.2, 58).lerp(V(3.4, -2.6, 45), 0.35 * push + 0.65 * push * push));
-    const look = face.clone().add(V(0, -0.6, 0));
-    const fov = mm(70);
+    // his head, smoothed (no walk bob in the camera): measured from the real lizard, else the rest pose
+    const hd = this.lizTr ? trackSmooth(this.lizTr, t, 0.35) : this.J.lizHead.clone();
+    const h0 = this.lizTr ? trackSmooth(this.lizTr, 16.0, 0.35) : this.J.lizHead.clone();
+    // a slow push for the line, then ease back as he turns toward us and wanders off (18.4+)
+    const push = easeInOut(inv(16.0, 18.4, t)), back = easeInOut(inv(18.3, 19.4, t));
+    const dist = lerp(92, 85, push) + 11 * back;
+    // in front of him, a touch right, below his eyes (a gentle low angle); the camera trails part of his sideways move
+    const off = V(0.07, -0.13, 1).normalize().multiplyScalar(dist);
+    const pos = V(lerp(h0.x, hd.x, 0.6), lerp(h0.y, hd.y, 0.5), lerp(h0.z, hd.z, 0.6)).add(off);
+    // head in the upper third, chest in the lower third (the subtitle sits there)
+    const look = hd.clone().add(V(0, -0.11 * dist, 0));
+    const fov = 34;
+    const L = LAYOUT.lizard;
     return { pos, look, fov, roll: 0, near: 1, hand: 0.05, shake: 0.4,
-      shadow: shadowBox(box(LAYOUT.lizard[0] - 26, LAYOUT.lizard[0] + 30, 26, 70, LAYOUT.lizard[2] - 20, LAYOUT.lizard[2] + 30), 36) };
+      shadow: shadowBox(box(L[0] - 27, L[0] + 38, 15, 72, L[2] - 20, L[2] + 35), 44) };
   }
 
   // ---------------------------------------------------------------- G 19.4–21.0 end card

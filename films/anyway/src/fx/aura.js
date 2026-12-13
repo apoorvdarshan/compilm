@@ -9,9 +9,14 @@ import * as THREE from 'three';
 import { T, smooth, clamp, lerp, hash, apeFlight } from '../story.js';
 
 const NCAP = 12;
+// Four cel tones per palette, outermost to innermost: rim (deep, saturated outer band), mid, inner (light), core (white-hot),
+// plus line (the drawn edges / crackle) and light (the PointLight). Scene-linear values chosen so the film's tone curve
+// keeps them saturated (peaks ~0.5–1.4); only the core and the drawn lines go hot enough to bloom.
+// pre: the crystal-charged ki before the transformation (electric blue → azure → pale cyan → white)
+// gold: after T.gold (deep orange → rich gold → yellow → warm white)
 const PAL = {
-  pre: { core: [1.0, 1.0, 0.96], mid: [1.0, 0.92, 0.58], rim: [0.28, 0.76, 1.0], light: [0.8, 0.92, 1.0] },
-  gold: { core: [1.0, 0.94, 0.7], mid: [1.0, 0.64, 0.09], rim: [1.0, 0.27, 0.02], light: [1.0, 0.64, 0.22] },
+  pre: { rim: [0.03, 0.13, 1.0], mid: [0.07, 0.45, 1.0], inner: [0.22, 0.82, 1.0], core: [0.88, 0.97, 1.0], line: [0.6, 0.95, 1.0], light: [0.55, 0.78, 1.0] },
+  gold: { rim: [1.0, 0.2, 0.01], mid: [1.0, 0.48, 0.03], inner: [1.0, 0.74, 0.13], core: [1.0, 0.95, 0.72], line: [1.0, 0.78, 0.25], light: [1.0, 0.62, 0.2] },
 };
 
 const NOISE = /* glsl */ `
@@ -44,8 +49,8 @@ void main() {
 const FLAME_FS = /* glsl */ `
 #define NCAP ${NCAP}
 uniform vec4 uCap[NCAP]; uniform float uCapR[NCAP];
-uniform vec2 uDir, uFeet; uniform float uLift, uWidth, uTaper, uStep, uReveal, uInt, uLayer, uSeed, uScale, uHot, uCrackle;
-uniform vec3 uCore, uMid, uRim;
+uniform vec2 uDir, uFeet; uniform float uLift, uWidth, uTaper, uStep, uReveal, uInt, uOp, uLayer, uSeed, uScale, uHot, uCrackle;
+uniform vec3 uCore, uMid, uRim, uIn, uLine;
 varying vec2 vP; varying vec3 vW;
 ${NOISE}
 float sdCap(vec2 p, vec4 c, float r) { vec2 pa = p - c.xy, ba = c.zw - c.xy; float h = clamp(dot(pa, ba) / max(dot(ba, ba), 1e-4), 0.0, 1.0); return length(pa - ba * h) - r; }
@@ -57,52 +62,54 @@ void main() {
   vec2 side = vec2(uDir.y, -uDir.x);
   float hh = dot(p - uFeet, uDir), xx = dot(p - uFeet, side);
   // tongues sway sideways more the higher they climb
-  float sway = (aurN(vec2(hh * 0.016 / sc - uStep * 1.1, uSeed * 3.7)) - 0.5) * 12.0 * sc * smoothstep(10.0 * sc, 70.0 * sc, hh);
+  float sway = (aurN(vec2(hh * 0.016 / sc - uStep * 1.1, uSeed * 3.7)) - 0.5) * 10.0 * sc * smoothstep(10.0 * sc, 70.0 * sc, hh);
   vec2 pw = p + side * sway;
   float d0 = body(p);
-  // the body's distance field smeared along the flow into tapering cones -> a tall flame envelope;
+  // the body's distance field smeared along the flow into tapering cones -> a flame envelope hugging his silhouette;
   // the smear length changes along his width and in time, so separate tongues rise to different heights
-  float L = uLift * (0.4 + 1.0 * aurN(vec2(xx * 0.055 / sc + uSeed, uStep * 0.85)));
-  float dF = body(pw);
-  for (int i = 1; i <= 6; i++) { float s = L * float(i) / 6.0; dF = min(dF, body(pw - uDir * s) + s * uTaper); }
+  float L = uLift * (0.3 + 1.15 * aurN(vec2(xx * 0.075 / sc + uSeed, uStep * 0.85)));
+  // (measured from his outline, never from deep inside the body: the smeared interior would turn the whole envelope white-hot)
+  float dF = max(body(pw), 0.0);
+  for (int i = 1; i <= 6; i++) { float s = L * float(i) / 6.0; dF = min(dF, max(body(pw - uDir * s), 0.0) + s * uTaper); }
   // upward-scrolling, vertically stretched noise cuts the envelope into hard-edged tongues; ridged noise gives them
   // sharp spines and pointed tips, broad noise makes them lean and breathe
   float outer = clamp(dF / uWidth, 0.0, 1.8);
-  float n1 = aurF(vec2(xx * 0.055 / sc + uSeed, hh * 0.018 / sc - uStep * 1.5));
-  float r1 = 1.0 - abs(2.0 * aurN(vec2(xx * 0.1 / sc - uSeed, hh * 0.017 / sc - uStep * 2.1)) - 1.0);
-  float n2 = aurN(vec2(xx * 0.24 / sc + 2.0 * uSeed, hh * 0.05 / sc - uStep * 3.3));
+  float n1 = aurF(vec2(xx * 0.08 / sc + uSeed, hh * 0.02 / sc - uStep * 1.5));
+  float r1 = 1.0 - abs(2.0 * aurN(vec2(xx * 0.15 / sc - uSeed, hh * 0.018 / sc - uStep * 2.1)) - 1.0);
+  float n2 = aurN(vec2(xx * 0.3 / sc + 2.0 * uSeed, hh * 0.05 / sc - uStep * 3.3));
   float F = 1.0 - dF / uWidth;
-  F += (n1 - 0.5) * 0.85 * (0.3 + 0.7 * outer);
-  F += (r1 - 0.6) * 1.5 * smoothstep(0.05, 0.9, outer);
-  F += (n2 - 0.5) * 0.28;
+  F += (n1 - 0.5) * 0.9 * (0.3 + 0.7 * outer);
+  F += (r1 - 0.62) * 1.7 * smoothstep(0.05, 0.9, outer);
+  F += (n2 - 0.5) * 0.22;
   // eruption: the flames climb up from the ground
   F -= 2.5 * smoothstep(uReveal - 12.0 * sc, uReveal, hh);
-  float bR = aurBand(F, 0.12), bM = aurBand(F, 0.42), bI = aurBand(F, 0.72), bC = aurBand(F, 0.93);
-  float tip = smoothstep(30.0 * sc, 110.0 * sc, hh);
-  vec3 rim = mix(uRim, uMid, 0.2 * tip), mid = uMid, inner = mix(uMid, uCore, 0.55);
-  vec3 col;
+  float bR = aurBand(F, 0.1), bM = aurBand(F, 0.42), bI = aurBand(F, 0.72), bC = aurBand(F, 0.9);
+  vec3 col; float a;
   if (uLayer < 0.5) {
-    float halo = exp(-max(dF, 0.0) / (uWidth * 0.7)) * 0.08 * (1.0 - bR);
-    // flat cel fills, each tongue edged by a brighter drawn line
-    float lR = aurLine(F, 0.12), lM = aurLine(F, 0.42), lI = aurLine(F, 0.72);
-    // fills are saturated and thin (the sky shows through), the drawn edges carry the light, the core is white-hot
-    vec3 rimF = pow(rim, vec3(1.6)), midF = pow(mid, vec3(1.5));
-    col = rim * halo + rimF * 0.13 * (bR - bM) + midF * 0.2 * (bM - bI) + inner * 0.34 * (bI - bC) + uCore * 1.35 * uHot * bC;
-    col += rim * 0.6 * lR * (1.0 - bM) + mid * 0.62 * lM * (1.0 - bI) + inner * 0.7 * lI * (1.0 - bC);
+    // flat cel fills with real cover (premultiplied: col is what is added, a is how much of what lies behind is hidden):
+    // a deep saturated outer band that replaces the sky, then brighter bands stepping in to a white-hot core
+    float wR = bR - bM, wM = bM - bI, wI = bI - bC;
+    col = uRim * 0.62 * wR + uMid * 0.95 * wM + uIn * 0.95 * wI + uCore * 2.2 * uHot * bC;
+    a = 0.66 * wR + 0.84 * wM + 0.93 * wI + 0.97 * bC;
+    // drawn edges: a crisp saturated line on the outer boundary, lighter lines between the inner bands
+    float lR = aurLine(F, 0.1), lM = aurLine(F, 0.42), lI = aurLine(F, 0.72);
+    col += uLine * 0.75 * lR * (1.0 - bM) + uIn * 0.45 * lM * (1.0 - bI) + uCore * 0.6 * lI * (1.0 - bC);
+    a = max(a, 0.75 * lR);
+    // the crystal's electric crackle in the outer band (before the gold)
+    col += uLine * uCrackle * aurBand(aurN(vec2(xx * 0.4 / sc + uStep * 7.0, hh * 0.4 / sc)), 0.86) * wR * 0.9;
   } else {
-    // front sheet: only the tongues that lick across his outline, and faint rising streaks over the body
-    float n3 = aurF(vec2(xx * 0.08 / sc - 3.1, hh * 0.025 / sc - uStep * 1.9));
-    float r3 = 1.0 - abs(2.0 * aurN(vec2(xx * 0.13 / sc + 4.0, hh * 0.02 / sc - uStep * 2.4)) - 1.0);
+    // front sheet: only the tongues that lick across his outline (the body stays readable behind them)
+    float n3 = aurF(vec2(xx * 0.1 / sc - 3.1, hh * 0.025 / sc - uStep * 1.9));
+    float r3 = 1.0 - abs(2.0 * aurN(vec2(xx * 0.16 / sc + 4.0, hh * 0.02 / sc - uStep * 2.4)) - 1.0);
     float Ff = 1.0 - dF / uWidth + (n3 - 0.5) * 1.1 + (r3 - 0.6) * 0.9;
-    float edge = smoothstep(-4.0 * sc, -1.0 * sc, d0) * (1.0 - smoothstep(0.0, 2.5 * sc, d0));
+    float edge = smoothstep(-3.5 * sc, -1.0 * sc, d0) * (1.0 - smoothstep(0.0, 2.5 * sc, d0));
     float lick = aurBand(r3, 0.84);
     float fM = aurBand(Ff, 0.98) * lick, fC = aurBand(Ff, 1.3) * aurBand(r3, 0.93);
-    float streak = aurBand(aurN(vec2(xx * 0.7 / sc + uSeed, hh * 0.011 / sc - uStep * 2.4)), 0.88) * (1.0 - smoothstep(-3.0 * sc, 0.0, d0));
-    col = (mid * 0.55 * (fM - fC) + inner * 1.0 * fC) * edge + mid * streak * 0.05;
+    col = (uMid * 0.75 * (fM - fC) + uIn * 1.5 * fC) * edge;
+    a = (0.5 * (fM - fC) + 0.65 * fC) * edge;
   }
-  // pale, crystal-infected crackle before the gold
-  col += uRim * uCrackle * aurBand(aurN(vec2(xx * 0.4 / sc + uStep * 7.0, hh * 0.4 / sc)), 0.86) * bR * 0.5;
-  gl_FragColor = vec4(col * uInt * aurFog(vW), 1.0);
+  float fogK = aurFog(vW);
+  gl_FragColor = vec4(col * uInt * fogK, clamp(a * uOp * fogK, 0.0, 1.0));
 }
 `;
 
@@ -117,7 +124,7 @@ void main() {
   float sp = mix(0.55, 1.5, aSeed.x);
   float life = fract(uTime * sp * 0.42 + aSeed.y);
   float ang = aSeed.z * 6.28318 + uTime * (aSeed.w - 0.5) * 0.8;
-  float rad = uRadius * (0.3 + 1.25 * pow(aSeed.w, 0.8)) * (1.0 - 0.4 * life);
+  float rad = uRadius * (0.35 + 0.8 * pow(aSeed.w, 0.8)) * (1.0 - 0.4 * life);
   float y = life * uHeight * mix(0.45, 1.35, aSeed2.x);
   vec3 c = uOrigin + vec3(cos(ang) * rad, y, sin(ang) * rad);
   vec3 camR = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]);
@@ -154,7 +161,7 @@ void main() {
     vec2 d = abs(q);
     a = max(0.0, 1.0 - (d.x * 9.0 + d.y)) + max(0.0, 1.0 - (d.y * 9.0 + d.x)) + max(0.0, 1.0 - length(q) * 2.6);
   }
-  gl_FragColor = vec4(vCol * 2.6 * a * vA, 1.0);
+  gl_FragColor = vec4(vCol * 2.0 * a * vA, 1.0);
 }
 `;
 
@@ -189,7 +196,7 @@ void main() {
     rip += (1.0 - smoothstep(0.5 - fw, 1.6 + fw, abs(rr - Rk))) * pow(1.0 - ph, 1.5);
   }
   float shock = (1.0 - smoothstep(1.5, 6.0 + uShock * 0.04, abs(r - uShock))) * uShockA * (0.7 + 0.3 * aurN(vec2(a * 12.0, 3.0)));
-  vec3 col = uMid * pool * 0.7 + uCore * line * 2.6 + uMid * glow * 0.55 + uRim * line2 * 1.3 + uMid * rays * 0.7 + uRim * rip * 1.1 + uCore * shock * 2.4;
+  vec3 col = uMid * pool * 0.3 + uCore * line * 2.6 + uMid * glow * 0.4 + uRim * line2 * 1.3 + uMid * rays * 0.7 + uRim * rip * 1.1 + uCore * shock * 2.4;
   float zm = smoothstep(uZMin - 2.0, uZMin + 4.0, vW.z);
   gl_FragColor = vec4(col * uAmt * zm * aurFog(vW), 1.0);
 }
@@ -202,7 +209,7 @@ void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vN = norma
 `;
 const PILLAR_FS = /* glsl */ `
 uniform float uTime, uAmt, uBase, uBodyTop, uH;
-uniform vec3 uCore, uMid, uRim;
+uniform vec3 uCore, uMid, uRim, uIn;
 varying vec3 vW, vN; varying vec2 vUv;
 ${NOISE}
 void main() {
@@ -214,9 +221,10 @@ void main() {
   float st = aurBand(aurN(vec2(vUv.x * 46.0, y * 0.005 - uTime * 1.5)), 0.74);
   float st2 = aurBand(aurN(vec2(vUv.x * 90.0 + 5.0, y * 0.012 - uTime * 2.4)), 0.8);
   float fadeTop = exp(-y / uH);
-  float bodyMask = mix(0.03, 1.0, smoothstep(uBodyTop * 0.9, uBodyTop * 1.5, y));
+  float bodyMask = smoothstep(uBodyTop * 0.95, uBodyTop * 1.6, y);
   float baseFade = smoothstep(0.0, 6.0, y);
-  vec3 col = uMid * vol * 0.45 * bodyMask + uCore * edge * 0.55 + (uMid * st * 0.5 + uCore * st2 * 0.35) * ndv * bodyMask;
+  // a light column made of crisp rising streaks; the broad fill and the silhouette edges stay faint (no frosted-glass wall)
+  vec3 col = uMid * vol * 0.06 * bodyMask + uIn * edge * 0.06 * bodyMask + (uMid * st * 0.45 + uCore * st2 * 0.35) * pow(ndv, 1.5) * bodyMask;
   gl_FragColor = vec4(col * fadeTop * baseFade * uAmt * aurFog(vW), 1.0);
 }
 `;
@@ -228,7 +236,7 @@ varying vec2 vP; varying vec3 vW;
 void main() { vec2 q = position.xy * uSize; vec3 w = uP0 + uRt * q.x + uUp * q.y; vP = q; vW = w; gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0); }
 `;
 const BURST_FS = /* glsl */ `
-uniform float uR, uAmt, uSeed, uRing;
+uniform float uR, uAmt, uSeed, uRing, uCoreR;
 uniform vec3 uCore, uMid, uRim;
 varying vec2 vP; varying vec3 vW;
 ${NOISE}
@@ -243,12 +251,12 @@ void main() {
   float wid = mix(0.12, 0.48, aurH1(k * 2.31 + uSeed));
   float spikeF = wid * (1.0 - r / len) - abs(la - off);
   float spike = aurBand(spikeF, 0.0) * step(0.05, r);
-  float coreF = 0.06 - r + (aurN(vec2(a * 4.0, uSeed)) - 0.5) * 0.04;
+  float coreF = uCoreR - r + (aurN(vec2(a * 4.0, uSeed)) - 0.5) * 0.4 * uCoreR;
   float core = aurBand(coreF, 0.0);
   float glow = exp(-r * 3.2);
   float ring = (1.0 - smoothstep(0.0, 0.035, abs(r - uRing))) * step(0.01, uRing);
   float lineK = aurLine(spikeF, 0.0) * step(0.05, r);
-  vec3 col = uMid * glow * 0.35 + uRim * spike * 0.55 + mix(uMid, uCore, 0.6) * spike * smoothstep(0.55, 0.0, r) * 0.9 + uMid * lineK * 0.8 + uCore * core * 4.0 + uCore * ring * 1.4;
+  vec3 col = uMid * glow * 0.1 + uRim * spike * 0.55 + mix(uMid, uCore, 0.6) * spike * smoothstep(0.55, 0.0, r) * 0.9 + uMid * lineK * 0.8 + uCore * core * 4.0 + uCore * ring * 1.4;
   gl_FragColor = vec4(col * uAmt * aurFog(vW), 1.0);
 }
 `;
@@ -323,6 +331,15 @@ const step15 = (t) => Math.floor(t * 15 + 0.25) / 15;     // drawn "on twos": ev
 function addMat(o) {
   return new THREE.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: true, blending: THREE.AdditiveBlending, fog: false, ...o });
 }
+// premultiplied "over": rgb is added, alpha hides what lies behind (so a saturated fill replaces the bright sky instead of
+// washing it out to white, and a = 0 is still a pure additive glow)
+function premulMat(o) {
+  return new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, depthTest: true, fog: false,
+    blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+    blendEquationAlpha: THREE.AddEquation, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor, ...o,
+  });
+}
 
 export default class Aura {
   constructor(ctx) {
@@ -333,6 +350,7 @@ export default class Aura {
     this.U = {
       uTime: { value: 0 }, uStep: { value: 0 }, uFogDensity: { value: 0.00085 },
       uCore: { value: new THREE.Color() }, uMid: { value: new THREE.Color() }, uRim: { value: new THREE.Color() },
+      uIn: { value: new THREE.Color() }, uLine: { value: new THREE.Color() },
     };
     this._buildFlames();
     this._buildParticles();
@@ -354,9 +372,9 @@ export default class Aura {
         uP0: { value: new THREE.Vector3() }, uRt: { value: new THREE.Vector3(1, 0, 0) }, uUp: { value: new THREE.Vector3(0, 1, 0) },
         uSize: { value: new THREE.Vector2(1, 1) }, uOff: { value: new THREE.Vector2() }, uMag: { value: 1 },
         uDir: { value: new THREE.Vector2(0, 1) }, uFeet: { value: new THREE.Vector2() }, uLift: { value: 30 }, uWidth: { value: 14 }, uTaper: { value: 0.3 },
-        uReveal: { value: 1e4 }, uInt: { value: 0 }, uLayer: { value: layer }, uSeed: { value: layer ? 17.3 : 3.1 }, uScale: { value: 1 }, uHot: { value: 1 }, uCrackle: { value: 0 },
+        uReveal: { value: 1e4 }, uInt: { value: 0 }, uOp: { value: 0 }, uLayer: { value: layer }, uSeed: { value: layer ? 17.3 : 3.1 }, uScale: { value: 1 }, uHot: { value: 1 }, uCrackle: { value: 0 },
       };
-      const m = new THREE.Mesh(geo, addMat({ uniforms: u, vertexShader: FLAME_VS, fragmentShader: FLAME_FS }));
+      const m = new THREE.Mesh(geo, premulMat({ uniforms: u, vertexShader: FLAME_VS, fragmentShader: FLAME_FS }));
       m.frustumCulled = false; m.renderOrder = layer ? 12 : 9;
       this.root.add(m);
       return m;
@@ -413,7 +431,7 @@ export default class Aura {
   }
 
   _buildBurst() {
-    const u = { ...this.U, uP0: { value: new THREE.Vector3() }, uRt: { value: new THREE.Vector3(1, 0, 0) }, uUp: { value: new THREE.Vector3(0, 1, 0) }, uSize: { value: 100 }, uR: { value: 50 }, uAmt: { value: 0 }, uSeed: { value: 3 }, uRing: { value: 0 } };
+    const u = { ...this.U, uP0: { value: new THREE.Vector3() }, uRt: { value: new THREE.Vector3(1, 0, 0) }, uUp: { value: new THREE.Vector3(0, 1, 0) }, uSize: { value: 100 }, uR: { value: 50 }, uAmt: { value: 0 }, uSeed: { value: 3 }, uRing: { value: 0 }, uCoreR: { value: 0.06 } };
     this.burst = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), addMat({ uniforms: u, vertexShader: BURST_VS, fragmentShader: BURST_FS }));
     this.burst.frustumCulled = false; this.burst.renderOrder = 15;
     this.root.add(this.burst);
@@ -469,6 +487,7 @@ export default class Aura {
     const g = S.gold;
     const mixc = (k) => [0, 1, 2].map((i) => lerp(PAL.pre[k][i], PAL.gold[k][i], g));
     U.uCore.value.setRGB(...mixc('core')); U.uMid.value.setRGB(...mixc('mid')); U.uRim.value.setRGB(...mixc('rim'));
+    U.uIn.value.setRGB(...mixc('inner')); U.uLine.value.setRGB(...mixc('line'));
     const lc = mixc('light');
 
     const J = this.J;
@@ -486,10 +505,10 @@ export default class Aura {
     }
 
     const ignPulse = ignT > 0 ? Math.exp(-ignT * 3.5) : 0;
-    const vp = 0.5 + 0.5 * power + 0.55 * gF + 0.3 * ignPulse;
+    const vp = 0.25 + 0.75 * power + 0.4 * gF + 0.3 * ignPulse;
     const famt = ign * sput * flick * (after ? 0.65 : 1);
     const fk = after ? 0.7 : 1;
-    const W = (8 + 7 * vp) * sc * fk, Lf = (14 + 30 * vp) * sc * fk;
+    const W = (6 + 7 * vp) * sc * fk, Lf = (10 + 30 * vp) * sc * fk;
     const capsSrc = [
       [J.chest, pelvis, 12.5], [J.shoulderL, J.shoulderR, 8.5], [J.chest, J.head, 8], [J.head, J.head, 8.5], [J.head, J.hairTop, 5.5 + 2 * g],
       [J.shoulderL, J.handL, 5.5], [J.shoulderR, J.handR, 5.5], [pelvis, J.footL, 6.5], [pelvis, J.footR, 6.5],
@@ -535,8 +554,9 @@ export default class Aura {
         u.uOff.value.set((x0 + x1) * 0.5 * mag, (y0 + y1) * 0.5 * mag);
         u.uWidth.value = W; u.uLift.value = Lf; u.uTaper.value = (W * 0.85) / Lf; u.uScale.value = sc;
         u.uReveal.value = after ? 1e5 : lerp(-10 * sc, B.height + Lf * 1.6 + 40 * sc, ign);
-        u.uInt.value = famt * (0.75 + 0.35 * power + 0.9 * gF) * (li ? 0.85 : 1);
-        u.uHot.value = 1 + 0.6 * gF;
+        u.uInt.value = famt * (0.85 + 0.25 * power + 0.35 * gF) * (li ? 0.9 : 1);
+        u.uOp.value = famt;
+        u.uHot.value = 1 + 0.3 * gF;
         u.uCrackle.value = (1 - g) * clamp(power * 3, 0, 1);
         m.visible = true;
       }
@@ -550,7 +570,7 @@ export default class Aura {
     if (pAmt > 0.002) {
       for (const m of [this.streaks, this.sparkles]) {
         const u = m.material.uniforms;
-        u.uAmt.value = pAmt; u.uScale.value = sc; u.uHeight.value = B.height * 1.7 + 30 * power * sc; u.uRadius.value = B.radius * 1.5 + W * 0.8;
+        u.uAmt.value = pAmt * (m === this.streaks ? 0.7 : 1); u.uScale.value = sc; u.uHeight.value = B.height * 1.35 + 25 * power * sc; u.uRadius.value = B.radius * 1.1 + W * 0.6;
         u.uPx.value = pxScale;
         u.uOrigin.value.set(feetMid.x, onGround ? 0 : feetMid.y, feetMid.z);
         m.visible = true;
@@ -576,7 +596,7 @@ export default class Aura {
     const pa = smooth(T.auraIgnite, T.auraIgnite + 0.6, t) * (0.35 + 0.65 * power + 1.2 * gF) * (onGround ? 1 : Math.max(0, 1 - hit * 3.5));
     if (pa > 0.002) {
       const m = this.pillar, u = m.material.uniforms;
-      const Rp = (B.radius * 1.35 + W * 1.1) * (1 + 0.25 * gF);
+      const Rp = (B.radius * 0.9 + W * 0.8) * (1 + 0.25 * gF);
       m.position.set(feetMid.x, -1, feetMid.z); m.scale.set(Rp, 2600, Rp);
       u.uAmt.value = pa; u.uBase.value = -1; u.uBodyTop.value = B.height + 6 * g * sc; u.uH.value = 420 + 300 * power;
       m.visible = true;
@@ -584,7 +604,7 @@ export default class Aura {
 
     // ---- bursts: ignition (small) and the gold transformation (huge)
     let bAmt = 0, bR = 0, bt = -1, bSeed = 3;
-    if (gt >= 0 && gt < 1.2) { bt = gt; bAmt = Math.exp(-gt * 5.5) * 1.3; bR = (70 + 520 * (1 - Math.exp(-gt * 7))) * sc; bSeed = 3; }
+    if (gt >= 0 && gt < 1.2) { bt = gt; bAmt = Math.exp(-gt * 7) * 1.3; bR = (70 + 520 * (1 - Math.exp(-gt * 7))) * sc; bSeed = 3; }
     else if (ignT >= 0 && ignT < 0.7) { bt = ignT; bAmt = Math.exp(-ignT * 7) * 0.3; bR = (30 + 90 * (1 - Math.exp(-ignT * 8))) * sc; bSeed = 11; }
     if (bAmt > 0.003) {
       const m = this.burst, u = m.material.uniforms;
@@ -597,11 +617,12 @@ export default class Aura {
       const mag = (dist + push) / dist;
       u.uSize.value = bR * 1.05 * mag; u.uR.value = bR * mag; u.uAmt.value = bAmt; u.uSeed.value = bSeed;
       u.uRing.value = clamp(bt * 2.4, 0, 1) * 0.9;
+      u.uCoreR.value = 0.06 * Math.exp(-bt * 9);
       m.visible = true;
       const s = this.shell, su = s.material.uniforms;
       const rs = (14 + (gt >= 0 ? 700 : 240) * (1 - Math.exp(-bt * 3))) * sc;
       s.position.copy(c); s.scale.setScalar(rs);
-      su.uAmt.value = bAmt * 0.45; su.uCol.value.copy(U.uMid.value).lerp(U.uCore.value, 0.4);
+      su.uAmt.value = bAmt * 0.25; su.uCol.value.copy(U.uMid.value).lerp(U.uCore.value, 0.4);
       s.visible = true;
       if (gt >= 0) {
         const sp = this.sparks, spu = sp.material.uniforms;
@@ -643,7 +664,7 @@ export default class Aura {
     // ---- the light that paints the surroundings
     const lightK = (power + 3.2 * gF + 0.9 * ignPulse * ign) * (after ? sput * flick : 1) + pre * 0.12;
     this.light.color.setRGB(lc[0], lc[1], lc[2]);
-    this.light.intensity = 420 * lightK * sc * sc;
+    this.light.intensity = 300 * lightK * sc * sc;
     this.light.position.copy(center).lerp(feetMid, 0.45);
   }
 }

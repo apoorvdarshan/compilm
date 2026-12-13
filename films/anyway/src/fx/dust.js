@@ -8,10 +8,15 @@
 //   (3) the burst where the tail hits the ape (T.hit) and a short smoke trail as he flies off
 //   (4) puffs where debris lands (13.6–14.5) and where the little house lands (LAYOUT.house)
 //   (5) smoke from the meteor impact at the crystal (2.15–3.5)
+// Two draws share one shader: hard opaque lobes (alpha to coverage) and a SOFT pass for sunlit dust (the landing puffs
+// and everything left at the ape's old spot in shot E): partly transparent, eroded edges, warm sunlit palette, its lobes
+// sorted back to front on the CPU each frame. In C1 the dust on the camera side (z ≳ 40) hugs the ground so the fleeing
+// crowd reads; in E the impact plume thins and stays under ~40 m so the start of his flight reads.
 import * as THREE from 'three';
 import { T, LAYOUT, hash, clamp, smooth, lerp, apeFlight } from '../story.js';
 
 const MAX = 12000;
+const MAXS = 6000;          // soft (blended, sorted) lobes
 const TAU = Math.PI * 2;
 const H = (a, b = 0) => hash(a * 1.7313 + b * 17.293 + 0.1234);
 
@@ -123,13 +128,25 @@ void main() {
   // erosion: coherent across the cloud (noise in the cloud's own frame), edges first, the core holds out longest
   float nz = vnoise(Lc * 1.7 + seed * 7.0) * 0.6 + vnoise(Lc * 3.9 + seed * 3.0 + 5.0) * 0.4;
   float ev = nz * 0.55 + ndvB * 0.42 + (1.0 - clamp(length(Lc) * 0.7, 0.0, 1.0)) * 0.25 - vPar.x * 1.25;
+#ifdef SOFT
+  // sunlit dust: a soft, noisy fringe on every lobe and soft erosion; vPar.z carries the opacity
+  float nz2 = vnoise(Lc * 8.5 + seed * 11.0);
+  float fr = smoothstep(0.02, 0.62, hn - nz * 0.24 - nz2 * 0.16);
+  float alpha = fr * smoothstep(-0.08, 0.32, ev) * clamp(vPar.z, 0.0, 1.0);
+  if (alpha < 0.008) discard;
+#else
   float ec = clamp(0.5 + ev / max(fwidth(ev), 1e-4), 0.0, 1.0);
   cov *= vPar.x > 0.001 ? ec : 1.0;
+#endif
 
   // hard tones: lit / shadow on the bent normal; crevices where a lobe turns in toward the cloud get the next tone down
   float wob = (vnoise(Lc * 2.6 + seed * 5.0) - 0.5) * 0.18;
   float ndl = dot(Nb, uKey) + wob;
+#ifdef SOFT
+  float tLit = smoothstep(-0.10, 0.26, ndl);
+#else
   float tLit = aastep(0.06, ndl);
+#endif
   float crev = 1.0 - dot(Nw, Nc);
   float tCrev = aastep(0.74, crev + wob * 1.2);
   float tint = vPar.w;
@@ -153,13 +170,19 @@ void main() {
   col += uCyanCol * (aastep(0.14, cI + wob * 0.3) * 0.5 + aastep(0.45, cI + wob * 0.3) * 0.5);
   // flashes and white-hot puffs
   col += uFlash * (0.45 + 0.55 * tLit);
+#ifndef SOFT
   col = mix(col, uHot * mix(0.75, 1.0, tLit), clamp(vPar.z, 0.0, 1.0));
+#endif
   // the scene's exp2 fog
   float fd = -P.z;
   col = mix(col, uFogColor, 1.0 - exp(-uFogDensity * uFogDensity * fd * fd));
 
+#ifdef SOFT
+  gl_FragColor = vec4(col, alpha);
+#else
   if (cov < 0.004) discard;
   gl_FragColor = vec4(col, cov);
+#endif
   vec4 cp = projectionMatrix * vec4(P, 1.0);
   #ifdef USE_REVERSED_DEPTH_BUFFER
     gl_FragDepth = cp.z / cp.w;
@@ -194,7 +217,26 @@ export default class Dust {
     this.mat = new THREE.ShaderMaterial({ uniforms: this.u, vertexShader: VERT, fragmentShader: FRAG, alphaToCoverage: true });
     this.mesh = new THREE.Mesh(g, this.mat);
     this.mesh.frustumCulled = false; this.mesh.castShadow = false; this.mesh.receiveShadow = false;
-    this.root = new THREE.Group(); this.root.name = 'dust'; this.root.add(this.mesh);
+    // the soft pass: same lobes, alpha-blended (no depth writes), sorted back to front, warm sunlit-dust palette
+    const gs = this.geoS = new THREE.InstancedBufferGeometry();
+    gs.setAttribute('position', g.getAttribute('position')); gs.setIndex(g.getIndex());
+    this.sPos = new Float32Array(MAXS * 4); this.sClu = new Float32Array(MAXS * 4); this.sPar = new Float32Array(MAXS * 4);
+    this.tPos = new Float32Array(MAXS * 4); this.tClu = new Float32Array(MAXS * 4); this.tPar = new Float32Array(MAXS * 4);
+    this.sDist = new Float32Array(MAXS); this.sIdx = new Uint32Array(MAXS);
+    this.attrsS = [['iPosRad', this.sPos], ['iClu', this.sClu], ['iPar', this.sPar]].map(([n, arr]) => {
+      const at = new THREE.InstancedBufferAttribute(arr, 4); at.setUsage(THREE.DynamicDrawUsage); gs.setAttribute(n, at); return at;
+    });
+    gs.instanceCount = 0;
+    gs.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6);
+    this.uS = { ...this.u,
+      uLit: c3(0.86, 0.42, 0.17), uMid: c3(0.44, 0.23, 0.2), uShadow: c3(0.17, 0.115, 0.235), uDeep: c3(0.11, 0.075, 0.15),
+      uRim: c3(1.1, 0.54, 0.21), uBounce: c3(0.05, 0.025, 0.012) };
+    this.matS = new THREE.ShaderMaterial({ uniforms: this.uS, vertexShader: VERT, fragmentShader: FRAG, defines: { SOFT: 1 },
+      transparent: true, depthWrite: false });
+    this.meshS = new THREE.Mesh(gs, this.matS);
+    this.meshS.frustumCulled = false; this.meshS.castShadow = false; this.meshS.receiveShadow = false;
+    this.soft = false; this.op = 1; this.lane = false; this.thin = 0; this.capY = Infinity; this.ns = 0;
+    this.root = new THREE.Group(); this.root.name = 'dust'; this.root.add(this.mesh); this.root.add(this.meshS);
     ctx.scene.add(this.root);
 
     // cloud templates: big rolling ground clouds, small puffs
@@ -239,21 +281,43 @@ export default class Dust {
 
   // one lobe
   emit(x, y, z, r, diss, seed, heat = 0, tint = 0, cx = x, cy = y, cz = z, cr = r) {
-    if (this.n >= MAX || r < 0.03 || diss >= 0.995) return;
+    const soft = this.soft;
+    if ((soft ? this.ns >= MAXS || this.op < 0.01 : this.n >= MAX) || r < 0.03 || diss >= 0.995) return;
     const c = this.camPos, dx = x - c.x, dy = y - c.y, dz = z - c.z;
     const d = Math.sqrt(dx * dx + dy * dy + dz * dz);
     if (d < r * 1.3) return;                                                             // the camera is inside it
     if (dx * this.camFwd.x + dy * this.camFwd.y + dz * this.camFwd.z < -r * 1.5) return; // behind the camera
     diss = Math.max(diss, 1 - clamp((d - r * 1.3) / (r * 1.2 + 2)), smooth(0.2, 0.42, r / d)); // thin out in front of the lens
     if (diss >= 0.995) return;
+    if (soft) { // the opacity rides in the heat slot (soft lobes are never white-hot)
+      this.sDist[this.ns] = d;
+      const i = this.ns++ * 4;
+      this.tPos[i] = x; this.tPos[i + 1] = y; this.tPos[i + 2] = z; this.tPos[i + 3] = r;
+      this.tClu[i] = cx; this.tClu[i + 1] = cy; this.tClu[i + 2] = cz; this.tClu[i + 3] = cr;
+      this.tPar[i] = diss; this.tPar[i + 1] = seed % 97.0; this.tPar[i + 2] = this.op; this.tPar[i + 3] = tint;
+      return;
+    }
     const i = this.n++ * 4;
     this.aPos[i] = x; this.aPos[i + 1] = y; this.aPos[i + 2] = z; this.aPos[i + 3] = r;
     this.aClu[i] = cx; this.aClu[i + 1] = cy; this.aClu[i + 2] = cz; this.aClu[i + 3] = cr;
     this.aPar[i] = diss; this.aPar[i + 1] = seed % 97.0; this.aPar[i + 2] = heat; this.aPar[i + 3] = tint;
   }
 
+  // C1: how much a ground cloud at (x, z) must hug the ground (the camera side of the ape, where the crowd runs)
+  laneK(x, z) { return this.lane ? smooth(34, 46, z) : 0; }
+
   // a cauliflower cloud: template tp at centre c with size R; roll = rotation about the horizontal axis (ax, 0, az)
-  cluster(tp, cx, cy, cz, R, diss, seed, heat, tint, spread = 1, roll = 0, ax = 1, az = 0, gy = -1e9) {
+  cluster(tp, cx, cy, cz, R, diss, seed, heat, tint, spread = 1, roll = 0, ax = 1, az = 0, gy = -1e9, sq = 1) {
+    if (this.lane && gy > -1e8) { // C1: on the camera side the dust stays a knee-high layer, the runners show above it
+      const lk = this.laneK(cx, cz);
+      if (lk > 0) {
+        R = lerp(R, Math.min(R, 0.75 + 0.12 * R), lk); sq *= 1 - 0.6 * lk; spread *= 1 + 0.35 * lk;
+        cy = lerp(cy, gy + R * 0.25, lk); diss = Math.max(diss, 0.12 * lk);
+      }
+    }
+    if (this.thin > 0) diss = Math.max(diss, this.thin);
+    const top = cy + R * spread * (0.85 + 0.25 * sq);
+    if (top > this.capY) { cy -= top - this.capY; if (gy > -1e8 && cy < gy + R * 0.3) { R *= clamp((this.capY - gy) / (R * spread * 1.4 + 1e-3), 0.35, 1); cy = gy + R * 0.3; } }
     const cr = Math.cos(roll), sr = Math.sin(roll);
     const ccy = Math.max(cy - R * 0.3, gy), cR = R * spread * 1.15;   // the cloud's centre for the bent normals (a little low: tops read as tops)
     for (let j = 0; j < tp.length; j++) {
@@ -264,6 +328,7 @@ export default class Dust {
         const kx = -az * oy, ky = az * ox - ax * oz, kz = ax * oy; // k × o
         ox = ox * cr + kx * sr + ax * kd * (1 - cr); oy = oy * cr + ky * sr; oz = oz * cr + kz * sr + az * kd * (1 - cr);
       }
+      oy *= sq;
       const r = L.r * R * (1 - 0.3 * diss);
       let y = cy + oy;
         if (y < gy + r * 0.15) y = gy + r * 0.15;
@@ -323,8 +388,8 @@ export default class Dust {
         for (let q = 1; q <= 3; q++) {
           const dq = dist - R * (0.9 * q), rq = R * (0.62 - 0.14 * q);
           if (dq < r0 * 0.7 || rq <= 0) break;
-          const x = c[0] + cs * dq, z = c[1] + sn * dq;
-          this.emit(x, groundY(x, z) + rq * 0.55, z, rq, clamp(diss + 0.12 * q), s + q * 0.7, 0, 0, x, groundY(x, z), z, rq * 1.6);
+          const x = c[0] + cs * dq, z = c[1] + sn * dq, lk = this.laneK(x, z), rl = lerp(rq, Math.min(rq, 0.55), lk);
+          this.emit(x, groundY(x, z) + rl * lerp(0.55, 0.3, lk), z, rl, clamp(diss + 0.12 * q + 0.1 * lk), s + q * 0.7, 0, 0, x, groundY(x, z), z, rl * 1.6);
         }
       }
     }
@@ -352,6 +417,8 @@ export default class Dust {
     if (a < 0 || a > 2.4) return;
     const P = this.hitPos, D = this.flyDir, U = this.hitU, W = this.hitW;
     const heat = Math.exp(-a * 13) * 0.95;
+    const late = t >= 13.0, lk = smooth(13.0, 13.85, t);
+    if (late) { this.soft = true; this.op = 0.72 * (1 - lk); this.thin = 0.2 + 0.55 * lk; this.capY = 40; }
     if (a < 1.4) {
       for (let k = 0; k < 22; k++) {
         const s = 3000 + k * 5.3, th = TAU * (k + 0.6 * H(s, 1)) / 22, cs = Math.cos(th), sn = Math.sin(th);
@@ -370,9 +437,11 @@ export default class Dust {
         const dist = 30 * (0.5 + 0.8 * H(s, 4)) * (1 - Math.exp(-a * 3.5));
         const R = 4.2 * (0.7 + 0.6 * H(s, 5)) * (0.3 + 0.7 * (1 - Math.exp(-a * 6))) * (1 + 0.7 * a);
         const lifeK = 1.5 * (0.75 + 0.35 * H(s, 6)), diss = smooth(lifeK * 0.3, lifeK, a);
-        this.cluster(this.tplB[k % 12], P.x + x / l2 * dist, P.y + y / l2 * dist + 2 * a, P.z + z / l2 * dist, R, diss, s, heat, 2, 1 + 0.2 * a);
+        this.cluster(this.tplB[k % 12], P.x + x / l2 * dist, P.y + y / l2 * dist + 2 * a, P.z + z / l2 * dist, R * (late ? 0.75 : 1), diss, s, heat, 2, 1 + 0.2 * a);
       }
     }
+    this.thin = 0; this.capY = Infinity;
+    if (late) this.op = 0.85;
     // trail: puffs left along the flight path, evenly spaced along the path
     for (let j = 0; j < 110; j++) {
       const kk = 0.004 + j * 0.005;                                   // fraction of the horizontal flight
@@ -386,29 +455,35 @@ export default class Dust {
       const diss = smooth(lifeK * 0.25, lifeK, ab);
       this.cluster(this.tplS[j % 12], f[0] + (H(s, 2) - 0.5) * 5, f[1] + 30 + (H(s, 3) - 0.5) * 5, f[2], R, diss, s, Math.exp(-ab * 10) * 0.6, 2);
     }
+    this.soft = false; this.op = 1;
   }
 
-  // (4) debris and the house landing
+  // (4) debris and the house landing: soft, warm sunlit dust that hugs the ground (drawn in the soft pass)
   landingPuffs(t) {
+    this.soft = true;
     for (let k = 0; k < this.landings.length; k++) {
-      const L = this.landings[k], a = t - L.t, life = L.house ? 2.1 : 1.25 + 0.1 * L.s;
+      const L = this.landings[k], a = t - L.t, life = L.house ? 2.4 : 1.35 + 0.08 * L.s;
       if (a < 0 || a > life) continue;
-      const s0 = 5000 + k * 31.1, n = L.house ? 13 : 7;
+      const s0 = 5000 + k * 31.1, n = L.house ? 12 : 6, sz = L.s * (L.house ? 0.6 : 0.5);
+      const fade = 1 - smooth(life * 0.45, life, a);
       for (let j = 0; j < n; j++) {
         const s = s0 + j * 3.3, th = TAU * (j + 0.7 * H(s, 1)) / n, cs = Math.cos(th), sn = Math.sin(th);
         const e = 1 - Math.exp(-a * 5);
-        const e2 = 1 - Math.exp(-a * 7);
-        const rad = L.s * (0.6 + (L.house ? 3.2 : 3.4) * e2) * (0.75 + 0.5 * H(s, 2));
-        const R = L.s * 0.42 * (0.6 + 0.8 * H(s, 3)) * (0.3 + 0.7 * (1 - Math.exp(-a * 9))) * (1 + 0.45 * a);
-        const lifeK = life * (0.7 + 0.35 * H(s, 4)), diss = smooth(lifeK * 0.35, lifeK, a);
+        const e2 = 1 - Math.exp(-a * 6);
+        const rad = sz * (0.5 + (L.house ? 3.0 : 2.8) * e2) * (0.75 + 0.5 * H(s, 2));
+        const R = sz * 0.5 * (0.6 + 0.8 * H(s, 3)) * (0.3 + 0.7 * (1 - Math.exp(-a * 8))) * (1 + 0.55 * a);
+        const lifeK = life * (0.7 + 0.35 * H(s, 4)), diss = Math.max(0.1, smooth(lifeK * 0.3, lifeK, a));
         const cx = L.x + cs * rad, cz = L.z + sn * rad, gy = groundY(cx, cz);
-        this.cluster(this.tplG[(k + j) % 12], cx, gy + R * 0.3 + 0.4 * a, cz, R, diss, s, 0, 0, 1 + 0.3 * e, -a * 2.6, -sn, cs, gy);
+        this.op = 0.74 * fade;
+        this.cluster(this.tplG[(k + j) % 12], cx, gy + R * 0.12 + 0.22 * a, cz, R, diss, s, 0, 0, 1 + 0.35 * e, -a * 2.2, -sn, cs, gy, 0.75);
       }
-      // the column that rises from the impact
-      const R = L.s * (L.house ? 0.95 : 0.6) * (0.3 + 0.7 * (1 - Math.exp(-a * 6))) * (1 + 0.5 * a);
-      const diss = smooth(life * 0.2, life * 0.8, a);
-      this.cluster(this.tplS[k % 12], L.x, L.y + R * 0.5 + (L.house ? 3.0 : 2.0) * a, L.z, R, diss, s0, 0, 0, 1 + 0.25 * a);
+      // a low, short column over the impact
+      const R = sz * (L.house ? 0.72 : 0.5) * (0.3 + 0.7 * (1 - Math.exp(-a * 6))) * (1 + 0.45 * a);
+      const diss = smooth(life * 0.15, life * 0.75, a);
+      this.op = 0.66 * fade;
+      this.cluster(this.tplS[k % 12], L.x, L.y + R * 0.3 + (L.house ? 1.3 : 0.8) * a, L.z, R, diss, s0, 0, 0, 1 + 0.3 * a, 0, 1, 0, L.y, 0.8);
     }
+    this.soft = false; this.op = 1;
   }
 
   // (5) the meteor's impact smoke at the crystal
@@ -459,6 +534,8 @@ export default class Dust {
     const k = L.sunIntensity / 2.6;
     u.uLit.value.setRGB(0.98, 0.62, 0.42).multiplyScalar(k);
     u.uRim.value.setRGB(1.65, 1.02, 0.62).multiplyScalar(k);
+    this.uS.uLit.value.setRGB(0.86, 0.42, 0.17).multiplyScalar(k);
+    this.uS.uRim.value.setRGB(1.1, 0.54, 0.21).multiplyScalar(k);
     const fog = this.ctx.scene.fog;
     if (fog) { u.uFogColor.value.copy(fog.color); u.uFogDensity.value = fog.density ?? 0; } else u.uFogDensity.value = 0;
     // gold aura light while the power-up runs (and the big flash at T.gold)
@@ -476,7 +553,9 @@ export default class Dust {
     const fc = S.flashColor;
     u.uFlash.value.setRGB(fc[0], fc[1], fc[2]).multiplyScalar(0.55 * S.flash);
 
-    this.n = 0;
+    this.n = 0; this.ns = 0;
+    this.soft = false; this.op = 1; this.thin = 0; this.capY = Infinity;
+    this.lane = S.shot === 'C1';
     const c = [LAYOUT.ape[0], LAYOUT.ape[2]];
     this.meteorSmoke(t);
     // (1) the two shockwave rings: outer rolling wall + a slower inner billow that piles up round his legs
@@ -484,9 +563,12 @@ export default class Dust {
     this.ring(t, { t0: T.auraIgnite + 0.05, c, n: 20, rMin: 11, rMax: 22, size: 5.2, speed: 2.2, grow: 0.25, life: 2.5, rise: 2.4, stagger: 0.1, seed: 211, tplOff: 3, tall: true });
     this.ring(t, { t0: T.gold, c, n: 60, rMin: 15, rMax: 120, size: 8.5, speed: 2.5, grow: 0.3, life: 2.9, rise: 1.6, stagger: 0.06, seed: 37, tplOff: 5 });
     this.ring(t, { t0: T.gold + 0.04, c, n: 30, rMin: 12, rMax: 45, size: 9.0, speed: 2.0, grow: 0.3, life: 3.1, rise: 3.6, stagger: 0.1, seed: 437, tplOff: 7, tall: true });
+    // after the cut to E (13.0) whatever is left round his old spot goes soft, thins out and stays low
+    if (t >= 13.0) { const lk = smooth(13.0, 13.85, t); this.soft = true; this.op = 0.75 * (1 - lk); this.thin = 0.15 + 0.6 * lk; this.capY = 40; }
     this.ring(t, { t0: T.hit + 0.02, c, n: 26, rMin: 10, rMax: 38, size: 4.5, speed: 3.0, grow: 0.4, life: 1.8, rise: 1.5, stagger: 0.05, seed: 777, tplOff: 2, small: true });
     // (2)
     this.powerDust(t);
+    this.soft = false; this.op = 1; this.thin = 0; this.capY = Infinity;
     // (3)
     this.hitBurst(t);
     // (4)
@@ -496,6 +578,17 @@ export default class Dust {
     this.geo.instanceCount = n;
     this.mesh.visible = n > 0;
     for (const at of this.attrs) { at.clearUpdateRanges(); at.addUpdateRange(0, Math.max(4, n * 4)); at.needsUpdate = true; }
-    this.count = n;
+    // the soft lobes, back to front (ties by emission order, so the order is a pure function of t)
+    const ns = this.ns, idx = this.sIdx.subarray(0, ns), dist = this.sDist;
+    for (let i = 0; i < ns; i++) idx[i] = i;
+    idx.sort((a, b) => dist[b] - dist[a] || a - b);
+    for (let j = 0; j < ns; j++) {
+      const i = idx[j] * 4, o = j * 4;
+      for (let q = 0; q < 4; q++) { this.sPos[o + q] = this.tPos[i + q]; this.sClu[o + q] = this.tClu[i + q]; this.sPar[o + q] = this.tPar[i + q]; }
+    }
+    this.geoS.instanceCount = ns;
+    this.meshS.visible = ns > 0;
+    for (const at of this.attrsS) { at.clearUpdateRanges(); at.addUpdateRange(0, Math.max(4, ns * 4)); at.needsUpdate = true; }
+    this.count = n + ns;
   }
 }

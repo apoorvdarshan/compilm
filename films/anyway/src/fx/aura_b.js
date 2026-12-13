@@ -105,18 +105,39 @@ void main() {
     e1 = smin(e1, d + s * t1, kk); e2 = smin(e2, d + s * t2, kk); e3 = smin(e3, d + s * t3, kk);
   }
   float rise = uTq * 30.0;
-  vec2 q = vec2(p.x * 0.13, (p.y - rise) * 0.024) + boil * 0.23;
-  float n1 = fbm3(q + vec2(3.1, 0.0));
-  float n2 = fbm3(q * vec2(1.2, 1.15) + vec2(9.7, 4.2) + boil * 0.25);
-  float n3 = fbm3(q * vec2(1.5, 1.4) + vec2(1.3, 7.7));
-  float r1 = 1.0 - abs(2.0 * n1 - 1.0);
-  float r2 = 1.0 - abs(2.0 * n2 - 1.0);
-  float up = smoothstep(0.0, 14.0 * S, p.y - uBox.w + 6.0);          // tongues grow above the shoulders
-  float eO = e1 - 6.5 * S - (7.0 + 5.0 * up) * S * (r1 - 0.6);
-  float eY = e2 - 3.4 * S - (4.5 + 3.0 * up) * S * (r2 - 0.6);
-  float eW = e3 - 1.3 * S - 2.6 * S * (n3 - 0.5);
+  // which way the envelope faces here: its side (licks hook up along the edge) or its top (tongues)
+  vec2 g = vec2(dFdx(e1), dFdy(e1));
+  g /= (length(g) + 1e-6);
+  float side = smoothstep(0.72, 0.95, abs(g.x)) * (1.0 - uTrail);
+  float topw = mix(smoothstep(0.3, 0.8, g.y), 1.0, uTrail);
+  // organic wobble
+  vec2 q = vec2(p.x * 0.07, (p.y - rise) * 0.035) + boil * 0.3;
+  float n1 = fbm3(q + vec2(3.1, 0.0)), n2 = fbm3(q * 1.3 + vec2(9.7, 4.2));
+  // side licks: a ratchet of teeth climbing the edge (slow growth, sharp snap), the snap line slanting up and out
+  float lam = 13.0 * S;
+  float sgn = p.x > 0.0 ? 1.0 : 0.0;
+  float ph1 = (p.y - rise) / lam - max(e1, 0.0) / (lam * 0.45) + 0.37 * sgn + 0.2 * boil.x;
+  float ph2 = (p.y - rise * 1.1) / (lam * 0.8) - max(e2, 0.0) / (lam * 0.4) + 0.61 * sgn + 0.2 * boil.y;
+  float jt1 = 0.75 + 0.5 * h11(floor(ph1) * 3.1 + sgn * 17.0 + dr * 0.13);
+  float jt2 = 0.75 + 0.5 * h11(floor(ph2) * 2.3 + sgn * 11.0 + dr * 0.17);
+  float teeth1 = pow(fract(ph1), 2.2) * 4.2 * S * jt1 * side;
+  float teeth2 = pow(fract(ph2), 2.2) * 2.2 * S * jt2 * side;
+  // top tongues: two interleaved rows of pointed, concave-flanked tongues that sway as waves climb them
+  float H = 27.0 * S * uTall * (1.0 + 2.5 * uTrail);
+  float sway = 2.8 * S * sin(p.y * 0.055 - uTq * 3.2 + boil.y * 2.0) + 3.0 * S * (vnoise(vec2(p.x * 0.04, 3.0)) - 0.5);
+  float tw = 11.5 * S * (1.0 - 0.3 * uTrail), tw2 = 7.5 * S * (1.0 - 0.3 * uTrail);
+  float xs = p.x + sway + boil.x * 1.2 * S;
+  float c1 = floor(xs / tw), u1 = abs(fract(xs / tw) - 0.5) * 2.0;
+  float hg1 = (0.3 + 0.7 * vnoise(vec2(c1 * 1.37, uTq * 2.6 + 0.5 * h11(c1)))) * H;
+  float xs2 = p.x - 0.7 * sway + 0.5 * tw2 - boil.y * 1.0 * S;
+  float c2 = floor(xs2 / tw2), u2 = abs(fract(xs2 / tw2) - 0.5) * 2.0;
+  float hg2 = (0.2 + 0.6 * vnoise(vec2(c2 * 1.91 + 7.0, uTq * 3.1 + 0.5 * h11(c2 + 3.0)))) * H * 0.75;
+  float tongue = max(hg1 * (1.0 - u1) * (1.0 - u1), hg2 * (1.0 - u2) * (1.0 - u2)) * topw;
+  float eO = e1 - 6.4 * S - teeth1 - t1 * tongue - 1.2 * S * (n1 - 0.5);
+  float eY = e2 - 2.4 * S - teeth2 - t2 * tongue * 0.72 - 0.8 * S * (n2 - 0.5);
+  float eW = e3 - 0.6 * S - t3 * tongue * 0.3 - 0.5 * S * (n2 - 0.5);
   float mO = cover(eO), mY = cover(eY), mW = cover(eW);
-  float lw = 2.4 * px;
+  float lw = 2.8 * px;
   float mIn = mO * clamp(0.5 - (eO + lw) / max(fwidth(eO), 1e-4), 0.0, 1.0);
   float mL = mO - mIn;
   vec3 col = vec3(0.0); float alpha = 0.0;
@@ -134,8 +155,8 @@ void main() {
 
 #ifdef FRONT
   float inner = cover(d0 + 2.0 * S);
-  col += inner * (uC1 * mY * 0.06 + uC0 * mW * 0.08) * uWash;
-  col += uC0 * 0.55 * streak * mO * inner;
+  col += inner * uC1 * mY * 0.012 * uWash;                // the faintest warm veil: he stays crisp, the aura lives behind him
+  col += uC0 * 0.3 * streak * mO * inner;
   float spark = 1e5;
   for (int k = 0; k < 4; k++) {
     float sd = dr * 13.17 + float(k) * 7.71;
@@ -177,7 +198,7 @@ void main() {
   float rayE = (da - wid * (1.0 - r / len)) * r;
   float ray = cover(rayE) * step(r, len);
   float rayIn = cover((da - 0.45 * wid * (1.0 - r / (len * 0.7))) * r) * step(r, len * 0.7);
-  float disk = cover(r - uR * (0.45 + 0.8 * uAge));
+  float disk = cover(r - uR * 0.4 * max(0.0, 1.0 - uAge * 6.0));
   float ringR = uR * (1.6 + 14.0 * uAge);
   float ring = cover(abs(r - ringR) - uR * 0.32 * (1.0 - clamp(uAge * 1.6, 0.0, 0.9)));
   vec3 col = uC2 * ray;
@@ -277,7 +298,7 @@ void main() {
   c += (uAx * (h11(s + uDraw * 1.7) - 0.5) + uAz * (h11(s + uDraw * 2.3) - 0.5)) * 0.6;
   vec3 toCam = normalize(cameraPosition - c);
   vec3 side = normalize(cross(uFlow, toCam));
-  float w = (0.18 + 0.32 * h4) * (0.8 + 0.4 * uAmp);
+  float w = (0.1 + 0.18 * h4) * (0.8 + 0.4 * uAmp);
   float len = uLen * (0.45 + 0.9 * h6);
   float fade = smoothstep(0.0, 0.12, ph) * (1.0 - smoothstep(0.65, 1.0, ph));
   vA = fade * uAmp * step(0.45, h2 + 0.35 * uAmp);
@@ -294,7 +315,7 @@ ${COMMON}
 ${COVER}
 void main() {
   vec2 q = abs(vUv - 0.5) * 2.0;
-  float dia = q.x + q.y * q.y;
+  float dia = q.x + q.y;
   float outer = cover(dia - 1.0), inner = cover(dia - 0.45);
   vec3 col = mix(uC1, uC0, inner) * outer;
   gl_FragColor = vec4(col * vA, 0.0);
@@ -312,8 +333,8 @@ function premulMaterial(opts) {
 
 // ------------------------------------------------------------------------------------------------ palettes (linear HDR)
 const PAL = {
-  pre: { core: [1.0, 1.0, 1.0, 2.9], mid: [1.0, 0.96, 0.7, 1.25], outer: [0.42, 0.86, 1.0, 0.7], line: [0.03, 0.36, 0.55, 0.45], spk1: [0.3, 0.8, 1.0, 1.8] },
-  gold: { core: [1.0, 0.95, 0.8, 3.2], mid: [1.0, 0.74, 0.14, 1.55], outer: [1.0, 0.4, 0.04, 0.95], line: [0.7, 0.12, 0.01, 0.45], spk1: [0.45, 0.75, 1.0, 2.0] },
+  pre: { core: [1.0, 1.0, 1.0, 3.0], mid: [1.0, 0.9, 0.42, 1.0], outer: [0.28, 0.76, 1.0, 0.72], line: [0.02, 0.28, 0.48, 0.5], spk1: [0.3, 0.8, 1.0, 1.8] },
+  gold: { core: [1.0, 0.94, 0.74, 3.4], mid: [1.0, 0.62, 0.06, 1.1], outer: [1.0, 0.28, 0.02, 0.8], line: [0.5, 0.07, 0.0, 0.42], spk1: [0.45, 0.75, 1.0, 2.0] },
 };
 const mixPal = (key, g, target, k = 1) => {
   const a = PAL.pre[key], b = PAL.gold[key];
@@ -431,7 +452,7 @@ export default class AuraB {
     const gf = t >= T.gold ? Math.exp(-(tf - T.gold) * 5) : 0;
     const erupt = pulse(tf - T.auraIgnite, 0.18) * (tf >= T.auraIgnite ? 1 : 0);
     const A = ignite * life * sputter;
-    const scale = (0.66 + 0.42 * pwr) * (1 + 0.28 * erupt + 0.35 * gf) * (0.85 + 0.15 * life);
+    const scale = (0.66 + 0.55 * pwr) * (1 + 0.28 * erupt + 0.16 * gf) * (0.85 + 0.15 * life);
     const trail = hit >= 0 ? smooth(0.0, 0.25, hit) : 0;
 
     const flow = this._fw.copy(UP);
@@ -467,8 +488,8 @@ export default class AuraB {
       x0 = Math.min(x0, uJ[i].x); x1 = Math.max(x1, uJ[i].x); y0 = Math.min(y0, uJ[i].y); y1 = Math.max(y1, uJ[i].y);
     }
     this.U.uBox.value.set(x0, y0, x1, y1);
-    const tall = 1 + 0.25 * gold;
-    const Lsm = 48 * scale * tall * (1 + 3.0 * trail);
+    const tall = 1 + 0.35 * gold;
+    const Lsm = (48 + 20) * scale * tall * (1 + 3.0 * trail);
     const mg = 18 * scale + 12;
     const qx0 = x0 - mg, qx1 = x1 + mg, qy0 = y0 - mg * 0.8, qy1 = y1 + mg + Lsm * 0.75;
     this.U.uSize.value.set(qx1 - qx0, qy1 - qy0);
@@ -492,17 +513,17 @@ export default class AuraB {
     fu.uTq.value = tq; fu.uDraw.value = draw; fu.uScale.value = scale; fu.uTrail.value = trail; fu.uTall.value = tall;
     fu.uSpark.value = (0.35 * pre + 0.45 * pw + 0.4 * gold) * (hit >= 0 ? 0.6 * life : 1);
     fu.uStreak.value = 0.25 + 0.25 * pw;
-    fu.uLine.value = 0.5;
+    fu.uLine.value = 0.68;
     const k = A;
-    mixPal('core', gold, fu.uC0.value, k * (1 + 0.6 * gf)); mixPal('mid', gold, fu.uC1.value, k * (1 + 0.5 * gf));
-    mixPal('outer', gold, fu.uC2.value, k * (1 + 0.4 * gf)); mixPal('line', gold, fu.uC3.value, k);
+    mixPal('core', gold, fu.uC0.value, k * (1 + 0.3 * gf)); mixPal('mid', gold, fu.uC1.value, k * (1 + 0.25 * gf));
+    mixPal('outer', gold, fu.uC2.value, k * (1 + 0.2 * gf)); mixPal('line', gold, fu.uC3.value, k);
     fu.uSpk0.value.setRGB(6, 6.5, 7).multiplyScalar(Math.max(pre, A));
     mixPal('spk1', gold, fu.uSpk1.value, Math.max(pre, A));
     this.back.visible = A > 0.002; this.front.visible = A > 0.002 || pre > 0.01;
 
     const age = tf - T.gold;
     const ageQ = Math.floor(Math.max(0, age) * 15) / 15;
-    const bAmp = age >= 0 ? Math.exp(-age * 4.2) : 0;
+    const bAmp = age >= 0 && age < 0.5 ? Math.exp(-age * 6.5) * (1 - smooth(0.3, 0.5, age)) : 0;
     this.burst.visible = bAmp > 0.01 && hit < 0;
     if (this.burst.visible) {
       const chest = ape.joint('chest', V3());
@@ -557,10 +578,10 @@ export default class AuraB {
     this.updateRocks(t, tq, draw, S);
 
     const lA = Math.max(0.2 * pre, A) * (0.5 + 0.5 * pw);
-    const lp = hit >= 0 ? center : V3().copy(J[2]).add(V3(0, 4, 8));
+    const lp = hit >= 0 ? center : V3(feet.x, 22, feet.z - 24);          // behind him: lights the plaza and rims him, never flattens him
     this.light.position.copy(lp);
     mixPal('mid', gold, this.light.color, 1).multiplyScalar(1 / Math.max(1e-3, lerp(PAL.pre.mid[3], PAL.gold.mid[3], gold)));
-    this.light.intensity = (140 * lA + 900 * gf * (hit < 0 ? 1 : 0)) * (hit >= 0 ? life : 1);
+    this.light.intensity = (70 * lA + 320 * gf * (hit < 0 ? 1 : 0)) * (hit >= 0 ? life : 1);
   }
 
   updateRocks(t, tq, draw, S) {

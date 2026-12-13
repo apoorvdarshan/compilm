@@ -24,6 +24,8 @@ export const CUES = {
     ['one enormous comedic THWACK: a sharp leathery whip-crack slap with a big boomy low punch underneath, like a heavyweight cartoon punch, punchy and clean', 1.2, 0.6],
     ['a huge meaty slap on skin with a deep sub-bass doom thump at the same instant, cartoon impact sound effect, very short and punchy, dry', 1.0, 0.7],
     ['anime impact frame: a crisp high slap crack and a heavy low kick-drum thud hitting together, then a quick whoosh as the victim is sent flying, comedic', 1.4, 0.55],
+    ['a single loud cartoon face slap: a sharp crisp SMACK of a big hand on a cheek, exaggerated and comedic, with a deep boomy thump underneath, one hit only, dry', 1.0, 0.7],
+    ['a big cartoon whack: a crisp flat slap transient and a punchy deep bass drum boom at the same instant, short and tight, one single hit', 0.9, 0.7],
   ] },
   whistle: { at: 12.7, until: 15.3, sync: 'start', takes: [
     ['a classic cartoon slide whistle gliding smoothly down from a very high note to a low note, slowly fading away into the distance, comedic, solo', 3.0, 0.7],
@@ -54,6 +56,10 @@ export const CUES = {
     ['a quick whip-pan whoosh ending in a deep cinematic boom hit, dramatic camera zoom punch, short and tight', 0.8, 0.65],
     ['anime shock zoom sound effect: a short sharp shing sweep and a hard impact thud, intense, very short', 0.7, 0.7],
     ['a dramatic reveal stinger: a fast reverse whoosh sucking in, then a heavy hit with a bright crack, anime close-up zoom, punchy', 1.0, 0.6],
+    ['a short anime zoom whoosh-hit: a quick rising swish lasting a fraction of a second, then one hard punchy boom with a bright crack, tight and dramatic', 0.8, 0.7],
+    ['a fast whoosh that ends in a heavy cinematic slam, very short, dramatic zoom in on a face', 0.7, 0.7],
+    ['a sharp whip whoosh straight into a deep thud with a metallic shing ring, anime shock moment', 0.8, 0.65],
+    ['manga impact: a quick air swish followed instantly by a powerful low hit and a short ring, dramatic close-up', 0.8, 0.65],
   ] },
   gold_bwoom: { at: 8.4, sync: 'onset', takes: [
     ['a massive deep cinematic BWOOM: a huge low brass braam with a sub-bass drop, an explosive bright energy burst and a long shimmering tail', 3.0, 0.6],
@@ -66,6 +72,10 @@ export const CUES = {
     ['an incoming fireball: a deep rumbling roar that grows into a piercing jet-like shriek as it rushes closer and closer, a swelling crescendo', 2.2, 0.6],
     ['a glowing space rock tearing through the air: a crackling burning whoosh with a doppler rise in pitch, intensifying, approaching fast', 2.0, 0.65],
     ['a magical comet streaking across the sky toward us: a shimmering sparkling whoosh with a rising airy roar, building to a peak', 2.0, 0.55],
+    ['a burning meteor approaching from far away: it starts faint and distant and grows steadily louder and louder for the whole duration, a roaring fiery whoosh with crackles and a rising shriek, loudest at the very end, ends abruptly', 2.0, 0.7],
+    ['one continuous crescendo: a fireball rushing in from the sky, a whooshing roar rising in pitch and volume until the final instant, then cut off', 1.8, 0.7],
+    ['the incoming whistle and roar of a falling meteor, rising in pitch and getting closer and louder until the very end', 1.8, 0.65],
+    ['a reverse whoosh swell: rumbling fire and rushing air building up from silence to a huge peak at the very end, sucked in, ending abruptly', 1.8, 0.65],
   ] },
   meteor_impact: { at: 2.15, sync: 'onset', takes: [
     ['a glowing meteor slams into a giant creature\'s shoulder: a huge deep explosive boom with a sharp crack, a sub-bass thump and a short rumble', 3.0, 0.6],

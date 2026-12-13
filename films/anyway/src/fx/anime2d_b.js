@@ -207,7 +207,7 @@ void main() {
   vec3 bg = mix(paper, ink, negative), fg = mix(ink, paper, negative);
   vec3 col = mix(bg, fg, inkAmt);
   col = mix(col, mix(red, mode < 0.5 ? ink : fg, max(lineK, solid)), inStar);
-  col = mix(col, mix(paper, ink, lineK), core * starAmt);
+  col = mix(col, paper, core * starAmt);
   // jagged burst speed lines on top
   d = gl_FragCoord.xy - focus * res; r = length(d);
   float re = length(d * vec2(0.92, 1.0));
@@ -295,13 +295,13 @@ class MangaPass extends Pass {
 // line looks per moment (pixel sizes at 1080 on the short side)
 const LOOKS = {
   punch: { nFine: 190, nBold: 46, wFine: 1.7, wBold: 4.4, clearR: 250, clearE: [0.72, 1.0], jag: 0.55, dens: 0.82, taper: 280 },
-  roar: { nFine: 150, nBold: 30, wFine: 1.15, wBold: 3.0, clearR: 360, clearE: [0.8, 1.0], jag: 0.5, dens: 0.5, taper: 320 },
+  roar: { nFine: 160, nBold: 34, wFine: 1.9, wBold: 4.4, clearR: 320, clearE: [0.8, 1.0], jag: 0.5, dens: 0.62, taper: 320 },
   gold: { nFine: 200, nBold: 48, wFine: 1.8, wBold: 4.6, clearR: 330, clearE: [0.8, 1.0], jag: 0.6, dens: 0.85, taper: 300 },
   hit: { nFine: 220, nBold: 56, wFine: 2.0, wBold: 5.2, clearR: 190, clearE: [0.9, 1.0], jag: 0.6, dens: 0.9, taper: 240 },
 };
 const F = (t) => Math.ceil(t * FPS - 1e-3);              // the first frame index at or after film time t
 const F_HIT = Math.round(T.hit * FPS), F_END = F(T.impactFramesEnd);
-const INK = [0.05, 0.045, 0.06], WHITE = [1.0, 0.985, 0.96], GOLD = [1.0, 0.88, 0.55];
+const INK = [0.05, 0.045, 0.06], WHITE = [1.0, 0.985, 0.96], GOLD = [1.0, 0.88, 0.55], AMBER = [0.5, 0.22, 0.04];
 
 export default class Anime2DB {
   constructor(ctx) {
@@ -388,17 +388,20 @@ export default class Anime2DB {
       focus = keep(this.screen('ape', ['eyeL', 'eyeR']) ?? this.screen('ape', ['head']), [0.5, 0.62]);
       // the clear zone holds both eyes: half the eye span plus a margin (horizontal), the ellipse does the rest
       const span = this.eyeSpan();
-      clearR = Math.max(look.clearR, span * 0.5 * look.clearE[0] * 1.8);
+      clearR = clamp(span * 0.5 * look.clearE[0] * 1.8, look.clearR, 400);
     }
 
     // ---------------------------------------------------------------- C2 roar: faint focus lines, the gold burst
     if (S.shot === 'C2') {
       const g = fi >= F(T.gold) ? Math.exp(-(t - T.gold) * 5.5) : 0;
-      const l = Math.max(0.24 * S.roar, 0.95 * g);
+      const l = Math.max(0.62 * S.roar, 0.95 * g);
       if (l > lines) {
         lines = l; look = g > 0.08 ? LOOKS.gold : LOOKS.roar; seed = 300 + Math.floor(fi / 2);
         col = WHITE.map((w, i) => w + (GOLD[i] - w) * Math.min(1, g * 1.6));
-        darken = Math.max(darken, 0.05 + 0.14 * g);
+        // while the gold flash bleaches the frame the strokes print in amber ink so they still read
+        const amber = smooth(0.35, 0.6, S.flash);
+        col = col.map((c, i) => c + (AMBER[i] - c) * amber);
+        darken = Math.max(darken, 0.14 + 0.06 * g);
         focus = keep(this.screen('ape', ['head']), [0.5, 0.6]);
       }
       ca = Math.max(ca, 4 * g); blur = Math.max(blur, 0.05 * g);

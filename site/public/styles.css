@@ -772,6 +772,21 @@ img {
   border-radius: 12px;
   background: #0d0d0d;
 }
+/* Vertical films (front matter `vertical: true`): a 9:16 player, and the stills of one paragraph side by side. */
+.video-embed-vertical iframe {
+  width: min(100%, 405px, 47vh);
+  aspect-ratio: 9 / 16;
+  margin-inline: auto;
+}
+.page-vertical .article p:has(> img) {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 1fr));
+  gap: 16px;
+  margin: 1.6em 0;
+}
+.page-vertical .article p:has(> img) > img {
+  margin: 0;
+}
 .footer-pages a {
   color: var(--ash);
 }

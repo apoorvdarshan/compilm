@@ -197,7 +197,7 @@ function renderPage(p, byPath) {
   if (p.section !== 'faq') trail.push([SECTION_PATH[p.section], SECTION_LABEL[p.section]])
   trail.push([p.path, p.h1])
   const video = p.video
-    ? `    <section class="wrap video-embed" aria-label="Watch ${esc(p.h1)}">
+    ? `    <section class="wrap video-embed${p.vertical ? ' video-embed-vertical' : ''}" aria-label="Watch ${esc(p.h1)}">
       <iframe src="https://www.youtube-nocookie.com/embed/${esc(p.video)}" title="${esc(p.h1)}" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
     </section>`
     : ''
@@ -246,7 +246,7 @@ ${breadcrumbs(trail)}
       <h1 class="page-title page-title-article">${esc(p.h1)}</h1>
 ${p.summary ? `      <p class="lede lede-article">${esc(p.summary)}</p>\n` : ''}${dated}${bookButton}    </section>
 ${video}
-    <article class="section wrap">
+    <article class="section wrap${p.vertical ? ' page-vertical' : ''}">
       <div class="prose article">
 ${p.html}
       </div>
@@ -360,9 +360,16 @@ async function write(path, html) {
 const files = (await walk(CONTENT)).sort()
 const pages = []
 const problems = []
+const drafts = []
+// Placeholders a draft may hold but a published page never may (see Drafts in content/README.md).
+const PLACEHOLDER = /\bTODO\b|\{(?:MODEL|YOUTUBE|YOUTUBE_ID)\}/
 for (const [order, file] of files.entries()) {
-  const { data, content } = matter(await readFile(file, 'utf8'))
+  const raw = await readFile(file, 'utf8')
+  const { data, content } = matter(raw)
   const rel = relative(ROOT, file)
+  // A draft is left out of the site entirely: no page, no hub or home page card, no sitemap entry.
+  if (data.draft) { drafts.push(rel); continue }
+  if (PLACEHOLDER.test(raw)) problems.push(`${rel}: still has a TODO or a placeholder such as {MODEL}; finish it, or mark it draft: true`)
   for (const k of ['title', 'description', 'path', 'section']) if (!data[k]) problems.push(`${rel}: missing ${k}`)
   if (data.path && !/^\/[a-z0-9/-]+\/$/.test(data.path)) problems.push(`${rel}: path must look like /section/slug/`)
   if (data.section && !SECTION_PATH[data.section]) problems.push(`${rel}: unknown section ${data.section}`)
@@ -495,4 +502,4 @@ ${sitemapEntries.map((e) => `  <url><loc>${SITE}${e.loc}</loc><lastmod>${e.lastm
 </urlset>
 `
 await writeFile(join(PUBLIC, 'sitemap.xml'), sitemap)
-console.log(`Built ${pages.length} pages, ${sitemapEntries.length} sitemap URLs${problems.length ? `, ${problems.length} problems` : ''}.`)
+console.log(`Built ${pages.length} pages, ${sitemapEntries.length} sitemap URLs${problems.length ? `, ${problems.length} problems` : ''}${drafts.length ? `; skipped ${drafts.length} draft${drafts.length > 1 ? 's' : ''}: ${drafts.join(', ')}` : ''}.`)

@@ -1,0 +1,72 @@
+{
+ "thwack_mix_a.wav": {
+  "dur": 0.827,
+  "hit": 0.01,
+  "loudest": 0.04,
+  "note": "take 3 (slap + deep thump) + take 5 crack (HP 320 Hz, -3 dB), hits aligned",
+  "from": [
+   "thwack_3",
+   "thwack_5"
+  ]
+ },
+ "thwack_mix_b.wav": {
+  "dur": 0.821,
+  "hit": 0.004,
+  "loudest": 0.031,
+  "note": "take 2 slap (its little wind-up blip cut) + take 3 low end (LP 180 Hz) for the deep thump",
+  "from": [
+   "thwack_2",
+   "thwack_3"
+  ]
+ },
+ "zoom_mix_1.wav": {
+  "dur": 1.059,
+  "hit": 0.279,
+  "loudest": 0.375,
+  "note": "take 3 rising zip (cut at its top) -> take 8 shing + boom; smaller one for 3.3 s",
+  "from": [
+   "zoom_3",
+   "zoom_8"
+  ]
+ },
+ "zoom_mix_2.wav": {
+  "dur": 1.176,
+  "hit": 0.316,
+  "loudest": 0.395,
+  "note": "take 3 zip slowed 0.88x -> take 2 deep whump + take 1 metallic ring (-7 dB); bigger one for 3.85 s",
+  "from": [
+   "zoom_3",
+   "zoom_2",
+   "zoom_1"
+  ]
+ },
+ "gold_bwoom_mix.wav": {
+  "dur": 3,
+  "hit": 0.004,
+  "loudest": 0.312,
+  "note": "take 1 (deep BWOOM body) + take 2 (golden energy burst, -4 dB), onsets aligned",
+  "from": [
+   "gold_bwoom_1",
+   "gold_bwoom_2"
+  ]
+ },
+ "meteor_whoosh_mix_a.wav": {
+  "dur": 1.65,
+  "hit": 1.65,
+  "loudest": 1.517,
+  "note": "take 7 (natural crescendo) + take 3 burning crackle reversed into the peak (HP 500 Hz, -4 dB): more top end for phone speakers",
+  "from": [
+   "meteor_whoosh_7",
+   "meteor_whoosh_3"
+  ]
+ },
+ "meteor_whoosh_mix_b.wav": {
+  "dur": 1.65,
+  "hit": 1.65,
+  "loudest": 1.548,
+  "note": "take 1 played backwards from its loudest moment: a reverse-whoosh swell that ends on the peak",
+  "from": [
+   "meteor_whoosh_1"
+  ]
+ }
+}

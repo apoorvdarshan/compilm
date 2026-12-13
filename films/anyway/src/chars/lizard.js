@@ -160,6 +160,9 @@ function marchOut(F, p, d, maxDist = 30) {
 // ---------- the design: bind pose, root at the feet, facing +z, y up (metres). 'L' = -x side (project convention) ----------
 const TAIL_N = 16, TAIL_SEG = LIZARD.tail / TAIL_N, TAIL_Y = 16, TAIL_Z0 = -6;
 const R_EYE = 2.25;
+// mesh cell sizes (metres): ~250k vertices in all; normals come from the field, so smooth shading doesn't depend on them
+const RES = { body: 0.33, head: 0.15, tail: 0.38 }, LID_H = 0.1;
+const SUN_EDGE = 0.12, RIM_W = 0.7;
 const BONE_DEFS = [
   ['root', null, [0, 0, 0]], ['pelvis', 'root', [0, 21, -1]], ['spine1', 'pelvis', [0, 28, 0]], ['spine2', 'spine1', [0, 34, 1]],
   ['chest', 'spine2', [0, 40.5, 2]], ['neck', 'chest', [0, 47, 3]], ['head', 'neck', [0, 53.5, 4]], ['jaw', 'head', [0, 52.6, 4.6]],
@@ -385,18 +388,68 @@ function skinAndColor(geo, F, parts, carvers, boneIndex, opts = {}) {
   return { si, sw, col };
 }
 
+// heavy lids, in the eye's own frame (centre at the origin, looking along +z; the upper lid's margin sits on y = 0 before the
+// blink rotation). Upper: a thick shell with a rolled, overhanging margin, a crease groove LID_CREASE above it and a fold that
+// hangs over the crease. Lower: a thinner shell with a rounded rim.
+const LID_IN = R_EYE + 0.03, LID_OUT = R_EYE + 0.34, LID_FOLD = 0.16, LID_CREASE = 0.72, LID_LIP = [R_EYE + 0.19, 0.23];
+const LO_Y = -R_EYE * 0.72, LO_OUT = R_EYE + 0.24;
 function lidField(upper) {
-  const Ri = R_EYE + 0.03, Ro = R_EYE + 0.2, Rm = (Ri + Ro) / 2, yc = upper ? 0 : -R_EYE * 0.72, rr = Math.sqrt(Math.max(0.01, Rm * Rm - yc * yc));
+  if (upper) {
+    const rg = Math.sqrt(LID_OUT * LID_OUT - LID_CREASE * LID_CREASE);
+    return (x, y, z) => {
+      const r = Math.hypot(x, y, z), rxz = Math.hypot(x, z);
+      const Ro = LID_OUT + LID_FOLD * sstep(LID_CREASE - 0.05, LID_CREASE + 0.4, y);
+      let d = Math.max(LID_IN - r, r - Ro);
+      d = smax(d, -y, 0.1);
+      d = smin(d, Math.hypot(rxz - LID_LIP[0], (y - 0.05) / 0.82) * 0.82 - LID_LIP[1], 0.1);
+      d = smax(d, -(Math.hypot(rxz - rg, y - LID_CREASE) - 0.075), 0.05);
+      return smax(d, -(z + R_EYE * 0.3), 0.25);
+    };
+  }
+  const rr = Math.sqrt((R_EYE + 0.14) ** 2 - LO_Y * LO_Y);
   return (x, y, z) => {
-    let d = Math.abs(Math.hypot(x, y, z) - Rm) - (Ro - Ri) / 2;
-    d = smax(d, upper ? -(y - yc) : y - yc, 0.1);
-    d = smin(d, Math.hypot(Math.hypot(x, z) - rr, y - yc) - 0.13, 0.08);
+    const r = Math.hypot(x, y, z);
+    let d = Math.max(LID_IN - r, r - LO_OUT);
+    d = smax(d, y - LO_Y, 0.1);
+    d = smin(d, Math.hypot(Math.hypot(x, z) - rr, (y - LO_Y) / 0.88) * 0.88 - 0.16, 0.08);
     return smax(d, -(z + R_EYE * 0.3), 0.25);
   };
 }
-function toGeometry(m) {
+// lid colours: skin like the head around the eyes, a darker crown, an ink crease line and a dark lash line under the margin
+function lidColors(m, upper) {
+  const { pos } = m, n = pos.length / 3, col = new Float32Array(n * 3), c = new THREE.Color(), ink = new THREE.Color(0x0f2a2a);
+  const rg = Math.sqrt(LID_OUT * LID_OUT - LID_CREASE * LID_CREASE);
+  for (let v = 0; v < n; v++) {
+    const x = pos[v * 3], y = pos[v * 3 + 1], z = pos[v * 3 + 2], rxz = Math.hypot(x, z), r = Math.hypot(x, y, z);
+    c.copy(COL.side).lerp(COL.dorsal, upper ? 0.5 * sstep(0.6, 2.6, y) : 0.1);
+    if (upper) {
+      const dc = Math.hypot(rxz - rg, y - LID_CREASE);
+      c.lerp(ink, 0.9 * (1 - sstep(0.1, 0.17, dc)));                                  // the crease line
+      c.lerp(ink, 0.85 * (1 - sstep(-0.02, 0.06, y)) * (1 - sstep(LID_LIP[0] + 0.05, LID_LIP[0] + 0.2, rxz)));  // lash line under the lip
+    } else {
+      c.lerp(ink, 0.6 * sstep(LO_Y - 0.02, LO_Y + 0.1, y) * (1 - sstep(R_EYE + 0.1, R_EYE + 0.25, r)));
+    }
+    const grain = 0.95 + 0.1 * vnoise(x * 2.1, y * 2.1 + 3, z * 2.1);
+    col[v * 3] = c.r * grain; col[v * 3 + 1] = c.g * grain; col[v * 3 + 2] = c.b * grain;
+  }
+  return col;
+}
+// the lizard's cel shading: a sun 2 degrees above the sea grazes every upward-facing surface, so the terminator sits a little
+// higher (no lit/unlit speckle on the crown), the warm rim is a thin silhouette line, and the shadow map stops cutting the rim
+// where the light only grazes (its depth is unreliable there: that made the pale patch with dark islands on top of the head)
+function lizardShade(mat) {
+  const prev = mat.onBeforeCompile, key = mat.customProgramCacheKey();
+  mat.onBeforeCompile = (sh, r) => {
+    prev(sh, r);
+    sh.fragmentShader = sh.fragmentShader.replace('rimE * side * mix( 1.0, shH, 0.9 );', 'rimE * side * mix( 1.0, shH, 0.9 * smoothstep( 0.15, 0.4, ndl ) );');
+  };
+  mat.customProgramCacheKey = () => key + '-lizard';
+  return mat;
+}
+function toGeometry(m, col) {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(m.pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(m.nor, 3));
+  if (col) g.setAttribute('color', new THREE.BufferAttribute(col, 3));
   g.setIndex(m.tri); g.computeBoundingSphere(); return g;
 }
 // ---------- motion constants ----------
@@ -419,7 +472,8 @@ function blinkAt(t) {
 }
 function jawAt(t) {
   let o = 0;
-  for (const [tc, a] of [[T.anyway + 0.06, 1], [T.anyway + 0.33, 0.75], [T.anyway + 0.6, 1.1]]) { const u = (t - tc) / 0.24; if (u > 0 && u < 1) o = Math.max(o, a * Math.pow(Math.sin(Math.PI * u), 2)); }
+  // "a-ny-way": three syllables between 16.93 and 17.56 (the spoken word ends at 17.56), shut from then on
+  for (const [tc, a, d] of [[T.anyway + 0.03, 1, 0.21], [T.anyway + 0.25, 0.75, 0.2], [T.anyway + 0.45, 1.1, 0.21]]) { const u = (t - tc) / d; if (u > 0 && u < 1) o = Math.max(o, a * Math.pow(Math.sin(Math.PI * u), 2)); }
   return 0.15 * o;
 }
 const JOINTS = {
@@ -433,14 +487,27 @@ export default class Lizard {
     this.ctx = ctx;
     const t0 = performance.now();
     this.root = new THREE.Group(); this.root.name = 'lizard'; this.root.position.set(...LAYOUT.lizard); ctx.scene.add(this.root);
-    this.hitTarget = new THREE.Vector3(0, 36, 27);            // world point the tail tip passes through at T.hit (the ape's upper back)
+    this.hitTarget = this._apeChestAtHit(ctx);               // world point the tail tip passes through at T.hit: the ape's chest
     this._skeleton();
     this._mesh();
     this._eyes();
     this._motionSetup();
     this.buildSeconds = (performance.now() - t0) / 1000;
-    console.log(`[lizard] built in ${this.buildSeconds.toFixed(1)}s, ${this.vertexCount} vertices, hit bend ${this.hitInfo}`);
+    console.log(`[lizard] built in ${this.buildSeconds.toFixed(1)}s, ${this.vertexCount} skin vertices (body/head/tail ${this.partCounts.join('/')}) + lids ${this.lidVerts} x2, tail tip at the ape's chest ${this.hitTarget.toArray().map((v) => v.toFixed(1)).join(',')} (${this.hitInfo})`);
     this._pose(0, state(0));
+  }
+
+  // the real ape's chest at the instant of the hit (its pose at T.hit, squash included); measured fallback without an ape
+  _apeChestAtHit(ctx) {
+    const def = new THREE.Vector3(0.1, 36.06, 42.19);
+    const ape = ctx.film?.mods?.ape;
+    if (!ape?.joint) return def;
+    try {
+      ape.update?.(T.hit, state(T.hit));
+      const c = ape.joint('chest', new THREE.Vector3());
+      ape.update?.(0, state(0));
+      return [c.x, c.y, c.z].every(Number.isFinite) && c.distanceTo(def) < 30 ? c : def;
+    } catch (e) { return def; }
   }
 
   _skeleton() {
@@ -461,18 +528,18 @@ export default class Lizard {
     const bp0 = bodyParts();
     const bodyP = [...bp0, ...bodyScutes(makeField(bp0, [], []))];
     const Fb = makeField(bodyP, [], []);
-    const mb = meshNarrow(Fb, [-17.5, -0.7, -19.5], [17.5, 56, 17.6], 0.2);
+    const mb = meshNarrow(Fb, [-17.5, -0.7, -19.5], [17.5, 56, 17.6], RES.body);
     let hp = headParts();
     const Fh0 = makeField(hp, [], []);
     this._eyeDefs = [-1, 1].map((s) => { const d = V3(s * 0.42, 0.06, 0.9).normalize(); const ps = marchOut(Fh0, [s * 1.4, 57.4, 7], [d.x, d.y, d.z]); return { s, c: [ps[0] - d.x * 1.3, ps[1] - d.y * 1.3, ps[2] - d.z * 1.3], d }; });
     const nost = [-1, 1].map((s) => { const d = V3(s * 0.12, 0.4, 0.91).normalize(); const ps = marchOut(Fh0, [s * 1.4, 56.6, 10], [d.x, d.y, d.z]); return [ps[0] - d.x * 0.15, ps[1] - d.y * 0.15, ps[2] - d.z * 0.15]; });
     hp = [...hp, ...headScutes(Fh0)];
     const hc = headCarvers(this._eyeDefs.map((e) => e.c), nost), hpost = headPost();
-    const Fh = makeField(hp, hc, hpost, (x, y) => 44 - y);
-    const mh = meshNarrow(Fh, [-9.6, 43.6, -6.2], [9.6, 65.6, 17.6], 0.1);
+    const Fh = makeField(hp, hc, hpost, (x, y) => 46 - y);
+    const mh = meshNarrow(Fh, [-9.6, 45.6, -6.2], [9.6, 65.6, 17.6], RES.head);
     const tp = tailParts();
     const Ft = makeField(tp, [], [], (x, y, z) => z + 8.5);
-    const mt = meshNarrow(Ft, [-12, TAIL_Y - 11.5, TAIL_Z0 - LIZARD.tail - 2], [12, TAIL_Y + 15, -8.2], 0.22);
+    const mt = meshNarrow(Ft, [-12, TAIL_Y - 11.5, TAIL_Z0 - LIZARD.tail - 2], [12, TAIL_Y + 15, -8.2], RES.tail);
     const parts = [[mb, skinAndColor(mb, Fb, bodyP, [], this.boneIndex)], [mh, skinAndColor(mh, Fh, hp, hc, this.boneIndex, { mouth: true })], [mt, skinAndColor(mt, Ft, tp, [], this.boneIndex)]];
     let nv = 0, ni = 0; for (const [m] of parts) { nv += m.pos.length / 3; ni += m.tri.length; }
     const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), col = new Float32Array(nv * 3), si = new Uint16Array(nv * 4), sw = new Float32Array(nv * 4), idx = new Uint32Array(ni);
@@ -482,12 +549,12 @@ export default class Lizard {
       for (let i = 0; i < m.tri.length; i++) idx[oi + i] = m.tri[i] + ov;
       ov += m.pos.length / 3; oi += m.tri.length;
     }
-    this.vertexCount = nv;
+    this.vertexCount = nv; this.partCounts = parts.map(([m]) => m.pos.length / 3);
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3));
     g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4));
     g.setIndex(new THREE.BufferAttribute(idx, 1)); g.computeBoundingSphere();
-    const mat = toonMaterial({ color: 0xffffff, rim: 0xffc48a, rimStrength: 0.32, rimPower: 5, steps: 3 }); mat.vertexColors = true;
+    const mat = lizardShade(toonMaterial({ color: 0xffffff, rim: 0xffc48a, rimStrength: 0.32, rimPower: 5, steps: 3, edge: SUN_EDGE, rimWidth: RIM_W })); mat.vertexColors = true;
     const mesh = new THREE.SkinnedMesh(g, mat); mesh.name = 'lizardSkin';
     mesh.add(this.bones.root); this.root.add(mesh);
     this.root.updateMatrixWorld(true);
@@ -501,10 +568,11 @@ export default class Lizard {
     const head = this.bones.head, hp = BONE_POS.head;
     const eyeMat = toonMaterial({ color: 0xf3eac6, emissive: 0x2e2a1c, rimStrength: 0.12 });
     const pupilMat = new THREE.MeshBasicMaterial({ color: 0x0c0a0f });
-    const lidMat = toonMaterial({ color: 0x2c775d, rim: 0xffc48a, rimStrength: 0.3, rimPower: 5 });
+    const lidMat = lizardShade(toonMaterial({ color: 0xffffff, rim: 0xffc48a, rimStrength: 0.3, rimPower: 5, edge: SUN_EDGE, rimWidth: RIM_W })); lidMat.vertexColors = true;
     const ball = new THREE.SphereGeometry(R_EYE, 48, 32), pupil = new THREE.CircleGeometry(0.47, 32);
-    const upG = toGeometry(meshNarrow(lidField(true), [-3.1, -0.7, -1.3], [3.1, 3.1, 3.1], 0.05));
-    const loG = toGeometry(meshNarrow(lidField(false), [-3.1, -3.1, -1.3], [3.1, -0.9, 3.1], 0.05));
+    const mu = meshNarrow(lidField(true), [-3.2, -0.6, -1.3], [3.2, 3.2, 3.2], LID_H), ml = meshNarrow(lidField(false), [-3.2, -3.2, -1.3], [3.2, -0.9, 3.2], LID_H);
+    const upG = toGeometry(mu, lidColors(mu, true)), loG = toGeometry(ml, lidColors(ml, false));
+    this.lidVerts = mu.pos.length / 3 + ml.pos.length / 3;
     this.eyes = this._eyeDefs.map(({ s, c, d }) => {
       const restYaw = Math.atan2(d.x, d.z);
       const g = new THREE.Group(); g.position.set(c[0] - hp[0], c[1] - hp[1], c[2] - hp[2]); head.add(g);

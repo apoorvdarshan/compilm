@@ -1,0 +1,20 @@
+[
+ {
+  "take": "v1",
+  "file": "scream_b_v1_beast.wav",
+  "lufs": -15,
+  "truePeak": -5.7
+ },
+ {
+  "take": "v2",
+  "file": "scream_b_v2_anime.wav",
+  "lufs": -15,
+  "truePeak": -7.2
+ },
+ {
+  "take": "v3",
+  "file": "scream_b_v3_kaiju_max.wav",
+  "lufs": -15,
+  "truePeak": -5.9
+ }
+]

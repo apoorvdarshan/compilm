@@ -240,7 +240,7 @@ void main() {
   // shadows: multiplicative toning keeps the darks deep and saturated (navy, not milky): lavender-blue for most
   // things, teal for foliage and other greens (so they stay lush instead of going grey)
   float green = clamp((g.g - max(g.r, g.b)) * 7.0, 0.0, 1.0);
-  float wSh = (1.0 - smoothstep(0.06, 0.46, Y)) * uShadAmt;
+  float wSh = (1.0 - smoothstep(0.02, 0.34, Y)) * uShadAmt;
   g *= mix(vec3(1.0), mix(uShadMul, uTealMul, green), wSh);
   // highlights: luma-neutral offsets, pink in the upper mids, gold at the top
   float wHi = smoothstep(0.42, 0.68, Y) * (1.0 - smoothstep(0.78, 0.96, Y));
@@ -265,7 +265,7 @@ void main() {
   g = g + uLift * (1.0 - g);
   // print: paper / canvas tooth, strongest in the mid tones
   float Yf = lum(g);
-  float pap = texture2D(tPaper, uv).r;
+  float pap = clamp(texture2D(tPaper, uv).r, -1.3, 1.3);          // x uPaper: at most ~3% in the mid tones
   g *= 1.0 + pap * uPaper * (0.3 + 2.8 * Yf * (1.0 - Yf));
   // vignette, toward violet
   float v = smoothstep(0.5, 1.3, rn) * uVig;
@@ -337,14 +337,14 @@ class PostBPass extends Pass {
     this.matPaper = mat(PAPER_FRAG, { uRes: { value: new THREE.Vector2(w, h) } });
     this.matComp = mat(COMP_FRAG, {
       tScene: { value: null }, tBloom: { value: null }, tDiff: { value: null }, tPaper: { value: null },
-      tAdapt: { value: null }, uAdaptTexel: { value: new THREE.Vector2() }, uAdapt: { value: 0.3 },
+      tAdapt: { value: null }, uAdaptTexel: { value: new THREE.Vector2() }, uAdapt: { value: 0.4 },
       uRes: { value: new THREE.Vector2(w, h) }, uBloomTexel: { value: new THREE.Vector2() }, uDiffTexel: { value: new THREE.Vector2() },
-      uExposure: { value: 1 }, uBloom: { value: 0.14 }, uDiff: { value: 0.08 }, uContrast: { value: 1.14 },
+      uExposure: { value: 1 }, uBloom: { value: 0.14 }, uDiff: { value: 0.10 }, uContrast: { value: 1.14 },
       uShoulder: { value: 0.52 }, uDesat: { value: 0.05 }, uCA: { value: 2.2 },
       uShadMul: { value: normTint([0.88, 0.92, 1.24]) }, uTealMul: { value: normTint([0.80, 1.0, 1.10]) }, uShadAmt: { value: 0.75 },
       uHigh: { value: tint(350, 0.03) }, uTop: { value: tint(38, 0.04) },
       uLift: { value: new THREE.Vector3(0.012, 0.016, 0.034) },
-      uSat: { value: 1.06 }, uVib: { value: 0.22 }, uWarmSat: { value: 0.12 },
+      uSat: { value: 1.06 }, uVib: { value: 0.22 }, uWarmSat: { value: 0.22 },
       uPoster: { value: 0.35 }, uPaper: { value: 0.022 }, uVig: { value: 0.22 }, uVigCol: { value: new THREE.Vector3(0.78, 0.76, 0.92) },
       uGrain: { value: 0.026 }, uFrame: { value: 0 }, uSharp: { value: 0.35 }, uDebug: { value: 0 },
     });
@@ -353,9 +353,10 @@ class PostBPass extends Pass {
       [1.0, 0.94, 0.88], [1.0, 0.80, 0.64], [1.0, 0.70, 0.50], [1.0, 0.70, 0.55], [1.0, 0.74, 0.66], [1.0, 0.78, 0.80], [0.96, 0.80, 0.94],
     ]);
     this.bloomP = { threshold: 1.25, knee: 0.6, clamp: 36 };
-    // film diffusion: low threshold, mid radius, faintly warm
-    this.diff = new Chain(DIFF_LEVELS, [0.2, 0.6, 1.0, 1.0, 0.7], [
-      [1, 1, 1], [1.0, 0.97, 0.94], [1.0, 0.94, 0.9], [1.0, 0.92, 0.9], [1.0, 0.9, 0.92],
+    // film diffusion + edge halation: low threshold, mid radius; warm orange-red in the tight levels, so bright
+    // edges (sky against rooftops and foliage, windows, lamps) bleed a warm fringe into the dark side
+    this.diff = new Chain(DIFF_LEVELS, [0.35, 0.75, 1.0, 0.9, 0.6], [
+      [1.0, 0.80, 0.66], [1.0, 0.76, 0.60], [1.0, 0.82, 0.72], [1.0, 0.88, 0.84], [1.0, 0.9, 0.92],
     ]);
     this.diffP = { threshold: 0.9, knee: 0.45, clamp: 6 };
     this.exposure = 1;

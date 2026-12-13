@@ -19,12 +19,21 @@ const METER_FONT = '"Chakra Petch", "JetBrains Mono", monospace';
 const SUB_FONT = '"Outfit", "Helvetica Neue", Arial, sans-serif';
 const MONO_FONT = '"JetBrains Mono", Menlo, monospace';
 
-// where the faces are while the ape screams (world metres); the text keeps clear of them
+// where the faces are while the ape screams (world metres): the fallback when a character can't be asked for its joints
 const FACES = [
   { p: [0, 53, 33], R: 12.5 },            // ape: eyes, brow and the open mouth (he stands on the promenade until the hit)
   { p: [62, 58, 75], R: 10 },              // lizard: it glances at the camera at 12.05
 ];
-
+// the scream's look per shot. big: the power-up close shots, as large as the frame allows; sky: the whole city, smaller and
+// diagonal in the upper-left sky; echo: the lizard close-up, a small shaking echo tucked in a corner so its face owns the frame
+const STYLE_OF = { C1: 'big', C2: 'big', C3: 'sky', D: 'echo' };
+// what the words keep clear of, per style (cost weights): faces always; the lizard's body unless it fills the frame
+const AVOID = {
+  big: { face: 60, liz: 40, ape: 0 },
+  sky: { face: 80, liz: 80, ape: 24 },
+  echo: { face: 80, liz: 14, ape: 0 },
+};
+const DEG = Math.PI / 180;
 // the film's own fallback framing (film.js), used for planning only when neither a test camera nor cam/shots.js exists
 function fallbackCamera(t, S) {
   const u = S.shotU;
@@ -110,21 +119,21 @@ export default class Hud {
     console.log('[film] hud metrics ' + JSON.stringify(this.met));
   }
 
-  // ---------------------------------------------------------------- cameras and faces (for placement) ----
+  // ---------------------------------------------------------------- cameras and characters (for placement) ----
   camAt(t) {
     const film = this.ctx.film, S = ST.state(t);
     let c = null;
     try { c = film.test?.camera ? film.test.camera(t, S, film) : film.mods?.cam ? film.mods.cam.camera(t, S) : null; } catch { c = null; }
     return c ?? fallbackCamera(t, S);
   }
-  // world point + radius -> screen circle {x, y, r} in pixels, or null when behind the camera / far outside
-  project(c, p, R) {
-    const cam = this.pcam;
+  setCam(cam, c) {
     cam.position.set(c.pos[0], c.pos[1], c.pos[2]); cam.up.set(0, 1, 0); cam.lookAt(c.look[0], c.look[1], c.look[2]);
     if (c.roll) cam.rotateZ(c.roll);
     cam.fov = c.fov; cam.aspect = this.W / this.H; cam.updateProjectionMatrix(); cam.updateMatrixWorld();
-    return this.projectWith(cam, p, R);
+    return cam;
   }
+  // world point + radius -> screen circle {x, y, r} in pixels, or null when behind the camera / far outside
+  project(c, p, R) { return this.projectWith(this.setCam(this.pcam, c), p, R); }
   projectWith(cam, p, R) {
     const v = this.v.set(p[0], p[1], p[2]).applyMatrix4(cam.matrixWorldInverse);
     if (v.z > -2) return null;
@@ -135,6 +144,53 @@ export default class Hud {
     if (x < -r - this.W * 0.5 || x > this.W * 1.5 + r || y < -r - this.H * 0.5 || y > this.H * 1.5 + r) return null;
     return { x, y, r };
   }
+  // the characters as they are (never creates a stand-in: only what the film already has)
+  chars() { const f = this.ctx.film; return { ape: f?.mods?.ape ?? f?._ph?.ape ?? null, liz: f?.mods?.lizard ?? f?._ph?.lizard ?? null }; }
+  // the joints the words keep clear of, read from the characters in their current pose
+  readJoints(S) {
+    const rd = (ch, n) => { try { const v = ch.joint(n, new THREE.Vector3()); return v && Number.isFinite(v.x + v.y + v.z) ? v : null; } catch { return null; } };
+    const { ape, liz } = this.chars(), J = { gold: S?.gold ?? 0, ape: null, liz: null };
+    if (ape?.joint && ape.root?.visible !== false) { J.ape = {}; for (const n of ['head', 'eyeL', 'eyeR', 'mouth', 'hairTop', 'chest']) J.ape[n] = rd(ape, n); }
+    if (liz?.joint && liz.root?.visible !== false) { J.liz = {}; for (const n of ['head', 'eyeL', 'eyeR', 'mouth', 'chest', 'footL', 'footR']) J.liz[n] = rd(liz, n); }
+    return J;
+  }
+  // the joints at other film times (for the per-shot layout): pose both characters there, read, then put them back.
+  // Every character is a pure function of (t, S); the lizard re-poses itself to film.S when asked, so that is set too.
+  sampleJoints(ts) {
+    const film = this.ctx.film, { ape, liz } = this.chars(), list = [ape, liz].filter((c) => c?.update);
+    const S0 = film?.S, out = [];
+    try {
+      for (const t of ts) {
+        const S = ST.state(t);
+        if (film) film.S = S;
+        for (const c of list) { try { c.update(t, S); } catch { /* keep the others */ } }
+        out.push(this.readJoints(S));
+      }
+    } finally {
+      if (film) film.S = S0;
+      if (S0) for (const c of list) { try { c.update(S0.t, S0); } catch { /* as it was */ } }
+    }
+    return out;
+  }
+  // screen circles the words keep off: the faces (both characters), the lizard's body, the ape's body; weighted per style
+  obstacles(cam, J, style) {
+    const A = AVOID[style] ?? AVOID.big, out = [];
+    const add = (p, R, kind) => { if (!p) return; const w = A[kind]; if (!w) return; const q = this.projectWith(cam, [p.x, p.y, p.z], R); if (q) out.push({ x: q.x, y: q.y, r: q.r, w, kind }); };
+    const mid = (a, b, k = 0.5) => (a && b ? a.clone().lerp(b, k) : null);
+    if (J?.ape) {
+      const a = J.ape;
+      add(a.head, 10.5, 'face'); add(a.mouth, 6.5, 'face'); add(mid(a.eyeL, a.eyeR), 7, 'face');
+      if (J.gold > 0.2) add(a.hairTop, 7, 'face');
+      add(a.chest, 17, 'ape');
+    } else add(new THREE.Vector3(...FACES[0].p), FACES[0].R, 'face');
+    if (J?.liz) {
+      const l = J.liz, ft = mid(l.footL, l.footR);
+      add(l.head, 10, 'face'); add(l.mouth, 7, 'face'); add(mid(l.eyeL, l.eyeR), 6, 'face');
+      add(mid(l.chest, l.head), 11, 'liz'); add(l.chest, 15, 'liz');
+      add(mid(l.chest, ft, 0.5), 14, 'liz'); add(mid(l.chest, ft, 0.85), 11, 'liz');
+    } else add(new THREE.Vector3(...FACES[1].p), FACES[1].R, 'face');
+    return out;
+  }
 
   // the meter box in frame pixels (top-left corner by default, top-right if a face sits there during the shot)
   meterBox(c) {
@@ -143,61 +199,148 @@ export default class Hud {
     return { x: c % 2 ? this.W - mx - w : mx, y: c >= 2 ? low : top, w, h };
   }
 
-  // One layout per shot, chosen from the shot's own camera sampled across its scream frames: the band the scream
-  // runs along (centre, angle, length, letter height) and the meter's corner. Fixed for the whole shot.
+  // ---------------------------------------------------------------- the scream's words and their size ----
+  word(nA) {
+    const w = [];
+    for (let i = 0; i < nA; i++) w.push({ ch: 'A', r: 0.74 + 0.26 * Math.pow(i / Math.max(1, nA - 1), 1.2), i });
+    w.push({ ch: 'H', r: 1.05, i: nA }, { ch: '!', r: 1.1, i: nA + 1 }, { ch: '!', r: 1.1, i: nA + 2 });
+    return w;
+  }
+  advOf(q) { return this.met[q.ch].w * q.r * 0.9; }
+  widthOf(line) { return line.reduce((s, q) => s + this.advOf(q), 0); }
+  // the lines and the font size for a band of length len and letter height h: one line while it fits, then the word wraps
+  // onto a second, stepped line (the echo always stacks, so it stays a compact block in its corner)
+  layout(P, nA, pw, ro, pop = 1) {
+    const word = this.word(nA), capA = this.met.A.asc;
+    const want = P.h * (0.86 + 0.22 * pw + 0.06 * ro) / capA;      // font px
+    let lines = [word];
+    if (P.style === 'echo' ? nA >= 4 : P.len / this.widthOf(word) < 0.8 * want) {
+      const a2 = Math.max(1, Math.floor((nA - 2) / 2)); lines = [word.slice(0, nA - a2), word.slice(nA - a2)];
+    }
+    const wmax = Math.max(...lines.map((l) => this.widthOf(l)));
+    const px0 = Math.min(P.len / wmax, want * pop);
+    const lineH = capA * px0 * 1.22, lw = wmax * px0;
+    const step = lines.length > 1 ? Math.min(0.1 * P.len, (P.len - lw) * 0.9 + 0.04 * P.len) : 0;
+    const bow = (lines.length > 1 ? 0.045 : 0.07) * lw;
+    // half extents of the drawn block in its own frame (letters, cream halo, extrusion)
+    return { lines, px0, lineH, hw: (lw + Math.abs(step)) / 2 + 0.3 * px0, hh: (lineH * lines.length + bow) / 2 + 0.3 * px0 };
+  }
+
+  // One layout per shot, chosen from the shot's own camera and the characters' real joints sampled across its scream
+  // frames: the band the scream runs along (centre, angle, length, letter height) and the meter's corner. Fixed for the shot.
   plan(shotId) {
     if (this.plans.has(shotId)) return this.plans.get(shotId);
+    const style = STYLE_OF[shotId] ?? 'big';
     const sh = ST.SHOTS.find((s) => s.id === shotId);
-    const a = Math.max(sh.t0, T.roar), b = Math.max(a, Math.min(sh.t1, T.hit) - 1e-3);
-    const W = this.W, H = this.H, u = this.u;
+    const a = Math.max(sh.t0, T.roar);
+    let b = Math.max(a, Math.min(sh.t1, T.hit) - 1e-3);
+    if (style === 'echo') b = Math.max(a, Math.min(b, T.hit - 0.1));   // the whip-pan to the ape is a blur: plan for the held frame
+    const ts = []; for (let k = 0; k <= 6; k++) ts.push(lerp(a, b, k / 6));
+    const Js = this.sampleJoints(ts);
+    const W = this.W, H = this.H, u = this.u, tall = this.tall, SS = Math.min(W, H);
     const circles = [];
-    for (let k = 0; k <= 6; k++) {
-      const t = lerp(a, b, k / 6), c = this.camAt(t);
-      for (const f of FACES) { const q = this.project(c, f.p, f.R); if (q) circles.push(q); }
-    }
-    // candidate bands for the scream, each with its own cost (faces, frame edges, composition)
-    const h = this.tall ? 0.15 * W : 0.15 * H;
-    const cys = this.tall ? [0.2, 0.27, 0.34, 0.41, 0.48, 0.55, 0.62, 0.69, 0.76, 0.82] : [0.22, 0.32, 0.42, 0.55, 0.66, 0.76, 0.84];
-    const cxs = this.tall ? [0.5] : [0.32, 0.5, 0.68];
-    const angs = this.tall ? [-30, -22, -14, -7, 14, 22] : [-16, -9, -4, 9, 16];
-    const pref = this.tall ? 0.66 : 0.72;
-    const bands = [];
-    for (const cxn of cxs) for (const cyn of cys) for (const ad of angs) {
-      const th = THREE.MathUtils.degToRad(ad), cs = Math.cos(th), sn = Math.sin(th);
-      const len = Math.min((this.tall ? 0.84 : 0.6) * W / Math.abs(cs), 0.8 * H / Math.max(0.2, Math.abs(sn)));
-      const cx = cxn * W, cy = cyn * H, hl = len / 2, ht = h * 1.45;
-      const yEnd = Math.abs(sn) * hl + ht * Math.abs(cs), xEnd = Math.abs(cs) * hl * 1.1;
-      let cost = (cy - yEnd < 0.04 * H ? (0.04 * H - (cy - yEnd)) / H * 6 : 0) + (cy + yEnd > 0.95 * H ? (cy + yEnd - 0.95 * H) / H * 6 : 0)
-        + (cx - xEnd < 0.03 * W ? (0.03 * W - (cx - xEnd)) / W * 6 : 0) + (cx + xEnd > 0.97 * W ? (cx + xEnd - 0.97 * W) / W * 6 : 0);
-      const inside = (x, y, pad) => { const dx = x - cx, dy = y - cy; return Math.abs(dx * cs + dy * sn) < hl + pad && Math.abs(-dx * sn + dy * cs) < ht + pad; };
+    ts.forEach((t, k) => { this.setCam(this.pcam, this.camAt(t)); circles.push(...this.obstacles(this.pcam, Js[k], style)); });
+    const Sr = ST.state(b), nA = this.letterCount(b);
+    // how much a block (centre, angle, half extents) covers what it must keep clear of
+    const coverCost = (cx, cy, cs, sn, hw, hh) => {
+      let cost = 0;
       for (const q of circles) {
         const dx = q.x - cx, dy = q.y - cy, lx = dx * cs + dy * sn, ly = -dx * sn + dy * cs;
-        const d = Math.hypot(lx - clamp(lx, -hl, hl), ly - clamp(ly, -ht, ht));
-        cost += 60 * Math.max(0, q.r + 26 * u - d) / H;
+        const d = Math.hypot(lx - clamp(lx, -hw, hw), ly - clamp(ly, -hh, hh));
+        cost += q.w * Math.max(0, q.r + 26 * u - d) / H;
       }
-      cost += 3 * (cyn - pref) ** 2 + (ad > 0 ? 0.03 : 0) + 0.0006 * Math.abs(Math.abs(ad) - 16) + (this.tall ? 0 : 0.15 * Math.abs(cxn - 0.5));
-      bands.push({ cost, cx, cy, th, len, h, inside });
+      return cost;
+    };
+    const edgeCost = (cx, cy, ex, ey) => (cy - ey < 0.04 * H ? (0.04 * H - (cy - ey)) / H * 6 : 0) + (cy + ey > 0.95 * H ? (cy + ey - 0.95 * H) / H * 6 : 0)
+      + (cx - ex < 0.03 * W ? (0.03 * W - (cx - ex)) / W * 6 : 0) + (cx + ex > 0.97 * W ? (cx + ex - 0.97 * W) / W * 6 : 0);
+    const bands = [];
+    const band = (cx, cy, ad, len, h, extra, more = {}) => {
+      const th = ad * DEG, cs = Math.cos(th), sn = Math.sin(th);
+      const P = { style, len, h };
+      const Lo = this.layout(P, nA, Sr.power, Sr.roar);
+      const hw = Lo.hw, hh = Lo.hh, ex = Math.abs(cs) * hw + Math.abs(sn) * hh, ey = Math.abs(sn) * hw + Math.abs(cs) * hh;
+      if (more.corner !== undefined) {                       // the echo hugs its corner
+        const mx = 0.045 * W, top = (tall ? 0.05 : 0.07) * H, bot = (tall ? 0.085 : 0.11) * H;
+        cx = more.corner % 2 ? W - mx - ex : mx + ex; cy = more.corner >= 2 ? H - bot - ey : top + ey;
+      }
+      const cost = coverCost(cx, cy, cs, sn, hw, hh) + edgeCost(cx, cy, ex, ey) + extra;
+      const inside = (x, y, pad) => { const dx = x - cx, dy = y - cy; return Math.abs(dx * cs + dy * sn) < hw + pad && Math.abs(-dx * sn + dy * cs) < hh + pad; };
+      bands.push({ cost, cx, cy, th, len, h, inside, ...more });
+    };
+    if (style === 'sky') {
+      // smaller, rising diagonally through the sky at the upper left, clear of the ape's head and the lizard
+      const h = 0.085 * SS;
+      const cxs = tall ? [0.18, 0.22, 0.26, 0.3, 0.34, 0.38, 0.42] : [0.14, 0.2, 0.26, 0.32, 0.38];
+      const cys = tall ? [0.09, 0.12, 0.15, 0.18, 0.21, 0.24, 0.27, 0.3, 0.33] : [0.14, 0.2, 0.26, 0.32, 0.38];
+      const lens = tall ? [0.32, 0.38, 0.44, 0.5, 0.56] : [0.26, 0.32, 0.38];
+      const px = tall ? 0.28 : 0.25, py = tall ? 0.2 : 0.25, lmax = lens[lens.length - 1];
+      for (const cxn of cxs) for (const cyn of cys) for (const ad of [-34, -27, -20, -13, 12, 18]) for (const lk of lens) {
+        band(cxn * W, cyn * H, ad, lk * W / Math.cos(ad * DEG), h, 2.5 * ((cxn - px) ** 2 + (cyn - py) ** 2) + 0.002 * Math.abs(Math.abs(ad) - 24) + (ad > 0 ? 0.06 : 0) + 0.45 * (1 - lk / lmax));
+      }
+    } else if (style === 'echo') {
+      // small, in whichever corner keeps clear of the lizard's face (and the ape, and the meter)
+      const h = 0.046 * SS, len = (tall ? 0.34 : 0.2) * W;
+      for (let corner = 0; corner < 4; corner++) for (const ad of [-9, -5, 5, 9]) {
+        band(0, 0, ad, len, h, [0, 0.015, 0.03, 0.04][corner] + (ad < 0 ? 0 : 0.01) + 0.001 * Math.abs(Math.abs(ad) - 6), { corner });
+      }
+    } else {
+      // as big as the frame allows, on the side of the frame away from the faces
+      const h = 0.15 * SS;
+      const cys = tall ? [0.2, 0.27, 0.34, 0.41, 0.48, 0.55, 0.62, 0.69, 0.76, 0.82] : [0.22, 0.32, 0.42, 0.55, 0.66, 0.76, 0.84];
+      const cxs = tall ? [0.5] : [0.26, 0.32, 0.5, 0.68, 0.74];
+      const angs = tall ? [-30, -22, -14, -7, 14, 22] : [-16, -9, -4, 9, 16];
+      const lks = tall ? [0.84] : [0.6, 0.46];
+      const pref = tall ? 0.66 : 0.72;
+      for (const cxn of cxs) for (const cyn of cys) for (const ad of angs) for (const lk of lks) {
+        const cs = Math.cos(ad * DEG), sn = Math.sin(ad * DEG);
+        const len = Math.min(lk * W / Math.abs(cs), 0.8 * H / Math.max(0.2, Math.abs(sn)));
+        band(cxn * W, cyn * H, ad, len, h, 3 * (cyn - pref) ** 2 + (ad > 0 ? 0.03 : 0) + 0.0006 * Math.abs(Math.abs(ad) - 16) + (tall ? 0 : 0.15 * Math.abs(cxn - 0.5)) + (lk < 0.6 ? 0.12 : 0));
+      }
     }
     // the meter's corner and the band are chosen together: neither may cover a face, and they must not overlap
     let best = null;
+    const mPref = { big: [0, 0.02, 0.04, 0.06], sky: [0.12, 0, 1, 1], echo: [0, 0.02, 0.6, 0.6] }[style];
+    const gi = style === 'big' ? 4 : 8, gj = style === 'big' ? 2 : 4;
     for (let c = 0; c < 4; c++) {
       const mb = this.meterBox(c);
-      let cm = c * 0.02;
+      let cm = mPref[c];
       for (const q of circles) {
         const dx = Math.max(mb.x - q.x, 0, q.x - (mb.x + mb.w)), dy = Math.max(mb.y - q.y, 0, q.y - (mb.y + mb.h));
         cm += 60 * Math.max(0, q.r + 20 * u - Math.hypot(dx, dy)) / H;
       }
       for (const bd of bands) {
         let ov = 0;
-        for (let i = 0; i <= 4; i++) for (let j = 0; j <= 2; j++) if (bd.inside(mb.x + mb.w * i / 4, mb.y + mb.h * j / 2, 12 * u)) ov++;
-        const total = cm + bd.cost + 1.5 * ov;
-        if (!best || total < best.total) best = { total, cx: bd.cx, cy: bd.cy, th: bd.th, len: bd.len, h: bd.h, meterSide: c };
+        for (let i = 0; i <= gi; i++) for (let j = 0; j <= gj; j++) if (bd.inside(mb.x + mb.w * i / gi, mb.y + mb.h * j / gj, 14 * u)) ov++;
+        const total = cm + bd.cost + (style === 'big' ? 1.5 : 4 * 15 / ((gi + 1) * (gj + 1))) * ov;
+        if (!best || total < best.total) best = { total, style, cx: bd.cx, cy: bd.cy, th: bd.th, len: bd.len, h: bd.h, corner: bd.corner, meterSide: c };
       }
     }
     this.plans.set(shotId, best);
+    if (this.ctx.film?.hudDebug) { best.circles = circles; console.log(`[film] hud plan ${shotId} ${JSON.stringify({ ...best, circles: undefined })}`); }
     return best;
   }
-  // ------------------------------------------------------------------------------------------- per frame ----
+  // the smallest shift along the block's normal that clears every circle (continuous in where the circles are)
+  clearShift(L, cx, cy, cs, sn, obs, pad) {
+    if (!obs.length) return 0;
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    for (const l of L) {
+      const dx = l.x - cx, dy = l.y - cy, lx = dx * cs + dy * sn, ly = -dx * sn + dy * cs, e = l.px * 0.6;
+      x0 = Math.min(x0, lx - e); x1 = Math.max(x1, lx + e); y0 = Math.min(y0, ly - e); y1 = Math.max(y1, ly + e);
+    }
+    const forb = [];
+    for (const q of obs) {
+      const dx = q.x - cx, dy = q.y - cy, ox = dx * cs + dy * sn, oy = -dx * sn + dy * cs;
+      const R = q.r + pad, gx = Math.max(0, x0 - ox, ox - x1);
+      if (gx >= R) continue;
+      const ext = Math.sqrt(R * R - gx * gx);
+      forb.push([oy - ext - y1, oy + ext - y0]);
+    }
+    const ok = (p) => forb.every(([lo, hi]) => p <= lo || p >= hi);
+    if (ok(0)) return 0;
+    let best = 0, found = false;
+    for (const [lo, hi] of forb) for (const p of [lo, hi]) if (ok(p) && (!found || Math.abs(p) < Math.abs(best))) { best = p; found = true; }
+    return best;
+  }  // ------------------------------------------------------------------------------------------- per frame ----
   update(t, S) {
     const fi = Math.round(t * FPS), tq = fi / FPS;   // every sub-frame of a frame draws the same picture
     const Sq = Math.abs(tq - t) < 1e-6 ? S : ST.state(tq);
@@ -224,56 +367,34 @@ export default class Hud {
   }
 
   drawScream(g, tq, fi, S) {
-    const u = this.u, P = this.plan(ST.shotAt(tq).id);
+    const u = this.u, P = this.plan(ST.shotAt(tq).id), style = P.style;
     const pw = S.power, ro = S.roar;
     const nA = this.letterCount(tq);
     let age = 0; while (age < 6 && this.letterCount((fi - age - 1) / FPS) === nA) age++;   // frames since the last new letter
     const since = fi - Math.round(T.roar * FPS);                                             // frames since the scream began
-    const word = [];
-    for (let i = 0; i < nA; i++) word.push({ ch: 'A', r: 0.74 + 0.26 * Math.pow(i / Math.max(1, nA - 1), 1.2), i });
-    word.push({ ch: 'H', r: 1.05, i: nA }, { ch: '!', r: 1.1, i: nA + 1 }, { ch: '!', r: 1.1, i: nA + 2 });
-    const track = 0.9, capA = this.met.A.asc;
-    const advOf = (q) => this.met[q.ch].w * q.r * track;
-    const widthOf = (line) => line.reduce((s, q) => s + advOf(q), 0);
-    // size: as big as the band allows; one line while it fits, then the word wraps onto a second, stepped line
-    const want = P.h * (0.86 + 0.22 * pw + 0.06 * ro) / capA;      // font px
-    let lines = [word];
-    if (P.len / widthOf(word) < 0.8 * want) { const a2 = Math.max(1, Math.floor((nA - 2) / 2)); lines = [word.slice(0, nA - a2), word.slice(nA - a2)]; }
+    const capA = this.met.A.asc;
     const flashPop = 1 + 0.14 * S.goldFlash, entry = since < 4 ? [1.5, 1.22, 1.07, 1.0][since] : 1;
-    const fit = P.len / Math.max(...lines.map(widthOf));
-    const px0 = Math.min(fit, want * flashPop * entry);
-    // shake: per frame, stronger with the power (anime shake is on ones, not smooth)
-    const amp = u * (4 + 18 * pw) * (0.5 + 0.5 * ro) * (1 + 1.5 * S.goldFlash);
+    const Lo = this.layout(P, nA, pw, ro, flashPop * entry), lines = Lo.lines, px0 = Lo.px0, lineH = Lo.lineH;
+    // shake: per frame, stronger with the power (anime shake is on ones, not smooth); the echo shakes hard for its size
+    const ampK = style === 'big' ? 1 : style === 'sky' ? 0.62 : 0.5;
+    const amp = u * (4 + 18 * pw) * (0.5 + 0.5 * ro) * (1 + 1.5 * S.goldFlash) * ampK;
     const sdx = (hash(fi * 1.173 + 0.31) - 0.5) * 2 * amp, sdy = (hash(fi * 2.317 + 0.77) - 0.5) * 2 * amp;
-    const th = P.th + (hash(fi * 0.917 + 5.1) - 0.5) * 0.03 * pw;
+    const th = P.th + (hash(fi * 0.917 + 5.1) - 0.5) * (style === 'echo' ? 0.07 : 0.03) * pw;
     const cs = Math.cos(th), sn = Math.sin(th);
-    const lineH = capA * px0 * 1.22, blockH = lineH * lines.length;
-    // a face may sit a little off the planned spot: push the block away along its normal if it overlaps (continuous)
-    let push = 0;
-    const cam = this.ctx.camera, ape = this.ctx.film.mods?.ape ?? this.ctx.film._ph?.ape;
-    if (ape && cam) {
-      for (const j of ['eyeL', 'eyeR', 'mouth']) {
-        const wp = ape.joint(j); const q = this.projectWith(cam, [wp.x, wp.y, wp.z], 6);
-        if (!q) continue;
-        const dx = q.x - P.cx, dy = q.y - P.cy, lx = dx * cs + dy * sn, ly = -dx * sn + dy * cs;
-        const ht = blockH / 2 + capA * px0 * 0.3 + q.r + 10 * u;
-        if (Math.abs(lx) < P.len / 2 + q.r && Math.abs(ly) < ht) push = ly > 0 ? Math.min(push, ly - ht) : Math.max(push, ly + ht);
-      }
-    }
-    const cx = P.cx + sdx - sn * push, cy = P.cy + sdy + cs * push;
-    // lay the letters out, line by line, each along a gentle arc; the lines step to the right
+    const cx = P.cx, cy = P.cy;
+    // lay the letters out (unshaken), line by line, each along a gentle arc; the lines step to the right
     const L = [];
+    const jit = u * (style === 'big' ? 2 + 8 * pw : style === 'sky' ? 1.5 + 5 * pw : 1 + 2.5 * pw);
     lines.forEach((line, li) => {
-      const n2 = lines.length, lw = widthOf(line) * px0;
+      const n2 = lines.length, lw = this.widthOf(line) * px0;
       const step = n2 > 1 ? (li - 0.5) * Math.min(0.1 * P.len, (P.len - lw) * 0.9 + 0.04 * P.len) : 0;
       const ly0 = (li - (n2 - 1) / 2) * lineH;
       let acc = -lw / 2;
       for (const q of line) {
-        const adv = advOf(q) * px0, along = acc + adv / 2; acc += adv;
+        const adv = this.advOf(q) * px0, along = acc + adv / 2; acc += adv;
         const p = along / lw + 0.5;
         const bow = (n2 > 1 ? 0.045 : 0.07) * lw;
         const bulge = -bow * (1 - (2 * p - 1) ** 2), slope = bow * 4 * (2 * p - 1) / lw;
-        const jit = u * (2 + 8 * pw);
         const seed = q.i * 7.31 + (fi % 997) * 0.173;
         const ox = along + step + (hash(seed + 0.5) - 0.5) * 2 * jit;
         const oy = ly0 + bulge + (hash(q.i * 3.77 + 1.1) - 0.5) * 0.12 * q.r * px0 * capA + (hash(seed + 1.7) - 0.5) * 2 * jit;
@@ -284,18 +405,66 @@ export default class Hud {
           px: px0 * q.r * k, fresh: k > 1.1 });
       }
     });
-    // never off the frame: shift the block back inside, and shrink it if it is still too big
-    {
-      const mg = 22 * u, W = this.W, H = this.H;
+    const W = this.W, H = this.H;
+    const box = () => {
       let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
       for (const l of L) { const e = l.px * 0.62; x0 = Math.min(x0, l.x - e); x1 = Math.max(x1, l.x + e); y0 = Math.min(y0, l.y - e); y1 = Math.max(y1, l.y + e); }
-      const sc = Math.min(1, (W - 2 * mg) / (x1 - x0), (H - 2 * mg) / (y1 - y0));
-      const bx = (x0 + x1) / 2, by = (y0 + y1) / 2, hw = (x1 - x0) * sc / 2, hh = (y1 - y0) * sc / 2;
+      return { x0, x1, y0, y1 };
+    };
+    const move = (dx, dy, sc = 1, ox = 0, oy = 0) => { for (const l of L) { l.x = ox + (l.x - ox) * sc + dx; l.y = oy + (l.y - oy) * sc + dy; l.px *= sc; } };
+    // the echo sits snug in its corner, whatever its size this frame
+    if (style === 'echo') {
+      const b = box(), mx = 0.045 * W, top = (this.tall ? 0.05 : 0.07) * H, bot = (this.tall ? 0.085 : 0.11) * H;
+      move(P.corner % 2 ? W - mx - b.x1 : mx - b.x0, P.corner >= 2 ? H - bot - b.y1 : top - b.y0);
+    }
+    // never over a face (or, in the wide city shot, the lizard): the characters move a little within the shot, so measure
+    // them this frame from the real camera and slide the block off along its normal if needed (continuous, no jumps)
+    const cam = this.ctx.camera;
+    const obs = cam ? this.obstacles(cam, this.readJoints(S), style).filter((o) => o.kind === 'face' || (style === 'sky' && o.kind === 'liz')) : [];
+    this.lastObs = obs;
+    {
+      const b = box(), bcx = (b.x0 + b.x1) / 2, bcy = (b.y0 + b.y1) / 2;
+      const p = this.clearShift(L, bcx, bcy, cs, sn, obs, 16 * u);
+      if (p) move(-sn * p, cs * p);
+    }
+    // the shake, then never off the frame: shift the block back inside, and shrink it if it is still too big
+    move(sdx, sdy);
+    {
+      const mg = 22 * u, b = box();
+      const sc = Math.min(1, (W - 2 * mg) / (b.x1 - b.x0), (H - 2 * mg) / (b.y1 - b.y0));
+      const bx = (b.x0 + b.x1) / 2, by = (b.y0 + b.y1) / 2, hw = (b.x1 - b.x0) * sc / 2, hh = (b.y1 - b.y0) * sc / 2;
       const nx = clamp(bx, mg + hw, W - mg - hw), ny = clamp(by, mg + hh, H - mg - hh);
-      if (sc < 1 || nx !== bx || ny !== by) for (const l of L) { l.x = nx + (l.x - bx) * sc; l.y = ny + (l.y - by) * sc; l.px *= sc; }
+      if (sc < 1 || nx !== bx || ny !== by) move(nx - bx, ny - by, sc, bx, by);
+    }
+    // last resort, when the frame edge pushed the block back onto a face: shrink it toward its corner farthest from the faces
+    {
+      const faces = obs.filter((o) => o.kind === 'face');
+      const hits = (sc, ax, ay) => L.some((l) => faces.some((q) => Math.hypot(ax + (l.x - ax) * sc - q.x, ay + (l.y - ay) * sc - q.y) < l.px * sc * 0.55 + q.r + 8 * u));
+      if (faces.length && hits(1, 0, 0)) {
+        const b = box();
+        let ax = b.x0, ay = b.y0, far = -Infinity;
+        for (const [x, y] of [[b.x0, b.y0], [b.x1, b.y0], [b.x0, b.y1], [b.x1, b.y1]]) {
+          const d = Math.min(...faces.map((q) => Math.hypot(x - q.x, y - q.y) - q.r));
+          if (d > far) { far = d; ax = x; ay = y; }
+        }
+        let lo = 0.3, hi = 1;
+        for (let i = 0; i < 8; i++) { const m = (lo + hi) / 2; if (hits(m, ax, ay)) hi = m; else lo = m; }
+        move(0, 0, lo, ax, ay);
+      }
+    }
+    // the echo: two fainter, larger copies trailing the shake of the frames before (the sound bouncing round the city)
+    if (style === 'echo') {
+      const b = box(), ox = (b.x0 + b.x1) / 2, oy = (b.y0 + b.y1) / 2;
+      for (const k of [2, 1]) {
+        const sc = 1 + 0.13 * k + 0.05 * ((fi + k) % 3);
+        const pdx = (hash((fi - k) * 1.173 + 0.31) - 0.5) * 2 * amp * 1.4 - sdx, pdy = (hash((fi - k) * 2.317 + 0.77) - 0.5) * 2 * amp * 1.4 - sdy;
+        g.globalAlpha = k === 1 ? 0.3 : 0.13;
+        for (const l of L) this.glyphPass(g, { ...l, x: ox + (l.x - ox) * sc, y: oy + (l.y - oy) * sc, px: l.px * sc }, 0, S, pdx, pdy);
+      }
+      g.globalAlpha = 1;
     }
     // a vibration double on the previous frame's shake, once the power is up
-    if (pw > 0.45) {
+    if (pw > 0.45 && style !== 'echo') {
       const pdx = (hash((fi - 1) * 1.173 + 0.31) - 0.5) * 2 * amp * 1.6, pdy = (hash((fi - 1) * 2.317 + 0.77) - 0.5) * 2 * amp * 1.6;
       g.globalAlpha = 0.22 * smooth(0.45, 0.8, pw);
       for (const l of L) this.glyphPass(g, l, 0, S, pdx - sdx, pdy - sdy);
@@ -303,8 +472,19 @@ export default class Hud {
     }
     // layered: every halo, then every extruded body, then every face, so no letter ever covers another's face
     for (let pass = 1; pass <= 3; pass++) for (const l of L) this.glyphPass(g, l, pass, S, 0, 0);
+    if (this.ctx.film?.hudDebug) this.drawDebug(g, P, L);
   }
-
+  // planning overlay for tests (film.hudDebug): the shot's sampled circles (thin), this frame's (thick), the block's box
+  drawDebug(g, P, L) {
+    g.save(); g.globalAlpha = 1; g.lineWidth = 2;
+    for (const q of P.circles ?? []) { g.strokeStyle = q.kind === 'face' ? 'rgba(255,0,0,0.35)' : q.kind === 'liz' ? 'rgba(0,255,0,0.35)' : 'rgba(0,128,255,0.35)'; g.beginPath(); g.arc(q.x, q.y, q.r, 0, 7); g.stroke(); }
+    g.lineWidth = 4;
+    for (const q of this.lastObs ?? []) { g.strokeStyle = q.kind === 'face' ? '#ff0000' : '#00ff00'; g.beginPath(); g.arc(q.x, q.y, q.r, 0, 7); g.stroke(); }
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    for (const l of L) { const e = l.px * 0.62; x0 = Math.min(x0, l.x - e); x1 = Math.max(x1, l.x + e); y0 = Math.min(y0, l.y - e); y1 = Math.max(y1, l.y + e); }
+    g.strokeStyle = '#00ffff'; g.strokeRect(x0, y0, x1 - x0, y1 - y0);
+    g.restore();
+  }
   // one layer of a scream letter. 0: flat hot-orange double; 1: soft shadow + cream halo; 2: dark extruded body;
   // 3: front outline and the gold-orange face with a hard highlight band
   glyphPass(g, l, pass, S, dx, dy) {
