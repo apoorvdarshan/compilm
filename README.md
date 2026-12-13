@@ -20,12 +20,21 @@ Nothing is modelled, painted or keyframed by hand. AI writes the code that build
 <table>
   <tr>
     <td width="50%" valign="top">
+      <a href="https://youtu.be/iBwZL4NNGSI"><img src=".github/readme/anyway.gif" width="100%" alt="…anyway in motion"></a>
+      <h3>…anyway <sub>· 21 s · anime meme</sub></h3>
+      A crystal from space turns a giant ape into a screaming, golden anime hero. A bored giant lizard flicks him out to sea. Vertical, 9:16.<br><br>
+      <b>Made by</b> Claude Opus 5.5 · <b>Stack</b> JavaScript, GLSL + Three.js<br>
+      <a href="https://youtu.be/iBwZL4NNGSI">▶ Watch on YouTube</a> · <a href="films/anyway">Code</a> · <a href="https://compilm.com/films/anyway/">About the film</a>
+    </td>
+    <td width="50%" valign="top">
       <a href="https://youtu.be/KDLIlA7cDzg"><img src=".github/readme/four.gif" width="100%" alt="four in motion"></a>
       <h3>four <sub>· 60 s · anime horror</sub></h3>
       A girl rides a lift alone at night, and the mirror behind her stops copying her. Japanese, with English subtitles.<br><br>
       <b>Made by</b> Claude Fable 5.2 · <b>Stack</b> Python + Blender 5.3.1, no .blend file<br>
       <a href="https://youtu.be/KDLIlA7cDzg">▶ Watch on YouTube</a> · <a href="films/four">Code</a> · <a href="https://compilm.com/films/four/">About the film</a>
     </td>
+  </tr>
+  <tr>
     <td width="50%" valign="top">
       <a href="https://youtu.be/9URHbIkW48c"><img src=".github/readme/seed.gif" width="100%" alt="seed in motion"></a>
       <h3>seed <sub>· 90 s · a thousand years</sub></h3>
@@ -33,8 +42,6 @@ Nothing is modelled, painted or keyframed by hand. AI writes the code that build
       <b>Made by</b> Claude Fable 5.2 · <b>Stack</b> JavaScript, GLSL + Three.js<br>
       <a href="https://youtu.be/9URHbIkW48c">▶ Watch on YouTube</a> · <a href="films/seed/three">Code</a> · <a href="https://compilm.com/films/seed/">About the film</a>
     </td>
-  </tr>
-  <tr>
     <td width="50%" valign="top">
       <a href="https://youtu.be/w-j8NjaFq3w"><img src=".github/readme/satellite.gif" width="100%" alt="satellite in motion"></a>
       <h3>satellite <sub>· 86 s · lights out</sub></h3>
@@ -42,6 +49,8 @@ Nothing is modelled, painted or keyframed by hand. AI writes the code that build
       <b>Made by</b> Claude Opus 5.5 · <b>Stack</b> Python + Blender 5.3, Cycles<br>
       <a href="https://youtu.be/w-j8NjaFq3w">▶ Watch on YouTube</a> · <a href="films/satellite">Code</a> · <a href="https://compilm.com/films/satellite/">About the film</a>
     </td>
+  </tr>
+  <tr>
     <td width="50%" valign="top">
       <a href="https://youtu.be/W0XzeUd7pP4"><img src=".github/readme/blink.gif" width="100%" alt="blink in motion"></a>
       <h3>blink <sub>· 84 s · the first film</sub></h3>
@@ -49,6 +58,7 @@ Nothing is modelled, painted or keyframed by hand. AI writes the code that build
       <b>Made by</b> Claude Opus 5.5 · <b>Stack</b> Python + Blender 5.3, Cycles<br>
       <a href="https://youtu.be/W0XzeUd7pP4">▶ Watch on YouTube</a> · <a href="films/blink">Code</a> · <a href="https://compilm.com/films/blink/">About the film</a>
     </td>
+    <td width="50%" valign="top"></td>
   </tr>
 </table>
 
@@ -57,7 +67,7 @@ Every film's sound comes from ElevenLabs, and ffmpeg makes the final encode. Eac
 ## 🧪 How a film is made in code
 
 - **One clock.** Every frame is a function of its time: shots, cameras, acting, light and sound all read the same timeline, so any frame can be rendered on its own.
-- **No hand work.** Sets, characters, materials and cameras are built by scripts. The only downloads are fonts and, for seed, the Three.js library.
+- **No hand work.** Sets, characters, materials and cameras are built by scripts. The only downloads are fonts, the Three.js library (for seed and …anyway) and, for …anyway, surface textures from Poly Haven (CC0).
 - **Readable.** Every film can be built again from this repository, changed like software, and read line by line.
 
 The details, with excerpts from the code, are on the website: [How it's made](https://compilm.com/how/) (for example [the mirror in four](https://compilm.com/how/four-the-mirror/) or [a maple grown through a thousand years](https://compilm.com/how/seed-tree-through-a-thousand-years/)).
@@ -79,6 +89,7 @@ Book on the website, email apoorvdarshan@gmail.com, or hire us on [Upwork](https
 
 | Folder | What it is |
 | --- | --- |
+| [`films/anyway`](films/anyway) | …anyway: the town, the sea, the ape and the lizard, the effects, the cameras, the finish and the lettering, each piece in its own module; the renderer and the soundtrack. |
 | [`films/four`](films/four) | four: the character, the lift, the layered renderer, the compositor, the Japanese voices, the mix and the subtitles. |
 | [`films/seed`](films/seed) | seed: the film is in [`three/`](films/seed/three), drawn with Three.js; the folder above holds the first draft built in Blender, and the sound. |
 | [`films/satellite`](films/satellite) | satellite: the Earth, the satellite, the cameras, the sound and the encode scripts. |
@@ -120,6 +131,6 @@ Short links, set in `site/public/_redirects`:
 
 ## 📜 Licences
 
-blink's code is MIT licensed (`films/blink/LICENSE`). No licence is stated for the other films' code. The fonts are JetBrains Mono and Instrument Sans, used under the SIL Open Font License (`films/blink/LICENSES/`, `site/public/fonts/`).
+blink's code is MIT licensed (`films/blink/LICENSE`). No licence is stated for the other films' code. The fonts are used under the SIL Open Font License: JetBrains Mono and Instrument Sans (`films/blink/LICENSES/`, `site/public/fonts/`), and the fonts in `films/anyway/assets/fonts/`, each next to its licence. …anyway's textures are from Poly Haven, under CC0.
 
 <p align="center"><sub>If you'd like to see more films, <a href="https://ko-fi.com/apoorvdarshan">buy us a coffee</a>.</sub></p>

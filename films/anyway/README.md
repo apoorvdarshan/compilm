@@ -1,7 +1,7 @@
 # …anyway
 
-**A 21-second anime meme made entirely in code by {MODEL}.** A [Compilm](../../README.md) film. [Watch it on
-YouTube]({YOUTUBE}).
+**A 21-second anime meme made entirely in code by Claude Opus 5.5.** A [Compilm](../../README.md) film. [Watch it on
+YouTube](https://youtu.be/iBwZL4NNGSI) · [About the film](https://compilm.com/films/anyway/).
 
 A meteor falls on a seaside town at sunset and hits a giant ape in the shoulder. A crystal takes hold of him: cyan veins
 crawl up his neck, his eyes go blank white, and he screams. He powers up like the hero of a fighting anime, with a gold
@@ -16,7 +16,7 @@ Both monsters are our own designs, made for this film.
 | Length | 21 s, 30 fps, 630 frames, 1080×1920 (vertical, 9:16), and a 16:9 version at 1920×1080 |
 | Code | About 20,000 lines of JavaScript and GLSL for the picture (not counting the alternative takes) and 3,000 for rendering and sound; [Three.js](https://threejs.org) 0.187, drawn by Chrome on the graphics card |
 | Sound | 27 ElevenLabs sound effects, the line and the score: 42 sound events in all, mixed on the film's clock |
-| Made by | {MODEL}, directed by [Apoorv Darshan](https://apoorvdarshan.com) |
+| Made by | Claude Opus 5.5, as 82 AI agents working in parallel, directed by [Apoorv Darshan](https://apoorvdarshan.com) |
 
 ## The story, beat by beat
 
@@ -41,7 +41,7 @@ Nothing is modelled, painted or animated by hand: the town, the sea, the two mon
 when the page loads, and every move is a function of the film time. Downloaded: surface textures from Poly Haven (CC0),
 open fonts and the Three.js library.
 
-{MODEL} made it as a team of agents working at the same time, each owning its own files, to the rules in
+Claude Opus 5.5 made it as a team of 82 agents working in parallel, each owning its own files, to the rules in
 [`CONTRACT.md`](CONTRACT.md): a lead wrote the clock, the film, the page and the renderer; each piece below had its own
 agent; several pieces were built in competing takes and the best one kept; and review agents checked the timing, the
 determinism and the render speed.
@@ -128,6 +128,9 @@ are named with `--with=`, for example `node render.mjs --with=far,haze,rays`.
 
 Some pieces were built in more than one take, by different agents at the same time. The takes are listed in `ALTS` in
 `src/film.js` (files ending in `_b`, `_c` or `_d`), and `--pick=ape:ape_b` puts one in place of its piece.
+
+The film as released uses the second lizard take and three opt-in pieces: far away, air and the hit. To draw it
+that way, add `--pick=lizard:lizard_b --with=far,hit,air` to `render.mjs` or to `./build.sh render`.
 
 ## Build it yourself
 
