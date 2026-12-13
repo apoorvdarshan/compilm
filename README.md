@@ -13,23 +13,7 @@ Nothing is modelled, painted or keyframed by hand. AI writes the code that build
   <a href="https://www.linkedin.com/company/compilm"><img src="https://img.shields.io/badge/LinkedIn-Compilm-0A66C2?style=for-the-badge" alt="LinkedIn"></a>
 </p>
 
-<p align="center"><a href="#-watch">Watch</a> · <a href="#-the-films">The films</a> · <a href="#-how-a-film-is-made-in-code">How it's made</a> · <a href="#-commission-a-film">Commission a film</a> · <a href="#-whats-in-this-repository">The code</a></p>
-
-## 🎬 Watch
-
-Twenty seconds of each film, with sound. Press play.
-
-### four
-https://github.com/user-attachments/assets/a82a61d1-f545-4cf9-908e-bbdd4cd8cae9
-
-### seed
-https://github.com/user-attachments/assets/950eba46-86a9-44dd-9359-dfcaed0d6132
-
-### satellite
-https://github.com/user-attachments/assets/f013120e-5168-4270-a3a3-e8e84c1c694b
-
-### blink
-https://github.com/user-attachments/assets/762a3574-40b4-404e-8644-1e3abc9ff110
+<p align="center"><a href="#-the-films">The films</a> · <a href="#-how-a-film-is-made-in-code">How it's made</a> · <a href="#-commission-a-film">Commission a film</a> · <a href="#-whats-in-this-repository">The code</a></p>
 
 ## 🎞 The films
 
