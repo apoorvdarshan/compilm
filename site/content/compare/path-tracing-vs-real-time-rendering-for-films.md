@@ -10,7 +10,7 @@ updated: 2026-12-13
 related: [/how/rendering-in-cycles/, /how/seed-sub-frame-blending/, /compare/blender-python-vs-threejs-for-films/]
 sources:
   - title: "Cycles, Blender Manual"
-    url: https://docs.blender.org/manual/en/latest/render/cycles/introduction.html
+    url: https://docs.blender.org/manual/en/latest/render/cycles/index.html
 ---
 
 A path tracer follows rays of light as they bounce around a scene. A real-time renderer draws triangles with lighting rules fast enough to play live. Compilm has rendered films both ways, which makes the trade-offs concrete.

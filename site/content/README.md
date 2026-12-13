@@ -125,6 +125,19 @@ and every frame is rendered one by one. Directed by Apoorv Darshan. Website http
   Music score and 13 ElevenLabs sound effects, placed as 18 sound events.
 - Stills: `/images/seed/still-440.jpg`, `/images/seed/still-925.jpg`, `/images/seed/still-1490.jpg`,
   `/images/seed/still-1585.jpg`, `/images/seed/still-1880.jpg`.
+**four** (the fourth Compilm film):
+- 60 seconds, 24 fps, 1,440 frames, 1920×818 (2.35:1). Anime horror in Japanese with English subtitles. Made entirely in
+  code by Claude Fable 5.2, directed by Apoorv Darshan. Watch: https://youtu.be/KDLIlA7cDzg. Code:
+  https://github.com/apoorvdarshan/compilm/tree/main/films/four (no code licence is stated; do not claim one).
+- Story: a girl rides a lift alone at night; the mirror stops copying her and whispers "Don't get off at four"; the doors
+  open on four and a voice outside calls in her own voice; at the end there are two of her in the mirror.
+- Python driving Blender 5.3.1, no .blend file, no keyframes. Emission-only materials (no lights), ray-cast shadows,
+  colour ramps per material, inverted-hull ink lines. The mirror is separate renders (mirrored camera, or her posed
+  otherwise), composited with ffmpeg. Character on twos, breathing on fours. Lip-sync per Japanese kana from ElevenLabs
+  timestamps (Eleven v4, one voice directed three ways). Rendered on an Apple M4 MacBook Air GPU: 1,673 layer renders and
+  1,241 copies in 52 minutes. Mix mastered to -16 LUFS (blink -15, satellite -18).
+- Stills: `/images/four/still-60.jpg`, `still-430`, `still-745`, `still-960`, `still-1300`, `still-1380`.
+
 **Packages** (prices in US dollars; 50% to start, 50% on delivery, except the title sting, which is paid in
 full when you book; the client gets the finished film in the formats they need and the code that made it):
 
@@ -162,4 +175,6 @@ Hubs are generated automatically: `/films/`, `/for/`, `/how/`, `/guides/`, `/com
   `/guides/instagram-reels-specs/`, `/guides/youtube-launch-video/`, `/guides/launch-video-checklist/`
 - Compare: `/compare/code-made-film-vs-motion-graphics/`, `/compare/code-made-film-vs-ai-video-generators/`
 - `/faq/`
+- Glossary (hub `/glossary/`): ten entries such as `/glossary/emission-shading/`
+- New on 2026-12-13: 30 how-it's-made pages for four, seed and satellite, 25 guides, 18 audiences, 7 comparisons, 9 blog posts; the hubs list them all.
 - Blog: `/blog/introducing-compilm-and-blink/`, `/blog/why-make-films-in-code/`
