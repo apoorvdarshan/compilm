@@ -58,8 +58,7 @@ A page with `draft: true` is skipped by the build: no page, no card on a hub or 
 film's pages can wait in `content/` until the film is out. Mark what is still missing with `TODO` and a note (`#`
 comments in the front matter, `<!-- TODO: ... -->` in the body), or with `{MODEL}` and `{YOUTUBE_ID}`. The build refuses
 to publish a page that still contains any of them. To publish a draft, fill in every placeholder, delete the TODO notes,
-then delete the `draft: true` line. Drafts now: `films/anyway.md` and `how/anyway-agents-in-parallel.md` (they link to
-each other, so publish them together).
+then delete the `draft: true` line. Drafts now: none.
 
 ## Writing rules
 
@@ -149,22 +148,26 @@ and every frame is rendered one by one. Directed by Apoorv Darshan. Website http
   1,241 copies in 52 minutes. Mix mastered to -16 LUFS (blink -15, satellite -18).
 - Stills: `/images/four/still-60.jpg`, `still-430`, `still-745`, `still-960`, `still-1300`, `still-1380`.
 
-**…anyway** (the fifth Compilm film; a DRAFT until it is out: check every number here against `films/anyway/` first. TODO):
+**…anyway** (the fifth Compilm film):
 - 21 seconds, 30 fps, 630 frames, 1080×1920 (9:16), the first vertical Compilm film: a meme film with original
-  characters. Made entirely in code by {MODEL}, directed by Apoorv Darshan. Watch: TODO. Code:
-  https://github.com/apoorvdarshan/compilm/tree/main/films/anyway (no code licence is stated; do not claim one. TODO: check).
+  characters. Made entirely in code by Claude Opus 5.5, as 82 AI agents working in parallel, directed by Apoorv Darshan.
+  Watch: https://youtu.be/iBwZL4NNGSI. Code: https://github.com/apoorvdarshan/compilm/tree/main/films/anyway (no code
+  licence is stated; do not claim one).
 - Story: a meteor hits a giant ape on a seaside promenade at sunset. A crystal takes hold of him and he powers up like
   an anime hero: a gold aura, lightning, floating cars, hair that spikes up and turns gold. A bored giant lizard flicks him
   out to sea with its tail and says "…anyway." Both monsters are our own designs and have no names; never name or compare
   them with characters from other films.
 - JavaScript and GLSL with Three.js 0.187, drawn frame by frame by headless Chrome (Playwright), 4 sub-frames a frame over
-  a 180° shutter. Built by about 70 AI agents at the same time, each owning one piece in its own file, to one written
+  a 180° shutter. Built by 82 AI agents in parallel, most of them owning one piece in its own file, to one written
   contract (`films/anyway/CONTRACT.md`) and one clock (`src/story.js`); some pieces in up to four separate takes, the best
-  one kept; review agents that only checked. 8 shots and an end card.
-- Downloaded: 10 CC0 textures from Poly Haven (an HDRI only in the sky_b take), five fonts under the SIL Open Font
-  License, the Three.js library. TODO: the final list.
+  one kept (the film uses the second lizard take and the first take of everything else, plus the opt-in pieces far,
+  air and hit); review agents that only checked. 8 shots and an end card.
+- Downloaded: 10 CC0 textures from Poly Haven (no HDRI in the film), the Three.js library, and four fonts under the SIL
+  Open Font License that appear in the film: Dela Gothic One, Chakra Petch, Outfit and JetBrains Mono.
 - Sound: all from ElevenLabs: 27 sound effects, the one line (Eleven v4) and one Eleven Music score, placed as 42 sound
-  events, mastered to -14 LUFS. TODO: confirm. Render time: TODO. Stills: TODO.
+  events, mastered to -14 LUFS. A frame at 1080×1920 with 4 sub-frames draws in about half a second, measured shot by
+  shot on the Apple M4 MacBook Air (no total render time is recorded). Stills: `/images/anyway/still-58.jpg`,
+  `still-109`, `still-316`, `still-364`, `still-517` (1080×1920).
 
 **Packages** (prices in US dollars; 50% to start, 50% on delivery, except the title sting, which is paid in
 full when you book; the client gets the finished film in the formats they need and the code that made it):
@@ -189,8 +192,7 @@ page; Contra only loads it on the sites allowed in its embed settings (compilm.c
 
 Hubs are generated automatically: `/films/`, `/for/`, `/how/`, `/guides/`, `/compare/`, `/blog/`.
 
-- Films: `/films/seed/`, `/films/satellite/`, `/films/blink/`
-- Drafts, left out of the build until `draft: true` is removed: `/films/anyway/`, `/how/anyway-agents-in-parallel/`
+- Films: `/films/anyway/`, `/films/four/`, `/films/seed/`, `/films/satellite/`, `/films/blink/`
 - Packages: `/work/title-sting/`, `/work/teaser/`, `/work/launch-film/`, `/work/custom/`
 - Launch films for: `/for/app-launches/`, `/for/saas/`, `/for/product-hunt/`, `/for/open-source/`,
   `/for/ai-startups/`, `/for/developer-tools/`, `/for/mobile-apps/`, `/for/games/`, `/for/crowdfunding/`,
@@ -198,7 +200,7 @@ Hubs are generated automatically: `/films/`, `/for/`, `/how/`, `/guides/`, `/com
 - How it's made: `/how/blender-python-film/`, `/how/procedural-materials/`,
   `/how/animation-functions-of-time/`, `/how/cameras-in-code/`, `/how/building-a-city-in-code/`,
   `/how/the-laptop-in-code/`, `/how/rendering-in-cycles/`, `/how/scoring-with-eleven-music/`,
-  `/how/sound-cue-sheet/`, `/how/encoding-for-social/`
+  `/how/sound-cue-sheet/`, `/how/encoding-for-social/`, `/how/anyway-agents-in-parallel/`
 - Guides: `/guides/launch-video-sizes/`, `/guides/launch-video-length/`,
   `/guides/product-hunt-launch-video/`, `/guides/x-video-specs/`, `/guides/linkedin-video-specs/`,
   `/guides/instagram-reels-specs/`, `/guides/youtube-launch-video/`, `/guides/launch-video-checklist/`
