@@ -6,13 +6,13 @@ import * as THREE from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { NOISE } from './glsl.js';
 
-const N_LIGHTS = 4;
+const N_LIGHTS = 7;
 
 const shader = {
   name: 'StreetAndPuddle',
   uniforms: {
     color: { value: null }, tDiffuse: { value: null }, textureMatrix: { value: null },
-    time: { value: 0 }, rain: { value: 0 }, size: { value: 1 }, wet: { value: 1 }, ambient: { value: new THREE.Color() },
+    time: { value: 0 }, rain: { value: 0 }, size: { value: 1 }, wet: { value: 1 }, ambient: { value: new THREE.Color() }, fogCol: { value: new THREE.Color() }, fogDen: { value: 0.02 },
     lightPos: { value: Array.from({ length: N_LIGHTS }, () => new THREE.Vector3()) },
     lightCol: { value: Array.from({ length: N_LIGHTS }, () => new THREE.Color()) },
     spotPos: { value: new THREE.Vector3() }, spotDir: { value: new THREE.Vector3(0, -1, 0) }, spotCol: { value: new THREE.Color() },
@@ -22,7 +22,7 @@ const shader = {
     uniform mat4 textureMatrix; varying vec4 vUv; varying vec3 vW;
     void main(){ vUv = textureMatrix * vec4(position, 1.); vW = (modelMatrix * vec4(position, 1.)).xyz; gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.); }`,
   fragmentShader: NOISE + /* glsl */`
-    uniform sampler2D tDiffuse; uniform float time, rain, size, wet; uniform vec3 ambient;
+    uniform sampler2D tDiffuse; uniform float time, rain, size, wet, fogDen; uniform vec3 ambient, fogCol;
     uniform vec3 lightPos[${N_LIGHTS}]; uniform vec3 lightCol[${N_LIGHTS}];
     uniform vec3 spotPos, spotDir, spotCol;
     uniform vec4 splashes[6];               // x, z, start time, strength: footsteps and the ring
@@ -30,12 +30,10 @@ const shader = {
 
     // the puddle: > 0 inside; its outline wanders, and it shrinks from the edges as it dries
     float puddleField(vec2 p){
-      vec2 c = vec2(0.02, 0.62);
-      vec2 d = (p - c) / vec2(0.92, 0.62);
-      float f = size - length(d) + 0.30 * (fbm(p * 1.7 + 3.1) - 0.5) + 0.10 * (vnoise(p * 6.0) - 0.5);
-      // a second, smaller puddle off to the side
-      vec2 d2 = (p - vec2(-1.15, 1.35)) / vec2(0.38, 0.26);
-      float f2 = size * 0.85 - length(d2) + 0.22 * (fbm(p * 2.3) - 0.5);
+      vec2 d = (p - vec2(0.1, 3.4)) / vec2(2.3, 3.4);
+      float f = size - length(d) + 0.30 * (fbm(p * 0.8 + 3.1) - 0.5) + 0.08 * (vnoise(p * 4.0) - 0.5);
+      vec2 d2 = (p - vec2(-1.6, 11.)) / vec2(1.2, 2.2);
+      float f2 = size * 0.8 - length(d2) + 0.25 * (fbm(p * 1.1) - 0.5);
       return max(f, f2);
     }
 
@@ -87,8 +85,9 @@ const shader = {
 
       // asphalt: dark binder with stones in it; a faded white line runs through
       float stones = smoothstep(0.55, 0.9, vnoise(p * 60.)) * 0.6 + vnoise(p * 140.) * 0.4;
-      vec3 alb = vec3(0.032, 0.032, 0.036) * (0.75 + 0.45 * stones) * (0.8 + 0.4 * fbm(p * 3.));
-      float line = smoothstep(0.08, 0.075, abs(p.x - 1.55 - 0.03 * sin(p.y))) * (0.55 + 0.45 * smoothstep(0.3, 0.7, fbm(p * 9.)));
+      vec3 alb = vec3(0.10, 0.10, 0.11) * (0.75 + 0.45 * stones) * (0.8 + 0.4 * fbm(p * 3.));
+      float line = smoothstep(0.08, 0.07, abs(p.x)) * step(fract(p.y / 5.), 0.55) * (0.55 + 0.45 * smoothstep(0.3, 0.7, fbm(p * 9.)));
+      line += smoothstep(0.07, 0.06, abs(abs(p.x) - 3.05)) * 0.8;
       alb = mix(alb, vec3(0.55, 0.55, 0.52), line * 0.75);
       alb *= mix(1.0, 0.45, damp);                       // wet things are darker
 
@@ -129,22 +128,23 @@ const shader = {
 
       vec3 under = alb * diff * mix(1.0, 0.7, water);
       vec3 col = under * (1. - kr) + refl * kr + spec * mix(0.08, 0.3, damp) * (1. - water);
+      float fd = length(vW - cameraPosition); col = mix(col, fogCol, 1. - exp(-fogDen * fogDen * fd * fd));
       gl_FragColor = vec4(col, 1.);
     }`,
 };
 
 export class Ground {
   constructor(scene, w, h) {
-    this.mesh = new Reflector(new THREE.PlaneGeometry(14, 14, 1, 1), { shader, textureWidth: w, textureHeight: h, clipBias: 0.0, multisample: 4 });
+    this.mesh = new Reflector(new THREE.PlaneGeometry(6.8, 110, 1, 1), { shader, textureWidth: w, textureHeight: h, clipBias: 0.0, multisample: 4 });
     this.mesh.rotation.x = -Math.PI / 2;
-    this.mesh.position.set(0, 0, 2);
+    this.mesh.position.set(0, 0, 50);
     scene.add(this.mesh);
     this.u = this.mesh.material.uniforms;
   }
   update(s) {
     const u = this.u;
     u.time.value = s.t; u.rain.value = s.rain; u.size.value = s.puddle; u.wet.value = s.wet;
-    u.ambient.value.copy(s.ambient);
+    u.ambient.value.copy(s.ambient); u.fogCol.value.copy(s.fogCol); u.fogDen.value = s.fogDen;
     s.lights.forEach((l, i) => { u.lightPos.value[i].copy(l.pos); u.lightCol.value[i].copy(l.col); });
     u.spotPos.value.copy(s.spot.pos); u.spotDir.value.copy(s.spot.dir); u.spotCol.value.copy(s.spot.col);
     for (let i = 0; i < 6; i++) u.splashes.value[i].copy(s.splashes[i] ?? new THREE.Vector4(0, 0, -99, 0));

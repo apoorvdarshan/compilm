@@ -6,7 +6,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import * as ST from './story.js';
-import { World, SIGN, LAMP, STREET_Z } from './world.js';
+import { World, LAMPS, NEON_AT, VENDING } from './world.js';
 import { Ground } from './ground.js';
 import { Rain } from './rain.js';
 
@@ -19,7 +19,11 @@ const Finish = {
     void main(){
       vec3 c = texture2D(tDiffuse, vUv).rgb;
       vec2 q = vUv - .5; q.x *= 1.9;
-      c *= 1. - .55 * smoothstep(.35, 1.05, length(q));
+      float l = dot(c, vec3(.299, .587, .114));
+      c = mix(vec3(l), c, 1.3);                                         // rich colour
+      c += vec3(-.01, .005, .035) * (1. - smoothstep(0., .4, l));       // cool blue shadows
+      c *= mix(vec3(1.), vec3(1.04, 1.0, .95), smoothstep(.5, 1., l));  // warm highlights
+      c *= 1. - .35 * smoothstep(.45, 1.1, length(q));
       c += (h(vUv * 1000. + frame) - .5) * .028;
       gl_FragColor = vec4(c * fade, 1.);
     }`,
@@ -33,14 +37,20 @@ export class Film {
     await new FontFace('JetBrains Mono', 'url(./assets/JetBrainsMono-Bold.woff2)', { weight: '700' }).load().then((f) => document.fonts.add(f));
     const r = this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
     r.setPixelRatio(1); r.setSize(this.w, this.h, false);
-    r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 0.85;
+    r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.1; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
     const gl = r.getContext(); const dbg = gl.getExtension('WEBGL_debug_renderer_info');
     this.gpu = dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : 'webgl';
     this.scene = new THREE.Scene();
-    this.cam = new THREE.PerspectiveCamera(34, this.w / this.h, 0.03, 900);
+    this.cam = new THREE.PerspectiveCamera(46, this.w / this.h, 0.03, 900);
     this.world = new World(this.scene);
     this.ground = new Ground(this.scene, this.w, this.h);
     this.rain = new Rain(this.scene);
+    this.scene.fog = new THREE.FogExp2(0x000000, 0.02);
+    this.hemi = new THREE.HemisphereLight(0xffffff, 0x222222, 1); this.scene.add(this.hemi);
+    this.sun = new THREE.DirectionalLight(0xffffff, 0); this.sun.castShadow = true; this.sun.shadow.mapSize.set(2048, 2048);
+    Object.assign(this.sun.shadow.camera, { left: -20, right: 20, top: 30, bottom: -30, near: 1, far: 200 }); this.scene.add(this.sun); this.scene.add(this.sun.target);
+    this.points = [...LAMPS.map((L) => [L, 0xffd9a0]), [NEON_AT, 0xff3fae], [VENDING.clone().add(new THREE.Vector3(-0.6, 0.3, 0)), 0xcfe6ff]].map(([p, c]) => {
+      const l = new THREE.PointLight(c, 0, 0, 2); l.position.copy(p); this.scene.add(l); return l; });
     const rt = new THREE.WebGLRenderTarget(this.w, this.h, { type: THREE.HalfFloatType, samples: 4 });
     this.composer = new EffectComposer(r, rt);
     this.composer.addPass(new RenderPass(this.scene, this.cam));
@@ -54,18 +64,22 @@ export class Film {
 
   state(t) {
     const sky = ST.sky(t), pw = ST.power(t), flash = ST.lightning(t), nv = ST.neon(t);
-    const ambient = new THREE.Color().setRGB(...sky.zenith).multiplyScalar(0.8).add(new THREE.Color().setRGB(...sky.horizon).multiplyScalar(0.08 + 0.6 * sky.day)).addScalar(flash * 0.8);
+    const sn = ST.sun(t);
+    const sunDir = new THREE.Vector3(...sn.dir).normalize(), sunCol = new THREE.Color(...sn.col);
+    const ambient = new THREE.Color().setRGB(...sky.zenith).multiplyScalar(1.4).add(new THREE.Color().setRGB(...sky.horizon).multiplyScalar(0.35)).addScalar(flash * 0.8);
+    const fogCol = new THREE.Color().setRGB(...sky.horizon).multiplyScalar(0.55).lerp(new THREE.Color().setRGB(...sky.zenith), 0.4);
+    const lamp = new THREE.Color(1, 0.85, 0.62);
     const lights = [
-      { pos: new THREE.Vector3(LAMP.x, LAMP.y, LAMP.z), col: new THREE.Color(1, 0.82, 0.58).multiplyScalar(7 * pw) },
-      { pos: SIGN.clone().add(new THREE.Vector3(0, 0, -0.4)), col: new THREE.Color(1, 0.18, 0.55).multiplyScalar(5 * nv) },
-      { pos: new THREE.Vector3(0.9, 1.4, STREET_Z - 0.8), col: new THREE.Color(1, 0.7, 0.4).multiplyScalar(5 * pw) },
-      { pos: new THREE.Vector3(0, 30, 10), col: new THREE.Color().setRGB(...sky.horizon).multiplyScalar(500 * sky.day) },
+      ...LAMPS.map((L) => ({ pos: L.clone(), col: lamp.clone().multiplyScalar(18 * pw) })),
+      { pos: NEON_AT.clone(), col: new THREE.Color(1, 0.25, 0.68).multiplyScalar(4 * nv) },
+      { pos: VENDING.clone().add(new THREE.Vector3(-0.6, 0.3, 0)), col: new THREE.Color(0.8, 0.9, 1).multiplyScalar(1.0 * pw) },
+      { pos: sunDir.clone().multiplyScalar(80), col: sunCol.clone().multiplyScalar(6400) },
     ];
     // the taxi: passes left to right just beyond the puddle, headlights low across the water
     const [a, b] = ST.TAXI; const k = ST.inv(a, b, t);
     const on = t > a && t < b ? Math.sin(Math.PI * k) ** 0.5 : 0;
-    const spot = { pos: new THREE.Vector3(-6 + 12 * k, 0.65, 3.2), dir: new THREE.Vector3(0.35, -0.12, -1).normalize(), col: new THREE.Color(1, 0.95, 0.85).multiplyScalar(6 * on) };
-    return { t, sky, power: pw, flash, neon: nv, rain: ST.rain(t), windows: ST.windows(t), puddle: ST.puddle(t), wet: ST.wet(t), ambient, lights, spot, splashes: [] };
+    const spot = { pos: new THREE.Vector3(1.7, 0.7, 30 - 28 * k), dir: new THREE.Vector3(0, -0.08, -1).normalize(), col: new THREE.Color(1, 0.95, 0.85).multiplyScalar(6 * on) };
+    return { t, sky, sunDir, sunCol, fogCol, fogDen: 0.012 + 0.008 * ST.rain(t), power: pw, flash, neon: nv, rain: ST.rain(t), windows: ST.windows(t), puddle: ST.puddle(t), wet: ST.wet(t), ambient, lights, spot, splashes: [] };
   }
 
   async renderFrame(f) {
@@ -73,8 +87,12 @@ export class Film {
     const s = this.state(t);
     const c = ST.camera(t);
     this.cam.position.set(...c.pos); this.cam.lookAt(...c.look); this.cam.fov = c.fov; this.cam.updateProjectionMatrix();
+    this.scene.fog.color.copy(s.fogCol); this.scene.fog.density = s.fogDen;
+    this.hemi.color.copy(s.ambient).multiplyScalar(1.1 + 1.6 * s.sky.day); this.hemi.groundColor.copy(s.ambient).multiplyScalar(0.3);
+    this.sun.position.copy(s.sunDir).multiplyScalar(80).add(new THREE.Vector3(0, 0, 30)); this.sun.target.position.set(0, 0, 30); this.sun.color.copy(s.sunCol); this.sun.intensity = 2.5;
+    s.lights.slice(0, 6).forEach((l, i) => { const m = Math.max(l.col.r, l.col.g, l.col.b, 1e-6); this.points[i].color.copy(l.col).multiplyScalar(1 / m); this.points[i].intensity = m * 1.5; });
     this.world.update(s); this.ground.update(s);
-    this.rain.update(s, new THREE.Color(0.55, 0.5, 0.6).multiplyScalar(0.5 + s.power * 0.6 + s.flash * 2 + s.sky.day));
+    this.rain.update(s, new THREE.Color(0.55, 0.5, 0.6).multiplyScalar(0.3 + s.power * 0.3 + s.flash * 2 + s.sky.day * 0.6));
     this.finish.uniforms.frame.value = f;
     this.finish.uniforms.fade.value = ST.smooth(0, 1.2, t) * (1 - ST.smooth(72.5, 73.5, t) * 0);
     this.composer.render();
