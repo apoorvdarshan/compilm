@@ -49,6 +49,8 @@ const Paint = {
       }
       float n = float((R + 1) * (R + 1)); float best = 1e9; vec3 col = vec3(0.);
       for (int k = 0; k < 4; k++){ vec3 mu = m[k] / n; vec3 v = abs(s[k] / n - mu * mu); float sv = v.r + v.g + v.b; if (sv < best){ best = sv; col = mu; } }
+      vec3 o = texture2D(tDiffuse, vUv).rgb; float lo = max(o.r, max(o.g, o.b));
+      col = mix(col, o, smoothstep(.55, .85, lo));
       gl_FragColor = vec4(col, 1.);
     }`,
 };
@@ -90,7 +92,7 @@ export class Film {
     const pm = new THREE.PMREMGenerator(r);
     const hdr = async (n) => { const t = await new HDRLoader().loadAsync(`./assets/hdri/${n}.hdr`); t.mapping = THREE.EquirectangularReflectionMapping; const e = pm.fromEquirectangular(t).texture; t.dispose(); return e; };
     this.envNight = await hdr('night'); this.envMorning = await hdr('morning');
-    this.world = new World(this.scene, TEX); this.world.toon();
+    this.world = new World(this.scene, TEX); this.world.clutter(); this.world.toon();
     this.ground = new Ground(this.scene, this.w, this.h, TEX);
     this.rainScene = new THREE.Scene(); this.rain = new Rain(this.rainScene);
     this.scene.fog = new THREE.FogExp2(0x000000, 0.02);

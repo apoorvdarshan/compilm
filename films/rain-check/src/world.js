@@ -30,8 +30,9 @@ function skyMaterial() {
         // big painted clouds: soft billows with a lit edge toward the sun and a cool shadow side
         vec2 p = d.xz / (d.y + .25) * 1.6 + vec2(0., time * .02);
         float n = fbm(p * .9) * .7 + fbm(p * 2.7 + 9.) * .3;
-        float cl = smoothstep(.62 - clouds * .32, .78 - clouds * .25, n);
-        float edge = smoothstep(.62 - clouds * .32, .66 - clouds * .30, n) - smoothstep(.70 - clouds * .3, .8 - clouds * .25, n);
+        float cv = clouds * .55;
+        float cl = smoothstep(.62 - cv * .32, .70 - cv * .28, n);
+        float edge = smoothstep(.62 - cv * .32, .64 - cv * .30, n) - smoothstep(.66 - cv * .3, .74 - cv * .25, n);
         vec3 shade = mix(zenith * 1.3, horizon * .8, .45);
         vec3 lit = mix(horizon * 1.25, sunCol * 1.4 + horizon * .3, .55);
         float toward = .5 + .5 * dot(normalize(vec3(d.x, 0., d.z)), normalize(vec3(sunDir.x, 0., sunDir.z) + 1e-4));
@@ -212,6 +213,75 @@ export class World {
     const rail = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.08, 40), std(0xe8e8e8, 0.5)); rail.position.set(-ROAD - 0.3, 0.85, 20); scene.add(rail);
   }
 
+  // the life of the street: shop signboards, paper lanterns, plants, bicycles, a corner mirror, rooftop tanks, halos
+  clutter() {
+    const scene = this.scene;
+    const std = (c, r = 0.8) => new THREE.MeshStandardMaterial({ color: c, roughness: r });
+    const add = (geo, mat, x, y, z, ry = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.y = ry; m.castShadow = true; scene.add(m); return m; };
+    const names = ['RAMEN', 'BOOKS', 'LAUNDRY', 'FLOWERS', 'PHARMACY', 'SUSHI', 'RECORDS', 'BAKERY', 'TEA', 'IZAKAYA', 'GAMES', 'CURRY'];
+    const cols = [['#fff3d6', '#ffb347'], ['#d6f6ff', '#3fc8ff'], ['#ffe0f0', '#ff5fa8'], ['#e8ffd6', '#6dff6d'], ['#fff', '#ffd24a']];
+    // horizontal lit signboards over the shops
+    let n = 0;
+    for (const s of [-1, 1]) for (let z = 1.5; z < 48; z += 5.2 + rnd(n, 90) * 3) {
+      const word = names[n % names.length], [c, gl] = cols[n % cols.length];
+      const tex = signTexture(word, c, gl, false);
+      const m = new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: 0, roughness: 0.6 });
+      const w = 2.4 + word.length * 0.12;
+      const b = add(new THREE.BoxGeometry(0.12, 0.6, w), [m, m, std(0x222228), std(0x222228), std(0x222228), std(0x222228)], s * (WALK - 0.08), 3.45, z + w / 2);
+      this.emissive.push([m, 0.9, 'vm']); n++;
+    }
+    // red paper lanterns hanging along the left awnings, and a string of small bulbs across the street
+    const lanternTex = (() => { const cv = document.createElement('canvas'); cv.width = 128; cv.height = 128; const g = cv.getContext('2d');
+      g.fillStyle = '#ff3b2f'; g.fillRect(0, 0, 128, 128); g.fillStyle = 'rgba(120,0,0,0.5)'; for (let y = 8; y < 128; y += 14) g.fillRect(0, y, 128, 3);
+      g.fillStyle = '#1a0a0a'; g.fillRect(0, 0, 128, 10); g.fillRect(0, 118, 128, 10); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+    for (let i = 0; i < 9; i++) {
+      const s = i % 3 === 2 ? -1 : 1, z = 3 + i * 4.6;
+      const m = new THREE.MeshStandardMaterial({ map: lanternTex, emissiveMap: lanternTex, emissive: 0xffffff, emissiveIntensity: 0, roughness: 0.7 });
+      const l = add(new THREE.SphereGeometry(0.22, 20, 14), m, s * (WALK - 0.9), 2.55, z); l.scale.y = 1.35;
+      add(new THREE.CylinderGeometry(0.005, 0.005, 0.5, 4), std(0x111111), s * (WALK - 0.9), 3.1, z);
+      this.emissive.push([m, 1.4, 'vm']);
+    }
+    const bulbMat = new THREE.MeshStandardMaterial({ color: 0x222222, emissive: 0xffd28a, emissiveIntensity: 0 }); this.emissive.push([bulbMat, 6, 'vm']);
+    for (const z of [8, 21, 34]) for (let k = 0; k <= 16; k++) { const u = k / 16; const x = -WALK + 0.2 + u * (2 * WALK - 0.4); add(new THREE.SphereGeometry(0.04, 8, 6), bulbMat, x, 6.2 - 0.9 * 4 * u * (1 - u), z); }
+    // potted plants and small trees along the walls
+    const leaf = [std(0x3f8f4a), std(0x5fae4f), std(0x2f7a55)], pot = std(0xb86b45, 0.9);
+    for (let i = 0; i < 22; i++) {
+      const s = rnd(i, 120) < 0.5 ? -1 : 1, z = 1 + rnd(i, 121) * 45, x = s * (WALK - 0.35);
+      add(new THREE.CylinderGeometry(0.2, 0.15, 0.35, 14), pot, x, 0.32, z);
+      const big = rnd(i, 122) < 0.3;
+      for (let k = 0; k < (big ? 5 : 3); k++) add(new THREE.SphereGeometry((big ? 0.32 : 0.2) + 0.06 * rnd(i, k), 14, 10), leaf[k % 3], x + (rnd(i, k + 3) - 0.5) * 0.3, 0.6 + (big ? 0.5 + k * 0.18 : k * 0.08), z + (rnd(i, k + 6) - 0.5) * 0.3);
+    }
+    // bicycles parked on the right
+    const frame = [std(0x2c6bd6, 0.4), std(0xe0483a, 0.4), std(0xf2f2ee, 0.4)], tyre = std(0x111111, 0.9);
+    for (let i = 0; i < 4; i++) {
+      const g = new THREE.Group(), f = frame[i % 3];
+      for (const dz of [-0.45, 0.45]) { const w = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.025, 8, 28), tyre); w.position.set(0, 0.33, dz); w.rotation.y = Math.PI / 2; g.add(w); }
+      const tube = (a, b) => { const v = new THREE.Vector3().subVectors(b, a); const m = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, v.length(), 6), f); m.position.copy(a).add(b).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), v.normalize()); g.add(m); };
+      const P = (y, z) => new THREE.Vector3(0, y, z);
+      tube(P(0.33, -0.45), P(0.62, -0.1)); tube(P(0.62, -0.1), P(0.33, 0.05)); tube(P(0.33, 0.05), P(0.33, -0.45)); tube(P(0.62, -0.1), P(0.66, 0.35)); tube(P(0.33, 0.05), P(0.66, 0.35)); tube(P(0.66, 0.35), P(0.33, 0.45)); tube(P(0.66, 0.35), P(0.85, 0.38));
+      const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.45, 6), f); bar.position.set(0, 0.86, 0.38); bar.rotation.z = Math.PI / 2; g.add(bar);
+      const seat = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.04, 0.2), tyre); seat.position.set(0, 0.68, -0.12); g.add(seat);
+      const basket = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.2, 0.25), std(0x9a9a9a, 0.5)); basket.position.set(0, 0.85, 0.55); g.add(basket);
+      g.position.set(-(WALK - 0.75), 0.14, 3.2 + i * 0.6); g.rotation.y = Math.PI / 2 - 0.25 + 0.08 * i; g.traverse((o) => { o.castShadow = true; }); scene.add(g);
+    }
+    // the orange corner mirror on its pole
+    add(new THREE.CylinderGeometry(0.04, 0.04, 3.2, 10), std(0xff7a1a, 0.5), ROAD + 0.35, 1.6, 9);
+    const mir = add(new THREE.CylinderGeometry(0.42, 0.42, 0.08, 28), std(0xff7a1a, 0.5), ROAD + 0.35, 3.1, 9); mir.rotation.x = Math.PI / 2; mir.rotation.z = 0.6;
+    const glass = add(new THREE.CircleGeometry(0.36, 28), new THREE.MeshStandardMaterial({ color: 0xbfd6ff, roughness: 0.05, metalness: 1 }), ROAD + 0.35, 3.1, 8.95, Math.PI + 0.6);
+    // traffic cones and a sign on the sidewalk
+    for (const [x, z] of [[-ROAD - 0.3, 14], [-ROAD - 0.3, 14.7], [ROAD + 0.4, 25]]) { add(new THREE.ConeGeometry(0.16, 0.55, 16), std(0xff6a1f, 0.6), x, 0.42, z); add(new THREE.BoxGeometry(0.36, 0.05, 0.36), std(0x222222), x, 0.16, z); }
+    // rooftops: water tanks, railings, antennas
+    for (let i = 0; i < 14; i++) {
+      const s = i % 2 ? 1 : -1, z = 2 + i * 3.6, y = 14.5;
+      if (rnd(i, 140) < 0.6) { add(new THREE.CylinderGeometry(0.6, 0.6, 1.2, 18), std(0x8fb3c9, 0.5), s * (WALK + 2 + rnd(i) * 3), y + 0.6 + rnd(i, 141) * 0, z); }
+      if (rnd(i, 142) < 0.5) add(new THREE.CylinderGeometry(0.02, 0.02, 2.5, 5), std(0x333333), s * (WALK + 1.5), y + 1.25, z + 1);
+    }
+    // soft glows around the lamps and the lanterns, painted halos
+    const halo = (() => { const cv = document.createElement('canvas'); cv.width = cv.height = 128; const g = cv.getContext('2d'); const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+      gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.25, 'rgba(255,255,255,0.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(cv); })();
+    this.halos = [];
+    for (const L of LAMPS) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: halo, color: 0xffd9a0, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false })); sp.position.copy(L).add(new THREE.Vector3(0, -0.15, 0)); sp.scale.setScalar(2.4); scene.add(sp); this.halos.push(sp); }
+  }
   toon() {
     const cv = document.createElement('canvas'); cv.width = 4; cv.height = 1; const g = cv.getContext('2d');
     [60, 140, 210, 255].forEach((v, i) => { g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(i, 0, 1, 1); });
@@ -228,6 +298,7 @@ export class World {
     u.zenith.value.setRGB(...s.sky.zenith); u.horizon.value.setRGB(...s.sky.horizon); u.sunDir.value.copy(s.sunDir); u.sunCol.value.copy(s.sunCol);
     u.clouds.value = s.sky.clouds; u.time.value = s.t; u.flash.value = s.flash; u.day.value = s.sky.day; u.stars.value = (1 - s.sky.day) * (1 - s.sky.clouds) * 1.5;
     for (const [m, k, kind] of this.emissive) m.emissiveIntensity = kind === 'win' ? k * s.windows : k * s.power;
+    for (const h of this.halos ?? []) h.material.opacity = 0.55 * s.power;
     for (const m of this.lampMats) m.emissiveIntensity = 3.5 * s.power;
     for (const [m, k, word] of this.signs) m.emissiveIntensity = 3.2 * k * (word === 'NOODLES' ? s.neon : s.power * (s.t > 3.5 ? 1 : 0));
   }
