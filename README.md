@@ -1,11 +1,9 @@
 <p align="center">
-  <a href="https://compilm.com"><img src="site/public/icon-512.png" width="96" alt="Compilm logo"></a>
+  <a href="https://www.youtube.com/@compilm"><img src=".github/readme/hero.gif" width="100%" alt="Compilm: short films made entirely in code. Moments from four, seed, satellite and blink"></a>
 </p>
 
-<h1 align="center">Compilm</h1>
-
-<p align="center"><b>Short films made entirely in code.</b><br>
-Nothing is modelled, painted or keyframed by hand. AI writes the code that builds every set, light and camera move, and every frame is rendered one by one.</p>
+<p align="center"><b>A film studio where every frame is code.</b><br>
+Nothing is modelled, painted or keyframed by hand. AI writes the code that builds every set, light and camera move,<br>and every frame is rendered one by one. Directed by <a href="https://apoorvdarshan.com">Apoorv Darshan</a>.</p>
 
 <p align="center">
   <a href="https://compilm.com"><img src="https://img.shields.io/badge/website-compilm.com-000000?style=for-the-badge" alt="Website"></a>
@@ -15,50 +13,64 @@ Nothing is modelled, painted or keyframed by hand. AI writes the code that build
   <a href="https://www.linkedin.com/company/compilm"><img src="https://img.shields.io/badge/LinkedIn-Compilm-0A66C2?style=for-the-badge" alt="LinkedIn"></a>
 </p>
 
-<p align="center">Directed by <a href="https://apoorvdarshan.com">Apoorv Darshan</a> · <a href="https://compilm.com/work/">Commission a film</a> · <a href="https://ko-fi.com/apoorvdarshan">Support on Ko-fi</a></p>
+<p align="center"><a href="#-watch">Watch</a> · <a href="#-the-films">The films</a> · <a href="#-how-a-film-is-made-in-code">How it's made</a> · <a href="#-commission-a-film">Commission a film</a> · <a href="#-whats-in-this-repository">The code</a></p>
 
----
+## 🎬 Watch
 
-## The films
+Twenty seconds of each film, with sound. Press play.
+
+### four
+https://github.com/user-attachments/assets/a82a61d1-f545-4cf9-908e-bbdd4cd8cae9
+
+### seed
+https://github.com/user-attachments/assets/950eba46-86a9-44dd-9359-dfcaed0d6132
+
+### satellite
+https://github.com/user-attachments/assets/f013120e-5168-4270-a3a3-e8e84c1c694b
+
+### blink
+https://github.com/user-attachments/assets/762a3574-40b4-404e-8644-1e3abc9ff110
+
+## 🎞 The films
 
 <table>
   <tr>
     <td width="50%" valign="top">
-      <a href="https://youtu.be/KDLIlA7cDzg"><img src="site/public/images/four-960.jpg" alt="four: two copies of a girl under a red emergency light in a lift mirror"></a>
-      <h3>four <sub>· 60 s · 2026</sub></h3>
-      A girl rides a lift alone at night, and the mirror behind her stops copying her. Anime horror in Japanese with English subtitles.<br><br>
+      <a href="https://youtu.be/KDLIlA7cDzg"><img src=".github/readme/four.gif" width="100%" alt="four in motion"></a>
+      <h3>four <sub>· 60 s · anime horror</sub></h3>
+      A girl rides a lift alone at night, and the mirror behind her stops copying her. Japanese, with English subtitles.<br><br>
       <b>Made by</b> Claude Fable 5.2 · <b>Stack</b> Python + Blender 5.3.1, no .blend file<br>
-      <a href="https://youtu.be/KDLIlA7cDzg">▶ Watch</a> · <a href="films/four">Code</a> · <a href="https://compilm.com/films/four/">About</a>
+      <a href="https://youtu.be/KDLIlA7cDzg">▶ Watch on YouTube</a> · <a href="films/four">Code</a> · <a href="https://compilm.com/films/four/">About the film</a>
     </td>
     <td width="50%" valign="top">
-      <a href="https://youtu.be/9URHbIkW48c"><img src="site/public/images/seed-960.jpg" alt="seed: a young maple in full leaf on an empty city corner in golden light"></a>
-      <h3>seed <sub>· 90 s · 2026</sub></h3>
+      <a href="https://youtu.be/9URHbIkW48c"><img src=".github/readme/seed.gif" width="100%" alt="seed in motion"></a>
+      <h3>seed <sub>· 90 s · a thousand years</sub></h3>
       A maple seed lands in a dead city and grows for a thousand years while the city crumbles around it.<br><br>
       <b>Made by</b> Claude Fable 5.2 · <b>Stack</b> JavaScript, GLSL + Three.js<br>
-      <a href="https://youtu.be/9URHbIkW48c">▶ Watch</a> · <a href="films/seed/three">Code</a> · <a href="https://compilm.com/films/seed/">About</a>
+      <a href="https://youtu.be/9URHbIkW48c">▶ Watch on YouTube</a> · <a href="films/seed/three">Code</a> · <a href="https://compilm.com/films/seed/">About the film</a>
     </td>
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <a href="https://youtu.be/w-j8NjaFq3w"><img src="site/public/images/satellite-960.jpg" alt="satellite: a communications satellite over the night side of the Earth"></a>
-      <h3>satellite <sub>· 86 s · 2026</sub></h3>
+      <a href="https://youtu.be/w-j8NjaFq3w"><img src=".github/readme/satellite.gif" width="100%" alt="satellite in motion"></a>
+      <h3>satellite <sub>· 86 s · lights out</sub></h3>
       A satellite listens as the world's lights go out, one country after another, until one comes back on.<br><br>
       <b>Made by</b> Claude Opus 5.5 · <b>Stack</b> Python + Blender 5.3, Cycles<br>
-      <a href="https://youtu.be/w-j8NjaFq3w">▶ Watch</a> · <a href="films/satellite">Code</a> · <a href="https://compilm.com/films/satellite/">About</a>
+      <a href="https://youtu.be/w-j8NjaFq3w">▶ Watch on YouTube</a> · <a href="films/satellite">Code</a> · <a href="https://compilm.com/films/satellite/">About the film</a>
     </td>
     <td width="50%" valign="top">
-      <a href="https://youtu.be/W0XzeUd7pP4"><img src="site/public/images/blink-960.jpg" alt="blink: a glowing cursor on top of a laptop lid at night"></a>
-      <h3>blink <sub>· 84 s · 2026</sub></h3>
+      <a href="https://youtu.be/W0XzeUd7pP4"><img src=".github/readme/blink.gif" width="100%" alt="blink in motion"></a>
+      <h3>blink <sub>· 84 s · the first film</sub></h3>
       A terminal cursor waits for its programmer to go to bed, then escapes the laptop and explores the city at night.<br><br>
       <b>Made by</b> Claude Opus 5.5 · <b>Stack</b> Python + Blender 5.3, Cycles<br>
-      <a href="https://youtu.be/W0XzeUd7pP4">▶ Watch</a> · <a href="films/blink">Code</a> · <a href="https://compilm.com/films/blink/">About</a>
+      <a href="https://youtu.be/W0XzeUd7pP4">▶ Watch on YouTube</a> · <a href="films/blink">Code</a> · <a href="https://compilm.com/films/blink/">About the film</a>
     </td>
   </tr>
 </table>
 
 Every film's sound comes from ElevenLabs, and ffmpeg makes the final encode. Each film's folder has a README that explains how to build and render it.
 
-## How a film is made in code
+## 🧪 How a film is made in code
 
 - **One clock.** Every frame is a function of its time: shots, cameras, acting, light and sound all read the same timeline, so any frame can be rendered on its own.
 - **No hand work.** Sets, characters, materials and cameras are built by scripts. The only downloads are fonts and, for seed, the Three.js library.
@@ -66,7 +78,7 @@ Every film's sound comes from ElevenLabs, and ffmpeg makes the final encode. Eac
 
 The details, with excerpts from the code, are on the website: [How it's made](https://compilm.com/how/) (for example [the mirror in four](https://compilm.com/how/four-the-mirror/) or [a maple grown through a thousand years](https://compilm.com/how/seed-tree-through-a-thousand-years/)).
 
-## Commission a film
+## ✉️ Commission a film
 
 We make short films for launches, entirely in code, and you get the film in every format you need plus the code that made it.
 
@@ -79,7 +91,7 @@ We make short films for launches, entirely in code, and you get the film in ever
 
 Book on the website, email apoorvdarshan@gmail.com, or hire us on [Upwork](https://www.upwork.com/freelancers/apoorvdarshan) or [Contra](https://contra.com/apoorvxi/services).
 
-## What's in this repository
+## 📁 What's in this repository
 
 | Folder | What it is |
 | --- | --- |
@@ -122,7 +134,7 @@ Short links, set in `site/public/_redirects`:
 
 </details>
 
-## Licences
+## 📜 Licences
 
 blink's code is MIT licensed (`films/blink/LICENSE`). No licence is stated for the other films' code. The fonts are JetBrains Mono and Instrument Sans, used under the SIL Open Font License (`films/blink/LICENSES/`, `site/public/fonts/`).
 
