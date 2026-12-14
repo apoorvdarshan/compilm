@@ -14,7 +14,7 @@ checkout:
   pay: 249.5
   title: "Book a teaser"
   text: "Booking a teaser takes half the price: $249.50 now, and the other $249.50 when the film is delivered. Pay by card here, and we email you to take your brief."
-  service: https://contra.com/s/ORMMUPcb-teaser-a-15-to-30-second-launch-film-made-in-code
+  service: https://contra.com/s/ORMMUPcb-teaser-a-15-to-30-second-launch-film-made-with-ai
 faq:
   - q: "How much story fits in a teaser?"
     a: "One idea, told clearly. In blink, the programmer leaves the room, the cursor wakes up and it pushes out of the screen, all within the first 15 seconds. A teaser has about that much story."

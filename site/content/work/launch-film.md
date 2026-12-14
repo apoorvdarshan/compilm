@@ -14,7 +14,7 @@ checkout:
   pay: 749.5
   title: "Book a launch film"
   text: "You start a launch film by paying half: $749.50 now, and the other $749.50 when the film is delivered. Pay by card here, and we email you to take your brief."
-  service: https://contra.com/s/mr2MFqAF-launch-film-a-60-to-90-second-short-made-in-code
+  service: https://contra.com/s/mr2MFqAF-launch-film-a-60-to-90-second-short-made-with-ai
 faq:
   - q: "How is a launch film different from blink?"
     a: "blink tells a story of our own. A launch film is the same kind of film, with a story written for your launch instead. It runs 60 to 90 seconds; blink runs 84."
