@@ -5,7 +5,7 @@ path: /guides/youtube-upload-encoding/
 section: guides
 summary: "YouTube's recommended upload encoding, and an ffmpeg command that follows it for a 1080p launch film."
 published: 2026-12-13
-updated: 2026-12-13
+updated: 2026-12-14
 related: [/how/encoding-for-social/, /guides/youtube-launch-video/, /guides/youtube-shorts-specs/, /glossary/lufs/]
 faq:
   - q: "What bitrate should a 1080p upload use?"
@@ -47,4 +47,4 @@ A 2.35:1 film such as 1920 by 818 uploads as is. YouTube adds the bars. Do not p
 
 ## Loudness
 
-YouTube does not publish a loudness target on this page. The Compilm films are mastered by loudness, between -15 and -18 LUFS integrated: see [LUFS](/glossary/lufs/) and blink's [encoding notes](/how/encoding-for-social/).
+YouTube does not publish a loudness target on this page. The Compilm films so far are mastered by loudness, between -14 and -18 LUFS integrated: see [LUFS](/glossary/lufs/) and blink's [encoding notes](/how/encoding-for-social/).

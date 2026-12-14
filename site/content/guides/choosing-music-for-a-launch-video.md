@@ -5,7 +5,7 @@ path: /guides/choosing-music-for-a-launch-video/
 section: guides
 summary: "What to weigh when choosing music for a launch video: rights, platform claims, timing and mood."
 published: 2026-12-13
-updated: 2026-12-13
+updated: 2026-12-14
 related: [/guides/sound-design-for-launch-videos/, /how/scoring-with-eleven-music/, /work/launch-film/, /guides/loudness-for-social-video/]
 faq:
   - q: "Can I use a popular song?"
@@ -26,7 +26,7 @@ Production music libraries license tracks for video. They are quick and affordab
 
 ## Original music
 
-Music made for the film follows its cut: it swells at the turn and stops on the last frame. Every Compilm film has an original score generated with Eleven Music, composed section by section to fit the film's parts. See [scoring with Eleven Music](/how/scoring-with-eleven-music/). The [teaser](/work/teaser/) and [launch film](/work/launch-film/) packages include original music and sound.
+Music made for the film follows its cut: it swells at the turn and stops on the last frame. blink's score is one Eleven Music composition, planned section by section to fit the film's parts, and satellite, seed and …anyway also have original scores made with Eleven Music. See [scoring with Eleven Music](/how/scoring-with-eleven-music/). The [teaser](/work/teaser/) and [launch film](/work/launch-film/) packages include original music and sound.
 
 ## Mood before genre
 

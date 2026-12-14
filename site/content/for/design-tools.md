@@ -1,28 +1,28 @@
 ---
 title: "Launch films for design tools"
-description: "Designers judge a design tool's launch by its craft. A short film made in code, with its colour, type and motion all deliberate, shows taste as well as features."
+description: "Designers judge a design tool's launch by its craft. An AI-made short film whose colour, type and motion are deliberate shows taste as well as features."
 path: /for/design-tools/
 section: for
 summary: "How a short film can launch a design tool to an audience that judges craft first."
 published: 2026-12-13
-updated: 2026-12-13
+updated: 2026-12-14
 related: [/how/four-colour-ramps/, /how/seed-cartoon-lighting/, /work/launch-film/, /compare/code-made-film-vs-after-effects-templates/]
 faq:
-  - q: "Will designers notice it is made in code?"
-    a: "They notice craft. Every colour, line and move in a Compilm film is set deliberately in code, and the code is public for anyone curious."
+  - q: "Will designers notice it is made with AI?"
+    a: "They notice craft. AI makes a Compilm film, a director approves every cut, and the source of every original Compilm film, from its code to its prompts, is public for anyone curious."
   - q: "Can the film use our typeface and palette?"
-    a: "Yes. Type and colour are inputs to the code, so the film can be built in your brand's palette and fonts, subject to their licences."
+    a: "Yes. Send them with the brief, and the film can be built in your brand's palette and fonts, subject to their licences."
 ---
 
 A design tool launches to people who judge everything by its craft. A launch video with a generic template or clumsy motion says the opposite of what the product wants to say.
 
-## Craft is in the code
+## Craft you can read
 
-Every decision in a Compilm film is explicit: each colour stop, each line weight, each camera move. [four](/films/four/)'s palette lives in one table of colour ramps, and changing the whole film's mood meant editing that table: see [colour ramps per material](/how/four-colour-ramps/). [seed](/films/seed/) shares one lighting model across every surface, with coloured shade and a brush-like edge: see [cartoon light in seed](/how/seed-cartoon-lighting/).
+In the Compilm films so far, every decision is explicit in the code: each colour stop, each line weight, each camera move. [four](/films/four/)'s palette lives in one table of colour ramps, and changing the whole film's mood meant editing that table: see [colour ramps per material](/how/four-colour-ramps/). [seed](/films/seed/) shares one lighting model across every surface, with coloured shade and a brush-like edge: see [cartoon light in seed](/how/seed-cartoon-lighting/).
 
 ## Your palette, your type
 
-Type and colour are inputs to the code. A launch film can be built in your brand's palette and typefaces, as long as their licences allow it.
+A launch film can be built in your brand's palette and typefaces, as long as their licences allow it.
 
 ## Where it plays
 

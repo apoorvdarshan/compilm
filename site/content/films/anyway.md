@@ -20,6 +20,7 @@ language: "JavaScript and GLSL"
 stack: "Three.js on WebGL, drawn in headless Chrome; ffmpeg; ElevenLabs for the voice, music and sound"
 code: https://github.com/apoorvdarshan/compilm/tree/main/films/anyway
 synopsis: "A meteor hits a giant ape on a seaside promenade at sunset. A crystal takes hold, he screams, his hair turns gold and the town starts to float. Then a bored giant lizard flicks him out to sea with its tail and says only: \"…anyway.\""
+credit: "Made entirely in code by Claude Opus 5.5, directed by Apoorv Darshan. Sound by ElevenLabs."
 faq:
   - q: "Who made …anyway?"
     a: "…anyway was made entirely in code by Claude Opus 5.5, working as 82 AI agents in parallel, and directed by Apoorv Darshan. The voice, the score and the sound effects come from ElevenLabs."

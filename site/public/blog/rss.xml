@@ -4,7 +4,7 @@
     <title>Compilm blog</title>
     <link>https://compilm.com/blog/</link>
     <atom:link href="https://compilm.com/blog/rss.xml" rel="self" type="application/rss+xml"/>
-    <description>News and notes from Compilm, a studio that makes short films entirely in code.</description>
+    <description>News and notes from Compilm, a film studio. Every film AI-made. Every original open source.</description>
     <language>en</language>
     <item>
       <title>Four films, four ways of making a film in code</title>
@@ -60,7 +60,7 @@
       <link>https://compilm.com/blog/what-ai-writes-and-what-the-director-decides/</link>
       <guid isPermaLink="true">https://compilm.com/blog/what-ai-writes-and-what-the-director-decides/</guid>
       <pubDate>Sun, 13 Dec 2026 12:00:00 GMT</pubDate>
-      <description>In a Compilm film AI writes every line of code. The director picks the story, approves the script and stills, judges every cut and sound, and turns cuts down.</description>
+      <description>AI makes every Compilm film, so far by writing every line of code. The director picks the story, approves the script and stills, and judges every cut.</description>
     </item>
     <item>
       <title>Why four is in Japanese, with English subtitles</title>
@@ -74,14 +74,14 @@
       <link>https://compilm.com/blog/introducing-compilm-and-blink/</link>
       <guid isPermaLink="true">https://compilm.com/blog/introducing-compilm-and-blink/</guid>
       <pubDate>Wed, 09 Dec 2026 12:00:00 GMT</pubDate>
-      <description>Compilm is a film studio that makes short films entirely in code. Our first film, blink, is 84 seconds about a terminal cursor's night out. How we made it.</description>
+      <description>Compilm is a film studio where AI makes every film. Our first, blink, is 84 seconds about a terminal cursor's night out, made entirely in code.</description>
     </item>
     <item>
-      <title>Why we make films in code</title>
+      <title>Why we made films in code</title>
       <link>https://compilm.com/blog/why-make-films-in-code/</link>
       <guid isPermaLink="true">https://compilm.com/blog/why-make-films-in-code/</guid>
       <pubDate>Wed, 09 Dec 2026 12:00:00 GMT</pubDate>
-      <description>Films written in code can be rebuilt, changed like software and read line by line, and every frame is rendered. Why we work this way, and what it costs us.</description>
+      <description>Films written in code can be rebuilt, changed like software and read line by line. Why our first films were made this way, and what it cost us.</description>
     </item>
   </channel>
 </rss>

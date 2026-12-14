@@ -5,13 +5,13 @@ path: /guides/reusing-a-launch-film-across-channels/
 section: guides
 summary: "How to plan one launch film so it becomes many assets: cuts, shapes, loops, clips and stills."
 published: 2026-12-13
-updated: 2026-12-13
+updated: 2026-12-14
 related: [/guides/cutting-a-vertical-version/, /guides/homepage-hero-video/, /guides/github-readme-video/, /guides/launch-day-posting-order/]
 faq:
   - q: "What should I ask for at delivery?"
     a: "The full film in every shape you need, a short teaser cut, a silent loop for the website, and high-resolution stills for thumbnails and posts."
   - q: "Can I make new versions later?"
-    a: "With a film made in code, yes: you receive the code, so new cuts, lengths or shapes can be rendered later."
+    a: "Yes, if you have the files it was made from. A Compilm film comes with its source files, and when a film is built in code, new cuts, lengths or shapes can be rendered from them later."
 ---
 
 A launch film is made once and used in many places. Planning the cuts at the start costs little and saves rushed edits on launch day.
@@ -46,4 +46,4 @@ Ask for stills at full resolution, chosen for composition. Every Compilm film co
 
 ## New versions later
 
-With a film made in code, you receive the code, so a new length, shape or language can be rendered months later without starting over.
+A Compilm film comes with the source files that made it. When a film is built in code, a new length, shape or language can be rendered from them months later without starting over.

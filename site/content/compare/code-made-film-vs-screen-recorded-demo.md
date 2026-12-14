@@ -1,20 +1,20 @@
 ---
-title: "Code-made film vs a screen-recorded product demo"
-description: "A screen recording shows how a product works; a short film made in code gives people a reason to care first. When to use each in a launch."
+title: "AI-made film vs a screen-recorded product demo"
+description: "A screen recording shows how a product works; a short film made with AI gives people a reason to care first. When to use each in a launch."
 path: /compare/code-made-film-vs-screen-recorded-demo/
 section: compare
-h1: "Code-made film vs a screen-recorded demo"
+h1: "AI-made film vs a screen-recorded demo"
 summary: "Why a screen-recorded demo and a short film do different jobs in a launch, and how they work together."
 published: 2026-12-13
-updated: 2026-12-13
+updated: 2026-12-14
 related: [/for/mobile-apps/, /for/saas/, /work/title-sting/]
 ---
 
-A screen-recorded demo shows the product working: the clicks, the screens, the result. A short film made in code shows something else: a world, a feeling, a reason to look. In a launch they do different jobs, and most launches benefit from both.
+A screen-recorded demo shows the product working: the clicks, the screens, the result. A short film made with AI shows something else: a world, a feeling, a reason to look. In a launch they do different jobs, and most launches benefit from both.
 
 ## Different jobs
 
-| | Screen-recorded demo | Film made in code |
+| | Screen-recorded demo | AI-made film |
 |---|---|---|
 | Answers | How does it work? | Why should I care? |
 | Best placed | Product page, docs, onboarding, App Store preview | Launch posts, homepage hero, Product Hunt gallery, ads |

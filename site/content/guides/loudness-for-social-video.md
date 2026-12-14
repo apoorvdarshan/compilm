@@ -5,11 +5,11 @@ path: /guides/loudness-for-social-video/
 section: guides
 summary: "How to master a launch video's sound for platforms that normalise loudness, with a practical target."
 published: 2026-12-13
-updated: 2026-12-13
+updated: 2026-12-14
 related: [/glossary/lufs/, /how/four-mixing-and-mastering/, /how/sound-cue-sheet/, /guides/youtube-upload-encoding/]
 faq:
   - q: "What loudness should a launch video use?"
-    a: "Somewhere around -14 to -18 LUFS integrated suits most online video. The Compilm films range from -15 LUFS (blink) to -18 (satellite, a quiet film); four is -16."
+    a: "Somewhere around -14 to -18 LUFS integrated suits most online video. The Compilm films so far range from -14 LUFS (…anyway) to -18 (satellite, a quiet film); blink is -15, seed and four -16."
   - q: "Why not make it as loud as possible?"
     a: "Platforms that normalise loudness turn loud uploads down, so a squashed mix ends up at the same level but with less life in it."
 sources:
@@ -27,7 +27,7 @@ Peak level says how high the waveform goes. Loudness says how loud it sounds, av
 
 ## A practical target
 
-The Compilm films are mastered by loudness: [blink](/films/blink/) to -15 LUFS integrated, [satellite](/films/satellite/) to -18 because it is a quiet film whose dark should stay dark, and four to -16, all with true peaks kept near -1.5 dBFS. Leaving that headroom stops peaks distorting when platforms re-encode.
+The Compilm films so far are mastered by loudness: [blink](/films/blink/) to -15 LUFS integrated, [satellite](/films/satellite/) to -18 because it is a quiet film whose dark should stay dark, four to -16 and […anyway](/films/anyway/) to -14, all with true peaks kept near -1.5 dBFS. Leaving that headroom stops peaks distorting when platforms re-encode.
 
 ## How to get there
 

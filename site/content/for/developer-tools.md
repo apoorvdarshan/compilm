@@ -1,15 +1,15 @@
 ---
 title: "Launch films for developer tools"
-description: "Developers notice a wrong flag or an impossible terminal. A film made in code can type your real commands, for Hacker News, docs, changelogs and talks."
+description: "Developers notice a wrong flag or an impossible terminal. A Compilm film can type your real commands, for Hacker News, docs, changelogs and talks."
 path: /for/developer-tools/
 section: for
-summary: "Films for CLIs, APIs, SDKs and other developer tools, written in code with your real commands on screen."
+summary: "AI-made films for CLIs, APIs, SDKs and other developer tools, with your real commands on screen."
 published: 2026-12-09
-updated: 2026-12-09
+updated: 2026-12-14
 related: [/films/blink/, /how/the-laptop-in-code/, /work/title-sting/, /for/open-source/, /guides/youtube-launch-video/]
 faq:
   - q: "Will the commands in the film be real?"
-    a: "They should be. Send your real commands and output in the brief and they can be typed into the scene's terminal as text, the way blink types git status."
+    a: "They should be. Send your real commands and output in the brief, and the film can show them exactly as written, the way blink types git status."
   - q: "Can we post the film as a Show HN?"
     a: "Not on its own. Hacker News says Show HN is for something people can try, and lists reading material and sign-up pages as off topic. Post the tool and link the film from its page."
   - q: "Is a launch film too much for a small CLI?"
@@ -23,7 +23,7 @@ Developers watch a launch video the way they read a code review: looking for the
 
 ## Get the terminal right
 
-In blink, the laptop screen holds an 80-column terminal grid. Each typed character is its own object that appears at its own moment, with an uneven rhythm, like a person typing. [The laptop in code](/how/the-laptop-in-code/) shows how it is built. A film for your tool can do the same with your real commands and real output, copied from your docs, so a developer who pauses on a frame sees something they could run. Send the exact commands in your brief.
+In blink, the laptop screen holds an 80-column terminal grid. Each typed character is its own object that appears at its own moment, with an uneven rhythm, like a person typing. [The laptop in code](/how/the-laptop-in-code/) shows how it is built, and the code itself is on GitHub, MIT licensed, as every original Compilm film's code is. A film for your tool can show your real commands and real output, copied from your docs, so a developer who pauses on a frame sees something they could run. Send the exact commands in your brief.
 
 The same care applies to everything around the terminal: file names, error messages, the shape of a stack trace. If it appears on screen, it should be something your tool could actually print.
 

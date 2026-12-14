@@ -39,4 +39,4 @@ seed covers a thousand years in 90 seconds, so its clock does more than count se
 
 ## Read the code
 
-The page is [films/seed/three/index.html](https://github.com/apoorvdarshan/compilm/tree/main/films/seed/three), the film is built in `src/film.js` and the renderer is `render.mjs`. The same idea, a film whose every frame is a function of its time, runs through all the Compilm films; for blink it is described in [animation as functions of time](/how/animation-functions-of-time/).
+The page is [films/seed/three/index.html](https://github.com/apoorvdarshan/compilm/tree/main/films/seed/three), the film is built in `src/film.js` and the renderer is `render.mjs`. The same idea, a film whose every frame is a function of its time, runs through every Compilm film so far; for blink it is described in [animation as functions of time](/how/animation-functions-of-time/).

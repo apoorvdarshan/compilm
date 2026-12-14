@@ -5,13 +5,13 @@ path: /guides/sound-design-for-launch-videos/
 section: guides
 summary: "How to design the sound of a short launch video, from ambience to placed effects to silence."
 published: 2026-12-13
-updated: 2026-12-13
+updated: 2026-12-14
 related: [/how/sound-cue-sheet/, /how/four-mixing-and-mastering/, /how/scoring-with-eleven-music/, /guides/loudness-for-social-video/]
 faq:
   - q: "How many sound effects does a short film need?"
     a: "As many as the picture asks for. blink places 71 sound events in 84 seconds; seed places 18 in 90. The number follows the story."
   - q: "Where do the Compilm films' sounds come from?"
-    a: "The scores and sound effects are generated with ElevenLabs and placed by code on each film's own clock."
+    a: "Every sound in the films so far, whether score, voice or effect, was generated with ElevenLabs and placed by code on each film's own clock."
 ---
 
 Many people watch launch videos muted, but those who turn sound on decide whether it feels finished. Sound design is what makes a short film feel like a film.

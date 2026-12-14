@@ -5,7 +5,7 @@ path: /guides/youtube-shorts-specs/
 section: guides
 summary: "YouTube's own rule for what counts as a Short, and how to make a vertical cut of a launch film for it."
 published: 2026-12-13
-updated: 2026-12-13
+updated: 2026-12-14
 related: [/guides/youtube-launch-video/, /guides/launch-video-sizes/, /guides/cutting-a-vertical-version/, /work/teaser/]
 faq:
   - q: "How long can a Short be?"
@@ -29,7 +29,7 @@ The same page says that if you don't want a video classified as a Short, you sho
 
 ## Music in a long Short
 
-YouTube notes that most songs can be used for up to 90 seconds in a three-minute Short. A launch film with its own original music, as every Compilm package includes, avoids that question entirely.
+YouTube notes that most songs can be used for up to 90 seconds in a three-minute Short. A launch film with its own original music, as the Compilm teaser and launch film have, avoids that question entirely.
 
 ## Two files, two homes
 
@@ -38,7 +38,7 @@ YouTube notes that most songs can be used for up to 90 seconds in a three-minute
 | Vertical cut | 9:16 | Shorts |
 | Wide film | 16:9 or wider | Long-form, with chapters, end screen and a thumbnail test |
 
-A 2.35:1 film like the Compilm films uploads as long-form and shows with bars on a 16:9 player. The vertical cut needs its own framing, not a crop of the wide one. See [cutting a vertical version](/guides/cutting-a-vertical-version/).
+A 2.35:1 film like [blink](/films/blink/) uploads as long-form and shows with bars on a 16:9 player. The vertical cut needs its own framing, not a crop of the wide one. See [cutting a vertical version](/guides/cutting-a-vertical-version/).
 
 ## Encoding
 

@@ -19,6 +19,7 @@ language: "JavaScript and GLSL"
 stack: "Three.js on WebGL, drawn in headless Chrome; ffmpeg; ElevenLabs for sound"
 code: https://github.com/apoorvdarshan/compilm/tree/main/films/seed/three
 synopsis: "A maple key spins down into a dead city and lands in a crack in the sidewalk. It grows through a thousand years of seasons and storms while the city crumbles around it, until the streets are a forest and a new key falls from its crown."
+credit: "Made entirely in code by Claude Fable 5.2, directed by Apoorv Darshan. Sound by ElevenLabs."
 faq:
   - q: "Who made seed?"
     a: "seed was made entirely in code by Claude Fable 5.2 and directed by Apoorv Darshan. Its story, timing and sound come from a first draft that Claude Opus 5.5 built in Blender."

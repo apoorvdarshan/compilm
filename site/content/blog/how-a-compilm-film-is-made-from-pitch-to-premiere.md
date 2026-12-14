@@ -5,7 +5,7 @@ path: /blog/how-a-compilm-film-is-made-from-pitch-to-premiere/
 section: blog
 summary: "The steps a Compilm film goes through, from story pitches to the day it goes up, with four as the example."
 published: 2026-12-13
-updated: 2026-12-13
+updated: 2026-12-14
 related: [/blog/what-ai-writes-and-what-the-director-decides/, /work/launch-film/, /films/four/]
 ---
 
@@ -41,4 +41,4 @@ Once approved, the film went up on YouTube with three thumbnails tested against 
 
 ## For a commissioned film
 
-A [launch film](/work/launch-film/) follows the same shape, starting from your brief, with two rounds of changes built in. See [the packages](/work/#packages).
+A [launch film](/work/launch-film/) follows the same shape, starting from your brief, with two rounds of changes built in. The last step is different: a commission is not published on GitHub the way four was. It stays private unless you want it shown, and you receive the film with the source files that made it. See [the packages](/work/#packages).

@@ -1,11 +1,11 @@
 ---
 title: "Launch films for security tools"
-description: "Security products prevent things that never happen. A short film made in code can show the threat and the quiet after it, without fear tactics."
+description: "Security products prevent things that never happen. A short film made with AI can show the threat and the quiet after it, without fear tactics."
 path: /for/security-tools/
 section: for
 summary: "How a short film can show what a security product prevents, with tension but without scare tactics or false claims."
 published: 2026-12-13
-updated: 2026-12-13
+updated: 2026-12-14
 related: [/films/four/, /for/saas/, /for/developer-tools/, /work/launch-film/]
 faq:
   - q: "Can the film show attacks?"

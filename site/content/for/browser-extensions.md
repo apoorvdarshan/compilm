@@ -1,11 +1,11 @@
 ---
 title: "Launch films for browser extensions"
-description: "A browser extension does one job from a small toolbar icon. A short film made in code gives that job a story, while the store listing shows it working."
+description: "A browser extension does one job from a small toolbar icon. A short film made with AI gives that job a story, while the store listing shows it working."
 path: /for/browser-extensions/
 section: for
 summary: "Films for browser extension launches: what belongs in the Chrome Web Store video, and where a film works better."
 published: 2026-12-09
-updated: 2026-12-09
+updated: 2026-12-14
 related: [/work/title-sting/, /work/teaser/, /for/product-hunt/, /guides/x-video-specs/]
 faq:
   - q: "Can the film be our Chrome Web Store video?"
@@ -21,7 +21,7 @@ sources:
     url: "https://developer.chrome.com/docs/webstore/best-listing"
 ---
 
-A browser extension is a small icon next to the address bar that does one job well. That is hard to show in a launch post, because the job happens on someone else's website in a couple of clicks. A film made in code can give the job a story. The store listing can then do what it is for, which is showing the extension at work.
+A browser extension is a small icon next to the address bar that does one job well. That is hard to show in a launch post, because the job happens on someone else's website in a couple of clicks. A short film can give the job a story. The store listing can then do what it is for, which is showing the extension at work.
 
 ## Where extension launches happen
 

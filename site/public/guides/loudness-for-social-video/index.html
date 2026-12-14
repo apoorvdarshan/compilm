@@ -57,7 +57,7 @@
   "@type": "Article",
   "headline": "Loudness for launch videos on social platforms",
   "datePublished": "2026-12-13",
-  "dateModified": "2026-12-13",
+  "dateModified": "2026-12-14",
   "image": "https://compilm.com/og.png",
   "mainEntityOfPage": "https://compilm.com/guides/loudness-for-social-video/",
   "author": {
@@ -98,7 +98,7 @@
     <section class="hero hero-article wrap">
       <h1 class="page-title page-title-article">Loudness for launch videos on social platforms</h1>
       <p class="lede lede-article">How to master a launch video's sound for platforms that normalise loudness, with a practical target.</p>
-      <p class="meta">Published 13 December 2026</p>
+      <p class="meta">Updated 14 December 2026</p>
     </section>
 
     <article class="section wrap">
@@ -107,7 +107,7 @@
 <h2>Loudness, not peaks</h2>
 <p>Peak level says how high the waveform goes. Loudness says how loud it sounds, averaged over the whole piece. Two mixes with the same peak can sound very different. Loudness is measured in LUFS, following the EBU R 128 recommendation. See <a href="/glossary/lufs/">LUFS</a>.</p>
 <h2>A practical target</h2>
-<p>The Compilm films are mastered by loudness: <a href="/films/blink/">blink</a> to -15 LUFS integrated, <a href="/films/satellite/">satellite</a> to -18 because it is a quiet film whose dark should stay dark, and four to -16, all with true peaks kept near -1.5 dBFS. Leaving that headroom stops peaks distorting when platforms re-encode.</p>
+<p>The Compilm films so far are mastered by loudness: <a href="/films/blink/">blink</a> to -15 LUFS integrated, <a href="/films/satellite/">satellite</a> to -18 because it is a quiet film whose dark should stay dark, four to -16 and <a href="/films/anyway/">…anyway</a> to -14, all with true peaks kept near -1.5 dBFS. Leaving that headroom stops peaks distorting when platforms re-encode.</p>
 <h2>How to get there</h2>
 <p>Measure the mix with a loudness meter, such as ffmpeg&#39;s ebur128 filter. Raise the gain toward the target, then use a limiter to keep peaks below the ceiling. <a href="/films/four/">four</a>&#39;s mix uses a look-ahead limiter written in numpy, so the gain is already down when a peak arrives: see <a href="/how/four-mixing-and-mastering/">mixing four in numpy</a>.</p>
 <pre><code class="language-sh">ffmpeg -i mix.wav -af ebur128=peak=true -f null -
@@ -121,7 +121,7 @@
         <h2 id="faq-title">Questions</h2>
         <details>
           <summary>What loudness should a launch video use?</summary>
-          <p>Somewhere around -14 to -18 LUFS integrated suits most online video. The Compilm films range from -15 LUFS (blink) to -18 (satellite, a quiet film); four is -16.</p>
+          <p>Somewhere around -14 to -18 LUFS integrated suits most online video. The Compilm films so far range from -14 LUFS (…anyway) to -18 (satellite, a quiet film); blink is -15, seed and four -16.</p>
         </details>
         <details>
           <summary>Why not make it as loud as possible?</summary>
@@ -148,7 +148,7 @@
     <section class="section wrap cta" aria-labelledby="cta-title">
       <h2 class="section-title" id="cta-title">Commission a film</h2>
       <div class="prose">
-        <p>We make short films for launches, entirely in code. Packages start at $149, from a five-second title sting to a 90-second launch film.</p>
+        <p>We make short films for launches with AI. Packages start at $149, from a five-second title sting to a 90-second launch film.</p>
       </div>
       <div class="actions">
         <a class="button" href="mailto:apoorvdarshan@gmail.com?subject=Commission%20a%20Compilm%20film">Email us</a>

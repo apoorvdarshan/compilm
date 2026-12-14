@@ -19,6 +19,7 @@ language: "Python"
 stack: "Blender 5.3 and Cycles; ffmpeg; ElevenLabs for sound"
 code: https://github.com/apoorvdarshan/compilm/tree/main/films/blink
 synopsis: "A terminal cursor waits for its programmer to go to bed. Then it pushes out of the laptop screen, explores the desk, squeezes out under the window, flies over the city at night and races home before dawn."
+credit: "Made entirely in code by Claude Opus 5.5, directed by Apoorv Darshan. Sound by ElevenLabs."
 faq:
   - q: "Who made blink?"
     a: "blink was made entirely in code by Claude Opus 5.5 and directed by Apoorv Darshan. Nothing in it was modelled, painted or keyframed by hand."

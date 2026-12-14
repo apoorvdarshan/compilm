@@ -1,15 +1,15 @@
 ---
 title: "Launch films for rebrands and new names"
-description: "A new name needs to be seen many times to stick. A short film made in code can introduce it with a story, and a title sting can repeat it everywhere."
+description: "A new name needs to be seen many times to stick. A short film made with AI can introduce it with a story, and a title sting can repeat it everywhere."
 path: /for/rebrands/
 section: for
 summary: "How a short film introduces a new name or brand, and how a title sting helps it stick."
 published: 2026-12-13
-updated: 2026-12-13
+updated: 2026-12-14
 related: [/work/title-sting/, /work/launch-film/, /for/design-tools/, /compare/code-made-film-vs-after-effects-templates/]
 faq:
   - q: "Can the film use our new logo?"
-    a: "Yes, if you supply it. Logos, colours and typefaces are inputs to the code, subject to their licences."
+    a: "Yes, if you supply it, along with your colours and typefaces, subject to their licences."
   - q: "What should a rebrand film say?"
     a: "Why the change happened, in a small story, ending on the new name. The announcement post can explain the details."
 ---
@@ -24,9 +24,9 @@ A launch film can tell why the name changed in a small story: something growing 
 
 A [title sting](/work/title-sting/) types the new name with blink's cursor in 5 to 10 seconds, in horizontal and vertical versions. Opening every video for the next few months with it helps the name stick.
 
-## Your new identity in the code
+## Your new identity in the film
 
-The new logo, palette and type are inputs to the film's code, as long as their licences allow. Changing colours in a film made in code is quick: [four](/films/four/)'s palette changed completely by editing one table. See [colour ramps per material](/how/four-colour-ramps/).
+The new logo, palette and type go into the film, as long as their licences allow. A commission stays private unless you want it shown, so the film can be ready before the new name is public. Colours are quick to change when they live in code: [four](/films/four/)'s palette changed completely by editing one table. See [colour ramps per material](/how/four-colour-ramps/).
 
 ## Where it plays
 

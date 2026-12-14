@@ -1,12 +1,12 @@
 ---
 title: "Title sting: your product's name, typed by the cursor"
-description: "A 5 to 10 second title sting for $149: the cursor from blink types your product's name. Horizontal and vertical versions, ready in 2 days, made in code."
+description: "A 5 to 10 second title sting for $149: the cursor from blink types your product's name. Horizontal and vertical versions, ready in 2 days, made with AI."
 path: /work/title-sting/
 section: work
 h1: "Title sting"
 summary: "Your product's name typed by the blink cursor in 5 to 10 seconds, in horizontal and vertical versions, for $149."
 published: 2026-12-09
-updated: 2026-12-12
+updated: 2026-12-14
 related: [/work/teaser/, /work/launch-film/, /films/blink/, /for/developer-tools/, /guides/launch-video-sizes/]
 offer: { name: "Title sting", price: 149 }
 checkout:
@@ -21,13 +21,13 @@ faq:
   - q: "Can the sting open or close a video we already have?"
     a: "Yes. Put it before or after your demo, at the top of a launch post, or on your launch page on its own."
   - q: "Will the name be spelled exactly as we send it?"
-    a: "Yes. The name is set in the code from the text you send, so check the capitals, spaces and punctuation in your brief."
+    a: "Yes. The cursor types the text you send, letter for letter, so check the capitals, spaces and punctuation in your brief."
   - q: "Does the title sting include a round of changes?"
     a: "No round of changes is included in the title sting. You can add one for $99."
   - q: "How do we pay for a title sting?"
     a: "In full when you book: $149 by card, in the checkout on this page."
   - q: "Is the sting a clip cut from blink?"
-    a: "No. It is rendered from code with your product's name in it. The cursor doing the typing is the one from blink."
+    a: "No. It is made new, with your product's name in it. The cursor doing the typing is the one from blink."
 ---
 
 The title sting is the smallest film we make: 5 to 10 seconds in which the cursor from [blink](/films/blink/) types your product's name. At the end of blink, the cursor types the film's title one letter at a time. A title sting does the same with your name. It costs $149, comes in horizontal and vertical versions and is ready in 2 days.
@@ -47,7 +47,7 @@ It fits products whose users spend the day at a keyboard, such as [developer too
 - Your product's name, typed by the blink cursor
 - A running time of 5 to 10 seconds
 - A horizontal version and a vertical version
-- The code that made it
+- The source files that made it
 
 ## Timeline
 
@@ -58,12 +58,12 @@ A title sting is ready in 2 days. If you need it sooner, rush delivery adds 50% 
 1. **Book.** [Pay the $149 on this page](#book), by card. A title sting is paid in full when you book. To ask something first, email apoorvdarshan@gmail.com or message us on [Upwork](https://www.upwork.com/freelancers/apoorvdarshan) or [Contra](https://contra.com/apoorvxi/services).
 2. **Brief.** We email you for the name, where the sting will be used and when you need it.
 3. **Story idea.** A sting's story is short, so this step is quick: we reply with how we plan to present the name, and a timeline.
-4. **Drafts.** We build the sting in code and send you drafts along the way, so you see your name on screen before the final render.
-5. **Final film.** You receive both versions, ready to post, with the code that made them.
+4. **Drafts.** We make the sting with AI and send you drafts along the way, so you see your name on screen before the final render.
+5. **Final film.** You receive both versions, ready to post, with the source files that made them.
 
 ## What to send us
 
-- **The name, exactly as it should appear.** Include its capitals, spaces and punctuation. The name is set in the code from the text you send, so what you write is what the cursor types.
+- **The name, exactly as it should appear.** Include its capitals, spaces and punctuation. What you write is what the cursor types.
 - **Where the sting will go.** Before a video, after one, or on its own in a post or on a page.
 - **Your launch date.**
 

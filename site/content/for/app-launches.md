@@ -1,11 +1,11 @@
 ---
 title: "Launch films for app launches"
-description: "A short film made in code for each stage of an app launch: a teaser before, a launch film on the day and a title sting for every update after it."
+description: "A short film made with AI for each stage of an app launch: a teaser before, a launch film on the day and a title sting for every update after it."
 path: /for/app-launches/
 section: for
 summary: "How a short film fits each stage of an app launch, from the waitlist to the updates that follow."
 published: 2026-12-09
-updated: 2026-12-12
+updated: 2026-12-14
 related: [/work/launch-film/, /for/mobile-apps/, /for/product-hunt/, /guides/launch-video-checklist/, /films/blink/]
 faq:
   - q: "Should the film show our app's interface?"
@@ -39,11 +39,11 @@ These illustrate what a film could do. They are not films we have made.
 
 - **The last night of the old way.** Pick the chore your app removes and film its final evening: a desk lamp, a stack of tabs, a clock running late. The app arrives in one shot and the rest of the evening is free. This suits productivity and finance apps, where the before is more familiar than the after.
 - **The new icon.** The app's icon is the character, the way a terminal cursor is in [blink](/films/blink/). It lands in a dock full of older icons, finds the job nobody is doing, and does it. This works when your brand already has a strong mark.
-- **One unbroken move.** A single camera glides across a desk built in code: clutter on the left, order on the right, and the line between them is your launch. Every camera in a Compilm film is code, so a long move is written and timed like any other shot.
+- **One unbroken move.** A single camera glides across a desk: clutter on the left, order on the right, and the line between them is your launch. In blink, every camera is code, so a long move is written and timed like any other shot.
 
 ## Before, on and after launch day
 
-- **Weeks before:** a [teaser](/work/teaser/) ($499, 15 to 30 seconds) gives the waitlist page and your announcement posts something to share, in vertical and horizontal versions with music and sound.
+- **Weeks before:** a [teaser](/work/teaser/) ($499, 15 to 30 seconds) gives the waitlist page and your announcement posts something to share, in vertical and horizontal versions with music and sound. A commission stays private unless you want it shown, so the teaser can be made before the app is announced.
 - **Launch day:** a [launch film](/work/launch-film/) ($1,499, 60 to 90 seconds) is the centrepiece. It is a film like blink, written for your app, in every format you need.
 - **Every release after:** a [title sting](/work/title-sting/) ($149) has the blink cursor type your app's name in 5 to 10 seconds. Put it at the end of each update video and the releases start to look like a series.
 - **Several launches in a row:** a [custom](/work/custom/) series is quoted after a brief.

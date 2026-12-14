@@ -1,11 +1,11 @@
 ---
 title: "Launch films for productivity apps"
-description: "Productivity apps promise a calmer day, which no screenshot shows. A short film made in code can show the clutter clearing, for launch posts and the homepage."
+description: "Productivity apps promise a calmer day, which no screenshot shows. A short film made with AI shows the clutter clearing, for launch posts and the homepage."
 path: /for/productivity-apps/
 section: for
 summary: "How a short film shows the calmer day a productivity app promises, rather than its lists and buttons."
 published: 2026-12-13
-updated: 2026-12-13
+updated: 2026-12-14
 related: [/for/mac-apps/, /for/mobile-apps/, /films/blink/, /work/teaser/]
 faq:
   - q: "Our app is a to-do list. What is the story?"
@@ -18,7 +18,7 @@ Productivity apps sell a feeling: a calmer inbox, a clear plan, an evening off. 
 
 ## Show the day, not the list
 
-A film made in code can show the clutter and its clearing: tasks as paper that settles into neat stacks, a desk at night becoming tidy, a cursor finally allowed to rest. [blink](/films/blink/) is set on a programmer's desk at night, waiting for its owner to go to bed, and much of a productivity story lives in exactly that room.
+A short film can show the clutter and its clearing: tasks as paper that settles into neat stacks, a desk at night becoming tidy, a cursor finally allowed to rest. [blink](/films/blink/) is set on a programmer's desk at night, waiting for its owner to go to bed, and much of a productivity story lives in exactly that room.
 
 ## Short and silent-friendly
 

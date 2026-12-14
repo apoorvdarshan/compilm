@@ -1,11 +1,11 @@
 ---
 title: "Launch films for education products"
-description: "Learning is slow and invisible from the outside. A short film made in code can show understanding growing, the way seed shows a thousand years in 90 seconds."
+description: "Learning is slow and invisible from outside. A short film made with AI can show understanding growing, the way seed shows a thousand years in 90 seconds."
 path: /for/education/
 section: for
 summary: "How a short film shows learning, a slow and invisible process, for an education product's launch."
 published: 2026-12-13
-updated: 2026-12-13
+updated: 2026-12-14
 related: [/films/seed/, /blog/why-four-is-in-japanese/, /work/launch-film/, /for/mobile-apps/]
 faq:
   - q: "How do you film learning?"
@@ -18,11 +18,11 @@ Learning happens slowly and mostly inside people's heads. Education products, co
 
 ## Growth over time
 
-A film made in code can compress time. [seed](/films/seed/) shows a maple growing for a thousand years in 90 seconds, every leaf opening and falling through the seasons. Learning can be shown the same way: something small that grows, day by day, until it is strong. See [one maple, a thousand years](/how/seed-tree-through-a-thousand-years/).
+A short film can compress time. [seed](/films/seed/) shows a maple growing for a thousand years in 90 seconds, every leaf opening and falling through the seasons. Learning can be shown the same way: something small that grows, day by day, until it is strong. See [one maple, a thousand years](/how/seed-tree-through-a-thousand-years/).
 
 ## Any language
 
-Voices and subtitles are part of the code. [four](/films/four/) is in Japanese with English subtitles drawn into the picture, so a language-learning product could launch with a film in the language it teaches. See [why four is in Japanese](/blog/why-four-is-in-japanese/).
+A film can be voiced in any language the voice models speak. [four](/films/four/) is in Japanese with English subtitles drawn into the picture, so a language-learning product could launch with a film in the language it teaches. See [why four is in Japanese](/blog/why-four-is-in-japanese/).
 
 ## Where it plays
 

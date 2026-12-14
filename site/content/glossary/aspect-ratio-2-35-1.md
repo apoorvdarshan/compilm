@@ -1,11 +1,11 @@
 ---
 title: "Aspect ratio 2.35:1: a glossary entry"
-description: "2.35:1 is a wide cinema frame. Why the Compilm films use 1920 by 818 pixels, and how a wide film fits square and vertical social formats."
+description: "2.35:1 is a wide cinema frame. Why blink, satellite, seed and four are 1920 by 818 pixels, and how a wide film fits square and vertical social formats."
 path: /glossary/aspect-ratio-2-35-1/
 section: glossary
-summary: "The wide cinema frame the Compilm films use, 1920 by 818 pixels, and how it fits other formats."
+summary: "The wide cinema frame of blink, satellite, seed and four, 1920 by 818 pixels, and how it fits other formats."
 published: 2026-12-13
-updated: 2026-12-13
+updated: 2026-12-14
 related: [/guides/launch-video-sizes/, /work/launch-film/, /films/four/]
 ---
 
@@ -13,7 +13,7 @@ related: [/guides/launch-video-sizes/, /work/launch-film/, /films/four/]
 
 ## In pixels
 
-At 1920 pixels wide, a 2.35:1 frame is about 818 pixels tall. Every Compilm film so far, [blink](/films/blink/), [satellite](/films/satellite/), [seed](/films/seed/) and [four](/films/four/), is 1920 by 818.
+At 1920 pixels wide, a 2.35:1 frame is about 818 pixels tall. [blink](/films/blink/), [satellite](/films/satellite/), [seed](/films/seed/) and [four](/films/four/) are all 1920 by 818. […anyway](/films/anyway/), the first vertical Compilm film, is 1080 by 1920 instead.
 
 ## On 16:9 screens and players
 

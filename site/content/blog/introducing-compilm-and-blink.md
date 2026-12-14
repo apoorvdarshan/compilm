@@ -1,22 +1,22 @@
 ---
 title: "Introducing Compilm and blink, our first film"
-description: "Compilm is a film studio that makes short films entirely in code. Our first film, blink, is 84 seconds about a terminal cursor's night out. How we made it."
+description: "Compilm is a film studio where AI makes every film. Our first, blink, is 84 seconds about a terminal cursor's night out, made entirely in code."
 path: /blog/introducing-compilm-and-blink/
 section: blog
 h1: "Introducing Compilm and blink"
 summary: "What Compilm is, what blink is, how it was made and how to commission a film of your own."
 published: 2026-12-09
-updated: 2026-12-12
+updated: 2026-12-14
 related: [/films/blink/, /blog/why-make-films-in-code/, /how/blender-python-film/, /work/launch-film/]
 ---
 
-Compilm is a film studio that makes short films entirely in code. Today we're releasing our first film, blink: 84 seconds about a terminal cursor and the one night it spends outside the laptop. You can watch it on YouTube and read every line of its code on GitHub.
+Compilm is a film studio, and today we're releasing our first film, blink: 84 seconds about a terminal cursor and the one night it spends outside the laptop, made entirely in code. You can watch it on YouTube and read every line of its code on GitHub.
 
 ## What Compilm is
 
-Nothing in a Compilm film is modelled, painted or keyframed by hand. AI writes the code that builds every set, light and camera move, and the frames are rendered one by one from that code. The films are directed by Apoorv Darshan.
+Every film AI-made. Every original open source. AI makes every Compilm film, with whichever tools give the best result: code, Blender, AI image and video models, ElevenLabs. AI models write the code, build the sets and characters, and make the images, video, voices and music. Every original film's source, from its code to its prompts and project files, is public on [GitHub](https://github.com/apoorvdarshan/compilm). The films are directed by Apoorv Darshan.
 
-We work this way because a film made of code can be read, changed and built again, like software. There's a longer post on [why we make films in code](/blog/why-make-films-in-code/), including where the approach falls short.
+blink was made entirely in code. Nothing in it was modelled, painted or keyframed by hand: AI wrote the code that builds every set, light and camera move, and the frames were rendered one by one from that code. A film made this way can be read, changed and built again, like software. There's a longer post on [why we made films in code](/blog/why-make-films-in-code/), including where the approach falls short.
 
 ## blink
 
@@ -40,13 +40,14 @@ Each of these steps has its own page under [How it's made](/how/), starting with
 
 - [Watch blink on YouTube](https://youtu.be/W0XzeUd7pP4)
 - [Read the code on GitHub](https://github.com/apoorvdarshan/compilm/tree/main/films/blink), MIT licensed
+- The film itself is under [CC BY 4.0](https://github.com/apoorvdarshan/compilm/blob/main/LICENSE-FILMS.md), so you can share and remix it with credit to Compilm
 - [blink's page](/films/blink/), with stills, credits and the technical details
 
 To render it yourself you need Blender 5.3 and ffmpeg, and the sound needs an ElevenLabs API key. The README in the film's folder lists the commands in order, from `build.py`, which builds the scene, to `encode.sh`, which writes the final video.
 
 ## Films for your launch
 
-We also make films for other people's launches, the same way we made blink. There are four packages:
+We also make films for other people's launches. There are four packages:
 
 | Package | Price | Length | Ready in |
 |---|---|---|---|
@@ -55,6 +56,6 @@ We also make films for other people's launches, the same way we made blink. Ther
 | [Launch film](/work/launch-film/) | $1,499 | 60 to 90 seconds | 2 weeks |
 | [Custom](/work/custom/) | Quote | Longer films or a series | Quoted |
 
-Prices are in US dollars, and you pay 50% to start and 50% on delivery, except for the title sting, which is paid in full when you book. Every package comes with the finished film in the formats you need and the code that made it. The title sting is the smallest: the cursor from blink typing your product's name. The launch film is the largest: a film like blink, written for your launch.
+Prices are in US dollars, and you pay 50% to start and 50% on delivery, except for the title sting, which is paid in full when you book. Every package comes with the finished film in the formats you need and the source files that made it, and a commission stays private unless you want it shown. The title sting is the smallest: the cursor from blink typing your product's name. The launch film is the largest: a film like blink, written for your launch.
 
 If you're launching on [Product Hunt](/for/product-hunt/), shipping a [developer tool](/for/developer-tools/) or releasing an [open-source project](/for/open-source/), we've written about how a film fits each of those. All the details are on [the packages page](/work/#packages).

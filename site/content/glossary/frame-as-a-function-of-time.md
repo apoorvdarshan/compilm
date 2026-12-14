@@ -3,9 +3,9 @@ title: "Frame as a function of time: a glossary entry"
 description: "A film where every frame is worked out from its time alone, so any frame can be rendered on its own, in any order, with no saved state between frames."
 path: /glossary/frame-as-a-function-of-time/
 section: glossary
-summary: "The idea that every frame of a film can be computed from its time alone, the principle behind every Compilm film."
+summary: "The idea that every frame of a film can be computed from its time alone, the principle behind every Compilm film so far."
 published: 2026-12-13
-updated: 2026-12-13
+updated: 2026-12-14
 related: [/how/animation-functions-of-time/, /how/four-story-clock/, /glossary/procedural-animation/]
 ---
 

@@ -39,11 +39,13 @@ duration: PT1M24S                              # the film's length, ISO 8601
 image: /images/blink-1920.jpg                  # hero still; also /images/<slug>-960.jpg and both sizes as .webp
 alt: "What the hero still shows"
 length: "84 seconds"
-model: "Claude Opus 5.5"                       # the AI model that wrote the film's code
+model: "Claude Opus 5.5"                       # the AI model that made the film
 language: "Python"
 stack: "Blender 5.3 and Cycles; ffmpeg; ElevenLabs for sound"
 code: https://github.com/apoorvdarshan/compilm/tree/main/films/blink
 synopsis: "Two or three sentences for the home page"
+credit: "Made entirely in code by Claude Opus 5.5, directed by Apoorv Darshan. Sound by ElevenLabs."
+                                               # the credit line under the film on the home page: how this film was made
 ---
 ```
 
@@ -69,9 +71,17 @@ then delete the `draft: true` line. Drafts now: none.
   under `sources`. Never invent clients, testimonials, results, view counts, statistics, awards or guarantees.
 - Platform specs (sizes, lengths, file limits) must come from the platform's own help pages, checked today.
   If you can't verify a number, leave it out.
-- Studio-level statements must stay true for future films: don't say every Compilm film is open source, and
-  don't name an AI model as the maker of Compilm films in general. blink's own credit is
-  "made entirely in code by Claude Opus 5.5", and blink's code is MIT licensed.
+- The studio's line is the motto, word for word: "Every film AI-made. Every original open source." Describe the
+  studio with it, or in plain words that mean the same (AI makes every Compilm film, with whichever tools give the
+  best result). Never describe Compilm as a studio that makes films "entirely in code" or "in code".
+- "Made entirely in code" is a fact about particular films, not a promise: blink, satellite, seed, four and
+  …anyway were each made entirely in code. Keep each film's own credit, such as blink's
+  "made entirely in code by Claude Opus 5.5". Don't promise code, Blender or any other tool for future films or
+  for commissions.
+- Studio-level statements must stay true for future films: don't name an AI model as the maker of Compilm films
+  in general.
+- "Open source" is for Compilm's original films. Commissions stay private unless the client wants them shown, so
+  never call a client's film open source or say it will be published.
 - Each page must be genuinely different from every other page. No templated paragraphs with a word swapped.
 - Don't mention booking dates or availability; link to [the packages](/work/#packages) instead.
 - App Store preview videos must show the app itself (Apple's rule), so never suggest a Compilm film as an
@@ -79,9 +89,24 @@ then delete the `draft: true` line. Drafts now: none.
 
 ## Fact sheet
 
-**Compilm** is a film studio that makes short films entirely in code. Nothing in a Compilm film is
-modelled, painted or keyframed by hand: AI writes the code that builds every set, light and camera move,
-and every frame is rendered one by one. Directed by Apoorv Darshan. Website https://compilm.com.
+**Compilm** is a film studio. Its motto: "Every film AI-made. Every original open source." Directed by
+Apoorv Darshan. Website https://compilm.com.
+
+- **AI-made.** AI makes every Compilm film. AI models write the code, build the sets and characters, and make
+  the images, video, voices and music, with whichever tools give the best result: code (Python, Three.js),
+  Blender, AI image and video models, and ElevenLabs. "Made entirely in code" is not a rule for future films.
+- **The first five were made entirely in code.** blink, satellite, seed, four and …anyway: nothing in them was
+  modelled, painted or keyframed by hand, and AI wrote the code that built every set, light and camera move. Say
+  this about those films, with each film's own credit, not about the studio.
+- **Open source.** Every original film's source (code, prompts, project files, settings) is public on GitHub:
+  https://github.com/apoorvdarshan/compilm. The code is under the MIT licence (`LICENSE` at the root of the
+  repository; blink also keeps its own MIT licence in `films/blink/LICENSE`). The films (the videos, stills,
+  sound, music and artwork, on GitHub and on compilm.com) are under CC BY 4.0 (`LICENSE-FILMS.md`): anyone may
+  share and adapt them for any purpose, commercially too, with credit to Compilm (compilm.com). Other people's
+  work keeps its own licence: the fonts under the SIL Open Font License, and …anyway's Poly Haven textures under
+  CC0.
+- **Commissions stay private** unless the client wants them shown, and neither licence covers them. The client
+  gets the finished film in the formats they need, plus the source files that made it.
 
 **blink** (the first Compilm film):
 - 84 seconds, 24 fps, 2,016 frames, 1920×818 (2.35:1). Made entirely in code by Claude Opus 5.5,
@@ -104,8 +129,8 @@ and every frame is rendered one by one. Directed by Apoorv Darshan. Website http
 
 **satellite** (the second Compilm film):
 - 86 seconds, 24 fps, 2,064 frames, 1920×818 (2.35:1). Made entirely in code by Claude Opus 5.5,
-  directed by Apoorv Darshan. Watch: https://youtu.be/w-j8NjaFq3w. Code:
-  https://github.com/apoorvdarshan/compilm/tree/main/films/satellite (no code licence is stated; do not claim one).
+  directed by Apoorv Darshan. Watch: https://youtu.be/w-j8NjaFq3w. Code (MIT):
+  https://github.com/apoorvdarshan/compilm/tree/main/films/satellite
 - Story: a communications satellite hangs over the night side of the Earth, its dish turned down to the cities.
   The lights go out, one country after another, until it is alone. It keeps searching until it passes into the
   Earth's shadow. In the dark, far below, one light comes on.
@@ -119,8 +144,8 @@ and every frame is rendered one by one. Directed by Apoorv Darshan. Website http
 
 **seed** (the third Compilm film):
 - 90 seconds, 24 fps, 2,160 frames, 1920×818 (2.35:1). Made entirely in code by Claude Fable 5.2,
-  directed by Apoorv Darshan. Watch: https://youtu.be/9URHbIkW48c. Code:
-  https://github.com/apoorvdarshan/compilm/tree/main/films/seed/three (no code licence is stated; do not claim one).
+  directed by Apoorv Darshan. Watch: https://youtu.be/9URHbIkW48c. Code (MIT):
+  https://github.com/apoorvdarshan/compilm/tree/main/films/seed/three
 - Story: a maple key spins down into a dead city and lands in a crack in the sidewalk. It grows through a
   thousand years of seasons and storms while the city crumbles, until the streets are a forest and a new key
   falls from its crown.
@@ -137,8 +162,8 @@ and every frame is rendered one by one. Directed by Apoorv Darshan. Website http
   `/images/seed/still-1585.jpg`, `/images/seed/still-1880.jpg`.
 **four** (the fourth Compilm film):
 - 60 seconds, 24 fps, 1,440 frames, 1920×818 (2.35:1). Anime horror in Japanese with English subtitles. Made entirely in
-  code by Claude Fable 5.2, directed by Apoorv Darshan. Watch: https://youtu.be/KDLIlA7cDzg. Code:
-  https://github.com/apoorvdarshan/compilm/tree/main/films/four (no code licence is stated; do not claim one).
+  code by Claude Fable 5.2, directed by Apoorv Darshan. Watch: https://youtu.be/KDLIlA7cDzg. Code (MIT):
+  https://github.com/apoorvdarshan/compilm/tree/main/films/four
 - Story: a girl rides a lift alone at night; the mirror stops copying her and whispers "Don't get off at four"; the doors
   open on four and a voice outside calls in her own voice; at the end there are two of her in the mirror.
 - Python driving Blender 5.3.1, no .blend file, no keyframes. Emission-only materials (no lights), ray-cast shadows,
@@ -151,8 +176,7 @@ and every frame is rendered one by one. Directed by Apoorv Darshan. Website http
 **…anyway** (the fifth Compilm film):
 - 21 seconds, 30 fps, 630 frames, 1080×1920 (9:16), the first vertical Compilm film: a meme film with original
   characters. Made entirely in code by Claude Opus 5.5, as 82 AI agents working in parallel, directed by Apoorv Darshan.
-  Watch: https://youtu.be/iBwZL4NNGSI. Code: https://github.com/apoorvdarshan/compilm/tree/main/films/anyway (no code
-  licence is stated; do not claim one).
+  Watch: https://youtu.be/iBwZL4NNGSI. Code (MIT): https://github.com/apoorvdarshan/compilm/tree/main/films/anyway
 - Story: a meteor hits a giant ape on a seaside promenade at sunset. A crystal takes hold of him and he powers up like
   an anime hero: a gold aura, lightning, floating cars, hair that spikes up and turns gold. A bored giant lizard flicks him
   out to sea with its tail and says "…anyway." Both monsters are our own designs and have no names; never name or compare
@@ -170,7 +194,8 @@ and every frame is rendered one by one. Directed by Apoorv Darshan. Website http
   `still-109`, `still-316`, `still-364`, `still-517` (1080×1920).
 
 **Packages** (prices in US dollars; 50% to start, 50% on delivery, except the title sting, which is paid in
-full when you book; the client gets the finished film in the formats they need and the code that made it):
+full when you book; the client gets the finished film in the formats they need and the source files that made it,
+and the film stays private unless the client wants it shown):
 
 | Package | Price | Length | Ready in | Includes |
 |---|---|---|---|---|

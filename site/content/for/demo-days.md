@@ -1,11 +1,11 @@
 ---
 title: "Launch films for startup demo days"
-description: "A demo day gives each startup a few minutes and a crowded room. A short film made in code can open the pitch, then go out as the launch post the same day."
+description: "A demo day gives each startup a few minutes and a crowded room. A short film made with AI can open the pitch, then go out as the launch post the same day."
 path: /for/demo-days/
 section: for
 summary: "How a short film opens a demo day pitch and doubles as the launch post that goes out the same day."
 published: 2026-12-13
-updated: 2026-12-13
+updated: 2026-12-14
 related: [/work/teaser/, /for/ai-startups/, /for/events/, /guides/launch-video-length/]
 faq:
   - q: "How long should a film for a pitch be?"
@@ -26,7 +26,7 @@ Demo days are often followed by announcements. The film that opened the pitch ca
 
 ## Make the invisible visible
 
-Many demo day companies sell software whose work is hard to see: infrastructure, models, APIs. A film made in code can turn that work into a place. [satellite](/films/satellite/) turns a communications network into one satellite listening to the world. See [launch films for AI startups](/for/ai-startups/).
+Many demo day companies sell software whose work is hard to see: infrastructure, models, APIs. A short film can turn that work into a place. [satellite](/films/satellite/) turns a communications network into one satellite listening to the world. See [launch films for AI startups](/for/ai-startups/).
 
 ## Timing
 

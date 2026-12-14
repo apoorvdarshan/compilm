@@ -1,11 +1,11 @@
 ---
 title: "Launch films for APIs and developer platforms"
-description: "An API has no interface to film. A short film made in code can show what the API makes possible, for the launch post, the docs homepage and developer channels."
+description: "An API has no interface to film. A short film made with AI can show what it makes possible, for the launch post, the docs homepage and developer channels."
 path: /for/apis/
 section: for
 summary: "How a short film gives an API launch something to show when there is no interface, only requests and responses."
 published: 2026-12-13
-updated: 2026-12-13
+updated: 2026-12-14
 related: [/for/developer-tools/, /for/open-source/, /films/blink/, /work/launch-film/]
 faq:
   - q: "Should the film show code?"
@@ -18,11 +18,11 @@ An API is a contract: requests go in, responses come out. There is nothing on sc
 
 ## Show what it makes possible
 
-A film made in code can show the world an API changes. Payments arriving, messages crossing a map, a model answering. The request itself can be a character: [blink](/films/blink/) turns a terminal cursor into one, with a city to explore before it types something new into the terminal.
+A short film can show the world an API changes. Payments arriving, messages crossing a map, a model answering. The request itself can be a character: [blink](/films/blink/) turns a terminal cursor into one, with a city to explore before it types something new into the terminal.
 
 ## Speaking to developers
 
-Developers are a sceptical audience for marketing video. A film whose code is public is easier to respect: it is itself a piece of engineering, readable on GitHub, with write-ups of how each part works in [How it's made](/how/). See [launch films for developer tools](/for/developer-tools/).
+Developers are a sceptical audience for marketing video. A film whose source is public is easier to respect: every original Compilm film is open source, readable on GitHub down to its prompts and project files, with write-ups of how each part works in [How it's made](/how/). A film for your API stays private unless you want it shown. See [launch films for developer tools](/for/developer-tools/).
 
 ## Where it plays
 

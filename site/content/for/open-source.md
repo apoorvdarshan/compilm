@@ -1,15 +1,15 @@
 ---
 title: "Launch films for open-source projects"
-description: "Short films made in code for open-source releases: what fits a README, a 1.0 or a conference talk, and what happens to the film's own code."
+description: "Short films made with AI for open-source releases: what fits a README, a 1.0 or a conference talk, and what happens to the film's own source."
 path: /for/open-source/
 section: for
-summary: "Films for open-source releases, from a title sting for the README to a launch film for a 1.0, and what to do with the film's code."
+summary: "Films for open-source releases, from a title sting for the README to a launch film for a 1.0, and what to do with the film's source files."
 published: 2026-12-09
-updated: 2026-12-09
+updated: 2026-12-14
 related: [/films/blink/, /work/title-sting/, /how/blender-python-film/, /for/developer-tools/, /blog/why-make-films-in-code/]
 faq:
-  - q: "Can we publish the film's code in our repository?"
-    a: "You receive the code that made your film with the delivery. If you plan to publish it, say so in the brief so the licence is agreed at the start. blink's own code is public under the MIT licence."
+  - q: "Can we publish the film's source in our repository?"
+    a: "Yes, if you want to. You receive the source files that made your film with the delivery, and a commission stays private unless you want it shown. If you plan to publish it, say so in the brief so the licence is agreed at the start. Compilm's own films are open source: the code under MIT, the films under CC BY 4.0."
   - q: "Can anyone rebuild blink from its code?"
     a: "Yes. Its README lists the steps: you need Blender 5.3 and ffmpeg, and the sound needs an ElevenLabs API key."
   - q: "Does every film use the blink cursor?"
@@ -21,7 +21,7 @@ sources:
     url: "https://news.ycombinator.com/showhn.html"
 ---
 
-Open-source projects launch to people who read code before they read copy. They trust a project that is plain about what it does, and they scroll past anything that looks like an advert. A Compilm film suits this audience because it is code too: [blink](/films/blink/)'s code is public under the MIT licence, so anyone can read how every shot was made before deciding whether a film suits their project.
+Open-source projects launch to people who read code before they read copy. They trust a project that is plain about what it does, and they scroll past anything that looks like an advert. Compilm works in the open too. Every film AI-made. Every original open source. Each original film's code, prompts and project files are on [GitHub](https://github.com/apoorvdarshan/compilm), with the code under the MIT licence and the films under CC BY 4.0. Anyone can read how every shot of [blink](/films/blink/) was made before deciding whether a film suits their project.
 
 ![git status shows an untracked folder called world/](/images/blink/still-1801.jpg)
 
@@ -46,7 +46,7 @@ To show the range, not past work:
 - [Launch film](/work/launch-film/), $1,499: a film like blink for a major release, in every format you need.
 - [Custom](/work/custom/): a series with one chapter per major version, quoted after a brief.
 
-Whichever you choose, the code that made the film comes with it.
+Whichever you choose, the source files that made the film come with it.
 
 ## GitHub notes
 

@@ -5,7 +5,7 @@ path: /guides/steam-trailer/
 section: guides
 summary: "What Valve's Steamworks documentation asks for in a Steam trailer, and where a cinematic film fits."
 published: 2026-12-13
-updated: 2026-12-13
+updated: 2026-12-14
 related: [/for/games/, /guides/youtube-upload-encoding/, /work/teaser/, /films/four/]
 faq:
   - q: "What resolution should a Steam trailer be?"
@@ -34,8 +34,8 @@ Valve lists 30 and 60 fps, so a film made at 24 fps should be rendered or conver
 
 ## Where a cinematic film fits
 
-Players want to see the game being played. A short cinematic film made in code works as a teaser for the game's world on social channels and as a launch announcement, alongside gameplay trailers on the store. See [launch films for games](/for/games/).
+Players want to see the game being played. A short cinematic film works as a teaser for the game's world on social channels and as a launch announcement, alongside gameplay trailers on the store. See [launch films for games](/for/games/).
 
 ## Wide films on Steam
 
-The Compilm films are 2.35:1. For Steam's 16:9 player, a 2.35:1 film is padded with bars into 1920 by 1080, or framed for 16:9 from the start.
+blink, satellite, seed and four are 2.35:1. For Steam's 16:9 player, a 2.35:1 film is padded with bars into 1920 by 1080, or framed for 16:9 from the start.

@@ -1,12 +1,12 @@
 ---
-title: "Launch film: a 60 to 90 second short made in code"
+title: "Launch film: a 60 to 90 second short made with AI"
 description: "A 60 to 90 second film like blink, written for your launch: original music and sound, every format, two rounds of changes. $1,499, ready in 2 weeks."
 path: /work/launch-film/
 section: work
 h1: "Launch film"
 summary: "A 60 to 90 second film like blink, written for your launch, with original music and sound and every format, for $1,499."
 published: 2026-12-09
-updated: 2026-12-12
+updated: 2026-12-14
 related: [/films/blink/, /work/teaser/, /for/product-hunt/, /guides/product-hunt-launch-video/, /guides/launch-video-checklist/]
 offer: { name: "Launch film", price: 1499 }
 checkout:
@@ -17,7 +17,7 @@ checkout:
   service: https://contra.com/s/mr2MFqAF-launch-film-a-60-to-90-second-short-made-in-code
 faq:
   - q: "How is a launch film different from blink?"
-    a: "It is made the same way, entirely in code, but the story is written for your launch. It runs 60 to 90 seconds; blink runs 84."
+    a: "blink tells a story of our own. A launch film is the same kind of film, with a story written for your launch instead. It runs 60 to 90 seconds; blink runs 84."
   - q: "Is the music written for our film?"
     a: "Yes. The launch film includes original music and sound."
   - q: "What does 'every format' include?"
@@ -27,18 +27,20 @@ faq:
   - q: "When do we pay?"
     a: "You pay $749.50 to start, by card in the checkout on this page or once you have our story idea, and the other $749.50 when the film is delivered."
   - q: "Can the film be changed after launch?"
-    a: "You get the code that made it, so a small change, such as a new name or date on screen, is an edit to the code and a new render rather than a new film."
+    a: "You get the source files that made it, so a small change, such as a new name or date on screen, can be made from those files rather than as a new film."
   - q: "Can we use it on Product Hunt and in ads?"
     a: "Yes. Launch posts, websites, Product Hunt, social and ads are what a launch film is for."
+  - q: "Will our film be open source, like Compilm's own films?"
+    a: "Only if you want it to be. Our own films are open source, but commissions stay private unless the client wants them shown. Either way, you get the source files that made your film."
 ---
 
 The launch film is the package closest to [blink](/films/blink/): a 60 to 90 second film written for your launch, with original music and sound, in every format you need. It costs $1,499, is ready in 2 weeks and includes two rounds of changes. blink itself runs 84 seconds, so it sits inside the same length.
 
 ## A film like blink, about your launch
 
-A film like blink means it is made the same way: a story with a character and a place, every set, light and camera move written as code, and every frame rendered one by one. The story itself is new, written for what you're launching and the people it's for.
+A film like blink means a story with a character and a place, with its own music and sound. AI makes it, as it made blink, with whichever tools give your film the best result. The story itself is new, written for what you're launching and the people it's for.
 
-For blink, that process meant about 3,000 lines of Python, 20 shots each with its own camera, a score planned section by section against the edit, and a cue sheet that placed 71 sound events on their frames. Your film's numbers will be its own.
+blink was made entirely in code: about 3,000 lines of Python, 20 shots each with its own camera, a score planned section by section against the edit, and a cue sheet that placed 71 sound events on their frames. Your film's numbers, and its tools, will be its own.
 
 ## Who it's for
 
@@ -56,18 +58,18 @@ It suits products with more to say than a feature list: [developer tools](/for/d
 - Original music and sound
 - Every format you need
 - Two rounds of changes
-- The code that made it
+- The source files that made it
 
 ## Timeline
 
-A launch film is ready in 2 weeks. The time goes into writing the story, building the scene in code, rendering and sound. For scale, blink's 2,016 frames took just under four hours to render on an Apple M4 laptop. If your launch is sooner than that, rush delivery adds 50% to the price.
+A launch film is ready in 2 weeks. The time goes into writing the story, building the film, rendering and sound. For scale, blink's 2,016 frames took just under four hours to render on an Apple M4 laptop. If your launch is sooner than that, rush delivery adds 50% to the price.
 
 ## How it works
 
 1. **Book or brief.** [Book on this page](#book) with the first 50%, and we email you for the brief. Or send the brief first: email apoorvdarshan@gmail.com or message us on [Upwork](https://www.upwork.com/freelancers/apoorvdarshan) or [Contra](https://contra.com/apoorvxi/services) with what you're launching, who it's for, when it ships and where the film will be seen first.
 2. **Story idea.** We reply with a story idea and a timeline. This is the best moment to change direction, before the film is built. If you haven't booked yet, you pay 50% to start.
-3. **Drafts.** We build the film in code and share drafts as it comes together. Two rounds of changes are included.
-4. **Final film.** You pay the other 50% and get the film in every format you need, ready to post, along with the code that made it.
+3. **Drafts.** We make the film with AI and share drafts as it comes together. Two rounds of changes are included.
+4. **Final film.** You pay the other 50% and get the film in every format you need, ready to post, along with the source files that made it.
 
 ## What to send us
 

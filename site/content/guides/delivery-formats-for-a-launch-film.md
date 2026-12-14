@@ -1,11 +1,11 @@
 ---
 title: "What files to ask for when a launch film is delivered"
-description: "The files a launch film should come with: master, web encodes per shape, a silent loop, captions, stills, the mix, and, for a film made in code, the code."
+description: "The files a launch film should come with: master, web encodes per shape, a silent loop, captions, stills, the mix, and the source files that made it."
 path: /guides/delivery-formats-for-a-launch-film/
 section: guides
 summary: "A checklist of the files to ask for when a commissioned launch film is delivered."
 published: 2026-12-13
-updated: 2026-12-13
+updated: 2026-12-14
 related: [/guides/reusing-a-launch-film-across-channels/, /guides/youtube-upload-encoding/, /guides/captions-and-subtitles/, /work/launch-film/]
 faq:
   - q: "What is a master file?"
@@ -44,9 +44,9 @@ The final mix as a WAV file, and ideally the music and effects separately, so th
 
 Written confirmation of the rights to the music, voices, fonts and any supplied assets, covering where you will use them.
 
-## The code
+## The source files
 
-For a film made in code, the code that made it. With it, new versions can be rendered later. Every Compilm package includes the code with the finished film.
+The files the film was made from. For a film built in code, that is the code, and new versions can be rendered from it later. For a film made with image and video models, it is the prompts, project files and settings. Every Compilm package includes the source files with the finished film.
 
 ## Names and versions
 

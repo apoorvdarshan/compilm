@@ -6,7 +6,7 @@ section: compare
 h1: "Code-made film vs hand animation"
 summary: "What code does well and what hand animation still does better, with examples from four's anime style."
 published: 2026-12-13
-updated: 2026-12-13
+updated: 2026-12-14
 related: [/how/four-drawing-on-twos/, /how/four-camera-stand/, /films/four/]
 ---
 
@@ -36,4 +36,4 @@ Code can borrow the rhythms that make drawn animation read as drawn: four animat
 
 ## Choosing
 
-For a long character performance, hire an animator. For a short launch film with a strong idea, a world and exact control over every frame, code is a real option, and you receive the code with the film.
+For a long character performance, hire an animator. For a short launch film with a strong idea, a world and exact control over every frame, code is a real option. It is one of the ways Compilm makes films, along with AI image and video models, and a commissioned film comes with the source files that made it. See [code-made film vs AI video generators](/compare/code-made-film-vs-ai-video-generators/).

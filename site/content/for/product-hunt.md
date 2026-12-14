@@ -1,11 +1,11 @@
 ---
 title: "Launch films for Product Hunt launches"
-description: "How a short film made in code fits a Product Hunt launch: a demo in the gallery, the film in the posts around it, and no asking for upvotes."
+description: "How a short film made with AI fits a Product Hunt launch: a demo in the gallery, the film in the posts around it, and no asking for upvotes."
 path: /for/product-hunt/
 section: for
 summary: "Where a film helps a Product Hunt launch, where Product Hunt asks for a plain demo instead, and the rules to follow."
 published: 2026-12-09
-updated: 2026-12-09
+updated: 2026-12-14
 related: [/guides/product-hunt-launch-video/, /work/teaser/, /work/title-sting/, /for/app-launches/, /guides/x-video-specs/]
 faq:
   - q: "Should the film be our Product Hunt video?"
@@ -15,7 +15,7 @@ faq:
   - q: "Can a loop from the film be our animated logo?"
     a: "Product Hunt accepts animated GIF logos, but they only play on hover, so the first frame has to work as a still image. If you want one, ask for a square cut of your title sting in the brief."
   - q: "We'll launch again after a big update. Can the films match?"
-    a: "Yes. Tell us which film came before and the next sting or teaser can be planned to match it. You also keep the code that made the first one."
+    a: "Yes. Tell us which film came before and the next sting or teaser can be planned to match it. You also keep the source files that made the first one."
 sources:
   - title: "4. Build your product page (Product Hunt)"
     url: "https://help.producthunt.com/en/articles/17834537-4-build-your-product-page"

@@ -5,7 +5,7 @@ path: /guides/app-store-preview-video/
 section: guides
 summary: "Apple's own rules and technical specs for App Store previews, and why a launch film belongs elsewhere."
 published: 2026-12-13
-updated: 2026-12-13
+updated: 2026-12-14
 related: [/for/mobile-apps/, /for/mac-apps/, /compare/code-made-film-vs-screen-recorded-demo/, /work/title-sting/]
 faq:
   - q: "Can a launch film be an App Store preview?"
@@ -25,7 +25,7 @@ App previews autoplay on an App Store product page and in search results. Apple 
 
 ## What Apple allows
 
-Apple describes app previews as demonstrating the features, functionality and user interface of an app using footage captured on device. Its App Review Guidelines on accurate metadata expect previews to show the app itself. A short film made in code is not an app preview, and every Compilm page says so.
+Apple describes app previews as demonstrating the features, functionality and user interface of an app using footage captured on device. Its App Review Guidelines on accurate metadata expect previews to show the app itself. A launch film is not an app preview, however it is made, and every Compilm page says so.
 
 ## Apple's specs
 

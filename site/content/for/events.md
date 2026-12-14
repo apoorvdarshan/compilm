@@ -1,15 +1,15 @@
 ---
 title: "Launch films for events, keynotes and livestreams"
-description: "Short films made in code for launch events, keynotes and livestreams: openers, stings between sessions, and teasers that can run as Premiere trailers."
+description: "Short films made with AI for launch events, keynotes and livestreams: openers, stings between sessions, and teasers that can run as Premiere trailers."
 path: /for/events/
 section: for
 summary: "Openers, stings and teasers for launch events, keynotes and livestreams, and what to ask your AV team before the day."
 published: 2026-12-09
-updated: 2026-12-09
+updated: 2026-12-14
 related: [/work/title-sting/, /work/launch-film/, /how/building-a-city-in-code/, /guides/youtube-launch-video/, /how/sound-cue-sheet/]
 faq:
   - q: "Can you make a recap film of our event?"
-    a: "No. A Compilm film is made entirely in code, with nothing filmed, so it suits openers, stings and announcements rather than recaps."
+    a: "No. A Compilm film is made by AI, with nothing filmed, so it suits openers, stings and announcements rather than recaps."
   - q: "Can our teaser be the trailer on a YouTube Premiere?"
     a: "If your channel qualifies. YouTube accepts Premiere trailers of 15 seconds to 3 minutes from channels with more than 1,000 subscribers and no Community Guidelines strikes, and a teaser runs 15 to 30 seconds."
   - q: "Our launch is in a room and on a stream. Do we need two versions?"
@@ -31,7 +31,7 @@ An event happens at a set time, with everyone watching at once, in a room or on 
 - **The opening.** A [launch film](/work/launch-film/) ($1,499, 60 to 90 seconds) opens the keynote or the stream, and the product appears for the first time on the big screen.
 - **Between sessions.** A [title sting](/work/title-sting/) ($149) has the blink cursor type the event's name in 5 to 10 seconds, before each talk.
 - **A full programme.** A [custom](/work/custom/) set of stings, one per track or speaker, or a series for a run of events, is quoted after a brief.
-- **After.** The opener goes up as its own post when the stream ends. A Compilm film is made entirely in code, with nothing filmed, so it can't be a recap of the day.
+- **After.** The opener goes up as its own post when the stream ends. Nothing in a Compilm film is shot on camera, so it can't be a recap of the day.
 
 Plan the opener's last frame with the running order in mind. Someone has to walk on stage, or the stream has to cut to a camera, and a final title that can hold still covers that gap. If the host will say the product's name live, ask for a version that ends just before the name appears.
 
@@ -39,7 +39,7 @@ Plan the opener's last frame with the running order in mind. Someone has to walk
 
 Three openers we haven't made, to show the range:
 
-- **Converging lights.** A city at night, seen from above. Single lights leave homes and offices and move through the streets towards one building, the venue, and the doors open as the title appears. blink's city was [built in code](/how/building-a-city-in-code/), and this one would be too.
+- **Converging lights.** A city at night, seen from above. Single lights leave homes and offices and move through the streets towards one building, the venue, and the doors open as the title appears. blink's city at night was [built in code](/how/building-a-city-in-code/), down to its lit windows and wet streets.
 - **The empty hall.** The minute before the doors open: rows of chairs, cables taped to the floor, a stage light warming up. A countdown runs on the lectern's laptop, typed by the cursor.
 - **The remote audience.** For a livestream: laptops opening in a dozen rooms around the world, each screen lighting a face we never quite see, all tuned to the same countdown.
 

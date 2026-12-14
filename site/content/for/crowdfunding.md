@@ -1,11 +1,11 @@
 ---
 title: "Launch films for crowdfunding campaigns"
-description: "A short film made in code for a crowdfunding campaign: what Kickstarter's rules say about AI, CGI and your video, and where a film helps most."
+description: "A short film made with AI for a crowdfunding campaign: what Kickstarter's rules say about AI, CGI and your video, and where a film helps most."
 path: /for/crowdfunding/
 section: for
-summary: "How a code-made film can support a crowdfunding campaign within the platform's rules on AI, renders and honesty."
+summary: "How an AI-made film can support a crowdfunding campaign within the platform's rules on AI, renders and honesty."
 published: 2026-12-09
-updated: 2026-12-09
+updated: 2026-12-14
 related: [/for/hardware/, /work/teaser/, /work/launch-film/, /guides/launch-video-checklist/]
 faq:
   - q: "Can a Compilm film be our whole Kickstarter video?"
@@ -34,7 +34,7 @@ A crowdfunding campaign asks strangers to trust you with money before the thing 
 ## What Kickstarter's rules mean for a film
 
 - **Your video introduces you.** Kickstarter's creator handbook calls the project video the best way to introduce yourself, and says it doesn't have to be slick. The main video should still be you, your work and your prototype. A film can open it or run in the campaign story, but it shouldn't replace you.
-- **AI use must be disclosed.** Kickstarter's rules say creators must be transparent about how AI is used, and its campaign page guide lists rendering among the uses to declare in the Use of AI section. A Compilm film is made by AI writing code, so say so there.
+- **AI use must be disclosed.** Kickstarter's rules say creators must be transparent about how AI is used, and its campaign page guide lists rendering among the uses to declare in the Use of AI section. A Compilm film is made by AI, so say so there. You receive the source files that made it, so you can describe how AI was used.
 - **No CGI for what doesn't work yet.** For design and technology projects, the rules say prototype demonstrations should reflect the product's current state and should not include CGI or special effects to show functionality that doesn't exist yet. A film can set the scene. It can't stand in for the demo. [Launch films for hardware](/for/hardware/) goes further into this.
 
 ## Where a film helps a campaign

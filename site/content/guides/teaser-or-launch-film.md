@@ -5,7 +5,7 @@ path: /guides/teaser-or-launch-film/
 section: guides
 summary: "How to decide between a short teaser, a full launch film and a title sting for a launch."
 published: 2026-12-13
-updated: 2026-12-13
+updated: 2026-12-14
 related: [/work/teaser/, /work/launch-film/, /work/title-sting/, /guides/launch-video-length/]
 faq:
   - q: "Can a teaser be cut from a launch film?"
@@ -34,7 +34,7 @@ Short-video feeds favour shorter cuts. A homepage, YouTube and a launch post on 
 
 ## Choose by story
 
-If the idea fits in one image and one turn, a teaser is enough. If it needs a world, a character and an ending, make the film. The Compilm films run 60 to 90 seconds because each tells a whole story.
+If the idea fits in one image and one turn, a teaser is enough. If it needs a world, a character and an ending, make the film. blink, satellite, seed and four run 60 to 90 seconds because each tells a whole story; …anyway, at 21 seconds, is one idea and one turn.
 
 ## Choose by timing
 

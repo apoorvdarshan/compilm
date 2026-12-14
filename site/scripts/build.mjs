@@ -22,13 +22,13 @@ const CONTRA_PAY = 'https://contra.com/payment-link/'
 
 // Section index pages, in the order they appear in the footer.
 const HUBS = {
-  films: { path: '/films/', title: 'Films', h1: 'Films', description: 'Every Compilm film: short films made entirely in code, with the story, credits, stills and the code behind each one.', intro: 'Every Compilm film, with its story, credits and the code that made it.' },
-  how: { path: '/how/', title: "How it's made", h1: "How it's made", description: 'How the Compilm films are built in code: Blender driven by Python, Three.js in a browser, toon shading, mirrors, lip-sync, rendering and sound.', intro: "How each Compilm film was built in code, one piece at a time, with real excerpts from its source." },
-  for: { path: '/for/', title: 'Launch films for every kind of launch', h1: 'Launch films for…', description: 'How a short film made in code fits different launches: apps, SaaS, Product Hunt, open source, AI startups, developer tools, games, hardware and more.', intro: 'What a short launch film can do for different kinds of launches, and which package fits.' },
+  films: { path: '/films/', title: 'Films', h1: 'Films', description: 'Every Compilm film, with the story, credits, stills and the source behind each one. Every film AI-made. Every original open source.', intro: 'Every Compilm film, with its story, credits and the source that made it.' },
+  how: { path: '/how/', title: "How it's made", h1: "How it's made", description: 'How each Compilm film was made: Blender driven by Python, Three.js in a browser, toon shading, mirrors, lip-sync, rendering and sound.', intro: "How each Compilm film was made, one piece at a time, with real excerpts from its source." },
+  for: { path: '/for/', title: 'Launch films for every kind of launch', h1: 'Launch films for…', description: 'How a short film made with AI fits different launches: apps, SaaS, Product Hunt, open source, AI startups, developer tools, games, hardware and more.', intro: 'What a short launch film can do for different kinds of launches, and which package fits.' },
   guides: { path: '/guides/', title: 'Launch video guides', h1: 'Launch video guides', description: 'Practical guides for launch videos: sizes and lengths for X, LinkedIn, Instagram, YouTube and Product Hunt, plus a launch checklist.', intro: 'Sizes, lengths and checklists for getting a launch video right on every channel.' },
-  compare: { path: '/compare/', title: 'Compare', h1: 'Compare', description: 'How films made entirely in code compare with motion graphics and AI video generators, and when each one is the better choice.', intro: 'How films made in code compare with other ways of making a launch video.' },
-  glossary: { path: '/glossary/', title: 'Glossary', h1: 'Glossary', description: 'Plain explanations of the terms behind films made in code: frames as functions of time, toon shading, ink lines, lip-sync, loudness and more.', intro: 'Short, plain explanations of the words used across the site, each with an example from a Compilm film.' },
-  blog: { path: '/blog/', title: 'Blog', h1: 'Blog', description: 'News and notes from Compilm, a studio that makes short films entirely in code.', intro: 'News and notes from the studio.' },
+  compare: { path: '/compare/', title: 'Compare', h1: 'Compare', description: 'How the ways we make films compare with motion graphics, AI video generators, live action and other ways of making a launch video, and when each one fits.', intro: 'How the ways we make films compare with other ways of making a launch video.' },
+  glossary: { path: '/glossary/', title: 'Glossary', h1: 'Glossary', description: 'Plain explanations of the terms behind the Compilm films: frames as functions of time, toon shading, ink lines, lip-sync, loudness and more.', intro: 'Short, plain explanations of the words used across the site, each with an example from a Compilm film.' },
+  blog: { path: '/blog/', title: 'Blog', h1: 'Blog', description: 'News and notes from Compilm, a film studio. Every film AI-made. Every original open source.', intro: 'News and notes from the studio.' },
 }
 const SECTION_LABEL = { films: 'Films', work: 'Commission', for: 'Launch films for', how: "How it's made", guides: 'Guides', compare: 'Compare', glossary: 'Glossary', faq: 'FAQ', blog: 'Blog' }
 const SECTION_PATH = { films: '/films/', work: '/work/', for: '/for/', how: '/how/', guides: '/guides/', compare: '/compare/', glossary: '/glossary/', faq: '/faq/', blog: '/blog/' }
@@ -129,7 +129,7 @@ const FOOTER = `  <footer class="site-footer">
 const CTA = `    <section class="section wrap cta" aria-labelledby="cta-title">
       <h2 class="section-title" id="cta-title">Commission a film</h2>
       <div class="prose">
-        <p>We make short films for launches, entirely in code. Packages start at $149, from a five-second title sting to a 90-second launch film.</p>
+        <p>We make short films for launches with AI. Packages start at $149, from a five-second title sting to a 90-second launch film.</p>
       </div>
       <div class="actions">
         <a class="button" href="mailto:${EMAIL}?subject=Commission%20a%20Compilm%20film">Email us</a>
@@ -278,7 +278,7 @@ const filmFactsTable = (films) => `      <div class="film-table">
 ${films.map((p) => `            <tr><th scope="row"><a href="${p.path}">${esc(p.h1)}</a></th><td data-label="Length">${esc(p.length)}</td><td data-label="Made by">${esc(p.model)}</td><td data-label="Language">${esc(p.language)}</td><td data-label="Tech stack">${esc(p.stack)}</td></tr>`).join('\n')}
           </tbody>
         </table>
-        <p class="muted">Every film is directed by Apoorv Darshan, and nothing in any of them was modelled, painted or keyframed by hand.</p>
+        <p class="muted">Every film is made by AI and directed by Apoorv Darshan.</p>
       </div>`
 
 function renderHub(key, hub, pages) {
@@ -335,7 +335,7 @@ function rss(pages) {
     <title>Compilm blog</title>
     <link>${SITE}/blog/</link>
     <atom:link href="${SITE}/blog/rss.xml" rel="self" type="application/rss+xml"/>
-    <description>News and notes from Compilm, a studio that makes short films entirely in code.</description>
+    <description>News and notes from Compilm, a film studio. Every film AI-made. Every original open source.</description>
     <language>en</language>
 ${items}
   </channel>
@@ -382,7 +382,7 @@ for (const [order, file] of files.entries()) {
     else if (!(data.checkout.pay > 0 && data.checkout.pay <= data.offer.price)) problems.push(`${rel}: checkout.pay must be between 0 and the package's price`)
     if (!/^[A-Za-z0-9-]+$/.test(String(data.checkout.link ?? ''))) problems.push(`${rel}: checkout.link is the payment link's slug, letters, digits and hyphens only`)
   }
-  if (data.section === 'films') for (const k of ['video', 'uploaded', 'duration', 'image', 'alt', 'length', 'model', 'language', 'stack', 'code', 'synopsis']) if (!data[k]) problems.push(`${rel}: a film page needs ${k}`)
+  if (data.section === 'films') for (const k of ['video', 'uploaded', 'duration', 'image', 'alt', 'length', 'model', 'language', 'stack', 'code', 'synopsis', 'credit']) if (!data[k]) problems.push(`${rel}: a film page needs ${k}`)
   pages.push({
     ...data, file: rel, order, h1: data.h1 ?? data.title, html: marked.parse(content).trim().replace(/<table>/g, '<div class="table-wrap"><table>').replace(/<\/table>/g, '</table></div>'),
     image: data.image, uploaded: data.uploaded instanceof Date ? data.uploaded.toISOString().replace('.000Z', 'Z') : data.uploaded,
@@ -432,7 +432,7 @@ const homeFilm = (p, i) => {
         </div>
         <div class="prose">
           <p>${esc(p.synopsis)}</p>
-          <p class="credits">${esc(p.length)}. Made entirely in code by ${esc(p.model)}, directed by Apoorv Darshan. Sound by ElevenLabs.</p>
+          <p class="credits">${esc(p.length)}. ${esc(p.credit)}</p>
         </div>
         <dl class="film-facts">
           <div><dt>Made by</dt><dd>${esc(p.model)}</dd></div>

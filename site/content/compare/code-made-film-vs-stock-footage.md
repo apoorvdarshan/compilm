@@ -1,26 +1,26 @@
 ---
-title: "Code-made film vs a video cut from stock footage"
-description: "Stock footage is quick and real but shared with everyone. How a launch video cut from stock compares with a short film made in code for the same launch."
+title: "AI-made film vs a video cut from stock footage"
+description: "Stock footage is quick and real but shared with everyone. How a launch video cut from stock compares with a short film made with AI for the same launch."
 path: /compare/code-made-film-vs-stock-footage/
 section: compare
-h1: "Code-made film vs stock footage"
-summary: "How a launch video cut from licensed stock clips compares with an original film made in code."
+h1: "AI-made film vs stock footage"
+summary: "How a launch video cut from licensed stock clips compares with an original film made with AI."
 published: 2026-12-13
-updated: 2026-12-13
+updated: 2026-12-14
 related: [/work/launch-film/, /compare/code-made-film-vs-ai-video-generators/, /films/satellite/]
 ---
 
-A common way to make a launch video quickly is to license stock clips, people at laptops, city timelapses, abstract light, and cut them to music with your text on top. A film made in code is built from nothing for one story. Here is how they differ.
+A common way to make a launch video quickly is to license stock clips, people at laptops, city timelapses, abstract light, and cut them to music with your text on top. An original film made with AI is made for one story, from a brief. Here is how they differ.
 
 ## Side by side
 
-| | Video cut from stock | Film made in code |
+| | Video cut from stock | AI-made film |
 |---|---|---|
 | Speed | Fast, if suitable clips exist | Days to weeks |
 | Originality | The same clips appear in other videos | Unique to the launch |
 | Story | Usually a montage | Written for the launch |
-| Control | Limited to what was filmed | Every frame |
-| Licensing | Per clip and per use | You receive the film and its code |
+| Control | Limited to what was filmed | Every shot |
+| Licensing | Per clip and per use | You receive the film and the source files that made it |
 
 ## The problem with familiar images
 
@@ -32,7 +32,7 @@ Every Compilm film starts from one idea that belongs to its subject. [satellite]
 
 ## Mixing them
 
-Stock can still be useful in a longer edit, around interviews or real product footage. A short film made in code can open or close such an edit, and a [title sting](/work/title-sting/) can brand it.
+Stock can still be useful in a longer edit, around interviews or real product footage. A short AI-made film can open or close such an edit, and a [title sting](/work/title-sting/) can brand it.
 
 ## Choosing
 

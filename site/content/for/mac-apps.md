@@ -1,11 +1,11 @@
 ---
 title: "Launch films for Mac apps"
-description: "Mac apps live in menu bars and windows that look alike in screenshots. A short film made in code shows what the app does for a day at a desk, for launch posts."
+description: "Mac apps live in menu bars and windows that look alike in screenshots. A short film made with AI shows what the app does for a day at a desk, for launches."
 path: /for/mac-apps/
 section: for
 summary: "How a short film shows what a Mac app changes about working at a desk, for launch posts, the website and Product Hunt."
 published: 2026-12-13
-updated: 2026-12-13
+updated: 2026-12-14
 related: [/work/launch-film/, /for/developer-tools/, /films/blink/, /for/product-hunt/]
 faq:
   - q: "What makes a Mac app hard to show?"

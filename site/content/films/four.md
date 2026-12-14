@@ -19,6 +19,7 @@ language: "Python"
 stack: "Blender 5.3.1 with Cycles, driven by Python; ffmpeg; ElevenLabs for the voices and sound"
 code: https://github.com/apoorvdarshan/compilm/tree/main/films/four
 synopsis: "A girl rides a lift alone at night. The mirror behind her stops copying her, and then it whispers: \"Don't get off at four.\" The doors open on four, and someone outside calls to her in her own voice."
+credit: "Made entirely in code by Claude Fable 5.2, directed by Apoorv Darshan. Sound by ElevenLabs."
 faq:
   - q: "Who made four?"
     a: "four was made entirely in code by Claude Fable 5.2 and directed by Apoorv Darshan. The Japanese voices and the sound effects come from ElevenLabs."

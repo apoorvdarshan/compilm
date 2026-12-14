@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Code-made film vs AI video generators: how they differ | Compilm</title>
-  <meta name="description" content="Both use AI. A video generator makes the pixels from a prompt; in a code-made film, AI writes code that a renderer turns into frames. When each one fits.">
+  <title>Code-made film vs AI video generators: when each fits | Compilm</title>
+  <meta name="description" content="Two ways AI makes a film, and Compilm uses both: what each does well, how we choose per film, and what a directed studio adds over doing it yourself.">
   <link rel="canonical" href="https://compilm.com/compare/code-made-film-vs-ai-video-generators/">
   <meta name="theme-color" content="#000000">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -17,8 +17,8 @@
   <meta property="og:type" content="article">
   <meta property="og:site_name" content="Compilm">
   <meta property="og:url" content="https://compilm.com/compare/code-made-film-vs-ai-video-generators/">
-  <meta property="og:title" content="Code-made film vs AI video generators: how they differ | Compilm">
-  <meta property="og:description" content="Both use AI. A video generator makes the pixels from a prompt; in a code-made film, AI writes code that a renderer turns into frames. When each one fits.">
+  <meta property="og:title" content="Code-made film vs AI video generators: when each fits | Compilm">
+  <meta property="og:description" content="Two ways AI makes a film, and Compilm uses both: what each does well, how we choose per film, and what a directed studio adds over doing it yourself.">
   <meta property="og:image" content="https://compilm.com/og.png">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:site" content="@compilmstudio">
@@ -53,11 +53,11 @@
   "@context": "https://schema.org",
   "url": "https://compilm.com/compare/code-made-film-vs-ai-video-generators/",
   "name": "Code-made film vs AI video generators",
-  "description": "Both use AI. A video generator makes the pixels from a prompt; in a code-made film, AI writes code that a renderer turns into frames. When each one fits.",
+  "description": "Two ways AI makes a film, and Compilm uses both: what each does well, how we choose per film, and what a directed studio adds over doing it yourself.",
   "@type": "Article",
   "headline": "Code-made film vs AI video generators",
   "datePublished": "2026-12-09",
-  "dateModified": "2026-12-12",
+  "dateModified": "2026-12-14",
   "image": "https://compilm.com/og.png",
   "mainEntityOfPage": "https://compilm.com/compare/code-made-film-vs-ai-video-generators/",
   "author": {
@@ -97,59 +97,65 @@
     <nav class="breadcrumbs wrap" aria-label="Breadcrumb"><ol><li><a href="/">Home</a></li><li><a href="/compare/">Compare</a></li><li aria-current="page">Code-made film vs AI video generators</li></ol></nav>
     <section class="hero hero-article wrap">
       <h1 class="page-title page-title-article">Code-made film vs AI video generators</h1>
-      <p class="lede lede-article">Both use AI, at different points: how a film written in code differs from a clip generated from a prompt, and when each fits.</p>
-      <p class="meta">Updated 12 December 2026</p>
+      <p class="lede lede-article">Two ways AI makes a film, both used by Compilm: what each does well, how we choose per film, and when to make it yourself.</p>
+      <p class="meta">Updated 14 December 2026</p>
     </section>
 
     <article class="section wrap">
       <div class="prose article">
-<p>AI video generators and code-made films both use AI, at different points. A generator makes the video itself: you describe a shot and a model returns the pixels. In a code-made film, AI writes code, and a renderer turns that code into frames. That one difference decides most of the rest: how much you control, how a change gets made and what each approach is good at.</p>
+<p>This page compares two ways AI can make a film&#39;s picture: it can write code that a renderer turns into frames, or a video model can generate the frames from a prompt. Compilm uses both. Our first five films were built entirely in code; for each new film we choose by what the story needs, and one film can use both. For a launch, the bigger choice is a different one: whether to make the film yourself or have a studio direct it.</p>
 <h2>How an AI video generator works</h2>
 <p>You describe a shot in words, or give the model an image, and it generates a clip. Google&#39;s Veo is one example. Google says it generates video from text or images, with sound, and offers ways to steer the result: reference images to keep a character consistent across scenes, camera controls, and extending a clip into a longer video.</p>
 <p>You iterate by changing the prompt or the references and generating again. Whatever you don&#39;t specify, the model decides.</p>
-<h2>How a code-made film works</h2>
-<p>In a Compilm film, the AI&#39;s job is writing code: the code that builds the sets, places the lights and moves the camera. Nothing is modelled, painted or keyframed by hand, and the frames come from a renderer, one at a time. For <a href="/films/blink/">blink</a>, that code is about 3,000 lines of Python, most of it driving Blender 5.3, with Cycles rendering the frames.</p>
+<h2>How a film built in code works</h2>
+<p>Here the AI&#39;s job is writing code: the code that builds the sets, places the lights and moves the camera. Nothing is modelled, painted or keyframed by hand, and a renderer makes the frames one at a time. For <a href="/films/blink/">blink</a>, the first Compilm film, that code is about 3,000 lines of Python, most of it driving Blender 5.3, with Cycles rendering the frames.</p>
 <p>The code is the source of the film. An object is where it is because a line of code puts it there. To change the film, you change the code and render again.</p>
-<h2>We use generative AI too</h2>
-<p>The line isn&#39;t AI against no AI. blink&#39;s score is one Eleven Music composition, planned section by section against the edit, and its 46 sound effects, the cursor&#39;s chirps included, come from the ElevenLabs sound effects API. What the code controls is the picture and the timing: the Blender build writes a cue sheet, and a script places all 71 sound events on their frames. <a href="/how/scoring-with-eleven-music/">Scoring with Eleven Music</a> and <a href="/how/sound-cue-sheet/">the sound cue sheet</a> go into the detail.</p>
 <h2>Where a generator is the better choice</h2>
 <ul>
 <li><strong>Real-looking people, animals and places.</strong> These are hard to build in code: blink never shows its programmer as more than a soft, out-of-focus silhouette.</li>
 <li><strong>Trying looks quickly.</strong> Exploring many styles before committing to one.</li>
-<li><strong>Speed.</strong> A generator returns a clip much sooner than a film can be written and rendered in code. Our shortest package takes 2 days.</li>
+<li><strong>Speed.</strong> A generator returns a clip much sooner than a scene can be written and rendered in code.</li>
 <li><strong>Clips where small differences between versions don&#39;t matter.</strong></li>
 </ul>
-<h2>Where a code-made film is the better choice</h2>
+<h2>Where code is the better choice</h2>
 <ul>
 <li><strong>Exact words on screen.</strong> Text is set in a real font from a string in the code. blink&#39;s terminal shows real commands typed in JetBrains Mono, and your product&#39;s name appears exactly as you write it.</li>
 <li><strong>One world across every shot.</strong> In blink, the cursor is one object in one scene, so it is the same cursor in every shot it appears in.</li>
 <li><strong>Timing to the frame.</strong> Every move is a function of time, and every sound lands on the frame the cue sheet gives it.</li>
 <li><strong>Small changes stay small.</strong> Change one value and render again; everything else is built exactly as before.</li>
-<li><strong>A film you can read.</strong> blink&#39;s code is public and MIT licensed, and a commissioned film comes with the code that made it.</li>
 </ul>
-<h2>The trade-offs</h2>
+<h2>How we choose</h2>
+<p>We start from the story. Code suits a film that needs exact text, one consistent world or timing to the frame. Image and video models suit one that needs real-looking people, animals or places, or a look that is quicker to find by generating than by building.</p>
+<p>Either way, AI makes the sound as well. blink&#39;s score is one Eleven Music composition, planned section by section against the edit, and its 46 sound effects, the cursor&#39;s chirps included, come from the ElevenLabs sound effects API. The code controls the timing: the Blender build writes a cue sheet, and a script places all 71 sound events on their frames. <a href="/how/scoring-with-eleven-music/">Scoring with Eleven Music</a> and <a href="/how/sound-cue-sheet/">the sound cue sheet</a> go into the detail.</p>
+<h2>Making it yourself or commissioning it</h2>
+<p>The tools are open to anyone: you can describe a shot to a video model, or ask an AI model to write a Blender script. What a commission adds is direction and finish.</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
-<th>Trade-off</th>
-<th>AI video generator</th>
-<th>Code-made film</th>
+<th></th>
+<th>Making it yourself</th>
+<th>Commissioning Compilm</th>
 </tr>
 </thead>
 <tbody><tr>
-<td>Control</td>
-<td>You steer with prompts and references; the model fills in the rest</td>
-<td>Every value is written in the code; nothing is filled in at render time</td>
+<td>Story</td>
+<td>Yours to write</td>
+<td>For a teaser or launch film, written for your launch and approved before anything is made</td>
 </tr>
 <tr>
-<td>Consistency</td>
-<td>Features such as reference images help hold a look across clips</td>
-<td>One scene and one set of objects for every shot</td>
+<td>Tools</td>
+<td>Whichever you can use</td>
+<td>Whichever give the best result for the film, from code and Blender to image and video models</td>
 </tr>
 <tr>
-<td>Editability</td>
-<td>Change the prompt, or use the tool&#39;s editing features, and generate again</td>
-<td>Change the code and render again; the rest stays as it was</td>
+<td>Sound</td>
+<td>Yours to find or generate</td>
+<td>Original music and sound in the teaser and the launch film</td>
+</tr>
+<tr>
+<td>Changes</td>
+<td>As many as your time allows</td>
+<td>1 round in a teaser, 2 in a launch film; an extra round is $99</td>
 </tr>
 <tr>
 <td>Cost</td>
@@ -161,15 +167,20 @@
 <td>Each clip is quick to generate; the time goes into trying versions</td>
 <td>2 days to 2 weeks, depending on the package</td>
 </tr>
+<tr>
+<td>What you keep</td>
+<td>Your own files</td>
+<td>The film in the formats you need, and the source files that made it</td>
+</tr>
 </tbody></table></div>
-<h2>Using both</h2>
-<p>A launch can use both: generated clips for quick posts, and a code-made film for the main announcement. They answer different needs, and neither replaces the other.</p>
+<h2>Open source, so you can check</h2>
+<p>Every Compilm original is open source. The code, prompts, project files and settings behind each one are on <a href="https://github.com/apoorvdarshan/compilm" rel="noopener">GitHub</a>. The code is under the MIT licence and the films themselves under CC BY 4.0, so anyone may share and remix them with credit to Compilm. You can read how blink was made, line by line, before you commission anything, or build on it yourself. A commissioned film stays private unless you want it shown, and you still receive the source files that made it.</p>
 <h2>Four questions to decide</h2>
 <ol>
-<li><strong>Does the video need real-looking people?</strong> A generator, or a camera, will do that better.</li>
+<li><strong>Does the video need real-looking people?</strong> A generator, or a camera, will do that better than code.</li>
 <li><strong>Must exact words appear, such as a name or a command?</strong> Code sets them from the exact text you give it.</li>
 <li><strong>Will you want to change it later, one detail at a time?</strong> Code keeps each change small.</li>
-<li><strong>Do you need it today?</strong> Use a generator.</li>
+<li><strong>Do you need it today?</strong> Make it yourself with a generator. Our shortest package takes 2 days.</li>
 </ol>
       </div>
 
@@ -183,8 +194,8 @@
     <section class="section wrap" aria-labelledby="related-title">
       <h2 class="section-title" id="related-title">Related</h2>
       <ul class="cards">
-        <li><a href="/compare/code-made-film-vs-motion-graphics/"><strong>Code-made film vs motion graphics</strong><span>What separates a film written in code from motion graphics, and when each is the better choice for a launch video.</span></a></li>
-        <li><a href="/blog/why-make-films-in-code/"><strong>Why we make films in code</strong><span>The reasons behind making films entirely in code, and the honest limits of working this way.</span></a></li>
+        <li><a href="/compare/code-made-film-vs-motion-graphics/"><strong>AI-made film vs motion graphics</strong><span>What separates a short film made with AI from motion graphics, and when each is the better choice for a launch video.</span></a></li>
+        <li><a href="/blog/why-make-films-in-code/"><strong>Why we made films in code</strong><span>The reasons Compilm's first films were made entirely in code, and the honest limits of working this way.</span></a></li>
         <li><a href="/how/sound-cue-sheet/"><strong>The sound cue sheet: 71 sounds placed on their frames</strong><span>The build writes down when every sound happens, and a 77-line script turns that list into the finished mix.</span></a></li>
         <li><a href="/films/blink/"><strong>blink</strong><span>A terminal cursor escapes the laptop for one night: 84 seconds, made entirely in code by Claude Opus 5.5 in Python with Blender.</span></a></li>
       </ul>
@@ -192,7 +203,7 @@
     <section class="section wrap cta" aria-labelledby="cta-title">
       <h2 class="section-title" id="cta-title">Commission a film</h2>
       <div class="prose">
-        <p>We make short films for launches, entirely in code. Packages start at $149, from a five-second title sting to a 90-second launch film.</p>
+        <p>We make short films for launches with AI. Packages start at $149, from a five-second title sting to a 90-second launch film.</p>
       </div>
       <div class="actions">
         <a class="button" href="mailto:apoorvdarshan@gmail.com?subject=Commission%20a%20Compilm%20film">Email us</a>

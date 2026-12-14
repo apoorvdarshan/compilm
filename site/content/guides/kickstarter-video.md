@@ -5,7 +5,7 @@ path: /guides/kickstarter-video/
 section: guides
 summary: "What Kickstarter's help centre says about the project video and the vertical Discovery Mode video."
 published: 2026-12-13
-updated: 2026-12-13
+updated: 2026-12-14
 related: [/for/crowdfunding/, /guides/cutting-a-vertical-version/, /work/launch-film/, /guides/captions-and-subtitles/]
 faq:
   - q: "Is a video required on Kickstarter?"
@@ -31,9 +31,9 @@ To help backers discover projects in its iOS and Android apps, Kickstarter recom
 
 Kickstarter's advice: keep it short and simple, between 60 and 90 seconds, with clear audio. If you adapt it from the horizontal video, make sure faces, products and on-screen text are not cut off.
 
-## Where a film made in code fits
+## Where a short film fits
 
-The project video usually needs the creators on camera and, for hardware, the product. A short film made in code can open it, or serve as the Discovery Mode video, where a story about the project earns the tap. See [launch films for crowdfunding](/for/crowdfunding/).
+The project video usually needs the creators on camera and, for hardware, the product. A short film can open it, or serve as the Discovery Mode video, where a story about the project earns the tap. See [launch films for crowdfunding](/for/crowdfunding/).
 
 ## Cut the vertical properly
 

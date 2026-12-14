@@ -19,6 +19,7 @@ language: "Python"
 stack: "Blender 5.3 and Cycles; ffmpeg; ElevenLabs for sound"
 code: https://github.com/apoorvdarshan/compilm/tree/main/films/satellite
 synopsis: "A communications satellite hangs over the night side of the Earth, listening to the world's radio voices. Then the lights go out, one country after another, until it is alone. It keeps searching. In the dark, far below, one light comes on."
+credit: "Made entirely in code by Claude Opus 5.5, directed by Apoorv Darshan. Sound by ElevenLabs."
 faq:
   - q: "Who made satellite?"
     a: "satellite was made entirely in code by Claude Opus 5.5 and directed by Apoorv Darshan. Nothing in it was modelled, painted or keyframed by hand."

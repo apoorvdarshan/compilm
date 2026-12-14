@@ -6,7 +6,7 @@ section: guides
 h1: "Launch video checklist"
 summary: "A step-by-step checklist for a launch video, from the brief to launch day, with the platform numbers that matter at each step."
 published: 2026-12-09
-updated: 2026-12-09
+updated: 2026-12-14
 related: [/guides/launch-video-sizes/, /guides/launch-video-length/, /guides/product-hunt-launch-video/, /work/launch-film/]
 faq:
   - q: "How early should the launch film be finished?"
@@ -123,4 +123,4 @@ LinkedIn posts let you upload your own thumbnail, though LinkedIn publishes no s
 - Open every post on a phone with the sound off, then with it on.
 - Play the video on the Product Hunt page itself.
 - Check that captions appear on X, LinkedIn and YouTube.
-- Keep the masters, the caption file and the thumbnails in one place for later posts. Compilm clients receive the film in the formats they need along with the code that made it.
+- Keep the masters, the caption file and the thumbnails in one place for later posts. Compilm clients receive the film in the formats they need along with the source files that made it.

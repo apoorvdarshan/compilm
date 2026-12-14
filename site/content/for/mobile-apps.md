@@ -1,11 +1,11 @@
 ---
 title: "Launch films for mobile apps"
-description: "Where a code-made film fits a mobile app launch: social, your website, Product Hunt and ads. Not App Store previews, which must be captured from the app."
+description: "Where an AI-made film fits a mobile app launch: social, your website, Product Hunt and ads. Not App Store previews, which must be captured from the app."
 path: /for/mobile-apps/
 section: for
 summary: "Why a mobile app's launch film goes on social, the website, Product Hunt and ads, and stays out of the store listings."
 published: 2026-12-09
-updated: 2026-12-09
+updated: 2026-12-14
 related: [/for/app-launches/, /guides/instagram-reels-specs/, /guides/launch-video-sizes/, /work/teaser/, /for/product-hunt/]
 faq:
   - q: "Can the film be our App Store preview?"
@@ -15,7 +15,7 @@ faq:
   - q: "Can we run the film as a paid ad?"
     a: "Yes, on social platforms that take video ads. List each placement in your brief so the right shapes are delivered."
   - q: "Our app isn't out yet. Is it too early for a film?"
-    a: "No. A film is about what the app is for, so it can be made before the store listing is ready. A teaser suits pre-registration and waitlists."
+    a: "No. A film is about what the app is for, so it can be made before the store listing is ready, and it stays private until you post it. A teaser suits pre-registration and waitlists."
 sources:
   - title: "App Review Guidelines, 2.3 Accurate Metadata (Apple Developer)"
     url: "https://developer.apple.com/app-store/review/guidelines/#accurate-metadata"

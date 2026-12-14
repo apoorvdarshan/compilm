@@ -1,17 +1,17 @@
 ---
 title: "Launch films for games"
-description: "Steam recommends gameplay first. A film made in code fits the announcement teaser, a cinematic trailer after the gameplay one, and a studio sting."
+description: "Steam recommends gameplay first. A film made with AI fits the announcement teaser, a cinematic trailer after the gameplay one, and a studio sting."
 path: /for/games/
 section: for
-summary: "Where a code-made film fits a game's launch: announcement teasers, cinematic trailers placed after gameplay, and studio stings."
+summary: "Where an AI-made film fits a game's launch: announcement teasers, cinematic trailers placed after gameplay, and studio stings."
 published: 2026-12-09
-updated: 2026-12-09
+updated: 2026-12-14
 related: [/work/teaser/, /work/launch-film/, /films/blink/, /guides/youtube-launch-video/, /how/cameras-in-code/]
 faq:
   - q: "Can a Compilm film be our first Steam trailer?"
     a: "We'd advise against it. Valve recommends that the first trailer be primarily gameplay, and Steam builds its microtrailer from the first video on the page. Put the film after your gameplay trailer."
   - q: "Can the film use our game's characters and art?"
-    a: "Not as they are. Nothing in a Compilm film is modelled or painted by hand, so the film builds its own world in code. That suits teasers, cinematics and stings more than anything that must match the game exactly."
+    a: "Not as they are. The film builds its own version of your world rather than reusing your game's assets, which suits teasers, cinematics and stings more than anything that must match the game exactly."
   - q: "Will it be at a frame rate Steam accepts?"
     a: "Steam asks for 30 or 60 frames per second, and blink was rendered at 24. Name Steam in your brief so the film is planned for it."
 sources:
@@ -31,9 +31,9 @@ Players want to see the game. Valve's Steamworks documentation says most Steam u
 
 The Steam store page and its wishlists, Steam Next Fest demos, itch.io, YouTube trailers, TikTok and Shorts clips, X and Bluesky, and the game's Discord. The store page is where people decide. The feeds are where they first hear of you. Discord is where the people who already care wait for news.
 
-## What a code-made film can be
+## What an AI-made film can be
 
-Nothing in a Compilm film is modelled or painted by hand, so the film builds its own version of your world in code rather than reusing your game's assets. That points it at three jobs:
+A Compilm film is made by AI, which builds its own version of your world instead of reusing your game's assets. That points it at three jobs:
 
 - the **announcement teaser**, which Steam describes as a short video that teases the title, often without showing much of the game;
 - a **cinematic trailer**, one of Steam's trailer categories, placed after your gameplay trailer;
