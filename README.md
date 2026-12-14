@@ -1,9 +1,9 @@
 <p align="center">
-  <a href="https://www.youtube.com/@compilm"><img src=".github/readme/hero.gif" width="100%" alt="Compilm: short films made entirely in code. Moments from four, seed, satellite and blink"></a>
+  <a href="https://www.youtube.com/@compilm"><img src=".github/readme/hero.gif" width="100%" alt="Compilm: every film AI-made, every original open source. Moments from four, seed, satellite and blink"></a>
 </p>
 
-<p align="center"><b>A film studio where every frame is code.</b><br>
-Nothing is modelled, painted or keyframed by hand. AI writes the code that builds every set, light and camera move,<br>and every frame is rendered one by one. Directed by <a href="https://apoorvdarshan.com">Apoorv Darshan</a>.</p>
+<p align="center"><b>Every film AI-made. Every original open source.</b><br>
+AI makes every Compilm film, with whatever gives the best result: code, Blender, AI image, video and voice models.<br>Every original film is open source, down to the code, prompts and project files. Commissions stay private. Directed by <a href="https://apoorvdarshan.com">Apoorv Darshan</a>.</p>
 
 <p align="center">
   <a href="https://compilm.com"><img src="https://img.shields.io/badge/website-compilm.com-000000?style=for-the-badge" alt="Website"></a>
@@ -13,7 +13,7 @@ Nothing is modelled, painted or keyframed by hand. AI writes the code that build
   <a href="https://www.linkedin.com/company/compilm"><img src="https://img.shields.io/badge/LinkedIn-Compilm-0A66C2?style=for-the-badge" alt="LinkedIn"></a>
 </p>
 
-<p align="center"><a href="#-the-films">The films</a> · <a href="#-how-a-film-is-made-in-code">How it's made</a> · <a href="#-commission-a-film">Commission a film</a> · <a href="#-whats-in-this-repository">The code</a></p>
+<p align="center"><a href="#-the-films">The films</a> · <a href="#-how-a-film-is-made">How it's made</a> · <a href="#-commission-a-film">Commission a film</a> · <a href="#-whats-in-this-repository">The code</a></p>
 
 ## 🎞 The films
 
@@ -64,17 +64,17 @@ Nothing is modelled, painted or keyframed by hand. AI writes the code that build
 
 Every film's sound comes from ElevenLabs, and ffmpeg makes the final encode. Each film's folder has a README that explains how to build and render it.
 
-## 🧪 How a film is made in code
+## 🧪 How a film is made
 
+- **AI does the making.** AI models write the code, build the sets and characters, and make the images, video, voices and music, with whichever tools give the best result. The films so far (blink, satellite, seed, four and …anyway) were made entirely in code: Python driving Blender, or Three.js.
 - **One clock.** Every frame is a function of its time: shots, cameras, acting, light and sound all read the same timeline, so any frame can be rendered on its own.
-- **No hand work.** Sets, characters, materials and cameras are built by scripts. The only downloads are fonts, the Three.js library (for seed and …anyway) and, for …anyway, surface textures from Poly Haven (CC0).
-- **Readable.** Every film can be built again from this repository, changed like software, and read line by line.
+- **Open source.** Every original film can be built again from this repository, changed like software, and read line by line. Downloads are kept to a minimum and listed with each film: fonts, the Three.js library (for seed and …anyway) and, for …anyway, surface textures from Poly Haven (CC0).
 
 The details, with excerpts from the code, are on the website: [How it's made](https://compilm.com/how/) (for example [the mirror in four](https://compilm.com/how/four-the-mirror/) or [a maple grown through a thousand years](https://compilm.com/how/seed-tree-through-a-thousand-years/)).
 
 ## ✉️ Commission a film
 
-We make short films for launches, entirely in code, and you get the film in every format you need plus the code that made it.
+We make short films for launches with AI, and you get the film in every format you need plus the source files that made it. Commissions stay private unless you want them shown.
 
 | Package | Price | Length | Ready in |
 | --- | --- | --- | --- |
@@ -131,6 +131,12 @@ Short links, set in `site/public/_redirects`:
 
 ## 📜 Licences
 
-blink's code is MIT licensed (`films/blink/LICENSE`). No licence is stated for the other films' code. The fonts are used under the SIL Open Font License: JetBrains Mono and Instrument Sans (`films/blink/LICENSES/`, `site/public/fonts/`), and the fonts in `films/anyway/assets/fonts/`, each next to its licence. …anyway's textures are from Poly Haven, under CC0.
+Every Compilm original is open source:
+
+- **Code** (the films' scripts and shaders, and the website's source): [MIT](LICENSE).
+- **Films** (the videos, stills, sound, music and artwork in this repository and on compilm.com): [CC BY 4.0](LICENSE-FILMS.md). Share and remix them, with credit to Compilm.
+- **Other people's work** keeps its own licence: the fonts under the SIL Open Font License (JetBrains Mono and Instrument Sans in `films/blink/LICENSES/` and `site/public/fonts/`, and the fonts in `films/anyway/assets/fonts/`, each next to its licence) and …anyway's textures from Poly Haven (CC0).
+
+Client commissions are not in this repository and are not covered by these licences.
 
 <p align="center"><sub>If you'd like to see more films, <a href="https://ko-fi.com/apoorvdarshan">buy us a coffee</a>.</sub></p>
