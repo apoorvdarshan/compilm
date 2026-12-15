@@ -123,6 +123,8 @@ const FOOTER = `  <footer class="site-footer">
         <li><a href="https://ko-fi.com/apoorvdarshan">Ko-fi</a></li>
       </ul>
       <p>© 2026 Compilm. Directed by <a href="https://apoorvdarshan.com">Apoorv Darshan</a>.</p>
+      <p class="footer-visits" data-visits hidden></p>
+      <script src="/visits.js" defer></script>
     </div>
   </footer>`
 
