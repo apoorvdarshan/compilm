@@ -3,7 +3,7 @@
 </p>
 
 <p align="center"><b>Every film AI-made. Every original open source.</b><br>
-Compilm makes AI short films. Watch an original, explore its code and prompts, or render a scene yourself.<br>We publish the project files for every original and keep commissions private. Directed by <a href="https://apoorvdarshan.com">Apoorv Darshan</a>.</p>
+AI makes every Compilm film, with whatever gives the best result: code, Blender, AI image, video and voice models.<br>Every original film is open source, down to the code, prompts and project files. Commissions stay private. Directed by <a href="https://apoorvdarshan.com">Apoorv Darshan</a>.</p>
 
 <p align="center">
   <a href="https://compilm.com"><img src="https://img.shields.io/badge/website-compilm.com-000000?style=for-the-badge" alt="Website"></a>
@@ -13,7 +13,7 @@ Compilm makes AI short films. Watch an original, explore its code and prompts, o
   <a href="https://www.linkedin.com/company/compilm"><img src="https://img.shields.io/badge/LinkedIn-Compilm-0A66C2?style=for-the-badge" alt="LinkedIn"></a>
 </p>
 
-<p align="center"><a href="#-the-films">The films</a> · <a href="#render-three-stills-from-seed">Render a scene</a> · <a href="#-how-a-film-is-made">How it's made</a> · <a href="#-commission-a-film">Commission a film</a> · <a href="#-whats-in-this-repository">The code</a></p>
+<p align="center"><a href="#-the-films">The films</a> · <a href="#-how-a-film-is-made">How it's made</a> · <a href="#-commission-a-film">Commission a film</a> · <a href="#-whats-in-this-repository">The code</a></p>
 
 ## 🎞 The films
 
@@ -64,32 +64,9 @@ Compilm makes AI short films. Watch an original, explore its code and prompts, o
 
 Every film's sound comes from ElevenLabs, and ffmpeg makes the final encode. Each film's folder has a README that explains how to build and render it.
 
-## Render three stills from seed
-
-[Watch *seed*](https://youtu.be/9URHbIkW48c), then see how the same street changes over a thousand years. The renderer can jump straight to any second of the film. On a Mac with Git, Node.js, npm and Google Chrome, run:
-
-```sh
-git clone --depth 1 --filter=blob:none --sparse https://github.com/apoorvdarshan/compilm.git
-cd compilm
-git sparse-checkout set films/seed
-cd films/seed/three
-npm install
-node render.mjs --t=3,33,70 --scale=0.5 --samples=4 --out=out/stills
-```
-
-Open `out/stills/` in the current folder to compare the three PNGs:
-
-| Film time | Still | What to look for |
-| --- | --- | --- |
-| 0:03 | `f00073.png` | The empty street at dawn, before the seed arrives |
-| 0:33 | `f00793.png` | A young maple and grass pushing through cracks |
-| 1:10 | `f01681.png` | Morning light in the forest a thousand years later |
-
-Try `--t=39` for the autumn storm. The [story clock](films/seed/three/src/story.js) maps seconds to years and seasons. The [tree code](films/seed/three/src/tree.js) uses the age of each branch to reveal the maple as it grows. See the [full render guide](films/seed/three/README.md) for playback, sound and encoding.
-
 ## 🧪 How a film is made
 
-- **From code to picture.** AI models write the code that builds the sets, moves the characters and places the cameras. For *blink*, *satellite* and *four*, Python drives Blender. For *seed* and *…anyway*, Three.js draws the frames in Chrome. Other tools include AI image, video, voice and music models.
+- **AI does the making.** AI models write the code, build the sets and characters, and make the images, video, voices and music, with whichever tools give the best result. The films so far (blink, satellite, seed, four and …anyway) were made entirely in code: Python driving Blender, or Three.js.
 - **One clock.** Every frame is a function of its time: shots, cameras, acting, light and sound all read the same timeline, so any frame can be rendered on its own.
 - **Open source.** Every original film can be built again from this repository, changed like software, and read line by line. Downloads are kept to a minimum and listed with each film: fonts, the Three.js library (for seed and …anyway) and, for …anyway, surface textures from Poly Haven (CC0).
 
@@ -106,7 +83,7 @@ We make short films for launches with AI, and you get the film in every format y
 | [Launch film](https://compilm.com/work/launch-film/) | $1,499 | 60–90 s | 2 weeks |
 | [Custom](https://compilm.com/work/custom/) | Quote | Longer films or a series | Quoted |
 
-Book on [the website](https://compilm.com/work/), email apoorvdarshan@gmail.com, or hire us on [Upwork](https://www.upwork.com/freelancers/apoorvdarshan) or [Contra](https://contra.com/apoorvxi/services).
+Book on the website, email apoorvdarshan@gmail.com, or hire us on [Upwork](https://www.upwork.com/freelancers/apoorvdarshan) or [Contra](https://contra.com/apoorvxi/services).
 
 ## 📁 What's in this repository
 
@@ -134,7 +111,7 @@ npm run deploy    # build, deploy to compilm.com, then ping IndexNow with recent
 Most pages (films, packages, guides, how it's made, glossary, FAQ, blog) are Markdown files in `site/content/`.
 `site/scripts/build.mjs` turns them into HTML in `site/public/`, keeps the header and footer of the
 hand-written pages (`index.html`, `work/index.html`, `404.html`) in sync, and regenerates `sitemap.xml`.
-See the [content guide](site/content/README.md) for the format, writing rules and fact sheet.
+The format, writing rules and fact sheet are in `site/content/README.md`.
 
 Short links, set in `site/public/_redirects`:
 
