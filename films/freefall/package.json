@@ -1,0 +1,12 @@
+{
+  "name": "compilm-free-fall",
+  "private": true,
+  "type": "module",
+  "description": "Free Fall, an original portrait cartoon by Compilm",
+  "dependencies": {
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.27.4"
+  }
+}
