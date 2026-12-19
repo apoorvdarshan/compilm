@@ -204,6 +204,23 @@ Apoorv Darshan. Website https://compilm.com.
   from VSCO 2 CE. Synthesised effects and eight reworked ElevenLabs clips from four and …anyway. Stereo
   master at 48 kHz, -14.6 LUFS. Stills: `/images/freefall/still-451.jpg`, `still-583.jpg`, `still-1138.jpg`.
 
+**Eyes** (the seventh Compilm original):
+- 46 seconds, 30 fps, 1,380 frames, 1080×1920 (9:16), stereo, no dialogue, loops. Anime horror with nothing bloody.
+  Flashing images at 6.2, 16.9, 25.2 and 35 seconds. Directed by Apoorv Darshan. Claude Fable 5.2 worked with a
+  team of parallel AI agents (twenty in the first wave). Watch: https://www.youtube.com/shorts/7yLATkzsqY4.
+  Source: https://github.com/apoorvdarshan/compilm/tree/main/films/eyes
+- Story: a girl scratches an itch in her palm, and an eye opens there and looks at her. Then eyes open on her
+  bedroom walls, in the corridor, on a neon street in the rain and across the whole sky. The moon is an eye and
+  pins her in a beam of light. She squeezes her eyes shut. In the dark her eye opens again, and as we pull back it
+  is the eye in someone else's palm, with a fingernail coming to scratch it.
+- 10 shots in Three.js 0.187.0 and GLSL. Every picture is drawn in code: no image files or 3D models. Each eye is
+  one quad whose fragment shader draws the lids, ball and iris; a sky of thousands is one instanced draw. The palm
+  and ending shots are cel animation made of distance shapes in fragment shaders. WebKit drew each frame as the
+  average of 12 exposures.
+- Sound: no dialogue. The score is synthesised in Python. The effects are synthesised too, apart from five short
+  recordings reused from four. Stereo mix at 48 kHz, about -14 LUFS. Stills: `/images/eyes/still-205.jpg`,
+  `still-1038.jpg`, `still-1071.jpg` (1080×1920). `/images/eyes/dev.jpg` (1500×630) is the cover of the DEV article.
+
 **Packages** (prices in US dollars; 50% to start, 50% on delivery, except the title sting, which is paid in
 full when you book; the client gets the finished film in the formats they need and the source files that made it,
 and the film stays private unless the client wants it shown):
@@ -228,7 +245,7 @@ page; Contra only loads it on the sites allowed in its embed settings (compilm.c
 
 Hubs are generated automatically: `/films/`, `/for/`, `/how/`, `/guides/`, `/compare/`, `/blog/`.
 
-- Films: `/films/anyway/`, `/films/four/`, `/films/seed/`, `/films/satellite/`, `/films/blink/`
+- Films: `/films/eyes/`, `/films/freefall/`, `/films/anyway/`, `/films/four/`, `/films/seed/`, `/films/satellite/`, `/films/blink/`
 - Packages: `/work/title-sting/`, `/work/teaser/`, `/work/launch-film/`, `/work/custom/`
 - Launch films for: `/for/app-launches/`, `/for/saas/`, `/for/product-hunt/`, `/for/open-source/`,
   `/for/ai-startups/`, `/for/developer-tools/`, `/for/mobile-apps/`, `/for/games/`, `/for/crowdfunding/`,

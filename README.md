@@ -20,12 +20,21 @@ AI makes every Compilm film, with whatever gives the best result: code, Blender,
 <table>
   <tr>
     <td width="50%" valign="top">
+      <a href="https://www.youtube.com/shorts/7yLATkzsqY4"><img src=".github/readme/eyes.gif" width="100%" alt="An eye opens in a palm, a girl's eye widens, and the moon opens into an eye in a sky full of eyes"></a>
+      <h3>Eyes <sub>· 46 s · anime horror</sub></h3>
+      She scratches an itch in her palm, and it opens and looks at her. A vertical short that loops, with no dialogue and nothing bloody. It has flashing images.<br><br>
+      <b>Made by</b> Claude Fable 5.2 · <b>Stack</b> Three.js, GLSL + Python<br>
+      <a href="https://www.youtube.com/shorts/7yLATkzsqY4">▶ Watch on YouTube</a> · <a href="films/eyes">Code</a> · <a href="https://compilm.com/films/eyes/">About the film</a>
+    </td>
+    <td width="50%" valign="top">
       <a href="https://www.youtube.com/shorts/dfDwRoJUsfs"><img src=".github/readme/freefall.gif" width="100%" alt="Pip flies with a ginger kitten and crashes a pigeon wedding"></a>
       <h3>Free Fall <sub>· 60 s · cartoon</sub></h3>
       Pip has never flown before. The kitten doesn’t know that. A vertical short with no dialogue and an original orchestral score.<br><br>
       <b>Made by</b> GPT-6.3 Astra Fast · <b>Stack</b> Three.js, GLSL + Python<br>
       <a href="https://www.youtube.com/shorts/dfDwRoJUsfs">▶ Watch on YouTube</a> · <a href="films/freefall">Code</a> · <a href="https://compilm.com/films/freefall/">About the film</a>
     </td>
+  </tr>
+  <tr>
     <td width="50%" valign="top">
       <a href="https://youtu.be/iBwZL4NNGSI"><img src=".github/readme/anyway.gif" width="100%" alt="…anyway in motion"></a>
       <h3>…anyway <sub>· 21 s · anime meme</sub></h3>
@@ -33,8 +42,6 @@ AI makes every Compilm film, with whatever gives the best result: code, Blender,
       <b>Made by</b> Claude Opus 5.5 · <b>Stack</b> JavaScript, GLSL + Three.js<br>
       <a href="https://youtu.be/iBwZL4NNGSI">▶ Watch on YouTube</a> · <a href="films/anyway">Code</a> · <a href="https://compilm.com/films/anyway/">About the film</a>
     </td>
-  </tr>
-  <tr>
     <td width="50%" valign="top">
       <a href="https://youtu.be/KDLIlA7cDzg"><img src=".github/readme/four.gif" width="100%" alt="four in motion"></a>
       <h3>four <sub>· 60 s · anime horror</sub></h3>
@@ -42,6 +49,8 @@ AI makes every Compilm film, with whatever gives the best result: code, Blender,
       <b>Made by</b> Claude Fable 5.2 · <b>Stack</b> Python + Blender 5.3.1, no .blend file<br>
       <a href="https://youtu.be/KDLIlA7cDzg">▶ Watch on YouTube</a> · <a href="films/four">Code</a> · <a href="https://compilm.com/films/four/">About the film</a>
     </td>
+  </tr>
+  <tr>
     <td width="50%" valign="top">
       <a href="https://youtu.be/9URHbIkW48c"><img src=".github/readme/seed.gif" width="100%" alt="seed in motion"></a>
       <h3>seed <sub>· 90 s · a thousand years</sub></h3>
@@ -49,8 +58,6 @@ AI makes every Compilm film, with whatever gives the best result: code, Blender,
       <b>Made by</b> Claude Fable 5.2 · <b>Stack</b> JavaScript, GLSL + Three.js<br>
       <a href="https://youtu.be/9URHbIkW48c">▶ Watch on YouTube</a> · <a href="films/seed/three">Code</a> · <a href="https://compilm.com/films/seed/">About the film</a>
     </td>
-  </tr>
-  <tr>
     <td width="50%" valign="top">
       <a href="https://youtu.be/w-j8NjaFq3w"><img src=".github/readme/satellite.gif" width="100%" alt="satellite in motion"></a>
       <h3>satellite <sub>· 86 s · lights out</sub></h3>
@@ -58,6 +65,8 @@ AI makes every Compilm film, with whatever gives the best result: code, Blender,
       <b>Made by</b> Claude Opus 5.5 · <b>Stack</b> Python + Blender 5.3, Cycles<br>
       <a href="https://youtu.be/w-j8NjaFq3w">▶ Watch on YouTube</a> · <a href="films/satellite">Code</a> · <a href="https://compilm.com/films/satellite/">About the film</a>
     </td>
+  </tr>
+  <tr>
     <td width="50%" valign="top">
       <a href="https://youtu.be/W0XzeUd7pP4"><img src=".github/readme/blink.gif" width="100%" alt="blink in motion"></a>
       <h3>blink <sub>· 84 s · the first film</sub></h3>
@@ -65,14 +74,15 @@ AI makes every Compilm film, with whatever gives the best result: code, Blender,
       <b>Made by</b> Claude Opus 5.5 · <b>Stack</b> Python + Blender 5.3, Cycles<br>
       <a href="https://youtu.be/W0XzeUd7pP4">▶ Watch on YouTube</a> · <a href="films/blink">Code</a> · <a href="https://compilm.com/films/blink/">About the film</a>
     </td>
+    <td width="50%" valign="top"></td>
   </tr>
 </table>
 
-The first five films use ElevenLabs for sound. Free Fall has a [score written in Python](films/freefall/music) and synthesised effects alongside eight reworked clips from earlier films. Each film’s folder explains how to render it and encode the result with FFmpeg.
+The first five films use ElevenLabs for sound. Free Fall has a [score written in Python](films/freefall/music) and synthesised effects alongside eight reworked clips from earlier films. The sound of Eyes is [synthesised in Python](films/eyes/sound), apart from five short recordings from four. Each film’s folder explains how to render it and encode the result with FFmpeg.
 
 ## 🧪 How a film is made
 
-- **AI does the making.** The first five originals were made entirely in code, with Python driving Blender or JavaScript driving Three.js. Free Fall combines 3D animation with four AI-generated [background paintings](films/freefall/art/plates.md).
+- **AI does the making.** The first five originals were made entirely in code, with Python driving Blender or JavaScript driving Three.js. Free Fall combines 3D animation with four AI-generated [background paintings](films/freefall/art/plates.md). Every picture in Eyes is [drawn in code](films/eyes#inside-the-shots), with no image files or 3D models.
 - **One clock.** Every frame is a function of its time: shots, cameras, acting, light and sound all read the same timeline, so any frame can be rendered on its own.
 - **Open source.** You can rebuild and change every original film from this repository. Each film lists the downloads it needs, such as fonts, Three.js, Poly Haven textures for …anyway and orchestral samples for Free Fall.
 
@@ -95,6 +105,7 @@ Book on the website, email apoorvdarshan@gmail.com, or hire us on [Upwork](https
 
 | Folder | What it is |
 | --- | --- |
+| [`films/eyes`](films/eyes) | Eyes: the eye shader, the cel-animated hands, the girl and her sets, the shot timing, the finishing pass, the renderer, the synthesised score and sound effects. |
 | [`films/freefall`](films/freefall) | Free Fall: the characters, sets, shaders, painting prompts, shot timing, renderer, orchestral score and sound effects. |
 | [`films/anyway`](films/anyway) | …anyway: the town, the sea, the ape and the lizard, the effects, the cameras, the finish and the lettering, each piece in its own module; the renderer and the soundtrack. |
 | [`films/four`](films/four) | four: the character, the lift, the layered renderer, the compositor, the Japanese voices, the mix and the subtitles. |
