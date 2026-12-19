@@ -405,6 +405,17 @@ for (const p of pages) for (const k of ['title', 'description']) {
 const known = new Set([...byPath.keys(), ...HUB_BY_PATH.keys(), '/', '/work/'])
 for (const p of pages) {
   for (const r of p.related ?? []) if (!known.has(r)) problems.push(`${p.file}: related path ${r} does not exist`)
+  if (p.section === 'films' && p.path) {
+    const images = new Set([...p.html.matchAll(/<img src="(\/images\/[^"]+)"/g)].map((m) => m[1]))
+    if (p.image) images.add(p.image)
+    for (const size of [960, 1920]) for (const ext of ['jpg', 'webp']) images.add(`/images/${slugOf(p)}-${size}.${ext}`)
+    for (const image of images) {
+      const file = await stat(join(PUBLIC, image)).catch((err) => {
+        if (err.code !== 'ENOENT') throw err
+      })
+      if (!file?.isFile() || !file.size) problems.push(`${p.file}: missing or empty film image ${image}`)
+    }
+  }
   for (const m of p.html.matchAll(/href="(\/[^"#?]*)/g)) {
     const target = m[1].endsWith('/') || m[1].includes('.') ? m[1] : `${m[1]}/`
     if (!known.has(target) && !target.includes('.')) problems.push(`${p.file}: link to ${m[1]} has no page`)

@@ -5,7 +5,7 @@ path: /for/design-tools/
 section: for
 summary: "How a short film can launch a design tool to an audience that judges craft first."
 published: 2026-12-13
-updated: 2026-12-14
+updated: 2026-12-19
 related: [/how/four-colour-ramps/, /how/seed-cartoon-lighting/, /work/launch-film/, /compare/code-made-film-vs-after-effects-templates/]
 faq:
   - q: "Will designers notice it is made with AI?"
@@ -18,7 +18,7 @@ A design tool launches to people who judge everything by its craft. A launch vid
 
 ## Craft you can read
 
-In the Compilm films so far, every decision is explicit in the code: each colour stop, each line weight, each camera move. [four](/films/four/)'s palette lives in one table of colour ramps, and changing the whole film's mood meant editing that table: see [colour ramps per material](/how/four-colour-ramps/). [seed](/films/seed/) shares one lighting model across every surface, with coloured shade and a brush-like edge: see [cartoon light in seed](/how/seed-cartoon-lighting/).
+[four](/films/four/)'s palette lives in one table of colour ramps, and changing the whole film's mood meant editing that table: see [colour ramps per material](/how/four-colour-ramps/). [seed](/films/seed/) shares one lighting model across every surface, with coloured shade and a brush-like edge: see [cartoon light in seed](/how/seed-cartoon-lighting/). For [Free Fall](/films/freefall/), a single harbour painting set the palette for three more views of the town.
 
 ## Your palette, your type
 

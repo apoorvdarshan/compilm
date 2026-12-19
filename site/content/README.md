@@ -193,6 +193,17 @@ Apoorv Darshan. Website https://compilm.com.
   shot on the Apple M4 MacBook Air (no total render time is recorded). Stills: `/images/anyway/still-58.jpg`,
   `still-109`, `still-316`, `still-364`, `still-517` (1080×1920).
 
+**Free Fall** (the sixth Compilm original):
+- 60 seconds, 30 fps, 1,800 frames, 1080×1920 (9:16). Directed by Apoorv Darshan. GPT-6.3 Astra Fast worked
+  with twelve parallel AI agents. Watch: https://www.youtube.com/shorts/dfDwRoJUsfs.
+  Source: https://github.com/apoorvdarshan/compilm/tree/main/films/freefall
+- Story: on his first flight, Pip crashes a wedding, eats a sandwich in mid-air and rescues a kitten.
+- 22 shots in Three.js 0.187.0 and GLSL, with four OpenAI-generated background paintings. WebKit drew each
+  frame with 24 samples. The nine sandwich bites and their sounds follow the same timetable.
+- Sound: no dialogue. The original Python score, *A Hat for the Captain*, uses 266 CC0 orchestral samples
+  from VSCO 2 CE. Synthesised effects and eight reworked ElevenLabs clips from four and …anyway. Stereo
+  master at 48 kHz, -14.6 LUFS. Stills: `/images/freefall/still-451.jpg`, `still-583.jpg`, `still-1138.jpg`.
+
 **Packages** (prices in US dollars; 50% to start, 50% on delivery, except the title sting, which is paid in
 full when you book; the client gets the finished film in the formats they need and the source files that made it,
 and the film stays private unless the client wants it shown):

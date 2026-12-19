@@ -1,19 +1,19 @@
 ---
 title: "What the AI writes, and what the director decides"
-description: "AI makes every Compilm film, so far by writing every line of code. The director picks the story, approves the script and stills, and judges every cut."
+description: "How AI and the director work together on a Compilm film, from choosing a story to building the sets, making the music and judging the cut."
 path: /blog/what-ai-writes-and-what-the-director-decides/
 section: blog
 summary: "How the work on a Compilm film is split between the AI that makes it and the director who decides."
 published: 2026-12-13
-updated: 2026-12-14
+updated: 2026-12-19
 related: [/blog/why-make-films-in-code/, /blog/making-four-what-the-first-cut-got-wrong/, /work/launch-film/]
 ---
 
-AI makes every Compilm film, and the films so far were each made entirely in code that AI wrote. That raises a fair question: what does a person actually do? On every film so far the answer is the same. The AI writes; the director decides.
+AI makes every Compilm film. So what does a director do? In the first cut of *four*, the voices were in sync, the sound was mixed and the lift looked far too inviting for a horror film.
 
 ## What the AI writes
 
-In the films so far, everything that ends up in a film is code the AI wrote: the sets, the characters, the materials, the cameras, the lighting, the renderer, the compositor, the sound mix, the subtitles. It also proposes the story ideas and drafts the script, and it reviews its own frames, sound levels and timing with automatic checks.
+AI proposes stories and drafts the script. For our first five originals it wrote the code for the sets, characters, cameras, lighting and sound mix. For [Free Fall](/films/freefall/), it also generated four background paintings. You can read the [prompts](https://github.com/apoorvdarshan/compilm/blob/main/films/freefall/art/plates.md) that turned a view of the harbour into a reference for the rest of the town.
 
 ## What the director decides
 
@@ -25,7 +25,7 @@ Some things cannot be checked by a script. The AI can measure that a voice line 
 
 ## Credits
 
-The credits of the films so far say it plainly: "made entirely in code by" the model that wrote the film, "directed by" Apoorv Darshan. [blink](/films/blink/) and [satellite](/films/satellite/) were written by Claude Opus 5.5; [seed](/films/seed/) and four by Claude Fable 5.2.
+Apoorv Darshan directs the films. Claude Opus 5.5 made [blink](/films/blink/), [satellite](/films/satellite/) and […anyway](/films/anyway/). Claude Fable 5.2 made [seed](/films/seed/) and [four](/films/four/). GPT-6.3 Astra Fast made [Free Fall](/films/freefall/).
 
 ## For a commissioned film
 

@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://compilm.com/</loc><lastmod>2026-12-15</lastmod></url>
+  <url><loc>https://compilm.com/</loc><lastmod>2026-12-19</lastmod></url>
   <url><loc>https://compilm.com/work/</loc><lastmod>2026-12-15</lastmod></url>
-  <url><loc>https://compilm.com/films/</loc><lastmod>2026-12-13</lastmod></url>
+  <url><loc>https://compilm.com/films/</loc><lastmod>2026-12-19</lastmod></url>
   <url><loc>https://compilm.com/how/</loc><lastmod>2026-12-13</lastmod></url>
-  <url><loc>https://compilm.com/for/</loc><lastmod>2026-12-14</lastmod></url>
-  <url><loc>https://compilm.com/guides/</loc><lastmod>2026-12-14</lastmod></url>
+  <url><loc>https://compilm.com/for/</loc><lastmod>2026-12-19</lastmod></url>
+  <url><loc>https://compilm.com/guides/</loc><lastmod>2026-12-19</lastmod></url>
   <url><loc>https://compilm.com/compare/</loc><lastmod>2026-12-14</lastmod></url>
   <url><loc>https://compilm.com/glossary/</loc><lastmod>2026-12-14</lastmod></url>
-  <url><loc>https://compilm.com/blog/</loc><lastmod>2026-12-14</lastmod></url>
+  <url><loc>https://compilm.com/blog/</loc><lastmod>2026-12-19</lastmod></url>
   <url><loc>https://compilm.com/blog/four-films-four-ways/</loc><lastmod>2026-12-13</lastmod></url>
   <url><loc>https://compilm.com/blog/how-a-compilm-film-is-made-from-pitch-to-premiere/</loc><lastmod>2026-12-14</lastmod></url>
   <url><loc>https://compilm.com/blog/introducing-compilm-and-blink/</loc><lastmod>2026-12-14</lastmod></url>
@@ -17,7 +17,7 @@
   <url><loc>https://compilm.com/blog/introducing-seed/</loc><lastmod>2026-12-13</lastmod></url>
   <url><loc>https://compilm.com/blog/making-four-what-the-first-cut-got-wrong/</loc><lastmod>2026-12-13</lastmod></url>
   <url><loc>https://compilm.com/blog/rendering-films-on-a-laptop/</loc><lastmod>2026-12-13</lastmod></url>
-  <url><loc>https://compilm.com/blog/what-ai-writes-and-what-the-director-decides/</loc><lastmod>2026-12-14</lastmod></url>
+  <url><loc>https://compilm.com/blog/what-ai-writes-and-what-the-director-decides/</loc><lastmod>2026-12-19</lastmod></url>
   <url><loc>https://compilm.com/blog/why-four-is-in-japanese/</loc><lastmod>2026-12-13</lastmod></url>
   <url><loc>https://compilm.com/blog/why-make-films-in-code/</loc><lastmod>2026-12-14</lastmod></url>
   <url><loc>https://compilm.com/compare/blender-python-vs-threejs-for-films/</loc><lastmod>2026-12-13</lastmod></url>
@@ -29,10 +29,11 @@
   <url><loc>https://compilm.com/compare/code-made-film-vs-screen-recorded-demo/</loc><lastmod>2026-12-14</lastmod></url>
   <url><loc>https://compilm.com/compare/code-made-film-vs-stock-footage/</loc><lastmod>2026-12-14</lastmod></url>
   <url><loc>https://compilm.com/compare/path-tracing-vs-real-time-rendering-for-films/</loc><lastmod>2026-12-13</lastmod></url>
-  <url><loc>https://compilm.com/faq/</loc><lastmod>2026-12-14</lastmod></url>
+  <url><loc>https://compilm.com/faq/</loc><lastmod>2026-12-19</lastmod></url>
   <url><loc>https://compilm.com/films/anyway/</loc><lastmod>2026-12-13</lastmod></url>
   <url><loc>https://compilm.com/films/blink/</loc><lastmod>2026-12-11</lastmod></url>
   <url><loc>https://compilm.com/films/four/</loc><lastmod>2026-12-13</lastmod></url>
+  <url><loc>https://compilm.com/films/freefall/</loc><lastmod>2026-12-19</lastmod></url>
   <url><loc>https://compilm.com/films/satellite/</loc><lastmod>2026-12-11</lastmod></url>
   <url><loc>https://compilm.com/films/seed/</loc><lastmod>2026-12-11</lastmod></url>
   <url><loc>https://compilm.com/for/ai-agents/</loc><lastmod>2026-12-14</lastmod></url>
@@ -42,7 +43,7 @@
   <url><loc>https://compilm.com/for/browser-extensions/</loc><lastmod>2026-12-14</lastmod></url>
   <url><loc>https://compilm.com/for/crowdfunding/</loc><lastmod>2026-12-14</lastmod></url>
   <url><loc>https://compilm.com/for/demo-days/</loc><lastmod>2026-12-14</lastmod></url>
-  <url><loc>https://compilm.com/for/design-tools/</loc><lastmod>2026-12-14</lastmod></url>
+  <url><loc>https://compilm.com/for/design-tools/</loc><lastmod>2026-12-19</lastmod></url>
   <url><loc>https://compilm.com/for/developer-tools/</loc><lastmod>2026-12-14</lastmod></url>
   <url><loc>https://compilm.com/for/education/</loc><lastmod>2026-12-14</lastmod></url>
   <url><loc>https://compilm.com/for/events/</loc><lastmod>2026-12-14</lastmod></url>
@@ -95,7 +96,7 @@
   <url><loc>https://compilm.com/guides/loudness-for-social-video/</loc><lastmod>2026-12-14</lastmod></url>
   <url><loc>https://compilm.com/guides/product-hunt-launch-video/</loc><lastmod>2026-12-09</lastmod></url>
   <url><loc>https://compilm.com/guides/reusing-a-launch-film-across-channels/</loc><lastmod>2026-12-14</lastmod></url>
-  <url><loc>https://compilm.com/guides/sound-design-for-launch-videos/</loc><lastmod>2026-12-14</lastmod></url>
+  <url><loc>https://compilm.com/guides/sound-design-for-launch-videos/</loc><lastmod>2026-12-19</lastmod></url>
   <url><loc>https://compilm.com/guides/steam-trailer/</loc><lastmod>2026-12-14</lastmod></url>
   <url><loc>https://compilm.com/guides/storyboarding-a-launch-video/</loc><lastmod>2026-12-13</lastmod></url>
   <url><loc>https://compilm.com/guides/teaser-or-launch-film/</loc><lastmod>2026-12-14</lastmod></url>
