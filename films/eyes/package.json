@@ -1,0 +1,12 @@
+{
+  "name": "compilm-eyes",
+  "private": true,
+  "type": "module",
+  "description": "Eyes, an original anime horror short by Compilm",
+  "dependencies": {
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.27.4"
+  }
+}

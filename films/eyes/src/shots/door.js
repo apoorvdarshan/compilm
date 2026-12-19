@@ -1,0 +1,604 @@
+import * as T from 'three';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {rig,pal} from '../kit/toon.js';
+import {eye,crowd} from '../kit/eye.js';
+import {girl} from '../kit/girl.js';
+import {rng,place,onRect} from '../kit/scatter.js';
+import {lib} from '../kit/glsl.js';
+
+// door, 19.0–20.8. The corridor outside her flat: x −1…1, floor y 0, ceiling y 3,
+// running along z from −15 to 12.5. Her door is in the left wall at z 0, hinged on
+// its far side so it swings into the picture; the door opposite is in the right wall.
+// Picture 1 looks down −z at her door. One frame: it bulges, the room's light leaks
+// round it. Three frames: caught at 30°, at 80°, flat on the wall. It bounces; her
+// shadow lies across the floor; she comes through as a shape against the room, head
+// down, looking back, and past us. Picture 2 starts on the opposite peephole and
+// pulls back to look down +z after her: the eyes open and turn as she passes each
+// door, then ahead of her, the window at the far end last.
+// Flicker: the tubes dip three times in the shot, two frames each, never the whole picture.
+//   node render.mjs --shot=door --t=19.0,19.034,19.067,19.1,19.167,19.3,19.467,19.6,19.97,20.267,20.5,20.77 --scale=.5 --samples=2 --sheet --cols=6 --out=out/door/a
+export const cuts=[19.9];
+const H=3, ZA=-15, ZB=12.5, TUBES=[-9.1,-3.9,1.3,6.5,11.0], deg=Math.PI/180, PI=Math.PI;
+
+// ---- small tools -----------------------------------------------------------
+const V=(x,y,z)=>new T.Vector3(x,y,z), Yax=V(0,1,0), Zax=V(0,0,1);
+const C=(hex,k=1)=>{const c=new T.Color(hex).convertSRGBToLinear();return [c.r*k,c.g*k,c.b*k];};
+const xf=(p,r=[0,0,0])=>new T.Matrix4().compose(V(...p),new T.Quaternion().setFromEuler(new T.Euler(...r)),V(1,1,1));
+const aim=(from,to)=>new T.Quaternion().setFromUnitVectors(from,to.clone().normalize());
+const cl=x=>Math.min(1,Math.max(0,x)), lerp=(a,b,k)=>a+(b-a)*k;
+const ss=(a,b,x)=>{x=cl((x-a)/(b-a));return x*x*(3-2*x);};
+const bump=(x,a,b,c)=>ss(a,b,x)*(1-ss(b,c,x));
+const outBack=(x,c=1.7)=>{x=cl(x)-1;return 1+(c+1)*x*x*x+c*x*x;};
+
+// Everything in the set is merged into a few meshes. A bag collects pieces; each
+// piece carries its colour and what kind of surface it is. `within` nests frames.
+const stack=[new T.Matrix4()], top=()=>stack[stack.length-1];
+const within=(m,fn)=>{stack.push(top().clone().multiply(m));const out=fn();stack.pop();return out;};
+function bag(pre) {
+  const list=[];
+  return {list,
+    add(geo,col,{p=[0,0,0],r=[0,0,0],s=1,q,kind=0,param=0}={}) {
+      const g=geo.index?geo.toNonIndexed():geo.clone(); g.deleteAttribute('uv');
+      const pos=g.attributes.position, n=pos.count, c=new Float32Array(n*3), k=new Float32Array(n*2), v=new T.Vector3();
+      const fixed=typeof col==='function'?null:Array.isArray(col)?col:C(col);
+      for(let i=0;i<n;i++){ c.set(fixed||col(v.fromBufferAttribute(pos,i)),i*3); k[i*2]=kind; k[i*2+1]=param; }
+      g.setAttribute('aC',new T.BufferAttribute(c,3)); g.setAttribute('aK',new T.BufferAttribute(k,2));
+      g.applyMatrix4(top().clone().multiply(new T.Matrix4().compose(V(...p),q||new T.Quaternion().setFromEuler(new T.Euler(...r)),typeof s==='number'?V(s,s,s):V(...s))));
+      if(pre) g.applyMatrix4(pre);
+      list.push(g);
+    },
+    rod(a,b,rad,col,o={}) { const d=V(...b).sub(V(...a)); this.add(new T.CylinderGeometry(rad,rad,d.length(),8),col,{...o,p:V(...a).addScaledVector(d,.5).toArray(),q:aim(Yax,d)}); },
+    geo() { return mergeGeometries(list); }};
+}
+const box=(x,y,z)=>new T.BoxGeometry(x,y,z), cyl=(a,b,h,n=14)=>new T.CylinderGeometry(a,b,h,n), sph=(r,a=14,b=10)=>new T.SphereGeometry(r,a,b),
+  tor=(R,r,arc=PI*2,n=28)=>new T.TorusGeometry(R,r,8,n,arc), lathe=(pts,n=20)=>new T.LatheGeometry(pts.map(p=>new T.Vector2(...p)),n),
+  cap=(r,l)=>new T.CapsuleGeometry(r,l,4,10), disc=(r,n=28)=>new T.CircleGeometry(r,n),
+  pipe=(pts,r,n=24)=>new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(p=>V(...p))),n,r,7);
+
+// ---- the paint: one material for the whole set ------------------------------
+// Kinds: 0 object, 1 wall, 2 floor, 3 ceiling, 4 glowing, 5 fluorescent tube, 6 metal and glass, 7 painted wood.
+// Light is painted, not measured: every lamp makes stepped pools, the floor and
+// the gloss paint mirror the tubes, the end windows and her doorway.
+const paintV=`
+attribute vec3 aC; attribute vec2 aK; uniform float uBulge;
+varying vec3 vN,vW,vC; varying vec2 vK;
+void main(){ vec3 p=position, nn=normal;
+  if(uBulge>0.){ float a=3.1416*clamp(p.z/.89,0.,1.), b=3.1416*clamp(p.y/2.06,0.,1.);   // her door, straining
+    p.x+=uBulge*sin(a)*sin(b); nn-=normal.x*uBulge*vec3(0.,1.525*sin(a)*cos(b),3.53*cos(a)*sin(b)); }
+  vec4 w=modelMatrix*vec4(p,1.); vW=w.xyz; vN=normalize(mat3(modelMatrix)*nn); vC=aC; vK=aK; gl_Position=projectionMatrix*viewMatrix*w; }`;
+const paintF=`
+uniform float uTube[5]; uniform float uTubeZ[5];
+uniform vec2 uMag; uniform float uDoor,uAmber,uOpacity,uT;
+uniform vec4 uHer; uniform vec3 uHerD;      // her: x, z, stride, there · facing x, z, shadow
+uniform vec4 uGl[6]; uniform vec3 uGc[6];   // the nearest eyes, for the floor to mirror
+varying vec3 vN,vW,vC; varying vec2 vK;
+${lib}
+const float H=3.,ZA=-15.,ZB=12.5;
+const vec3 TEAL=vec3(.09,.92,.5), MAG=vec3(1.9,.03,.62), VIO=vec3(.75,.13,1.5), AMB=vec3(.03,.034,.15);
+const vec3 SRC=vec3(-2.9,2.,.5);   // where the room's light comes from: it falls across the floor, away from picture 1's camera
+float band(float v){ return smoothstep(.1,.12,v)*.22+smoothstep(.2,.225,v)*.3+smoothstep(.34,.37,v)*.48; }
+// Her outline, for her shadow and her reflection. p = (forward, up); w narrows the stride seen head-on.
+float fig(vec2 p,float ph,float w){
+  float s=sin(ph*6.2832), c=cos(ph*6.2832);
+  vec2 hip=vec2(0.,.84), sh=vec2(.15*w,1.3);
+  float d=sdSeg(p,hip,sh)-.16;
+  d=min(d,length(p-vec2(.2*w,1.5))-.16);
+  for(int i=0;i<2;i++){ float q=i==0?s:-s, r=i==0?c:-c;
+    vec2 k=hip+.42*vec2(w*sin(.95*q),-cos(.95*q)); float b=.95*q-.5-.9*max(r,0.);
+    d=min(d,min(sdSeg(p,hip,k),sdSeg(p,k,k+.44*vec2(w*sin(b),-cos(b))))-.06);
+    vec2 e=sh+.26*vec2(-w*sin(1.1*q),-.8*cos(1.1*q));
+    d=min(d,min(sdSeg(p,sh,e),sdSeg(p,e,e+.22*vec2(w*cos(.6*q),.3)))-.042);
+  }
+  return d;
+}
+// How much of the room's light she lets past: 0 in her shadow. It is laid along the floor the way the
+// light leaves the room, a third longer than she is tall, so it reads as her before she is through the door.
+float past(vec3 W){
+  if(uHer.w<.5) return 1.;
+  vec2 D=normalize(uHer.xy-SRC.xz), r=W.xz-uHer.xy; float al=dot(r,D), la=dot(r,vec2(-D.y,D.x));
+  if(al<.02) return 1.;
+  float fw=max(abs(uHerD.y),.3), sg=uHerD.y<0.?-1.:1., soft=.015+.028*al;
+  return mix(1.,smoothstep(-soft*.3,soft,fig(vec2(la*sg/1.25,al/1.32),uHer.z,fw)),uHerD.z);
+}
+// Light from her room: only what gets through the doorway, coloured by the eyes inside.
+vec3 doorLight(vec3 W){
+  float s=(-1.-SRC.x)/max(W.x-SRC.x,1e-3); vec3 p=SRC+(W-SRC)*s;
+  float e=.015+.05*max(W.x+1.,0.);
+  float a=smoothstep(.45+e,.45-e,abs(p.z))*smoothstep(2.05+e,2.05-e,p.y)*step(-1.03,W.x);
+  float n=vn(p.zy*vec2(5.,3.2)+3.+uT*.6);
+  vec3 tint=mix(VIO,1.5*lin(hue(.76+.34*floor(n*5.)/5.)),.5);
+  return tint*a*uDoor;
+}
+vec3 lights(vec3 W,vec3 N){
+  vec3 L=AMB;
+  for(int i=0;i<5;i++){
+    vec3 d=vec3(0.,H-.1,clamp(W.z,uTubeZ[i]-.7,uTubeZ[i]+.7))-W; float r=length(d);
+    L+=TEAL*uTube[i]*band((max(dot(N,d/r),0.)*.85+.15)*2.2/(1.+r*r*.9));
+  }
+  for(int i=0;i<2;i++){
+    vec3 d=vec3(0.,2.5,i==0?ZA+.6:ZB-.6)-W; float r=length(d);
+    L+=MAG*uMag[i]*band((max(dot(N,d/r),0.)*.7+.3)*2.6/(1.+r*r*.22));
+  }
+  // her shadow is painted as a shadow: it takes the room's light and most of the tubes' with it
+  float sh=past(W); vec3 dl=doorLight(W);
+  L=L*mix(1.,mix(.13,1.,sh),min(uDoor,1.)*step(.001,dl.r+dl.b))+dl*sh*(.5+.5*max(dot(N,normalize(SRC-W)),0.));
+  // what leaks under her door while it is shut: violet, and every colour the eyes inside are
+  float pool=band(exp(-max(W.x+1.,0.)*2.6)*smoothstep(.56,.3,abs(W.z))*smoothstep(.5,.0,W.y)*(.3+.7*N.y));
+  L+=mix(VIO*1.6,2.8*lin(hue(floor(vn(vec2(W.z/(W.x+1.3)*7.,uT*5.))*9.)/7.+.05)),.62)*uAmber*pool;
+  return L;
+}
+// What a shiny surface sees along a ray.
+vec3 env(vec3 o,vec3 R,float blur){
+  vec3 c=vec3(0.);
+  if(R.y>.02){ float t=(H-.1-o.y)/R.y; vec3 p=o+R*t; float w=.1+blur*(1.+.12*t);
+    for(int i=0;i<5;i++) c+=TEAL*1.7*uTube[i]*smoothstep(w+.07,w-.03,abs(p.x))*smoothstep(.74+w,.68,abs(p.z-uTubeZ[i]));
+    c+=vec3(.004,.04,.035)*step(abs(p.x),1.);
+  }
+  if(abs(R.z)>.02){ float sg=sign(R.z), m=sg<0.?uMag.x:uMag.y; float t=((sg<0.?ZA:ZB)-o.z)/R.z; vec3 p=o+R*t;
+    float inw=step(abs(p.x),1.)*step(0.,p.y)*step(p.y,H);
+    float win=smoothstep(.62+blur,.56,abs(p.x))*smoothstep(.98,1.04,p.y)*smoothstep(2.52,2.46,p.y);
+    c+=inw*(win*vec3(.08,.42,1.2)+MAG*m*(1.2*smoothstep(.34,.1,length(p.xy-vec2(0.,2.74)))+.05));
+  }
+  if(R.x<-.02){ float t=(-1.-o.x)/R.x; vec3 p=o+R*t; c+=VIO*1.5*uDoor*smoothstep(.47,.4,abs(p.z))*smoothstep(2.08,2.,p.y)*step(0.,p.y); }
+  for(int i=0;i<6;i++){ vec3 d=uGl[i].xyz-o; float al=dot(d,R); vec3 pp=d-R*al; pp.y*=.16;
+    c+=uGc[i]*exp(-dot(pp,pp)/(uGl[i].w*uGl[i].w*(1.+blur*30.)))*step(0.,al); }
+  return c;
+}
+vec3 wallCol(vec3 W,vec3 N){
+  float u=abs(N.z)>.5?W.x+31.:W.z; vec2 p=vec2(u,W.y);
+  vec3 lo=lin(vec3(.02,.42,.47)), hi=lin(vec3(.47,.84,.66));
+  vec3 c=W.y<1.22?lo:hi;
+  float damp=fbm(vec2(u*2.6,W.y*.4+7.))+(W.y-2.2)*.22;                  // damp coming down from the pipes
+  c=mix(c,c*vec3(.5,.62,.52)+lin(vec3(.2,.16,.0))*.2,smoothstep(.56,.6,damp)*step(1.3,W.y));
+  float peel=fbm(p*2.1+11.);                                             // paint flaked off in islands
+  c=mix(c,c*.34,smoothstep(.635,.65,peel)); c=mix(c,lin(vec3(.9,.84,.6)),smoothstep(.655,.665,peel));
+  float scr=smoothstep(.6,.72,vn(vec2(u*1.3+2.,W.y*46.)))*smoothstep(.3,.02,abs(W.y-.84));   // handlebars, bags, years
+  c*=1.-.5*scr*smoothstep(.35,.6,fbm(p*vec2(.8,3.)));
+  c*=1.-.6*smoothstep(.48,.6,fbm(vec2(u*4.,W.y*8.)+3.))*smoothstep(.5,.12,W.y);               // kicked and mopped
+  c*=.8+.4*fbm(p*vec2(.7,1.1)+5.);
+  return c;
+}
+vec3 floorCol(vec3 W,out float gloss){
+  vec2 p=vec2(W.x+W.z,W.x-W.z)*2.4, id=floor(p), f=fract(p);
+  float chk=mod(id.x+id.y,2.), r=h21(id);
+  vec3 c=mix(lin(vec3(.9,.86,.66)),lin(vec3(.05,.38,.45)),chk)*(.8+.4*r);
+  c=mix(c,lin(vec3(.86,.34,.45)),(1.-chk)*step(.8,vn(W.xz*70.))*.55);    // terrazzo chips
+  c=mix(c,lin(vec3(.25,.8,.7)),chk*step(.8,vn(W.xz*64.+9.))*.5);
+  float g=min(min(f.x,1.-f.x),min(f.y,1.-f.y)); c*=mix(.28,1.,smoothstep(.02,.05,g));
+  float e=1.-abs(W.x);                                                   // a dark border along each wall, with a pale line
+  c=mix(c,lin(vec3(.03,.2,.28)),step(e,.17)); c=mix(c,lin(vec3(.9,.84,.6)),step(abs(e-.2),.016));
+  float wear=fbm(W.xz*vec2(1.7,.5)+4.);
+  c*=.78+.44*wear;
+  gloss=mix(.45,1.,smoothstep(.35,.6,wear))*(.7+.3*r);
+  return c;
+}
+void main(){
+  vec3 N=normalize(vN)*(gl_FrontFacing?1.:-1.), V=normalize(cameraPosition-vW);
+  float kind=vK.x, nv=max(dot(N,V),0.); vec3 c;
+  vec3 L=lights(vW,N), Lo=mix(L,vec3(dot(L,vec3(.3,.5,.2)))*vec3(.9,1.,1.),.6);   // things keep their own colour
+  if(kind<.5){
+    c=vC*Lo+vC*TEAL*.22*smoothstep(.62,.72,1.-nv);
+  } else if(kind<1.5){
+    vec3 b=wallCol(vW,N)*vC; float low=step(vW.y,1.22);
+    c=b*L+env(vW,reflect(-V,N),.08)*(.02+.55*pow(1.-nv,4.))*mix(.25,1.,low);
+  } else if(kind<2.5){
+    float gloss; vec3 b=floorCol(vW,gloss);
+    vec3 Nf=normalize(vec3((vn(vW.xz*vec2(31.,5.))-.5)*.05,1.,(vn(vW.xz*vec2(7.,29.)+3.)-.5)*.03));
+    float F=(.07+.93*pow(1.-max(V.y,0.),3.5))*gloss;
+    vec3 R=reflect(-V,Nf);
+    c=b*L*(1.-.45*F)+env(vW,R,.035)*F;
+    if(uHer.w>.5){   // her, running upside down in the floor
+      vec2 n=normalize(V.xz+1e-4), sd=vec2(-n.y,n.x); float t=dot(uHer.xy-vW.xz,n)/min(dot(R.xz,n),-1e-3);
+      if(t>0.){ vec3 h=vW+R*t; float lat=dot(h.xz-uHer.xy,sd), side=dot(uHerD.xy,sd);
+        lat+=.022*sin(h.y*21.+uT*11.)+.05*(vn(vW.xz*vec2(11.,3.))-.5)*h.y;
+        float d=fig(vec2(lat*(side<0.?-1.:1.),h.y),uHer.z,max(abs(side),.3));
+        vec3 hc=h.y>.86&&h.y<1.36?lin(vec3(.95,.71,.2))*.4:h.y>1.36?vec3(.003,.02,.04):h.y>.7?vec3(.01,.008,.03):lin(vec3(1.,.82,.74))*.2;
+        c=mix(c,hc,smoothstep(.035,-.03,d)*min(.1+1.05*F,.85)*smoothstep(3.2,.6,h.y)); }
+    }
+  } else if(kind<3.5){
+    vec3 b=lin(vec3(.56,.74,.66))*(.72+.5*fbm(vW.xz*vec2(1.6,.8)));
+    b=mix(b,b*vec3(.55,.5,.36),smoothstep(.6,.66,fbm(vW.xz*vec2(.9,.5)+17.)));   // old leaks
+    c=b*L;
+  } else if(kind<4.5){
+    c=vC*vK.y;
+  } else if(kind<5.5){
+    c=vC*(vec3(.02,.1,.08)+vec3(.55,2.6,1.7)*uTube[int(vK.y+.5)]);
+  } else if(kind>6.5){   // painted wood: brushed grain, chips at the edges
+    vec2 q=abs(N.y)>.5?vW.xz:vec2(vW.x+vW.z,vW.y);
+    vec3 b=vC*(.86+.26*vn(q*vec2(70.,2.6)))*(1.-.34*smoothstep(.64,.67,fbm(q*vec2(17.,11.)+2.)));
+    c=b*Lo+env(vW,reflect(-V,N),.1)*(.02+.4*pow(1.-nv,4.))+vC*TEAL*.2*smoothstep(.62,.72,1.-nv);
+  } else {
+    vec3 R=reflect(-V,N); c=vC*Lo*mix(.3,.9,smoothstep(.34,.38,nv))+(vC*.8+.2)*env(vW,R,.05)*vK.y;
+    c+=vC*TEAL*(.9*smoothstep(.2,.24,R.y)*smoothstep(.62,.58,R.y)+.35*smoothstep(.62,.72,1.-nv));
+  }
+  float d=length(vW-cameraPosition);
+  vec3 hz=mix(vec3(.003,.045,.05),vec3(.1,.006,.07),smoothstep(5.,14.,vW.z>0.?vW.z+2.5:-vW.z));
+  c=mix(hz,c,exp(-.045*d));
+  gl_FragColor=vec4(c,uOpacity);
+}`;
+const glowV=`attribute vec3 aC; varying vec3 vC; void main(){ vC=aC; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`;
+const glowMat=()=>new T.ShaderMaterial({vertexShader:glowV,fragmentShader:`uniform float uGain; varying vec3 vC; void main(){ gl_FragColor=vec4(vC*uGain,1.); }`,
+  uniforms:{uGain:{value:1}},transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide});
+const blobMat=()=>new T.ShaderMaterial({vertexShader:`varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+  fragmentShader:`uniform float uK; varying vec2 vUv; void main(){ float d=length(vUv*2.-1.); gl_FragColor=vec4(.004,.004,.03,smoothstep(1.,.3,d)*uK); }`,
+  uniforms:{uK:{value:.8}},transparent:true,depthWrite:false});
+
+// ---- things in the corridor. Each is drawn against a wall: x out of the wall, y up, z along it.
+const BRASS=0xe6ac3c, CREAM=0xdcd6b4, RED=0xd61f3c, STEEL=0xb4c4c0, GL={kind:6,param:1};
+
+// A panelled door with a transom light, a brass handle, a letter slot, a number
+// plate with no number and a fat brass peephole turned to look down the corridor.
+function door(S,G,Lf,{col,inner=col,glass=0x2a1650,gk=.4,tz=1,leak,mat,ps=1,hz=1,fine}) {
+  const W={kind:7}, B=fine?(x,y,z)=>new T.BoxGeometry(x,y,z,1,Math.max(1,Math.round(y/.15)),Math.max(1,Math.round(z/.1))):box;   // her leaf is cut fine enough to bend
+  for(const s of [-1,1]) S.add(box(.09,2.66,.11),CREAM,{p:[.045,1.33,s*.505],...W});
+  S.add(box(.09,.09,1.12),CREAM,{p:[.045,2.105,0],...W}); S.add(box(.1,.1,1.16),CREAM,{p:[.05,2.61,0],...W});
+  const ped=new T.Shape(); ped.moveTo(-.64,0); ped.lineTo(.64,0); ped.lineTo(.68,.05); ped.lineTo(.52,.05);
+  ped.quadraticCurveTo(0,.24,-.52,.05); ped.lineTo(-.68,.05); ped.closePath();
+  S.add(new T.ExtrudeGeometry(ped,{depth:.1,bevelEnabled:false}),CREAM,{p:[0,2.66,0],r:[0,PI/2,0]});
+  S.add(box(.02,.4,.9),C(glass,gk),{p:[.03,2.355,0],kind:4,param:1});
+  for(const z of [-.15,.15]) S.add(box(.035,.4,.025),CREAM,{p:[.045,2.355,z]});
+  S.add(box(.16,.02,.92),0x7d8c8a,{p:[.06,.01,0],...GL});
+  if(mat){ S.add(box(.44,.016,.68),mat,{p:[.42,.008,0]}); S.add(box(.34,.018,.58),C(mat,.4),{p:[.42,.009,0]}); S.add(box(.2,.02,.44),mat,{p:[.42,.01,0]}); }
+  if(leak) G.add(new T.PlaneGeometry(.8,.84,8,1),v=>{const k=(.4-v.x)/.8;return C(leak,.7*k*k*k);},{p:[.5,.024,0],r:[-PI/2,0,0]});
+  // The leaf: a slab, with stiles and rails standing proud on both faces.
+  Lf.add(B(.022,2.04,.89),C(col,.6),{p:[.046,1.03,0],...W}); Lf.add(B(.022,2.04,.89),C(inner,.6),{p:[.024,1.03,0],...W});
+  for(const [side,c] of [[1,col],[-1,inner]]) {
+    const x=.035+side*.028;
+    for(const z of [-.39,0,.39]) Lf.add(B(.014,2.04,z?.11:.1),c,{p:[x,1.03,z],...W});
+    for(const [y,h] of [[1.975,.15],[.95,.17],[.12,.22]]) Lf.add(B(.014,h,.89),c,{p:[x,y,0],...W});
+    Lf.add(B(.01,.22,.055),BRASS,{p:[x+side*.01,1.02,-.37*hz],...GL});
+    Lf.add(cyl(.012,.012,.05,10),BRASS,{p:[x+side*.035,1.05,-.37*hz],r:[0,0,PI/2],...GL});
+    Lf.add(cap(.012,.11),BRASS,{p:[x+side*.06,1.05,-.31*hz],r:[PI/2,0,0],...GL});
+    Lf.add(cyl(.01,.01,.012,10),0x1a1020,{p:[x+side*.016,.96,-.37*hz],r:[0,0,PI/2]});
+  }
+  Lf.add(B(.008,.19,.82),0x8c9a96,{p:[.074,.115,0],...GL});
+  Lf.add(B(.01,.06,.28),BRASS,{p:[.075,.95,0],...GL}); Lf.add(B(.012,.016,.22),0x140a1a,{p:[.076,.95,0]});
+  Lf.add(B(.01,.1,.17),BRASS,{p:[.075,1.79,0],...GL});
+  for(const z of [-.04,.04]) Lf.add(cyl(.02,.02,.012,10),0x231330,{p:[.077,1.79,z],r:[0,0,PI/2]});
+  if(inner!==col) {   // her side of her own door: a poster, stickers, a jacket hook
+    Lf.add(B(.006,.5,.36),pal.cyan,{p:[-.004,1.5,.02],r:[.06,0,0]}); Lf.add(cyl(.11,.11,.008,20),pal.pink,{p:[-.008,1.56,.02],r:[0,0,PI/2]});
+    Lf.add(B(.008,.1,.3),pal.hoodie,{p:[-.008,1.34,.02],r:[.06,0,0]});
+    for(const [y,z,c,rr] of [[1.1,.2,pal.hoodie,.05],[.86,-.12,pal.pink,.06],[.62,.22,pal.cyan,.045],[1.86,-.3,pal.paper,.04],[.4,-.2,pal.amber,.055]]) Lf.add(cyl(rr,rr,.006,5+((rr*100)|0)%3),c,{p:[-.004,y,z],r:[y*3,0,PI/2]});
+  }
+  const a=50*deg, n=V(Math.cos(a),0,tz*Math.sin(a)), base=V(.066,1.5,0), L=.11*ps, at=k=>base.clone().addScaledVector(n,k);
+  Lf.add(cyl(.165*ps,.165*ps,.014,28),C(BRASS,.7),{p:[.073,1.5,0],r:[0,0,PI/2],...GL});       // its plate, four screws
+  for(let i=0;i<4;i++) Lf.add(cyl(.013*ps,.013*ps,.022,8),0x5a3a12,{p:[.073,1.5+.147*ps*Math.sin(i*PI/2+.6),.147*ps*Math.cos(i*PI/2+.6)],r:[0,0,PI/2]});
+  Lf.add(new T.CylinderGeometry(.1,.135,L,24,1,true),BRASS,{p:at(L/2).toArray(),q:aim(Yax,n),s:[ps,1,ps],...GL});
+  Lf.add(tor(.083,.007),0x1a0c14,{p:at(L+.006).toArray(),q:aim(Zax,n),s:ps});
+  Lf.add(tor(.1,.02),BRASS,{p:at(L).toArray(),q:aim(Zax,n),s:ps,...GL});
+  Lf.add(disc(.1,24),0x0b0a24,{p:at(L-.012).toArray(),q:aim(Zax,n),s:ps,kind:6,param:1.6});
+  if(Lf===S){ // a soft window reflection on the lens
+    const side=V().crossVectors(Yax,n);
+    G.add(disc(.03*ps,14),[.1,.2,.18],{p:at(L+.022*ps).addScaledVector(side,-.034*ps).add(V(0,.04*ps,0)).toArray(),q:aim(Zax,n),s:[1,.5,1]});
+  }
+  return {pos:at(L-.006).applyMatrix4(top()), n:n.clone().transformDirection(top())};
+}
+function bike(S,shadow,col) {
+  const tyre=0x1a1430, bb=[0,.3,-.1], seat=[0,.78,-.24], hT=[0,.86,.34], hB=[0,.7,.38];
+  for(const z of [-.52,.52]) {
+    S.add(tor(.33,.026),tyre,{p:[0,.356,z],r:[0,PI/2,0]}); S.add(tor(.3,.012),STEEL,{p:[0,.356,z],r:[0,PI/2,0],...GL});
+    for(let i=0;i<9;i++){ const a=i/9*PI*2+z; S.rod([0,.356,z],[0,.356+.3*Math.sin(a),z+.3*Math.cos(a)],.004,STEEL); }
+    S.add(tor(.375,.014,PI*.8),col,{p:[0,.356,z],r:[0,PI/2,z<0?.5:.1]});
+    S.add(cyl(.03,.03,.07,10),STEEL,{p:[0,.356,z],r:[0,0,PI/2],...GL});
+  }
+  S.rod(bb,seat,.017,col); S.rod(seat,hT,.016,col); S.rod(bb,hB,.019,col); S.rod(bb,[0,.356,-.52],.012,col); S.rod(seat,[0,.356,-.52],.01,col);
+  S.rod(hB,[0,.356,.52],.014,col); S.rod(hT,hB,.022,col); S.rod(seat,[0,.92,-.28],.012,STEEL); S.rod(hT,[0,1.0,.31],.013,STEEL);
+  S.add(pipe([[-.27,.95,.22],[-.23,1.0,.3],[0,1.0,.31],[.23,1.0,.3],[.27,.95,.22]],.012),STEEL,GL);
+  for(const s of [-1,1]) S.add(cap(.018,.07),tyre,{p:[s*.26,.96,.235],r:[.9,0,-s*.5]});
+  S.add(sph(.1),0x3a1a4a,{p:[0,.93,-.29],s:[.62,.3,1.3]});
+  S.add(tor(.075,.01),STEEL,{p:[.03,.3,-.1],r:[0,PI/2,0],...GL});
+  S.rod([.04,.3,-.1],[.04,.2,-.02],.009,STEEL); S.rod([-.04,.3,-.1],[-.04,.4,-.18],.009,STEEL);
+  S.add(box(.09,.02,.05),tyre,{p:[.09,.2,-.02]}); S.add(box(.09,.02,.05),tyre,{p:[-.09,.4,-.18]});
+  S.add(lathe([[.1,0],[.15,.2]],14),0xe9dcb0,{p:[0,.82,.6]}); S.add(tor(.15,.01),0xe9dcb0,{p:[0,1.02,.6],r:[PI/2,0,0]});
+  S.add(disc(.1,14),0xcdb98a,{p:[0,.822,.6],r:[-PI/2,0,0]});
+  S.add(box(.12,.012,.34),STEEL,{p:[0,.74,-.6]}); S.rod([0,.74,-.74],[0,.356,-.52],.006,STEEL);
+  shadow(0,0,.55,1.7,.7);
+}
+function umbrella(S,col) {
+  S.add(lathe([[0,0],[.012,.02],[.03,.12],[.046,.46],[.03,.72],[.012,.78]],10),col);
+  for(let i=0;i<5;i++){ const a=i/5*PI*2; S.rod([.03*Math.cos(a),.12,.03*Math.sin(a)],[.046*Math.cos(a),.46,.046*Math.sin(a)],.004,C(col,.5)); }
+  S.rod([0,.78,0],[0,.9,0],.008,STEEL); S.add(tor(.03,.008),C(col,.5),{p:[0,.6,0],r:[PI/2,0,0]});
+  S.add(pipe([[0,.9,0],[0,.96,0],[.03,1.0,0],[.07,.975,0],[.075,.92,0]],.013,12),0xf2b632);
+}
+function shoe(S,col,p,ry,boot) { within(xf(p,[0,ry,0]),()=>{
+  S.add(sph(.05),col,{p:[0,.046,.02],s:[.85,.8,2.2]}); S.add(box(.086,.022,.25),0xf3ead8,{p:[0,.011,.02]});
+  if(boot){ S.add(cyl(.05,.044,.26,12),col,{p:[0,.17,-.05]}); S.add(tor(.05,.009),C(col,.55),{p:[0,.3,-.05],r:[PI/2,0,0]}); }
+  else S.add(tor(.034,.012),0xf3ead8,{p:[0,.085,-.04],r:[PI/2,0,0]});
+});}
+function plant(S,shadow,rnd) {
+  S.add(lathe([[0,0],[.14,0],[.2,.3],[.22,.32],[.18,.35],[0,.35]]),pal.magenta);
+  for(let i=0;i<9;i++) within(xf([0,.34,0],[0,i*2.4,0]),()=>within(xf([0,0,0],[.25+.75*rnd(),0,0]),()=>{
+    const l=.35+.5*rnd(), c=i%2?0x1fb07e:0x0c8a70;
+    S.rod([0,0,0],[0,l,0],.008,c); S.add(sph(.13,10,8),c,{p:[0,l+.1,0],s:[1,1.5,.14]});
+  }));
+  shadow(0,0,.7,.7,.6);
+}
+function cabinet(S) {
+  S.add(box(.2,.92,.72),RED,{p:[.1,1.15,0]}); S.add(box(.02,.82,.62),C(RED,.62),{p:[.205,1.15,0]});
+  S.add(disc(.2),0x101a36,{p:[.217,1.22,0],r:[0,PI/2,0],kind:6,param:1.3});
+  S.add(tor(.2,.022),0xf3ead8,{p:[.219,1.22,0],r:[0,PI/2,0]});
+  for(const R of [.14,.09,.04]) S.add(tor(R,.022),0xe8c890,{p:[.222,1.22,0],r:[0,PI/2,0]});   // the hose, coiled
+  S.add(box(.012,.1,.5),0xf3ead8,{p:[.217,.84,0]}); S.add(box(.03,.12,.03),BRASS,{p:[.225,1.22,-.28],...GL});
+  S.add(lathe([[0,0],[.1,0],[.115,.02],[.08,.07],[0,.095]]),RED,{p:[.01,1.92,0],r:[0,0,-PI/2]});      // alarm bell
+  S.add(sph(.022),BRASS,{p:[.12,1.92,0],...GL}); S.add(box(.02,.03,.03),0x231330,{p:[.05,1.8,0]});
+  S.add(lathe([[0,0],[.075,0],[.075,.42],[.05,.5],[.026,.52],[.026,.57],[0,.57]]),RED,{p:[.11,.42,.54]}); // extinguisher
+  S.add(box(.02,.12,.152),0xf3ead8,{p:[.18,.66,.54]}); S.add(tor(.078,.01),0x231330,{p:[.11,.78,.54],r:[PI/2,0,0]});
+  S.add(pipe([[.11,.98,.54],[.16,1.02,.56],[.2,.9,.6],[.19,.7,.62]],.012,12),0x231330);
+  S.add(box(.05,.03,.1),BRASS,{p:[.11,1.0,.54],...GL});
+}
+function board(S,rnd) {
+  S.add(box(.03,.74,1.02),0x7a4a2a,{p:[.015,1.6,0]}); S.add(box(.012,.64,.92),0xc08a50,{p:[.03,1.6,0]});
+  const cols=[0xff7ab0,0xf2e85a,0x6fe0ff,0xf3ead8,0xff9a4a,0x9dff9a];
+  for(let i=0;i<9;i++) S.add(box(.004,.13+.13*rnd(),.1+.11*rnd()),cols[i%6],{p:[.038+.002*i,1.38+.44*rnd(),-.34+.68*rnd()],r:[(rnd()-.5)*.5,0,0]});
+}
+function valve(S) {
+  S.rod([.1,0,0],[.1,2.7,0],.03,RED); S.add(cyl(.047,.047,.14,12),C(RED,.7),{p:[.1,1.1,0]});
+  for(const y of [.5,1.9]) S.add(cyl(.04,.04,.05,12),STEEL,{p:[.1,y,0],...GL});
+  S.rod([.1,1.1,0],[.2,1.1,0],.012,STEEL); S.add(tor(.09,.013),pal.hoodie,{p:[.2,1.1,0],r:[0,PI/2,0]});
+  for(let i=0;i<3;i++){ const a=i/3*PI*2+.4; S.rod([.2,1.1,0],[.2,1.1+.09*Math.sin(a),.09*Math.cos(a)],.008,pal.hoodie); }
+}
+// The end of the corridor: x across, y up, z back into the corridor.
+function endWall(S,G,rnd) {
+  S.add(new T.PlaneGeometry(2,H),0xffffff,{p:[0,H/2,0],kind:1});
+  S.add(box(1.36,1.66,.05),CREAM,{p:[0,1.75,.025]});
+  S.add(box(1.2,1.5,.02),v=>{const k=1-(v.y+.75)/1.5; return [.04+.5*k*k*k,.1+.5*k,.55+.75*k];},{p:[0,1.75,.05],kind:4,param:1});
+  for(let i=0;i<7;i++){ const w=.14+.14*rnd(), h=.15+.45*rnd(), x=-.52+i*.17;   // the block across the street
+    S.add(box(w,h,.012),[.012,.02,.14],{p:[x,1.0+h/2,.058],kind:4,param:1});
+    for(let j=0;j<3;j++) if(rnd()<.6) S.add(box(.03,.045,.01),C([pal.amber,pal.pink,pal.cyan][(rnd()*3)|0],1.6),{p:[x+(rnd()-.5)*w*.6,1.05+rnd()*h*.8,.064],kind:4,param:1});
+  }
+  S.add(box(.05,1.5,.04),CREAM,{p:[0,1.75,.07]}); for(const y of [1.45,2.1]) S.add(box(1.2,.04,.04),CREAM,{p:[0,y,.07]});
+  S.add(box(1.5,.05,.17),CREAM,{p:[0,.93,.085]});
+  for(let i=0;i<10;i++) S.add(cap(.036,.42),0xcfe0d0,{p:[-.45+i*.1,.5,.1]});
+  S.rod([-.6,.24,.1],[.6,.24,.1],.016,STEEL); S.rod([-.5,.76,.1],[.5,.76,.1],.014,STEEL); S.rod([.6,.24,.1],[.6,0,.1],.016,STEEL);
+  S.add(lathe([[0,0],[.19,0],[.18,.06],[.11,.12],[0,.145]]),C(0xff2a8a,2.2),{p:[0,2.74,.01],r:[PI/2,0,0],kind:4,param:1});
+  S.add(tor(.19,.018),0x231330,{p:[0,2.74,.02]}); S.rod([-.19,2.74,.1],[.19,2.74,.1],.008,0x231330);
+  G.add(disc(1.8,40),v=>{const k=(1-v.length()/1.8)**3;return [1.0*k,.02*k,.36*k];},{p:[0,2.74,.03]});
+  G.add(disc(1.5,40),v=>{const k=(1-v.length()/1.5)**3;return [.02*k,.14*k,.42*k];},{p:[0,1.75,.09],s:[1,1.25,1]});
+}
+
+// ---- timing ----------------------------------------------------------------
+// Her door, by the frame: it strains, then is caught at 30°, at 80° and flat against the wall,
+// each held through the shutter. Then it bounces off the wall on its handle, twice, and shudders.
+const POSE=[.03,30*deg,80*deg,160*deg];
+function swing(u) {
+  const f=u*30;
+  if(f<3){ const i=Math.max(0,Math.floor(f)); return lerp(POSE[i],POSE[i+1],ss(.42,1,f-i)); }
+  const w=u-.1; return POSE[3]-.5*Math.abs(Math.sin(PI*w/.2))*Math.exp(-w*6)-.022*Math.sin(w*95)*Math.exp(-w*9)-.1*ss(.4,.75,w);
+}
+// Where she is on the floor (x,z): she hits the door, comes through it, plants, turns and goes flat out.
+const KT=[0,.10,.17,.28,.45,.61,.74,.9], KX=[-1.55,-1.32,-1.0,-.5,-.1,.08,.12,.08], KZ=[.02,.03,.06,.3,.95,1.75,2.45,3.42], KE=.9, VR=4.8;
+function path(u) {
+  if(u>=KE) return [.08*Math.exp(-(u-KE)*1.5),KZ[7]+VR*(u-KE)];
+  if(u<=0) return [KX[0],KZ[0]];
+  let i=0; while(u>KT[i+1]) i++;
+  const s=(u-KT[i])/(KT[i+1]-KT[i]), cr=(K)=>{ const a=K[Math.max(i-1,0)], b=K[i], c=K[i+1], d=K[Math.min(i+2,K.length-1)];
+    return .5*((2*b)+(-a+c)*s+(2*a-5*b+4*c-d)*s*s+(-a+3*b-3*c+d)*s*s*s); };
+  return [cr(KX),cr(KZ)];
+}
+// How far she has run, so her stride matches the floor (the kit's sprint covers 1.73 a cycle).
+const RUN=(()=>{ const out=[0]; let [px,pz]=path(0); for(let i=1;i<=90;i++){ const [x,z]=path(i/100); out.push(out[i-1]+Math.hypot(x-px,z-pz)); px=x; pz=z; } return out; })();
+const ran=u=>{ if(u>=KE) return RUN[90]+VR*(u-KE); const f=cl(u/KE)*90, i=Math.min(89,Math.floor(f)); return lerp(RUN[i],RUN[i+1],f-i); };
+// Picture 2 picks her up as she passes the door opposite, so the eye in it can watch her go.
+const Z2=.9;
+
+export async function build(ctx) {
+  const root=new T.Group(), r=rig(), rnd=rng(19);
+  const U={uTube:{value:[1,1,1,1,1]},uTubeZ:{value:TUBES},uMag:{value:new T.Vector2(1,1)},uDoor:{value:0},uAmber:{value:0},uT:{value:0},
+    uHer:{value:new T.Vector4()},uHerD:{value:V(0,1,1)},uGl:{value:[0,1,2,3,4,5].map(()=>new T.Vector4(0,-9,0,.1))},uGc:{value:[0,1,2,3,4,5].map(()=>V(0,0,0))}};
+  const paint=(opacity=1)=>new T.ShaderMaterial({vertexShader:paintV,fragmentShader:paintF,side:T.DoubleSide,
+    uniforms:{...U,uOpacity:{value:opacity},uBulge:{value:0}},transparent:opacity<1,depthWrite:opacity>=1});
+  const hinge=V(-.965,0,-.45);   // on the far side, so the leaf swings into the picture
+  const S=bag(), G=bag(), Lf=bag(new T.Matrix4().makeTranslation(-hinge.x,0,-hinge.z)), blobs=[];
+  const shadow=(x,z,sx,sz,k)=>{ const g=new T.PlaneGeometry(1,1); g.rotateX(-PI/2); g.scale(sx,1,sz); g.translate(x,.006+.001*blobs.length,z); g.applyMatrix4(top()); blobs.push(g); };
+  const Lw=z=>xf([-1,0,z]), Rw=z=>xf([1,0,z],[0,PI,0]);
+
+  // The shell. The left wall has a hole where her door is.
+  const ZM=(ZA+ZB)/2, ZL=ZB-ZA;
+  S.add(new T.PlaneGeometry(2,ZL),0xffffff,{p:[0,0,ZM],r:[-PI/2,0,0],kind:2});
+  S.add(new T.PlaneGeometry(2,ZL),0xffffff,{p:[0,H,ZM],r:[PI/2,0,0],kind:3});
+  S.add(new T.PlaneGeometry(ZL,H),0xffffff,{p:[1,H/2,ZM],r:[0,-PI/2,0],kind:1});
+  const lw=(z0,z1,y0,y1)=>S.add(new T.PlaneGeometry(z1-z0,y1-y0),0xffffff,{p:[-1,(y0+y1)/2,(z0+z1)/2],r:[0,PI/2,0],kind:1});
+  lw(ZA,-.45,0,H); lw(.45,ZB,0,H); lw(-.45,.45,2.05,H);
+  for(const [x,segs] of [[1,[[ZA,ZB]]],[-1,[[ZA,-.56],[.56,ZB]]]]) for(const [a,b] of segs) {
+    S.add(box(.03,.13,b-a),0x0a3a44,{p:[x*.985,.065,(a+b)/2]}); S.add(box(.035,.05,b-a),0x0d4a52,{p:[x*.9825,1.245,(a+b)/2]});
+    S.add(box(.06,.07,b-a),C(CREAM,.8),{p:[x*.97,H-.035,(a+b)/2]});
+  }
+  for(const s of [-1,1]) S.add(box(.2,2.05,.03),C(CREAM,.8),{p:[-1.1,1.025,s*.465]});
+  S.add(box(.2,.03,.96),C(CREAM,.8),{p:[-1.1,2.065,0]}); S.add(box(.3,.02,.92),0x5a3a2a,{p:[-1.12,-.004,0]});
+  within(xf([0,0,ZA]),()=>endWall(S,G,rnd)); within(xf([0,0,ZB],[0,PI,0]),()=>endWall(S,G,rnd));
+
+  // Her room, as much as the doorway shows: violet walls lit by what is on them, the magenta rug, the bed.
+  const glowWall=v=>{const k=.5+.75*Math.exp(-(v.x*v.x+(v.y+.4)**2)/1.6); return [.24*k,.06*k,.7*k];};
+  S.add(new T.PlaneGeometry(3.6,2.7,10,8),glowWall,{p:[-2.8,1.35,-2.6],kind:4,param:1});
+  S.add(new T.PlaneGeometry(4.8,2.7,10,8),glowWall,{p:[-4.6,1.35,-.2],r:[0,PI/2,0],kind:4,param:1});
+  S.add(new T.PlaneGeometry(3.6,2.7,10,8),glowWall,{p:[-2.8,1.35,2.2],r:[0,PI,0],kind:4,param:1});
+  S.add(new T.PlaneGeometry(3.4,4.8,18,18),v=>Math.hypot(v.x-.6,v.y+.3)<1.05?[.85,.03,.22]:[.2,.06,.42],{p:[-2.9,.001,-.2],r:[-PI/2,0,0],kind:4,param:1});
+  S.add(new T.PlaneGeometry(3.4,4.8),[.1,.03,.3],{p:[-2.9,2.7,-.2],r:[PI/2,0,0],kind:4,param:1});
+  S.add(box(1.5,.5,1.0),[.03,.01,.13],{p:[-3.4,.25,-2.05],kind:4,param:1}); S.add(box(1.4,.14,.95),[.0,.2,.24],{p:[-3.4,.57,-2.05],kind:4,param:1});
+
+  // Doors down both walls. Hers is the leaf that moves; the one opposite carries the first eye.
+  const COLS=[0x1f74a6,0xd69a22,0x6b2f86,0x86c070,0xb3262f,0xe07a3a,0x148a86], GLASS=[[0xffb347,1.3],[0x3a6cff,1.1],[0x2a1650,.5],[0xff5fa2,1.0],[0x2a1650,.4],[0x7fffd0,.9]];
+  const MATS=[pal.magenta,0x2b8a99,pal.hoodie,0x6a2f9b,0], LEAKS=[0xffa030,0,0x3a7cff,0,0xff4f9a,0,0xffa030,0];
+  const peeps=[], four=[]; let hero, n=0;
+  for(let k=-5;k<=4;k++) for(const side of [-1,1]) {
+    const z=k*2.6, her=k===0&&side<0, opp=k===0&&side>0, tz=(z>=-3?-1:1)*(side<0?1:-1); n++;
+    const gl=GLASS[(n*5+k+10)%GLASS.length];
+    const at=within(side<0?Lw(z):Rw(z),()=>door(S,G,her?Lf:S,her?{col:0xe8607a,inner:0xa46ae6,glass:0xb45cff,gk:1.5,tz,hz:-1,fine:true}:opp?{col:0xa3202e,glass:0x2a1650,gk:.45,tz,mat:0x2b8a99}:
+      {col:COLS[(n*3+k+11)%COLS.length],glass:gl[0],gk:gl[1],tz,ps:z>0?Math.min(2.2,1+.15*z):1,leak:LEAKS[(n+k+12)%LEAKS.length]||undefined,mat:MATS[(n*2+k+9)%MATS.length]||undefined}));
+    if(opp) hero=at; else if(!her&&z>-3) (z>0&&z<6?four:peeps).push({...at,z,side});
+  }
+
+  // Things left in the corridor.
+  within(Lw(-1.7),()=>cabinet(S)); within(Rw(3.9),()=>cabinet(S));
+  within(Lw(-2.6),()=>{ within(xf([.14,0,-.72],[0,.3,.2]),()=>umbrella(S,pal.pink)); shoe(S,pal.hoodie,[.3,0,.62],1.2,true); shoe(S,pal.hoodie,[.34,.0,.76],1.45,true);
+    shoe(S,RED,[.52,0,-.2],1.7); shoe(S,RED,[.5,0,-.33],1.5); shadow(.33,.69,.4,.4,.6); shadow(.5,-.26,.4,.36,.5); });
+  within(Rw(2.6),()=>{ within(xf([.13,0,.74],[0,-.3,.2]),()=>umbrella(S,pal.hoodie)); shoe(S,pal.cyan,[.3,0,-.64],1.9,true); shoe(S,pal.cyan,[.36,0,-.78],1.6,true);
+    shoe(S,0xf3ead8,[.5,0,.3],1.4); shoe(S,0xf3ead8,[.52,0,.17],1.75); shadow(.33,-.7,.4,.4,.6); shadow(.5,.24,.4,.36,.5); });
+  within(xf([-1,0,-3.95]).multiply(xf([.47,0,0],[0,0,.17])),()=>bike(S,shadow,0xff5a3c));
+  within(xf([-1,0,4.0]).multiply(xf([.47,0,0],[0,0,.17])),()=>bike(S,shadow,pal.cyan));
+  within(Rw(1.32),()=>board(S,rnd)); within(Rw(-3.9),()=>board(S,rnd));
+  within(Lw(-6.5),()=>valve(S)); within(Lw(6.5),()=>valve(S)); within(Rw(-.98),()=>valve(S));   // the last one stands at the near edge of picture 2
+  within(xf([-.74,0,-9.0]),()=>plant(S,shadow,rnd)); within(xf([.7,0,6.4]),()=>plant(S,shadow,rnd));
+  // Pipes under the ceiling on her side, a conduit and sagging cable on the other.
+  S.rod([-.84,2.8,ZA],[-.84,2.8,ZB],.05,RED); S.rod([-.89,2.67,ZA],[-.89,2.67,ZB],.028,0x7fd8b4);
+  for(let z=-14.3;z<ZB;z+=2.6){ S.add(cyl(.066,.066,.1,12),C(RED,.7),{p:[-.84,2.8,z],r:[PI/2,0,0]}); S.add(box(.2,.3,.02),0x12303a,{p:[-.9,2.78,z+.12]}); }
+  const sag=[[.955,2.8,ZA]]; for(let i=-11;i<=9;i++) sag.push([.955,i%2?2.66:2.93,i*1.3]); sag.push([.955,2.8,ZB]);
+  S.add(pipe(sag,.011,180),0x231330); S.add(pipe(sag.map(([x,y,z])=>[x-.02,y<2.8?y-.09:y-.01,z]),.008,180),RED);
+  for(let k=-5;k<=4;k++) S.add(box(.05,.1,.15),0x9aaaa4,{p:[.97,2.93,k*2.6]});
+  S.rod([.3,H-.02,ZA],[.3,H-.02,ZB],.014,0x9aaaa4);
+  // The lights: twin tubes in a tin batten. Their end caps will be eyes.
+  TUBES.forEach((z,i)=>{
+    S.add(box(.36,.06,1.56),0xd8e6da,{p:[0,H-.03,z]}); S.add(box(.27,.03,1.46),0x9fb2aa,{p:[0,H-.07,z]});
+    S.add(cyl(.05,.05,.03,14),0x9aaaa4,{p:[.3,H-.015,z]});
+    for(const x of [-.075,.075]) { S.add(cyl(.024,.024,1.4,10),[1,1,1],{p:[x,H-.1,z],r:[PI/2,0,0],kind:5,param:i});
+      for(const e of [-1,1]) S.add(cyl(.034,.034,.07,12),0x7f918c,{p:[x,H-.1,z+e*.725],r:[PI/2,0,0]}); }
+  });
+
+  const set=new T.Mesh(S.geo(),paint()); set.frustumCulled=false; root.add(set);
+  const pivot=new T.Group(); pivot.position.copy(hinge); root.add(pivot);
+  const leafGeo=Lf.geo(), leafMat=paint(); pivot.add(new T.Mesh(leafGeo,leafMat));
+  const ghosts=[.5,.32,.16].map(o=>{ const g=new T.Group(); g.position.copy(hinge); const m=new T.Mesh(leafGeo,paint(o)); m.renderOrder=5; g.add(m); root.add(g); return g; });
+  const glow=new T.Mesh(G.geo(),glowMat()); glow.renderOrder=21; glow.frustumCulled=false; root.add(glow);
+  const shade=new T.Mesh(mergeGeometries(blobs),blobMat()); shade.renderOrder=1; root.add(shade);
+  // Light squeezing round the shut door for one frame, and the bloom of the open doorway.
+  // The same light as the room behind it: violet, broken into the colours of the eyes.
+  const Cr=bag(), many=v=>{ const k=Math.floor((v.x+v.y)*9+40), c=new T.Color().setHSL([.78,.0,.83,.52,.9,.08,.74,.33,.86,.58][k%10],1,.6).convertSRGBToLinear(); return [.5+2.4*c.r,.15+2.4*c.g,.8+2.4*c.b]; };
+  Cr.add(new T.PlaneGeometry(.9,.04,14,1),many,{p:[-.9,2.05,0],r:[0,PI/2,0]}); Cr.add(new T.PlaneGeometry(.04,2.04,1,22),many,{p:[-.9,1.03,.455],r:[0,PI/2,0]});
+  Cr.add(new T.PlaneGeometry(.02,2.04,1,22),many,{p:[-.9,1.03,-.455],r:[0,PI/2,0]}); Cr.add(new T.PlaneGeometry(.9,.045,14,1),many,{p:[-.9,.02,0],r:[0,PI/2,0]});
+  Cr.add(disc(.02,10),[2.5,1.2,3],{p:[-.89,.96,.37],r:[0,PI/2,0]});
+  const cracks=new T.Mesh(Cr.geo(),glowMat()); cracks.renderOrder=21; root.add(cracks);
+  const Hz=bag(); Hz.add(disc(1.5,40),v=>{const k=(1-v.length()/1.5)**2;return [.5*k,.12*k,.95*k];},{p:[-.985,1.1,0],r:[0,PI/2,0],s:[1,1.35,1]});
+  const haze=new T.Mesh(Hz.geo(),glowMat()); haze.renderOrder=21; root.add(haze);
+
+  // Her, and the lines she leaves in the air.
+  const g=girl(r), holder=new T.Group(); holder.add(g.root); root.add(holder);
+  const Sp=bag(); for(let i=0;i<7;i++) Sp.add(box(.006+.01*rnd(),.006+.008*rnd(),1),C(i%3?pal.hoodie:pal.paper,1.5),{p:[(rnd()-.5)*.5,.35+1.2*rnd(),.5+.3*rnd()]});
+  const streaks=new T.Mesh(Sp.geo(),glowMat()); holder.add(streaks);
+  const blob=new T.Mesh(new T.PlaneGeometry(1,1).rotateX(-PI/2),blobMat()); blob.renderOrder=2; root.add(blob);
+
+  // Paint and plaster shaken loose by the slam.
+  const flakes=Array.from({length:26},(_,i)=>{ const b=bag(); b.add(box(.04+.09*rnd(),.008,.03+.07*rnd()),i%3?0x8fe0b4:CREAM);
+    const m=new T.Mesh(b.geo(),paint()); m.userData={p:V(-.96+.25*rnd(),i%2?2.05+.9*rnd():1.2+1.2*rnd(),i%2?-.6+1.2*rnd():-1.35+.5*rnd()),v:V(.25+.9*rnd(),0,(rnd()-.5)*.8),d:.1+.07*rnd(),w:6+9*rnd()}; root.add(m); return m; });
+  // And dust: off the wall where the leaf lands, off the lintel, off the floor.
+  const dustMat=seed=>new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{uK:{value:0},uS:{value:1},uSeed:{value:seed}},
+    vertexShader:`uniform float uS; varying vec2 vP; void main(){ vP=position.xy*2.; vec4 mv=modelViewMatrix*vec4(0.,0.,0.,1.); mv.xy+=position.xy*uS; gl_Position=projectionMatrix*mv; }`,
+    fragmentShader:`uniform float uK,uSeed; varying vec2 vP; ${lib}
+      void main(){ float d=length(vP)+.5*(vn(vP*2.6+uSeed)-.5); float a=smoothstep(.72,.66,d)*.55+smoothstep(.98,.9,d)*.3;
+        gl_FragColor=vec4(mix(vec3(.2,.5,.42),vec3(.62,.5,.9),smoothstep(.4,.9,d)),a*uK); }`});
+  const dust=[[-.9,1.5,-1.22,.1],[-.9,.75,-1.2,.1],[-.88,1.95,-1.0,.1],[-.9,2.12,-.3,.1],[-.9,2.1,.3,.105],[-.85,.12,-1.1,.11],[-.9,1.1,-1.3,.3]].map(([x,y,z,d],i)=>{
+    const m=new T.Mesh(new T.PlaneGeometry(1,1),dustMat(i*7.3)); m.position.set(x,y,z); m.renderOrder=6; m.userData={p:V(x,y,z),d,g:.7+.6*rnd(),v:V(.25+.3*rnd(),.1-.3*rnd(),(rnd()-.5)*.3)}; root.add(m); return m; });
+
+  // Eyes. The room's are already awake and locked on her. The corridor's open in a
+  // wave that chases her: peepholes, the caps of the tubes, the lamp at the far end.
+  const HUES=[.0,.96,.08,.52,.83,.33,.58], list=[];
+  const E=(matrix,open,lock,o={})=>(o.to??list).push({matrix,open,lock,seed:rnd()*60,hue:o.hue??HUES[(rnd()*HUES.length)|0]+(rnd()-.5)*.04,
+    kind:o.kind??(rnd()<.3?1+((rnd()*3)|0):0),pupil:.36+.12*rnd(),glow:o.glow??.7+.7*rnd(),rest:o.rest??.9+.2*rnd()});
+  for(const p of onRect({origin:V(-2.85,1.3,-2.6),u:V(1.65,0,0),v:V(0,1.2,0),normal:V(0,0,1)},{count:46,size:[.09,.8],rnd,power:2.6})) E(p.matrix,0,0);
+  for(const p of onRect({origin:V(-2.5,.002,-1.2),u:V(1.2,0,0),v:V(0,0,-1.3),normal:V(0,1,0)},{count:14,size:[.12,.5],rnd})) E(p.matrix,0,0);
+  for(const p of peeps) E(place(p.pos,p.n,.17*(p.z>0?Math.min(2.2,1+.15*p.z):1)),p.z<0?20.2:20.22+p.z*.042,p.z<0?20.3:20.3+p.z*.042,{glow:.55+.4*rnd(),rest:1.05,kind:rnd()<.6?4:0});   // keyhole pupils
+  TUBES.forEach(z=>{ if(z>0) for(const x of [-.075,.075]) E(place(V(x,H-.11,z-.765),V(0,-.45,-.9),.125+.008*z),20.18+z*.042+(x>0?.03:0),20.27+z*.042,{hue:.42,glow:1.,kind:0,rest:1.05}); });
+  E(place(V(0,1.72,ZB-.062),V(0,0,-1),1.32),20.6,20.7,{hue:.9,glow:1.1,kind:0,rest:1.12});
+  // It is spreading: once she is past, eyes open round her doorway, in the hose cabinet's window, behind the transom, on the floor.
+  const X=V(1,0,0), Up=V(0,1,0), near=(pos,nrm,size,o)=>E(place(pos,nrm,size,(rnd()-.5)*.5),19.6+.2*Math.hypot(pos.y-1.1,pos.z)*.5+.05*rnd(),19.74+.08*rnd(),{glow:1.2,rest:1.05,...o});
+  near(V(-.75,1.22,-1.7),X,.37,{hue:.0,kind:0}); near(V(-.952,2.355,0),X,.52,{hue:.83});
+  for(const [z,y,sz] of [[-.74,2.5,.2],[-2.25,2.36,.3],[-2.3,1.36,.2],[-2.36,.62,.17],[.8,2.5,.16],[.74,1.5,.2],[.7,.6,.12]]) near(V(-1,y,z),X,sz);
+  for(const [x,z,sz] of [[-.45,-.62,.3],[-.1,.28,.2],[.34,-.36,.26],[-.6,.52,.14]]) near(V(x,.003,z),Up,sz);
+  const eyes=crowd(list); root.add(eyes);
+  // On the inside of her own door, now that it faces the corridor: one in the poster, the rest in the stickers.
+  const onLeaf=[]; for(const [y,z,sz,hu] of [[1.56,.47,.23,.52],[1.1,.65,.1,.08],[.86,.33,.12,.83],[.62,.67,.09,.52],[1.86,.15,.08,.0]])
+    E(place(V(-.052,y,z),V(-1,0,0),sz,(rnd()-.5)*.4),19.58+.12*rnd(),19.72+.08*rnd(),{to:onLeaf,hue:hu,glow:1.1,rest:1.05});
+  const leafEyes=crowd(onLeaf); pivot.add(leafEyes);
+  // The ones nearest us are drawn one by one, so each can be made to turn after her.
+  const solo=(at,size,o,tO,tL,roam)=>{ const m=place(at.pos,at.n,size), e=m.elements, ey=eye('thing').set({...o,open:0,exist:0});
+    ey.matrixAutoUpdate=false; ey.matrix.copy(m); ey.frustumCulled=false; root.add(ey);
+    return {ey,tO,tL,roam,c:at.pos.clone(),X:V(e[0],e[1],e[2]).normalize(),Y:V(e[4],e[5],e[6]).normalize(),Z:V(e[8],e[9],e[10]).normalize(),col:V(...new T.Color().setHSL(o.hue,1,.55).convertSRGBToLinear().toArray())}; };
+  const hero1=solo(hero,.17,{hue:.5,seed:11,glow:.22,kind:4,veins:1.9},0,0,[0,0]), hE=hero1.ey;
+  const LOOKS={'1,2.6':[{hue:.09,seed:3,glow:.35,kind:1,veins:1.7},20.2,20.27,[-.5,.1]],'-1,2.6':[{hue:.84,seed:27,glow:.35,kind:6,veins:1.3,tear:.5},20.23,20.3,[.45,-.15]],
+    '1,5.2':[{hue:.34,seed:41,glow:.45,kind:2,veins:1.4},20.4,20.48,[-.4,.2]],'-1,5.2':[{hue:.0,seed:8,glow:.45,kind:7,veins:2.4},20.44,20.52,[.5,.1]]};
+  const solos=four.map(p=>{ const [o,tO,tL,roam]=LOOKS[p.side+','+p.z.toFixed(1)]; return solo(p,.17*(1+.15*p.z),o,tO,tL,roam); });
+  const aimAt=(o,target)=>{ tmp.copy(target).sub(o.c).normalize(); const x=tmp.dot(o.X), y=tmp.dot(o.Y), z=Math.max(tmp.dot(o.Z),.08);
+    return [Math.min(.72,Math.max(-.72,Math.atan2(x,z))),Math.min(.5,Math.max(-.46,Math.atan2(y,Math.hypot(x,z))))]; };
+  const emits=Object.values(g.materials).filter(m=>m.uniforms?.uEmit).map(m=>({u:m.uniforms.uEmit,base:m.uniforms.uEmit.value.clone()}));
+  const armR=g.rightHand.parent.parent.parent, tmp=new T.Vector3(), cab=V(-.75,1.22,-1.7);
+  [hero1,...solos].forEach((o,i)=>{ U.uGl.value[i].set(o.c.x,o.c.y,o.c.z,.06+.015*i); });
+  U.uGl.value[5].set(cab.x,cab.y,cab.z,.13);
+  const E0=hero.pos.clone(), head=new T.Vector3(), pos=new T.Vector3(), tgt=new T.Vector3();
+  const C1=V(-.05,1.3,-3.0), FAR=V(1.35,1.38,12);
+
+  return {root, update(t,shot,camera) {
+    const u=t-19, p2=t>=19.9, v=t-19.9, look=ctx.look, tube=U.uTube.value;
+    const dip=(a,b,k)=>t>=a&&t<b?k:1;
+    // The tubes. The slam knocks the one over her door out for two frames; two more dips later, never the whole picture.
+    tube[0]=.7; tube[1]=(.92+.06*Math.sin(t*37))*dip(19.1,19.167,.45)*dip(19.7,19.767,.3);
+    tube[2]=dip(19.1,19.167,.08)*dip(20.5,20.567,.25); tube[3]=.9+.05*Math.sin(t*41+1); tube[4]=.75;
+    U.uT.value=t;
+    // The door.
+    const a=swing(u), open=cl(a/1.2), f=Math.floor(u*30+1e-6);
+    pivot.rotation.y=a; leafMat.uniforms.uBulge.value=.12*(1-ss(.012,.033,u));
+    ghosts.forEach((gh,i)=>{ gh.visible=f>=1&&f<=3; if(gh.visible) gh.rotation.y=lerp(POSE[f-1],POSE[f],[.62,.4,.2][i]); });
+    U.uDoor.value=open*(1+.06*Math.sin(t*21))*(1+.7*bump(u,.03,.1,.34)); U.uAmber.value=2.4*(1-ss(.02,.06,u));
+    cracks.material.uniforms.uGain.value=1.25*(1-ss(.015,.045,u)); haze.material.uniforms.uGain.value=.5*open;
+    flakes.forEach(fl=>{ const o=fl.userData, q=u-o.d, y=o.p.y-.3*q-3.2*q*q; fl.visible=!p2&&q>0&&y>0;
+      fl.position.set(o.p.x+o.v.x*q,y,o.p.z+o.v.z*q); fl.rotation.set(q*o.w,q*o.w*.7,q*3); });
+    dust.forEach(d=>{ const o=d.userData, q=u-o.d, m=d.material.uniforms; d.visible=!p2&&q>0;
+      m.uS.value=o.g*(.12+.5*(1-Math.exp(-6*q))); m.uK.value=.9*ss(0,.03,q)*Math.exp(-5.5*q);
+      d.position.copy(o.p).addScaledVector(o.v,1-Math.exp(-3*q)); });
+    // Her. She comes through head down, looking back over her shoulder into the room, an arm thrown up;
+    // she swings round on a planted foot, hair across her face, and goes. We never get her face square on.
+    let gx,gz,hd,ph;
+    if(!p2){ [gx,gz]=path(u); const [fx,fz]=path(u+.012), [bx,bz]=path(u-.012); hd=Math.atan2(bx-fx,bz-fz); ph=ran(u)/1.73+.2; }
+    else { gx=.1; gz=Z2+VR*v; hd=PI; ph=VR*v/1.73+.35; }
+    const sm=p2?0:bump(u,.58,.72,.86), swap=ss(.26,.44,u), sil=p2?0:1-ss(.55,.7,u);
+    holder.position.set(gx,0,gz); holder.rotation.y=hd; holder.scale.set(1,1,1+1.2*sm);
+    holder.visible=u>.03;
+    if(!p2) g.pose(t,{run:ph,arms:.3,tremble:.4,lean:-.5*(1-ss(.32,.55,u)),turn:lerp(1.75,-1.7,swap),look:-.5-.4*bump(u,.23,.35,.5),tilt:lerp(.3,-.25,swap),
+      sway:lerp(.5,-.3,swap)+1.3*bump(u,.25,.34,.48),wind:.4+.5*bump(u,.23,.36,.55),lids:.6,pupil:.2,eyeGlow:.02,fist:[.85,.3]});
+    else g.pose(t,{run:ph,arms:.25,tremble:.2,wind:.25,look:-.05,eyeGlow:.2});
+    if(!p2) armR.rotation.x=lerp(armR.rotation.x,1.95,ss(.0,.06,u)*(1-ss(.4,.58,u)));
+    g.head.getWorldPosition(head);
+    U.uHer.value.set(gx,gz,ph,holder.visible?1:0); U.uHerD.value.set(-Math.sin(hd),-Math.cos(hd),.94);
+    streaks.material.uniforms.uGain.value=p2?0:.9*bump(u,.4,.66,.9); streaks.scale.z=.3+1.6*sm;
+    blob.position.set(gx,.012,gz); blob.scale.set(.7,1,.7+.8*sm); blob.material.uniforms.uK.value=holder.visible&&gx>-1?.75:0;
+    // Until the tube over the camera finds her she is a shape cut out of the room's light, with a violet edge.
+    emits.forEach(e=>e.u.value.copy(e.base).multiplyScalar(lerp(1,.2,sil)));
+    r.key(V(.1,1,p2?-.3:.3),0xdffff0,lerp(.62,.03,sil)); r.ambient(0x2a1a70,lerp(1,.2,sil)); r.rim(p2?pal.pink:sil>.5?0xc070ff:0xff8ae0,lerp(1.3,3.2,sil)); r.haze(0x063a44,.045);
+    r.point(0,V(-2.0,1.4,-.1),0xc45cff,5,(3+3*sil)*open); r.point(1,V(0,2.85,1.3),0xa8ffe0,4.2,.7*tube[2]*(1-sil)); r.point(2,V(0,2.4,p2?14:-14),pal.pink,17,1.6);
+    // The eyes.
+    eyes.u.uT.value=leafEyes.u.uT.value=t; eyes.u.uTarget.value.copy(head); leafEyes.u.uTarget.value.copy(head); eyes.u.uConstrict.value=ss(20.7,20.78,t);
+    solos.forEach((o,i)=>{ const q=t-o.tO, lk=outBack((t-o.tL)/.075,2.6)*(t>o.tL?1:0), [ax,ay]=aimAt(o,head), op=q>0?1.1*outBack(q/.11,2.4):0;
+      o.ey.set({exist:ss(-.03,0,q),open:op,gx:lerp(o.roam[0],ax,lk)+.012*Math.sin(t*63+i),gy:lerp(o.roam[1],ay,lk)+.01*Math.sin(t*51+i*2),pupil:lerp(.47,.25,ss(o.tL,o.tL+.09,t))});
+      U.uGc.value[i+1].copy(o.col).multiplyScalar(.13*cl(op)); });
+    U.uGc.value[5].set(1.6,.1,.12).multiplyScalar(p2?0:ss(19.62,19.76,t));
+    look.bg=[.003,.03,.035]; look.bloom=1;
+    camera.near=.05;
+    if(!p2) {
+      // Picture 1. Tight on the door for the frame it strains; the slam throws the camera back and wide,
+      // square enough to the wall to watch the leaf land and bounce; then it gives ground as she comes.
+      const fr=u*30, us=u<.1?(Math.floor(fr)+ss(.42,1,fr-Math.floor(fr)))/30:u;   // the camera steps with the door, so each pose is sharp
+      const pre=1-ss(0,.09,us), hit=ss(.112,.125,u)*Math.exp(-Math.max(u-.125,0)*8), drift=ss(.14,.62,u), pass=bump(u,.56,.72,.86), whip=ss(.82,.9,u)**2;
+      const zb=ss(.112,.125,u)*Math.exp(-Math.max(u-.125,0)*38);   // the frame it lands is sharp; the next one takes the blow, and the shake goes on
+      const yaw=(lerp(31,18,drift)+13*pre-4*pass)*deg-1.2*whip+.02*hit*Math.sin(u*47), pitch=(lerp(5,7,drift)-2*pre)*deg+.016*hit*Math.sin(u*59+1), roll=(-5+3.5*hit*Math.sin(u*41))*deg;
+      pos.set(lerp(.82,.6,drift)-.2*pre+.05*pass+.015*hit*Math.sin(u*53),lerp(1.02,.95,drift)+.02*hit*Math.sin(u*67+2),lerp(1.75,2.3,drift)-.5*pre+.1*hit);
+      camera.fov=lerp(86,90,drift)-20*pre+5*hit; camera.position.copy(pos); camera.up.set(Math.sin(roll),Math.cos(roll),0);
+      camera.lookAt(pos.x-Math.sin(yaw)*Math.cos(pitch),pos.y+Math.sin(pitch),pos.z-Math.cos(yaw)*Math.cos(pitch));
+      look.zoomBlur=cl(.3*zb+.3*pass+.5*whip); look.centre=[.3+.2*whip,.5]; look.warp=.12*hit; look.split=.3*zb+.15*hit+.4*pass;
+      hE.set({open:0,exist:0}); U.uGc.value[0].set(0,0,0);
+    } else {
+      // Picture 2. Snap in on the peephole, hold while the eye swings after her, then rip back until its
+      // door is the near edge of the picture and the corridor runs away from it to the window.
+      const push=outBack(v/.1,2.2);
+      const k=cl(outBack((v-.27)/.33,.7)*(v>.27?1:0)-.05*bump(v,.19,.25,.28)), kl=Math.pow(cl(k),1.5), kf=Math.pow(cl(k),.7);
+      const tr=.004*(1-k);
+      pos.copy(E0).addScaledVector(hero.n,lerp(1.5,.56,push)).lerp(C1,k); const dz=Math.pow(ss(.5,.98,v),1.4); pos.z-=.9*dz; pos.y+=.04*dz;   // and keep falling back, the far end swelling
+      pos.x+=tr*Math.sin(t*67); pos.y+=tr*Math.sin(t*53+1);
+      tgt.copy(E0).lerp(FAR,kl);
+      camera.fov=lerp(50,68,kf)-9*dz; camera.position.copy(pos); camera.up.set(0,1,0); camera.lookAt(tgt);
+      const snap=outBack((v-.065)/.06,2.5), snap2=outBack((v-.19)/.05,2.5), follow=ss(.3,.42,v), [ax,ay]=aimAt(hero1,head);
+      hE.set({exist:1,open:1.12-.3*bump(v,.05,.08,.12)+.1*ss(.1,.14,v)-.16*bump(v,.17,.2,.24),
+        gx:lerp(lerp(-.2,.4,snap)+.12*snap2,ax,follow)+.014*Math.sin(t*70),gy:lerp(lerp(.04,-.05,snap)-.04*snap2,ay,follow)+.01*Math.sin(t*57),pupil:lerp(.5,.36,ss(.09,.15,v))-.07*snap2});
+      U.uGc.value[0].copy(hero1.col).multiplyScalar(.13);
+      look.bloom=lerp(.45,1,kf);   // keep the close-up's iris and pupil from washing out
+      look.zoomBlur=cl(.8*(1-ss(0,.09,v))+.45*bump(v,.27,.36,.5)); look.warp=.22*(1-kf); look.split=.5*bump(v,.27,.34,.5);
+    }
+  }};
+}
