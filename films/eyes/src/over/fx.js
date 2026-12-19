@@ -68,8 +68,8 @@ const HITS=[
       {inv:1,post:1,bloom:.3,vig:0,smear:.04, win:[3,.62,.21], A:[INK,.9,0,1.7,11], B:[AQUA,.8,0,1.4,37]},
       {bloom:.15,vig:.2, field:[HOT,.95], win:[3,.58,.2], out:[.01,WHITE,CYAN], A:[WHITE,.9,.9,1.5,11], B:[CYAN,.85,1.4,1.5,37]},
       {bloom:.15,vig:.3, field:[CYAN,.93], win:[3,.62,.11], out:[.009,INK,HOT], A:[INK,.85,-1.,1.3,13], B:[WHITE,.85,-1.7,1.5,41]},
-      {split:-.4,ab:1.3,smear:.03,expo:.8,bloom:.7, win:[3,.66,.2], out:[.007,WHITE,HOT], A:[HOT,.5,1.9,.9,11]},   // held under the picture's own level: two bright frames are enough
-      {smear:.015,expo:.9, win:[3,.74,.3], out:[.004,WHITE,HOT], A:[CYAN,.3,3.1,.7,11]},
+      {split:-.25,ab:1.3,expo:.8,bloom:.7, win:[3,.66,.2], out:[.007,WHITE,HOT], A:[HOT,.5,1.9,.9,11]},   // held under the picture's own level: two bright frames are enough
+      {expo:.9, win:[3,.74,.3], out:[.004,WHITE,HOT], A:[CYAN,.3,3.1,.7,11]},
     ],
     tail:{n:5,split:.35,ab:1.5,zoom:.05},
   },

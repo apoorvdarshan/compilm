@@ -6,18 +6,20 @@ import {girl} from '../kit/girl.js';
 import {rng,place,onRect} from '../kit/scatter.js';
 import {lib} from '../kit/glsl.js';
 
-// door, 19.0–20.8. The corridor outside her flat: x −1…1, floor y 0, ceiling y 3,
-// running along z from −15 to 12.5. Her door is in the left wall at z 0, hinged on
-// its far side so it swings into the picture; the door opposite is in the right wall.
-// Picture 1 looks down −z at her door. One frame: it bulges, the room's light leaks
-// round it. Three frames: caught at 30°, at 80°, flat on the wall. It bounces; her
-// shadow lies across the floor; she comes through as a shape against the room, head
-// down, looking back, and past us. Picture 2 starts on the opposite peephole and
-// pulls back to look down +z after her: the eyes open and turn as she passes each
-// door, then ahead of her, the window at the far end last.
-// Flicker: the tubes dip three times in the shot, two frames each, never the whole picture.
-//   node render.mjs --shot=door --t=19.0,19.034,19.067,19.1,19.167,19.3,19.467,19.6,19.97,20.267,20.5,20.77 --scale=.5 --samples=2 --sheet --cols=6 --out=out/door/a
-export const cuts=[19.9];
+// door, 19.0–20.8: three pictures, two hard cuts. The corridor outside her flat: x −1…1, floor y 0,
+// ceiling y 3, running along z from −15 to 12.5. Her door is in the left wall at z 0, hinged on its far
+// side so it swings into the picture; a stair door stands open at the far end, beside the window.
+// 1 (19.0) Looking down −z at her door, already going: caught at 30°, at 80°, flat on the wall, and it
+//   bounces. The room's light runs down the floor at us with her shadow in it, running, before she
+//   is through the door; then she comes down it, a shape with her head down and an arm up, and by.
+// 2 (19.9) Five frames: the peephole opposite opens, pins, and looks the way she went.
+// 3 (20.07) Looking down +z from the floor at her heels. The peepholes open ahead of her on the
+//   sound's beats, each throwing its colour on the wall opposite, and turn after her as she passes.
+//   20.3 the window at the far end opens, the whole wall of it. She cuts across for the stairs.
+// Flicker: the two tubes by her door go down once with the slam and come back; one more dips for two
+// frames at 20.3. Never the whole picture.
+//   node render.mjs --shot=door --scale=.4 --samples=2 --sheet --cols=9 --tw=215 --out=out/door/a      (all 54 frames, 570–623)
+export const cuts=[19.9,602/30];
 const H=3, ZA=-15, ZB=12.5, TUBES=[-9.1,-3.9,1.3,6.5,11.0], deg=Math.PI/180, PI=Math.PI;
 
 // ---- small tools -----------------------------------------------------------
@@ -60,45 +62,53 @@ const box=(x,y,z)=>new T.BoxGeometry(x,y,z), cyl=(a,b,h,n=14)=>new T.CylinderGeo
 // Light is painted, not measured: every lamp makes stepped pools, the floor and
 // the gloss paint mirror the tubes, the end windows and her doorway.
 const paintV=`
-attribute vec3 aC; attribute vec2 aK; uniform float uBulge;
+attribute vec3 aC; attribute vec2 aK;
 varying vec3 vN,vW,vC; varying vec2 vK;
-void main(){ vec3 p=position, nn=normal;
-  if(uBulge>0.){ float a=3.1416*clamp(p.z/.89,0.,1.), b=3.1416*clamp(p.y/2.06,0.,1.);   // her door, straining
-    p.x+=uBulge*sin(a)*sin(b); nn-=normal.x*uBulge*vec3(0.,1.525*sin(a)*cos(b),3.53*cos(a)*sin(b)); }
-  vec4 w=modelMatrix*vec4(p,1.); vW=w.xyz; vN=normalize(mat3(modelMatrix)*nn); vC=aC; vK=aK; gl_Position=projectionMatrix*viewMatrix*w; }`;
+void main(){ vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; vN=normalize(mat3(modelMatrix)*normal); vC=aC; vK=aK; gl_Position=projectionMatrix*viewMatrix*w; }`;
 const paintF=`
 uniform float uTube[5]; uniform float uTubeZ[5];
-uniform vec2 uMag; uniform float uDoor,uAmber,uOpacity,uT;
+uniform vec2 uMag; uniform float uDoor,uOpacity,uT,uRush,uExit;
 uniform vec4 uHer; uniform vec3 uHerD;      // her: x, z, stride, there · facing x, z, shadow
-uniform vec4 uGl[6]; uniform vec3 uGc[6];   // the nearest eyes, for the floor to mirror
+// The eyes in the peepholes: where (and how wide a glint the floor shows), colour, how bright in the floor, (the pool it throws on the wall opposite, which way that is)
+uniform vec4 uGl[10]; uniform vec3 uGc[10]; uniform float uGk[10]; uniform vec2 uGp[10];
 varying vec3 vN,vW,vC; varying vec2 vK;
 ${lib}
 const float H=3.,ZA=-15.,ZB=12.5;
 const vec3 TEAL=vec3(.09,.92,.5), MAG=vec3(1.9,.03,.62), VIO=vec3(.75,.13,1.5), AMB=vec3(.03,.034,.15);
-const vec3 SRC=vec3(-2.9,2.,.5);   // where the room's light comes from: it falls across the floor, away from picture 1's camera
+const vec3 SRC=vec3(-1.76,1.9,-1.29);   // where the room's light comes from: out of the door and down the floor at picture 1's camera
+const vec3 EXIT=vec3(.4,.95,1.5); const float EX=11.7;
 float band(float v){ return smoothstep(.1,.12,v)*.22+smoothstep(.2,.225,v)*.3+smoothstep(.34,.37,v)*.48; }
-// Her outline, for her shadow and her reflection. p = (forward, up); w narrows the stride seen head-on.
+// Her outline, for her shadow and her reflection. p = (forward, up) in her own size; ph her stride;
+// w how much of the stride shows (1 from the side, 0 from behind), the limbs spreading sideways for the rest.
+float limb(vec2 p,vec2 a,vec2 b,float ra,float rb){ vec2 pa=p-a, ba=b-a; float h=clamp(dot(pa,ba)/dot(ba,ba),0.,1.); return length(pa-ba*h)-mix(ra,rb,h); }
 float fig(vec2 p,float ph,float w){
-  float s=sin(ph*6.2832), c=cos(ph*6.2832);
-  vec2 hip=vec2(0.,.84), sh=vec2(.15*w,1.3);
-  float d=sdSeg(p,hip,sh)-.16;
-  d=min(d,length(p-vec2(.2*w,1.5))-.16);
-  for(int i=0;i<2;i++){ float q=i==0?s:-s, r=i==0?c:-c;
-    vec2 k=hip+.42*vec2(w*sin(.95*q),-cos(.95*q)); float b=.95*q-.5-.9*max(r,0.);
-    d=min(d,min(sdSeg(p,hip,k),sdSeg(p,k,k+.44*vec2(w*sin(b),-cos(b))))-.06);
-    vec2 e=sh+.26*vec2(-w*sin(1.1*q),-.8*cos(1.1*q));
-    d=min(d,min(sdSeg(p,sh,e),sdSeg(p,e,e+.22*vec2(w*cos(.6*q),.3)))-.042);
+  float A=ph*6.2832, s=sin(A), c=cos(A), o=sqrt(max(1.-w*w,0.));
+  vec2 hip=vec2(0.,.87+.03*cos(2.*A)), sh=hip+vec2(.17*w,.43), hd=sh+vec2(.09*w,.26);
+  float d=limb(p,hip,sh,.15,.165);                                   // hoodie
+  d=min(d,length(p-(sh+vec2(-.1*w,.04)))-.12);                      // its hood, bunched behind her neck
+  d=min(d,length(p-hd)-.19);                                         // head
+  for(int i=0;i<3;i++){ float fi=float(i);                           // hair, swinging
+    vec2 e=hd+vec2(-(.26+.13*fi)*w+.3*o*sin(A+fi*.5)*(.5+.25*fi),.1-.15*fi+.09*sin(2.*A+fi*1.4));
+    d=min(d,limb(p,hd+vec2(-.04*w,.03-.03*fi),e,.11,.025)); }
+  for(int i=0;i<2;i++){ float sd=i==0?1.:-1., q=sd*s, r=sd*c;
+    vec2 hp=hip+vec2(sd*.07*o,-.02), kn=hp+.43*vec2(w*sin(1.1*q),-cos(1.1*q)); float b=1.1*q-.45-1.2*max(r,0.);
+    vec2 an=kn+.42*vec2(w*sin(b),-cos(b));
+    d=min(d,min(limb(p,hp,kn,.085,.06),limb(p,kn,an,.058,.04)));
+    d=min(d,limb(p,an,an+.14*vec2(w*cos(b*.6)+.3*o*sd,.4*sin(b*.6)-.02),.045,.035));       // trainer
+    float ta=-1.15*q, tf=ta+1.6;                                                             // arms pump against the legs, elbows bent
+    vec2 sa=sh+vec2(-sd*.19*o,-.03), el=sa+.25*vec2(w*sin(ta)-sd*.2*o,-cos(ta)), ha=el+.23*vec2(w*sin(tf),-cos(tf));
+    d=min(d,min(limb(p,sa,el,.06,.05),limb(p,el,ha,.05,.04))); d=min(d,length(p-ha)-.055);
   }
   return d;
 }
-// How much of the room's light she lets past: 0 in her shadow. It is laid along the floor the way the
-// light leaves the room, a third longer than she is tall, so it reads as her before she is through the door.
+// How much of the room's light she lets past: 0 in her shadow. It is laid down the floor the way the light
+// leaves the room, over half as long again as she is tall and widening, so it reaches us before she does.
 float past(vec3 W){
-  if(uHer.w<.5) return 1.;
-  vec2 D=normalize(uHer.xy-SRC.xz), r=W.xz-uHer.xy; float al=dot(r,D), la=dot(r,vec2(-D.y,D.x));
+  if(uHer.w<.5||uHerD.z<.01) return 1.;
+  vec2 D=vec2(.508,.861), r=W.xz-uHer.xy; float al=dot(r,D), la=dot(r,vec2(-D.y,D.x));   // D: the way the light runs
   if(al<.02) return 1.;
-  float fw=max(abs(uHerD.y),.3), sg=uHerD.y<0.?-1.:1., soft=.015+.028*al;
-  return mix(1.,smoothstep(-soft*.3,soft,fig(vec2(la*sg/1.25,al/1.32),uHer.z,fw)),uHerD.z);
+  float k=1.+.2*al, soft=.008+.01*al;
+  return mix(1.,smoothstep(-soft*.3,soft,fig(vec2(la/k,al/1.6),uHer.z,.8)*k),uHerD.z);
 }
 // Light from her room: only what gets through the doorway, coloured by the eyes inside.
 vec3 doorLight(vec3 W){
@@ -108,6 +118,13 @@ vec3 doorLight(vec3 W){
   float n=vn(p.zy*vec2(5.,3.2)+3.+uT*.6);
   vec3 tint=mix(VIO,1.5*lin(hue(.76+.34*floor(n*5.)/5.)),.5);
   return tint*a*uDoor;
+}
+// Each eye that opens throws a pool of its own colour on the wall opposite, in rings.
+vec3 pools(vec3 W,vec3 N){
+  vec3 P=vec3(0.);
+  for(int i=0;i<10;i++){ if(uGp[i].x>.01){ vec3 d=W-uGl[i].xyz;
+    P+=uGc[i]*2.4*band(uGp[i].x*exp(-(d.y*d.y+d.z*d.z)/.8)*smoothstep(.25,1.7,d.x*uGp[i].y)*(.4+.6*abs(N.x))); } }
+  return P;
 }
 vec3 lights(vec3 W,vec3 N){
   vec3 L=AMB;
@@ -121,10 +138,9 @@ vec3 lights(vec3 W,vec3 N){
   }
   // her shadow is painted as a shadow: it takes the room's light and most of the tubes' with it
   float sh=past(W); vec3 dl=doorLight(W);
-  L=L*mix(1.,mix(.13,1.,sh),min(uDoor,1.)*step(.001,dl.r+dl.b))+dl*sh*(.5+.5*max(dot(N,normalize(SRC-W)),0.));
-  // what leaks under her door while it is shut: violet, and every colour the eyes inside are
-  float pool=band(exp(-max(W.x+1.,0.)*2.6)*smoothstep(.56,.3,abs(W.z))*smoothstep(.5,.0,W.y)*(.3+.7*N.y));
-  L+=mix(VIO*1.6,2.8*lin(hue(floor(vn(vec2(W.z/(W.x+1.3)*7.,uT*5.))*9.)/7.+.05)),.62)*uAmber*pool;
+  L=L*mix(1.,mix(.07,1.,sh),min(uDoor,1.)*step(.001,dl.r+dl.b))+dl*sh*(.5+.5*max(dot(N,normalize(SRC-W)),0.));
+  // the stair door at the far end stands open: cold light off the street
+  { vec3 d=vec3(1.2,1.2,EX)-W; float r=length(d); L+=EXIT*uExit*band((max(dot(N,d/r),0.)*.75+.25)*1.7/(1.+r*r*.55)); }
   return L;
 }
 // What a shiny surface sees along a ray.
@@ -140,8 +156,8 @@ vec3 env(vec3 o,vec3 R,float blur){
     c+=inw*(win*vec3(.08,.42,1.2)+MAG*m*(1.2*smoothstep(.34,.1,length(p.xy-vec2(0.,2.74)))+.05));
   }
   if(R.x<-.02){ float t=(-1.-o.x)/R.x; vec3 p=o+R*t; c+=VIO*1.5*uDoor*smoothstep(.47,.4,abs(p.z))*smoothstep(2.08,2.,p.y)*step(0.,p.y); }
-  for(int i=0;i<6;i++){ vec3 d=uGl[i].xyz-o; float al=dot(d,R); vec3 pp=d-R*al; pp.y*=.16;
-    c+=uGc[i]*exp(-dot(pp,pp)/(uGl[i].w*uGl[i].w*(1.+blur*30.)))*step(0.,al); }
+  for(int i=0;i<10;i++){ vec3 d=uGl[i].xyz-o; float al=dot(d,R); vec3 pp=d-R*al; pp.y*=.16;
+    c+=uGc[i]*uGk[i]*exp(-dot(pp,pp)/(uGl[i].w*uGl[i].w*(1.+blur*30.)))*step(0.,al); }
   return c;
 }
 vec3 wallCol(vec3 W,vec3 N){
@@ -175,18 +191,23 @@ vec3 floorCol(vec3 W,out float gloss){
 void main(){
   vec3 N=normalize(vN)*(gl_FrontFacing?1.:-1.), V=normalize(cameraPosition-vW);
   float kind=vK.x, nv=max(dot(N,V),0.); vec3 c;
-  vec3 L=lights(vW,N), Lo=mix(L,vec3(dot(L,vec3(.3,.5,.2)))*vec3(.9,1.,1.),.6);   // things keep their own colour
+  vec3 P=pools(vW,N), L=lights(vW,N), Lo=mix(L,vec3(dot(L,vec3(.3,.5,.2)))*vec3(.9,1.,1.),.6)+P*.9;   // things keep their own colour, but take an eye's
+  L+=P;
   if(kind<.5){
     c=vC*Lo+vC*TEAL*.22*smoothstep(.62,.72,1.-nv);
   } else if(kind<1.5){
     vec3 b=wallCol(vW,N)*vC; float low=step(vW.y,1.22);
     c=b*L+env(vW,reflect(-V,N),.08)*(.02+.55*pow(1.-nv,4.))*mix(.25,1.,low);
+    if(uRush>0.) c+=vec3(.3,1.1,.8)*uRush*.5*smoothstep(.74,.8,vn(vec2(vW.y*17.+floor(uT*30.+.01)*5.1,vW.z*.45-uT*13.)))*exp(-.3*abs(vW.z-cameraPosition.z));   // drawn speed
   } else if(kind<2.5){
     float gloss; vec3 b=floorCol(vW,gloss);
+    if(uRush>0.){ float g2; b=mix(b,.5*(floorCol(vW+vec3(0.,0.,.2),g2)+floorCol(vW-vec3(0.,0.,.2),g2)),.3*uRush); }   // the tiles smear the way she runs
     vec3 Nf=normalize(vec3((vn(vW.xz*vec2(31.,5.))-.5)*.05,1.,(vn(vW.xz*vec2(7.,29.)+3.)-.5)*.03));
     float F=(.07+.93*pow(1.-max(V.y,0.),3.5))*gloss;
     vec3 R=reflect(-V,Nf);
     c=b*L*(1.-.45*F)+env(vW,R,.035)*F;
+    c+=doorLight(vW)*past(vW)*.42;   // the room's light glares off the polish, dark tiles and pale alike, so her shadow is one shape
+    if(uRush>0.) c=mix(c,vec3(.7,1.25,1.05),smoothstep(.7,.78,vn(vec2(vW.x*23.+floor(uT*30.+.01)*3.7,vW.z*.5-uT*15.)))*uRush*.5*exp(-.28*abs(vW.z-cameraPosition.z)));   // and pale lines tear past
     if(uHer.w>.5){   // her, running upside down in the floor
       vec2 n=normalize(V.xz+1e-4), sd=vec2(-n.y,n.x); float t=dot(uHer.xy-vW.xz,n)/min(dot(R.xz,n),-1e-3);
       if(t>0.){ vec3 h=vW+R*t; float lat=dot(h.xz-uHer.xy,sd), side=dot(uHerD.xy,sd);
@@ -228,8 +249,8 @@ const BRASS=0xe6ac3c, CREAM=0xdcd6b4, RED=0xd61f3c, STEEL=0xb4c4c0, GL={kind:6,p
 
 // A panelled door with a transom light, a brass handle, a letter slot, a number
 // plate with no number and a fat brass peephole turned to look down the corridor.
-function door(S,G,Lf,{col,inner=col,glass=0x2a1650,gk=.4,tz=1,leak,mat,ps=1,hz=1,fine}) {
-  const W={kind:7}, B=fine?(x,y,z)=>new T.BoxGeometry(x,y,z,1,Math.max(1,Math.round(y/.15)),Math.max(1,Math.round(z/.1))):box;   // her leaf is cut fine enough to bend
+function door(S,G,Lf,{col,inner=col,glass=0x2a1650,gk=.4,tz=1,leak,mat,ps=1,hz=1}) {
+  const W={kind:7};
   for(const s of [-1,1]) S.add(box(.09,2.66,.11),CREAM,{p:[.045,1.33,s*.505],...W});
   S.add(box(.09,.09,1.12),CREAM,{p:[.045,2.105,0],...W}); S.add(box(.1,.1,1.16),CREAM,{p:[.05,2.61,0],...W});
   const ped=new T.Shape(); ped.moveTo(-.64,0); ped.lineTo(.64,0); ped.lineTo(.68,.05); ped.lineTo(.52,.05);
@@ -241,28 +262,29 @@ function door(S,G,Lf,{col,inner=col,glass=0x2a1650,gk=.4,tz=1,leak,mat,ps=1,hz=1
   if(mat){ S.add(box(.44,.016,.68),mat,{p:[.42,.008,0]}); S.add(box(.34,.018,.58),C(mat,.4),{p:[.42,.009,0]}); S.add(box(.2,.02,.44),mat,{p:[.42,.01,0]}); }
   if(leak) G.add(new T.PlaneGeometry(.8,.84,8,1),v=>{const k=(.4-v.x)/.8;return C(leak,.7*k*k*k);},{p:[.5,.024,0],r:[-PI/2,0,0]});
   // The leaf: a slab, with stiles and rails standing proud on both faces.
-  Lf.add(B(.022,2.04,.89),C(col,.6),{p:[.046,1.03,0],...W}); Lf.add(B(.022,2.04,.89),C(inner,.6),{p:[.024,1.03,0],...W});
+  Lf.add(box(.022,2.04,.89),C(col,.6),{p:[.046,1.03,0],...W}); Lf.add(box(.022,2.04,.89),C(inner,.6),{p:[.024,1.03,0],...W});
   for(const [side,c] of [[1,col],[-1,inner]]) {
     const x=.035+side*.028;
-    for(const z of [-.39,0,.39]) Lf.add(B(.014,2.04,z?.11:.1),c,{p:[x,1.03,z],...W});
-    for(const [y,h] of [[1.975,.15],[.95,.17],[.12,.22]]) Lf.add(B(.014,h,.89),c,{p:[x,y,0],...W});
-    Lf.add(B(.01,.22,.055),BRASS,{p:[x+side*.01,1.02,-.37*hz],...GL});
+    for(const z of [-.39,0,.39]) Lf.add(box(.014,2.04,z?.11:.1),c,{p:[x,1.03,z],...W});
+    for(const [y,h] of [[1.975,.15],[.95,.17],[.12,.22]]) Lf.add(box(.014,h,.89),c,{p:[x,y,0],...W});
+    Lf.add(box(.01,.22,.055),BRASS,{p:[x+side*.01,1.02,-.37*hz],...GL});
     Lf.add(cyl(.012,.012,.05,10),BRASS,{p:[x+side*.035,1.05,-.37*hz],r:[0,0,PI/2],...GL});
     Lf.add(cap(.012,.11),BRASS,{p:[x+side*.06,1.05,-.31*hz],r:[PI/2,0,0],...GL});
     Lf.add(cyl(.01,.01,.012,10),0x1a1020,{p:[x+side*.016,.96,-.37*hz],r:[0,0,PI/2]});
   }
-  Lf.add(B(.008,.19,.82),0x8c9a96,{p:[.074,.115,0],...GL});
-  Lf.add(B(.01,.06,.28),BRASS,{p:[.075,.95,0],...GL}); Lf.add(B(.012,.016,.22),0x140a1a,{p:[.076,.95,0]});
-  Lf.add(B(.01,.1,.17),BRASS,{p:[.075,1.79,0],...GL});
+  Lf.add(box(.008,.19,.82),0x8c9a96,{p:[.074,.115,0],...GL});
+  Lf.add(box(.01,.06,.28),BRASS,{p:[.075,.95,0],...GL}); Lf.add(box(.012,.016,.22),0x140a1a,{p:[.076,.95,0]});
+  Lf.add(box(.01,.1,.17),BRASS,{p:[.075,1.79,0],...GL});
   for(const z of [-.04,.04]) Lf.add(cyl(.02,.02,.012,10),0x231330,{p:[.077,1.79,z],r:[0,0,PI/2]});
   if(inner!==col) {   // her side of her own door: a poster, stickers, a jacket hook
-    Lf.add(B(.006,.5,.36),pal.cyan,{p:[-.004,1.5,.02],r:[.06,0,0]}); Lf.add(cyl(.11,.11,.008,20),pal.pink,{p:[-.008,1.56,.02],r:[0,0,PI/2]});
-    Lf.add(B(.008,.1,.3),pal.hoodie,{p:[-.008,1.34,.02],r:[.06,0,0]});
+    Lf.add(box(.006,.5,.36),pal.cyan,{p:[-.004,1.5,.02],r:[.06,0,0]}); Lf.add(cyl(.11,.11,.008,20),pal.pink,{p:[-.008,1.56,.02],r:[0,0,PI/2]});
+    Lf.add(box(.008,.1,.3),pal.hoodie,{p:[-.008,1.34,.02],r:[.06,0,0]});
     for(const [y,z,c,rr] of [[1.1,.2,pal.hoodie,.05],[.86,-.12,pal.pink,.06],[.62,.22,pal.cyan,.045],[1.86,-.3,pal.paper,.04],[.4,-.2,pal.amber,.055]]) Lf.add(cyl(rr,rr,.006,5+((rr*100)|0)%3),c,{p:[-.004,y,z],r:[y*3,0,PI/2]});
   }
   const a=50*deg, n=V(Math.cos(a),0,tz*Math.sin(a)), base=V(.066,1.5,0), L=.11*ps, at=k=>base.clone().addScaledVector(n,k);
-  Lf.add(cyl(.165*ps,.165*ps,.014,28),C(BRASS,.7),{p:[.073,1.5,0],r:[0,0,PI/2],...GL});       // its plate, four screws
-  for(let i=0;i<4;i++) Lf.add(cyl(.013*ps,.013*ps,.022,8),0x5a3a12,{p:[.073,1.5+.147*ps*Math.sin(i*PI/2+.6),.147*ps*Math.cos(i*PI/2+.6)],r:[0,0,PI/2]});
+  const pr=Math.min(.165*ps,.4);
+  Lf.add(cyl(pr,pr,.014,28),C(BRASS,.7),{p:[.073,1.5,0],r:[0,0,PI/2],...GL});       // its plate, four screws
+  for(let i=0;i<4;i++) Lf.add(cyl(.013*ps,.013*ps,.022,8),0x5a3a12,{p:[.073,1.5+.89*pr*Math.sin(i*PI/2+.6),.89*pr*Math.cos(i*PI/2+.6)],r:[0,0,PI/2]});
   Lf.add(new T.CylinderGeometry(.1,.135,L,24,1,true),BRASS,{p:at(L/2).toArray(),q:aim(Yax,n),s:[ps,1,ps],...GL});
   Lf.add(tor(.083,.007),0x1a0c14,{p:at(L+.006).toArray(),q:aim(Zax,n),s:ps});
   Lf.add(tor(.1,.02),BRASS,{p:at(L).toArray(),q:aim(Zax,n),s:ps,...GL});
@@ -357,36 +379,39 @@ function endWall(S,G,rnd) {
 }
 
 // ---- timing ----------------------------------------------------------------
-// Her door, by the frame: it strains, then is caught at 30°, at 80° and flat against the wall,
-// each held through the shutter. Then it bounces off the wall on its handle, twice, and shudders.
-const POSE=[.03,30*deg,80*deg,160*deg];
+// Two hard cuts make three pictures: the slam, the peephole, the chase.
+const T2=19.9-1e-6, T3=602/30-1e-6, EX=11.7;
+// Her door, by the frame, from the first one: caught at 30°, at 80°, flat against the wall, each held
+// through the shutter. Then it bounces off the wall on its handle, twice, and shudders.
+const POSE=[0,30*deg,80*deg,160*deg];
 function swing(u) {
   const f=u*30;
-  if(f<3){ const i=Math.max(0,Math.floor(f)); return lerp(POSE[i],POSE[i+1],ss(.42,1,f-i)); }
-  const w=u-.1; return POSE[3]-.5*Math.abs(Math.sin(PI*w/.2))*Math.exp(-w*6)-.022*Math.sin(w*95)*Math.exp(-w*9)-.1*ss(.4,.75,w);
+  if(f<2){ const i=Math.max(0,Math.floor(f)); return lerp(POSE[i+1],POSE[i+2],ss(.42,1,f-i)); }
+  const w=u-2/30; return POSE[3]-.5*Math.abs(Math.sin(PI*w/.2))*Math.exp(-w*6)-.022*Math.sin(w*95)*Math.exp(-w*9)-.1*ss(.4,.75,w);
 }
-// Where she is on the floor (x,z): she hits the door, comes through it, plants, turns and goes flat out.
-const KT=[0,.10,.17,.28,.45,.61,.74,.9], KX=[-1.55,-1.32,-1.0,-.5,-.1,.08,.12,.08], KZ=[.02,.03,.06,.3,.95,1.75,2.45,3.42], KE=.9, VR=4.8;
+// Where she is on the floor (x,z): down the light from the back of her room, through the door, straight at us and by on our right.
+const KT=[.03,.37,.49,.62,.77], KX=[-1.97,-1.0,-.41,.17,.7], KZ=[-1.64,0,1.0,2.0,3.2], KE=.77, VR=8.5;
 function path(u) {
-  if(u>=KE) return [.08*Math.exp(-(u-KE)*1.5),KZ[7]+VR*(u-KE)];
-  if(u<=0) return [KX[0],KZ[0]];
+  if(u>=KE) return [KX[4],KZ[4]+VR*(u-KE)];
+  if(u<=KT[0]) return [KX[0],KZ[0]];
   let i=0; while(u>KT[i+1]) i++;
-  const s=(u-KT[i])/(KT[i+1]-KT[i]), cr=(K)=>{ const a=K[Math.max(i-1,0)], b=K[i], c=K[i+1], d=K[Math.min(i+2,K.length-1)];
-    return .5*((2*b)+(-a+c)*s+(2*a-5*b+4*c-d)*s*s+(-a+3*b-3*c+d)*s*s*s); };
+  const k=(u-KT[i])/(KT[i+1]-KT[i]), cr=(K)=>{ const a=K[Math.max(i-1,0)], b=K[i], c=K[i+1], d=K[Math.min(i+2,K.length-1)];
+    return .5*((2*b)+(-a+c)*k+(2*a-5*b+4*c-d)*k*k+(-a+3*b-3*c+d)*k*k*k); };
   return [cr(KX),cr(KZ)];
 }
-// How far she has run, so her stride matches the floor (the kit's sprint covers 1.73 a cycle).
-const RUN=(()=>{ const out=[0]; let [px,pz]=path(0); for(let i=1;i<=90;i++){ const [x,z]=path(i/100); out.push(out[i-1]+Math.hypot(x-px,z-pz)); px=x; pz=z; } return out; })();
-const ran=u=>{ if(u>=KE) return RUN[90]+VR*(u-KE); const f=cl(u/KE)*90, i=Math.min(89,Math.floor(f)); return lerp(RUN[i],RUN[i+1],f-i); };
-// Picture 2 picks her up as she passes the door opposite, so the eye in it can watch her go.
-const Z2=.9;
+// The chase, in seconds from its cut: she goes for the window at the far end; it opens; she checks, and cuts across for the stairs.
+// We start at her heels as fast as she is and are left behind.
+const herZ=q=>.9+9*q-.55*ss(.2,.38,q), herX=q=>.02+.2*ss(.05,.35,q)+.38*Math.pow(ss(.4,.76,q),1.3);
+const camZ=q=>-.25+9*(1-Math.exp(-2.2*q))/2.2;
 
 export async function build(ctx) {
   const root=new T.Group(), r=rig(), rnd=rng(19);
-  const U={uTube:{value:[1,1,1,1,1]},uTubeZ:{value:TUBES},uMag:{value:new T.Vector2(1,1)},uDoor:{value:0},uAmber:{value:0},uT:{value:0},
-    uHer:{value:new T.Vector4()},uHerD:{value:V(0,1,1)},uGl:{value:[0,1,2,3,4,5].map(()=>new T.Vector4(0,-9,0,.1))},uGc:{value:[0,1,2,3,4,5].map(()=>V(0,0,0))}};
+  const ten=fn=>Array.from({length:10},fn), rn2=rng(77);
+  const U={uTube:{value:[1,1,1,1,1]},uTubeZ:{value:TUBES},uMag:{value:new T.Vector2(1,1)},uDoor:{value:0},uT:{value:0},uRush:{value:0},uExit:{value:1},
+    uHer:{value:new T.Vector4()},uHerD:{value:V(0,1,1)},
+    uGl:{value:ten(()=>new T.Vector4(0,-9,0,.1))},uGc:{value:ten(()=>V(0,0,0))},uGk:{value:ten(()=>0)},uGp:{value:ten(()=>new T.Vector2(0,1))}};
   const paint=(opacity=1)=>new T.ShaderMaterial({vertexShader:paintV,fragmentShader:paintF,side:T.DoubleSide,
-    uniforms:{...U,uOpacity:{value:opacity},uBulge:{value:0}},transparent:opacity<1,depthWrite:opacity>=1});
+    uniforms:{...U,uOpacity:{value:opacity}},transparent:opacity<1,depthWrite:opacity>=1});
   const hinge=V(-.965,0,-.45);   // on the far side, so the leaf swings into the picture
   const S=bag(), G=bag(), Lf=bag(new T.Matrix4().makeTranslation(-hinge.x,0,-hinge.z)), blobs=[];
   const shadow=(x,z,sx,sz,k)=>{ const g=new T.PlaneGeometry(1,1); g.rotateX(-PI/2); g.scale(sx,1,sz); g.translate(x,.006+.001*blobs.length,z); g.applyMatrix4(top()); blobs.push(g); };
@@ -396,10 +421,10 @@ export async function build(ctx) {
   const ZM=(ZA+ZB)/2, ZL=ZB-ZA;
   S.add(new T.PlaneGeometry(2,ZL),0xffffff,{p:[0,0,ZM],r:[-PI/2,0,0],kind:2});
   S.add(new T.PlaneGeometry(2,ZL),0xffffff,{p:[0,H,ZM],r:[PI/2,0,0],kind:3});
-  S.add(new T.PlaneGeometry(ZL,H),0xffffff,{p:[1,H/2,ZM],r:[0,-PI/2,0],kind:1});
-  const lw=(z0,z1,y0,y1)=>S.add(new T.PlaneGeometry(z1-z0,y1-y0),0xffffff,{p:[-1,(y0+y1)/2,(z0+z1)/2],r:[0,PI/2,0],kind:1});
-  lw(ZA,-.45,0,H); lw(.45,ZB,0,H); lw(-.45,.45,2.05,H);
-  for(const [x,segs] of [[1,[[ZA,ZB]]],[-1,[[ZA,-.56],[.56,ZB]]]]) for(const [a,b] of segs) {
+  const wall=(x,z0,z1,y0,y1)=>S.add(new T.PlaneGeometry(z1-z0,y1-y0),0xffffff,{p:[x,(y0+y1)/2,(z0+z1)/2],r:[0,-x*PI/2,0],kind:1});
+  wall(-1,ZA,-.45,0,H); wall(-1,.45,ZB,0,H); wall(-1,-.45,.45,2.05,H);
+  wall(1,ZA,EX-.5,0,H); wall(1,EX+.5,ZB,0,H); wall(1,EX-.5,EX+.5,2.15,H);
+  for(const [x,segs] of [[1,[[ZA,EX-.56],[EX+.56,ZB]]],[-1,[[ZA,-.56],[.56,ZB]]]]) for(const [a,b] of segs) {
     S.add(box(.03,.13,b-a),0x0a3a44,{p:[x*.985,.065,(a+b)/2]}); S.add(box(.035,.05,b-a),0x0d4a52,{p:[x*.9825,1.245,(a+b)/2]});
     S.add(box(.06,.07,b-a),C(CREAM,.8),{p:[x*.97,H-.035,(a+b)/2]});
   }
@@ -419,13 +444,13 @@ export async function build(ctx) {
   // Doors down both walls. Hers is the leaf that moves; the one opposite carries the first eye.
   const COLS=[0x1f74a6,0xd69a22,0x6b2f86,0x86c070,0xb3262f,0xe07a3a,0x148a86], GLASS=[[0xffb347,1.3],[0x3a6cff,1.1],[0x2a1650,.5],[0xff5fa2,1.0],[0x2a1650,.4],[0x7fffd0,.9]];
   const MATS=[pal.magenta,0x2b8a99,pal.hoodie,0x6a2f9b,0], LEAKS=[0xffa030,0,0x3a7cff,0,0xff4f9a,0,0xffa030,0];
-  const peeps=[], four=[]; let hero, n=0;
+  const peeps=[], way=[]; let hero, n=0;
   for(let k=-5;k<=4;k++) for(const side of [-1,1]) {
-    const z=k*2.6, her=k===0&&side<0, opp=k===0&&side>0, tz=(z>=-3?-1:1)*(side<0?1:-1); n++;
+    const z=k*2.6, her=k===0&&side<0, opp=k===0&&side>0, tz=(z>=0?-1:1)*(side<0?1:-1), ps=z>0?Math.min(3.1,2.1+.13*z):1; n++;
     const gl=GLASS[(n*5+k+10)%GLASS.length];
-    const at=within(side<0?Lw(z):Rw(z),()=>door(S,G,her?Lf:S,her?{col:0xe8607a,inner:0xa46ae6,glass:0xb45cff,gk:1.5,tz,hz:-1,fine:true}:opp?{col:0xa3202e,glass:0x2a1650,gk:.45,tz,mat:0x2b8a99}:
-      {col:COLS[(n*3+k+11)%COLS.length],glass:gl[0],gk:gl[1],tz,ps:z>0?Math.min(2.2,1+.15*z):1,leak:LEAKS[(n+k+12)%LEAKS.length]||undefined,mat:MATS[(n*2+k+9)%MATS.length]||undefined}));
-    if(opp) hero=at; else if(!her&&z>-3) (z>0&&z<6?four:peeps).push({...at,z,side});
+    const at=within(side<0?Lw(z):Rw(z),()=>door(S,G,her?Lf:S,her?{col:0xe8607a,inner:0xa46ae6,glass:0xb45cff,gk:1.5,tz,hz:-1}:opp?{col:0xa3202e,glass:0x2a1650,gk:.45,tz,mat:0x2b8a99}:
+      {col:COLS[(n*3+k+11)%COLS.length],glass:gl[0],gk:gl[1],tz,ps,leak:LEAKS[(n+k+12)%LEAKS.length]||undefined,mat:side<0&&z>0&&z<6?undefined:MATS[(n*2+k+9)%MATS.length]||undefined}));
+    if(opp) hero=at; else if(!her) (z>0?way:peeps).push({...at,z,side,ps});
   }
 
   // Things left in the corridor.
@@ -435,10 +460,31 @@ export async function build(ctx) {
   within(Rw(2.6),()=>{ within(xf([.13,0,.74],[0,-.3,.2]),()=>umbrella(S,pal.hoodie)); shoe(S,pal.cyan,[.3,0,-.64],1.9,true); shoe(S,pal.cyan,[.36,0,-.78],1.6,true);
     shoe(S,0xf3ead8,[.5,0,.3],1.4); shoe(S,0xf3ead8,[.52,0,.17],1.75); shadow(.33,-.7,.4,.4,.6); shadow(.5,.24,.4,.36,.5); });
   within(xf([-1,0,-3.95]).multiply(xf([.47,0,0],[0,0,.17])),()=>bike(S,shadow,0xff5a3c));
-  within(xf([-1,0,4.0]).multiply(xf([.47,0,0],[0,0,.17])),()=>bike(S,shadow,pal.cyan));
+  within(xf([-1,0,-7.3]).multiply(xf([.47,0,0],[0,0,.17])),()=>bike(S,shadow,pal.cyan));
   within(Rw(1.32),()=>board(S,rnd)); within(Rw(-3.9),()=>board(S,rnd));
   within(Lw(-6.5),()=>valve(S)); within(Lw(6.5),()=>valve(S)); within(Rw(-.98),()=>valve(S));   // the last one stands at the near edge of picture 2
-  within(xf([-.74,0,-9.0]),()=>plant(S,shadow,rnd)); within(xf([.7,0,6.4]),()=>plant(S,shadow,rnd));
+  within(xf([-.74,0,-9.0]),()=>plant(S,shadow,rnd)); within(xf([.7,0,-11.6]),()=>plant(S,shadow,rnd));
+  // The way out: a stair door at the far end, standing open, cold light off the street coming up the well.
+  // Over it a lit sign: someone running, an arrow. It faces back down the corridor.
+  within(xf([1,0,EX]),()=>{
+    const cold=k=>[.26*k,.72*k,1.25*k], lit={kind:4,param:1}, DK=[.008,.03,.12];
+    for(const e of [-1,1]) S.add(box(.24,2.15,.07),CREAM,{p:[.1,1.075,e*.53],kind:7});
+    S.add(box(.24,.08,1.14),CREAM,{p:[.1,2.19,0],kind:7});
+    S.add(new T.PlaneGeometry(2.4,3,1,6),v=>cold(.35+.75*(v.y+1.5)/3),{p:[2.3,1.5,0],r:[0,-PI/2,0],...lit});
+    S.add(new T.PlaneGeometry(2.4,2.4),cold(.6),{p:[1.2,.002,0],r:[-PI/2,0,0],...lit}); S.add(new T.PlaneGeometry(2.4,2.4),cold(.22),{p:[1.2,2.9,0],r:[PI/2,0,0],...lit});
+    for(const e of [-1,1]) S.add(new T.PlaneGeometry(2.4,3),cold(.3),{p:[1.2,1.5,e*1.2],r:[0,e>0?PI:0,0],...lit});
+    within(xf([-.318,0,.182],[0,PI/4,0]),()=>{ S.add(box(.05,2.1,.9),0x1f9a5a,{p:[0,1.05,0],kind:7}); S.add(box(.07,.46,.3),cold(1.2),{p:[0,1.56,.12],...lit});   // its leaf, pushed open
+      S.add(box(.1,.05,.72),STEEL,{p:[0,1.0,0],...GL}); S.add(box(.062,.2,.9),0x8c9a96,{p:[0,.1,0],...GL}); });
+    S.rod([.45,.95,-.3],[2.1,.15,-.3],.03,DK,lit); for(let i=0;i<4;i++) S.rod([.5+i*.45,0,-.3],[.5+i*.45,.92-i*.21,-.3],.02,DK,lit);
+  });
+  within(xf([.58,2.46,EX-.64]),()=>{
+    const on={kind:4,param:1}, Wt=[2.3,2.5,2.1], z=-.05;
+    S.add(box(.78,.4,.06),0x0b4a2c); S.add(box(.7,.32,.02),[.03,1.45,.4],{p:[0,0,-.03],...on}); S.rod([.39,.1,0],[.44,.1,0],.02,STEEL);
+    S.add(disc(.036,12),Wt,{p:[-.1,.09,z],r:[0,PI,0],...on});
+    for(const [x,y,w,h,rz] of [[-.115,.005,.04,.13,-.35],[-.07,-.09,.032,.13,-.75],[-.17,-.09,.032,.13,.6],[-.06,.035,.028,.1,-1.2],[-.17,.03,.028,.09,.9],
+      [.19,.045,.032,.13,PI/4],[.19,-.045,.032,.13,-PI/4],[.13,0,.15,.032,0]]) S.add(box(w,h,.008),Wt,{p:[x,y,z],r:[0,0,rz],...on});
+    G.add(disc(.8,24),v=>{const k=(1-v.length()/.8)**3;return [.02*k,.55*k,.17*k];},{p:[0,0,-.09],r:[0,PI,0]});
+  });
   // Pipes under the ceiling on her side, a conduit and sagging cable on the other.
   S.rod([-.84,2.8,ZA],[-.84,2.8,ZB],.05,RED); S.rod([-.89,2.67,ZA],[-.89,2.67,ZB],.028,0x7fd8b4);
   for(let z=-14.3;z<ZB;z+=2.6){ S.add(cyl(.066,.066,.1,12),C(RED,.7),{p:[-.84,2.8,z],r:[PI/2,0,0]}); S.add(box(.2,.3,.02),0x12303a,{p:[-.9,2.78,z+.12]}); }
@@ -460,13 +506,16 @@ export async function build(ctx) {
   const ghosts=[.5,.32,.16].map(o=>{ const g=new T.Group(); g.position.copy(hinge); const m=new T.Mesh(leafGeo,paint(o)); m.renderOrder=5; g.add(m); root.add(g); return g; });
   const glow=new T.Mesh(G.geo(),glowMat()); glow.renderOrder=21; glow.frustumCulled=false; root.add(glow);
   const shade=new T.Mesh(mergeGeometries(blobs),blobMat()); shade.renderOrder=1; root.add(shade);
-  // Light squeezing round the shut door for one frame, and the bloom of the open doorway.
-  // The same light as the room behind it: violet, broken into the colours of the eyes.
-  const Cr=bag(), many=v=>{ const k=Math.floor((v.x+v.y)*9+40), c=new T.Color().setHSL([.78,.0,.83,.52,.9,.08,.74,.33,.86,.58][k%10],1,.6).convertSRGBToLinear(); return [.5+2.4*c.r,.15+2.4*c.g,.8+2.4*c.b]; };
-  Cr.add(new T.PlaneGeometry(.9,.04,14,1),many,{p:[-.9,2.05,0],r:[0,PI/2,0]}); Cr.add(new T.PlaneGeometry(.04,2.04,1,22),many,{p:[-.9,1.03,.455],r:[0,PI/2,0]});
-  Cr.add(new T.PlaneGeometry(.02,2.04,1,22),many,{p:[-.9,1.03,-.455],r:[0,PI/2,0]}); Cr.add(new T.PlaneGeometry(.9,.045,14,1),many,{p:[-.9,.02,0],r:[0,PI/2,0]});
-  Cr.add(disc(.02,10),[2.5,1.2,3],{p:[-.89,.96,.37],r:[0,PI/2,0]});
-  const cracks=new T.Mesh(Cr.geo(),glowMat()); cracks.renderOrder=21; root.add(cracks);
+  // The slam lets the room out all at once: blades of its light through the gap, the colours of the eyes inside, gone in a few frames.
+  const Kn=bag();
+  for(let i=0;i<13;i++){ const len=.8+1.6*rn2(), az=(18+50*rn2())*deg, el=(-28+62*rn2())*deg, y=.12+1.85*rn2(), w1=.05+.07*rn2();
+    const dir=V(Math.cos(el)*Math.cos(az),Math.sin(el),Math.cos(el)*Math.sin(az)), gq=new T.PlaneGeometry(len,1,5,1), pa=gq.attributes.position;
+    const hot=new T.Color().setHSL([.78,.9,.52,.83,.08,.74][i%6],1,.62).convertSRGBToLinear();
+    for(let j=0;j<pa.count;j++) pa.setY(j,pa.getY(j)*lerp(.012,w1,pa.getX(j)/len+.5));
+    Kn.add(gq,v=>{ const k=Math.pow(cl(.5-v.x/len),1.5); return [(.6+2.2*hot.r)*k,(.25+2.2*hot.g)*k,(.9+2.2*hot.b)*k]; },
+      {p:V(0,y,0).addScaledVector(dir,len/2).toArray(),q:aim(V(1,0,0),dir).multiply(new T.Quaternion().setFromAxisAngle(V(1,0,0),rn2()*PI))});
+  }
+  const knives=new T.Mesh(Kn.geo(),glowMat()); knives.position.set(-.97,0,.43); knives.renderOrder=21; knives.frustumCulled=false; root.add(knives);
   const Hz=bag(); Hz.add(disc(1.5,40),v=>{const k=(1-v.length()/1.5)**2;return [.5*k,.12*k,.95*k];},{p:[-.985,1.1,0],r:[0,PI/2,0],s:[1,1.35,1]});
   const haze=new T.Mesh(Hz.geo(),glowMat()); haze.renderOrder=21; root.add(haze);
 
@@ -478,127 +527,151 @@ export async function build(ctx) {
 
   // Paint and plaster shaken loose by the slam.
   const flakes=Array.from({length:26},(_,i)=>{ const b=bag(); b.add(box(.04+.09*rnd(),.008,.03+.07*rnd()),i%3?0x8fe0b4:CREAM);
-    const m=new T.Mesh(b.geo(),paint()); m.userData={p:V(-.96+.25*rnd(),i%2?2.05+.9*rnd():1.2+1.2*rnd(),i%2?-.6+1.2*rnd():-1.35+.5*rnd()),v:V(.25+.9*rnd(),0,(rnd()-.5)*.8),d:.1+.07*rnd(),w:6+9*rnd()}; root.add(m); return m; });
+    const m=new T.Mesh(b.geo(),paint()); m.userData={p:V(-.96+.25*rnd(),i%2?2.05+.9*rnd():1.2+1.2*rnd(),i%2?-.6+1.2*rnd():-1.35+.5*rnd()),v:V(.25+.9*rnd(),0,(rnd()-.5)*.8),d:.067+.07*rnd(),w:6+9*rnd()}; root.add(m); return m; });
   // And dust: off the wall where the leaf lands, off the lintel, off the floor.
   const dustMat=seed=>new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{uK:{value:0},uS:{value:1},uSeed:{value:seed}},
     vertexShader:`uniform float uS; varying vec2 vP; void main(){ vP=position.xy*2.; vec4 mv=modelViewMatrix*vec4(0.,0.,0.,1.); mv.xy+=position.xy*uS; gl_Position=projectionMatrix*mv; }`,
     fragmentShader:`uniform float uK,uSeed; varying vec2 vP; ${lib}
       void main(){ float d=length(vP)+.5*(vn(vP*2.6+uSeed)-.5); float a=smoothstep(.72,.66,d)*.55+smoothstep(.98,.9,d)*.3;
         gl_FragColor=vec4(mix(vec3(.2,.5,.42),vec3(.62,.5,.9),smoothstep(.4,.9,d)),a*uK); }`});
-  const dust=[[-.9,1.5,-1.22,.1],[-.9,.75,-1.2,.1],[-.88,1.95,-1.0,.1],[-.9,2.12,-.3,.1],[-.9,2.1,.3,.105],[-.85,.12,-1.1,.11],[-.9,1.1,-1.3,.3]].map(([x,y,z,d],i)=>{
+  const dust=[[-.9,1.5,-1.22,.067],[-.9,.75,-1.2,.067],[-.88,1.95,-1.0,.067],[-.9,2.12,-.3,.067],[-.9,2.1,.3,.072],[-.85,.12,-1.1,.077],[-.8,.15,.15,.3]].map(([x,y,z,d],i)=>{
     const m=new T.Mesh(new T.PlaneGeometry(1,1),dustMat(i*7.3)); m.position.set(x,y,z); m.renderOrder=6; m.userData={p:V(x,y,z),d,g:.7+.6*rnd(),v:V(.25+.3*rnd(),.1-.3*rnd(),(rnd()-.5)*.3)}; root.add(m); return m; });
 
   // Eyes. The room's are already awake and locked on her. The corridor's open in a
   // wave that chases her: peepholes, the caps of the tubes, the lamp at the far end.
-  const HUES=[.0,.96,.08,.52,.83,.33,.58], list=[];
-  const E=(matrix,open,lock,o={})=>(o.to??list).push({matrix,open,lock,seed:rnd()*60,hue:o.hue??HUES[(rnd()*HUES.length)|0]+(rnd()-.5)*.04,
+  const HUES=[.0,.96,.08,.52,.83,.33,.58], list=[], rnd0=rnd;
+  const E=(matrix,open,lock,o={},rnd=rnd0)=>(o.to??list).push({matrix,open,lock,seed:rnd()*60,hue:o.hue??HUES[(rnd()*HUES.length)|0]+(rnd()-.5)*.04,
     kind:o.kind??(rnd()<.3?1+((rnd()*3)|0):0),pupil:.36+.12*rnd(),glow:o.glow??.7+.7*rnd(),rest:o.rest??.9+.2*rnd()});
   for(const p of onRect({origin:V(-2.85,1.3,-2.6),u:V(1.65,0,0),v:V(0,1.2,0),normal:V(0,0,1)},{count:46,size:[.09,.8],rnd,power:2.6})) E(p.matrix,0,0);
   for(const p of onRect({origin:V(-2.5,.002,-1.2),u:V(1.2,0,0),v:V(0,0,-1.3),normal:V(0,1,0)},{count:14,size:[.12,.5],rnd})) E(p.matrix,0,0);
-  for(const p of peeps) E(place(p.pos,p.n,.17*(p.z>0?Math.min(2.2,1+.15*p.z):1)),p.z<0?20.2:20.22+p.z*.042,p.z<0?20.3:20.3+p.z*.042,{glow:.55+.4*rnd(),rest:1.05,kind:rnd()<.6?4:0});   // keyhole pupils
-  TUBES.forEach(z=>{ if(z>0) for(const x of [-.075,.075]) E(place(V(x,H-.11,z-.765),V(0,-.45,-.9),.125+.008*z),20.18+z*.042+(x>0?.03:0),20.27+z*.042,{hue:.42,glow:1.,kind:0,rest:1.05}); });
-  E(place(V(0,1.72,ZB-.062),V(0,0,-1),1.32),20.6,20.7,{hue:.9,glow:1.1,kind:0,rest:1.12});
+  // Behind her, the peepholes back down the corridor: a wave going away from her door once she is out of it.
+  for(const p of peeps) E(place(p.pos,p.n,.17),19.5-.016*p.z+.02*rn2(),19.58-.016*p.z,{glow:.55+.4*rn2(),rest:1.05,kind:rn2()<.6?4:0},rn2);
+  for(let i=0;i<36;i++) rnd();   // (keeps every later eye the one it was)
+  TUBES.forEach(z=>{ if(z>0) for(const x of [-.075,.075]) E(place(V(x,H-.11,z-.765),V(0,-.45,-.9),.125+.008*z),20.06+z*.047+(x>0?.03:0),20.15+z*.047,{hue:.42,glow:1.,kind:0,rest:1.05}); });
+  rnd(); rnd();
   // It is spreading: once she is past, eyes open round her doorway, in the hose cabinet's window, behind the transom, on the floor.
-  const X=V(1,0,0), Up=V(0,1,0), near=(pos,nrm,size,o)=>E(place(pos,nrm,size,(rnd()-.5)*.5),19.6+.2*Math.hypot(pos.y-1.1,pos.z)*.5+.05*rnd(),19.74+.08*rnd(),{glow:1.2,rest:1.05,...o});
+  const X=V(1,0,0), Up=V(0,1,0), near=(pos,nrm,size,o)=>E(place(pos,nrm,size,(rnd()-.5)*.5),19.44+.2*Math.hypot(pos.y-1.1,pos.z)*.5+.05*rnd(),19.58+.08*rnd(),{glow:1.2,rest:1.05,...o});
   near(V(-.75,1.22,-1.7),X,.37,{hue:.0,kind:0}); near(V(-.952,2.355,0),X,.52,{hue:.83});
   for(const [z,y,sz] of [[-.74,2.5,.2],[-2.25,2.36,.3],[-2.3,1.36,.2],[-2.36,.62,.17],[.8,2.5,.16],[.74,1.5,.2],[.7,.6,.12]]) near(V(-1,y,z),X,sz);
   for(const [x,z,sz] of [[-.45,-.62,.3],[-.1,.28,.2],[.34,-.36,.26],[-.6,.52,.14]]) near(V(x,.003,z),Up,sz);
   const eyes=crowd(list); root.add(eyes);
   // On the inside of her own door, now that it faces the corridor: one in the poster, the rest in the stickers.
   const onLeaf=[]; for(const [y,z,sz,hu] of [[1.56,.47,.23,.52],[1.1,.65,.1,.08],[.86,.33,.12,.83],[.62,.67,.09,.52],[1.86,.15,.08,.0]])
-    E(place(V(-.052,y,z),V(-1,0,0),sz,(rnd()-.5)*.4),19.58+.12*rnd(),19.72+.08*rnd(),{to:onLeaf,hue:hu,glow:1.1,rest:1.05});
+    E(place(V(-.052,y,z),V(-1,0,0),sz,(rnd()-.5)*.4),19.42+.12*rnd(),19.56+.08*rnd(),{to:onLeaf,hue:hu,glow:1.1,rest:1.05});
   const leafEyes=crowd(onLeaf); pivot.add(leafEyes);
-  // The ones nearest us are drawn one by one, so each can be made to turn after her.
+  // The peepholes ahead of her are drawn one by one, so each can open on its own beat and turn after her.
   const solo=(at,size,o,tO,tL,roam)=>{ const m=place(at.pos,at.n,size), e=m.elements, ey=eye('thing').set({...o,open:0,exist:0});
     ey.matrixAutoUpdate=false; ey.matrix.copy(m); ey.frustumCulled=false; root.add(ey);
-    return {ey,tO,tL,roam,c:at.pos.clone(),X:V(e[0],e[1],e[2]).normalize(),Y:V(e[4],e[5],e[6]).normalize(),Z:V(e[8],e[9],e[10]).normalize(),col:V(...new T.Color().setHSL(o.hue,1,.55).convertSRGBToLinear().toArray())}; };
+    return {ey,size,tO,tL,roam,c:at.pos.clone(),X:V(e[0],e[1],e[2]).normalize(),Y:V(e[4],e[5],e[6]).normalize(),Z:V(e[8],e[9],e[10]).normalize(),col:V(...new T.Color().setHSL(o.hue,1,.55).convertSRGBToLinear().toArray())}; };
   const hero1=solo(hero,.17,{hue:.5,seed:11,glow:.22,kind:4,veins:1.9},0,0,[0,0]), hE=hero1.ey;
-  const LOOKS={'1,2.6':[{hue:.09,seed:3,glow:.35,kind:1,veins:1.7},20.2,20.27,[-.5,.1]],'-1,2.6':[{hue:.84,seed:27,glow:.35,kind:6,veins:1.3,tear:.5},20.23,20.3,[.45,-.15]],
-    '1,5.2':[{hue:.34,seed:41,glow:.45,kind:2,veins:1.4},20.4,20.48,[-.4,.2]],'-1,5.2':[{hue:.0,seed:8,glow:.45,kind:7,veins:2.4},20.44,20.52,[.5,.1]]};
-  const solos=four.map(p=>{ const [o,tO,tL,roam]=LOOKS[p.side+','+p.z.toFixed(1)]; return solo(p,.17*(1+.15*p.z),o,tO,tL,roam); });
+  // Like runway lights: the near pair, then on down both walls ahead of her, on the beats the sound gives them.
+  const LOOKS={'-1,2.6':[{hue:.09,seed:3,glow:.4,kind:1,veins:1.7},20.07],'1,2.6':[{hue:.84,seed:27,glow:.4,kind:6,veins:1.3,tear:.5},20.12],
+    '-1,5.2':[{hue:.34,seed:41,glow:.45,kind:2,veins:1.4},20.19],'1,5.2':[{hue:.0,seed:8,glow:.45,kind:7,veins:2.4},20.29],
+    '-1,7.8':[{hue:.58,seed:17,glow:.5,kind:4,veins:1.5},20.37],'1,7.8':[{hue:.13,seed:33,glow:.5,kind:3,veins:1.8},20.44],
+    '-1,10.4':[{hue:.78,seed:51,glow:.55,kind:5,veins:1.4},20.5],'1,10.4':[{hue:.47,seed:62,glow:.55,kind:0,veins:2.},20.55]};
+  const runway=way.map(p=>{ const [o,tO]=LOOKS[p.side+','+p.z.toFixed(1)]; return solo(p,.21*p.ps,o,tO,tO+.075,[0,0]); });
+  // And the window at the end of the corridor, the whole wall of it.
+  const farE=solo({pos:V(0,1.72,ZB-.07),n:V(0,0,-1)},2.1,{hue:.9,seed:5,glow:.9,kind:0,veins:1.5},20.3,20.38,[0,-.12]);
   const aimAt=(o,target)=>{ tmp.copy(target).sub(o.c).normalize(); const x=tmp.dot(o.X), y=tmp.dot(o.Y), z=Math.max(tmp.dot(o.Z),.08);
-    return [Math.min(.72,Math.max(-.72,Math.atan2(x,z))),Math.min(.5,Math.max(-.46,Math.atan2(y,Math.hypot(x,z))))]; };
+    return [Math.min(.55,Math.max(-.55,Math.atan2(x,z))),Math.min(.5,Math.max(-.46,Math.atan2(y,Math.hypot(x,z))))]; };
   const emits=Object.values(g.materials).filter(m=>m.uniforms?.uEmit).map(m=>({u:m.uniforms.uEmit,base:m.uniforms.uEmit.value.clone()}));
   const armR=g.rightHand.parent.parent.parent, tmp=new T.Vector3(), cab=V(-.75,1.22,-1.7);
-  [hero1,...solos].forEach((o,i)=>{ U.uGl.value[i].set(o.c.x,o.c.y,o.c.z,.06+.015*i); });
-  U.uGl.value[5].set(cab.x,cab.y,cab.z,.13);
+  [hero1,...runway].forEach((o,i)=>{ U.uGl.value[i].set(o.c.x,o.c.y,o.c.z,i?.2*o.size:.06); U.uGc.value[i].copy(o.col); U.uGp.value[i].set(0,-Math.sign(o.c.x)); });
+  U.uGl.value[9].set(cab.x,cab.y,cab.z,.13); U.uGc.value[9].set(1.6,.1,.12);
   const E0=hero.pos.clone(), head=new T.Vector3(), pos=new T.Vector3(), tgt=new T.Vector3();
-  const C1=V(-.05,1.3,-3.0), FAR=V(1.35,1.38,12);
+  holder.rotation.order='YXZ';
 
   return {root, update(t,shot,camera) {
-    const u=t-19, p2=t>=19.9, v=t-19.9, look=ctx.look, tube=U.uTube.value;
+    const u=t-19, p2=t>=T2, p3=t>=T3, v=t-19.9, q=t-602/30, look=ctx.look, tube=U.uTube.value;
     const dip=(a,b,k)=>t>=a&&t<b?k:1;
-    // The tubes. The slam knocks the one over her door out for two frames; two more dips later, never the whole picture.
-    tube[0]=.7; tube[1]=(.92+.06*Math.sin(t*37))*dip(19.1,19.167,.45)*dip(19.7,19.767,.3);
-    tube[2]=dip(19.1,19.167,.08)*dip(20.5,20.567,.25); tube[3]=.9+.05*Math.sin(t*41+1); tube[4]=.75;
+    // The tubes. The slam knocks out the two by her door, and they come back as she comes through it; one more dips as the window opens. Never the whole picture.
+    const out=1-.8*ss(19.085,19.1,t)*(1-ss(19.56,19.72,t));
+    tube[0]=.7; tube[1]=(.92+.06*Math.sin(t*37))*out; tube[2]=out; tube[3]=(.9+.05*Math.sin(t*41+1))*dip(20.3,20.367,.35); tube[4]=.75;
     U.uT.value=t;
     // The door.
     const a=swing(u), open=cl(a/1.2), f=Math.floor(u*30+1e-6);
-    pivot.rotation.y=a; leafMat.uniforms.uBulge.value=.12*(1-ss(.012,.033,u));
-    ghosts.forEach((gh,i)=>{ gh.visible=f>=1&&f<=3; if(gh.visible) gh.rotation.y=lerp(POSE[f-1],POSE[f],[.62,.4,.2][i]); });
-    U.uDoor.value=open*(1+.06*Math.sin(t*21))*(1+.7*bump(u,.03,.1,.34)); U.uAmber.value=2.4*(1-ss(.02,.06,u));
-    cracks.material.uniforms.uGain.value=1.25*(1-ss(.015,.045,u)); haze.material.uniforms.uGain.value=.5*open;
-    flakes.forEach(fl=>{ const o=fl.userData, q=u-o.d, y=o.p.y-.3*q-3.2*q*q; fl.visible=!p2&&q>0&&y>0;
-      fl.position.set(o.p.x+o.v.x*q,y,o.p.z+o.v.z*q); fl.rotation.set(q*o.w,q*o.w*.7,q*3); });
-    dust.forEach(d=>{ const o=d.userData, q=u-o.d, m=d.material.uniforms; d.visible=!p2&&q>0;
-      m.uS.value=o.g*(.12+.5*(1-Math.exp(-6*q))); m.uK.value=.9*ss(0,.03,q)*Math.exp(-5.5*q);
-      d.position.copy(o.p).addScaledVector(o.v,1-Math.exp(-3*q)); });
-    // Her. She comes through head down, looking back over her shoulder into the room, an arm thrown up;
-    // she swings round on a planted foot, hair across her face, and goes. We never get her face square on.
-    let gx,gz,hd,ph;
-    if(!p2){ [gx,gz]=path(u); const [fx,fz]=path(u+.012), [bx,bz]=path(u-.012); hd=Math.atan2(bx-fx,bz-fz); ph=ran(u)/1.73+.2; }
-    else { gx=.1; gz=Z2+VR*v; hd=PI; ph=VR*v/1.73+.35; }
-    const sm=p2?0:bump(u,.58,.72,.86), swap=ss(.26,.44,u), sil=p2?0:1-ss(.55,.7,u);
-    holder.position.set(gx,0,gz); holder.rotation.y=hd; holder.scale.set(1,1,1+1.2*sm);
-    holder.visible=u>.03;
-    if(!p2) g.pose(t,{run:ph,arms:.3,tremble:.4,lean:-.5*(1-ss(.32,.55,u)),turn:lerp(1.75,-1.7,swap),look:-.5-.4*bump(u,.23,.35,.5),tilt:lerp(.3,-.25,swap),
-      sway:lerp(.5,-.3,swap)+1.3*bump(u,.25,.34,.48),wind:.4+.5*bump(u,.23,.36,.55),lids:.6,pupil:.2,eyeGlow:.02,fist:[.85,.3]});
-    else g.pose(t,{run:ph,arms:.25,tremble:.2,wind:.25,look:-.05,eyeGlow:.2});
-    if(!p2) armR.rotation.x=lerp(armR.rotation.x,1.95,ss(.0,.06,u)*(1-ss(.4,.58,u)));
-    g.head.getWorldPosition(head);
-    U.uHer.value.set(gx,gz,ph,holder.visible?1:0); U.uHerD.value.set(-Math.sin(hd),-Math.cos(hd),.94);
-    streaks.material.uniforms.uGain.value=p2?0:.9*bump(u,.4,.66,.9); streaks.scale.z=.3+1.6*sm;
+    pivot.rotation.y=a;
+    ghosts.forEach((gh,i)=>{ gh.visible=f<=2; if(gh.visible) gh.rotation.y=lerp(POSE[f],POSE[f+1],[.62,.4,.2][i]); });
+    U.uDoor.value=open*(1+.06*Math.sin(t*21))*(1+.7*bump(u,-.02,.04,.3));
+    const ks=.35+.65*outBack(u/.07,1.4); knives.visible=!p2; knives.scale.set(ks,1,ks); knives.material.uniforms.uGain.value=1.5*Math.exp(-u*16);
+    haze.material.uniforms.uGain.value=.5*open+1.4*bump(u,.02,.12,.32);
+    flakes.forEach(fl=>{ const o=fl.userData, k=u-o.d, y=o.p.y-.3*k-3.2*k*k; fl.visible=!p2&&k>0&&y>0;
+      fl.position.set(o.p.x+o.v.x*k,y,o.p.z+o.v.z*k); fl.rotation.set(k*o.w,k*o.w*.7,k*3); });
+    dust.forEach(d=>{ const o=d.userData, k=u-o.d, m=d.material.uniforms; d.visible=!p2&&k>0;
+      m.uS.value=o.g*(.12+.5*(1-Math.exp(-6*k))); m.uK.value=.9*ss(0,.03,k)*Math.exp(-5.5*k);
+      d.position.copy(o.p).addScaledVector(o.v,1-Math.exp(-3*k)); });
+    // Her. Her feet fall where the sound puts them: one every fifth of a second from 19.1.
+    // Picture 1: she comes down the room's light with her shadow ahead of her, a shape with a violet edge, head down,
+    // looking back over her shoulder, an arm thrown up; hair across her face as she swings round to look the other way. Never her face square on.
+    // Picture 3: from behind. She checks when the window opens, then leans into the cut for the stairs.
+    const ph=2.5*(t-19.1);
+    let gx,gz,hd;
+    if(!p2){ [gx,gz]=path(u); const [fx,fz]=path(u+.012), [bx,bz]=path(u-.012); hd=Math.atan2(bx-fx,bz-fz); }
+    else if(!p3){ gx=.35; gz=2.6; hd=PI; }
+    else { gx=herX(q); gz=herZ(q); hd=PI+2.2*Math.atan2(herX(q+.01)-herX(q-.01),herZ(q+.01)-herZ(q-.01)); }
+    const armUp=p2?0:ss(.28,.37,u)*(1-ss(.57,.7,u)), swap=ss(.46,.61,u), sil=p2?0:1-ss(.67,.78,u), sm=p2?0:bump(u,.63,.75,.86);
+    const flinch=p3?bump(q,.2,.29,.46):0, veer=p3?ss(.4,.76,q):0;
+    holder.position.set(gx,0,gz); holder.rotation.set(0,hd,.3*veer*(1-.4*ss(.66,.76,q))); holder.scale.set(1,1,1+1.2*sm+(p3?.2:0));
+    holder.visible=p3||(!p2&&u>.03);
+    if(!p2) g.pose(t,{run:ph,arms:.3,tremble:.4,lean:-.5*(1-ss(.48,.68,u)),turn:lerp(1.75,-1.7,swap),look:-.5-.4*bump(u,.4,.52,.66),tilt:lerp(.3,-.25,swap),
+      sway:lerp(.5,-.3,swap)+1.3*bump(u,.42,.51,.64),wind:.4+.5*bump(u,.4,.53,.7),lids:.6,pupil:.2,eyeGlow:.02,fist:[.85,.3]});
+    else g.pose(t,{run:ph,arms:.25+.55*flinch,tremble:.2,wind:.55-.3*flinch,lean:.5*flinch-.25*veer,look:.05+.4*flinch,tilt:-.2*veer,sway:.5*veer,eyeGlow:.2});
+    if(armUp>0) armR.rotation.x=lerp(armR.rotation.x,1.95,armUp);
+    if(p2&&!p3) head.set(.35,1.4,2.6); else g.head.getWorldPosition(head);
+    U.uHer.value.set(gx,gz,ph,holder.visible?1:0); U.uHerD.value.set(-Math.sin(hd),-Math.cos(hd),p2?0:.96*(1-ss(.44,.6,u)));
+    streaks.material.uniforms.uGain.value=p3?.22:p2?0:.9*bump(u,.5,.7,.8); streaks.scale.z=p3?1.:.3+1.6*sm;
     blob.position.set(gx,.012,gz); blob.scale.set(.7,1,.7+.8*sm); blob.material.uniforms.uK.value=holder.visible&&gx>-1?.75:0;
+    // The window at the far end opens as she commits to it, and floods the corridor.
+    const fq=t-farE.tO, farOn=fq>0?ss(0,.05,fq)*(.65+.35*Math.exp(-fq*7)):0;
+    U.uMag.value.set(1,1+1.5*farOn); U.uExit.value=.9+.6*ss(20.45,20.7,t);
     // Until the tube over the camera finds her she is a shape cut out of the room's light, with a violet edge.
     emits.forEach(e=>e.u.value.copy(e.base).multiplyScalar(lerp(1,.2,sil)));
     r.key(V(.1,1,p2?-.3:.3),0xdffff0,lerp(.62,.03,sil)); r.ambient(0x2a1a70,lerp(1,.2,sil)); r.rim(p2?pal.pink:sil>.5?0xc070ff:0xff8ae0,lerp(1.3,3.2,sil)); r.haze(0x063a44,.045);
-    r.point(0,V(-2.0,1.4,-.1),0xc45cff,5,(3+3*sil)*open); r.point(1,V(0,2.85,1.3),0xa8ffe0,4.2,.7*tube[2]*(1-sil)); r.point(2,V(0,2.4,p2?14:-14),pal.pink,17,1.6);
+    r.point(0,V(-1.7,1.5,-1.2),0xc45cff,5,(1.6-.9*sil)*open); r.point(1,V(0,2.85,p3?gz:1.3),0xa8ffe0,4.2,.7*(p3?1:tube[2])*(1-sil)); r.point(2,V(0,2.4,p2?14:-14),pal.pink,17,1.6+2*farOn);
     // The eyes.
     eyes.u.uT.value=leafEyes.u.uT.value=t; eyes.u.uTarget.value.copy(head); leafEyes.u.uTarget.value.copy(head); eyes.u.uConstrict.value=ss(20.7,20.78,t);
-    solos.forEach((o,i)=>{ const q=t-o.tO, lk=outBack((t-o.tL)/.075,2.6)*(t>o.tL?1:0), [ax,ay]=aimAt(o,head), op=q>0?1.1*outBack(q/.11,2.4):0;
-      o.ey.set({exist:ss(-.03,0,q),open:op,gx:lerp(o.roam[0],ax,lk)+.012*Math.sin(t*63+i),gy:lerp(o.roam[1],ay,lk)+.01*Math.sin(t*51+i*2),pupil:lerp(.47,.25,ss(o.tL,o.tL+.09,t))});
-      U.uGc.value[i+1].copy(o.col).multiplyScalar(.13*cl(op)); });
-    U.uGc.value[5].set(1.6,.1,.12).multiplyScalar(p2?0:ss(19.62,19.76,t));
-    look.bg=[.003,.03,.035]; look.bloom=1;
+    runway.forEach((o,i)=>{ const k=t-o.tO, lk=outBack((t-o.tL)/.075,2.6), [ax,ay]=aimAt(o,head), op=k>0?1.1*outBack(k/.11,2.4)+.12*bump(t,o.tL,o.tL+.04,o.tL+.14):0;
+      o.ey.set({exist:ss(-.03,0,k),open:op,gx:lerp(o.roam[0],ax,lk)+.012*Math.sin(t*63+i),gy:lerp(o.roam[1],ay,lk)+.01*Math.sin(t*51+i*2),pupil:lerp(.47,.25,ss(o.tL,o.tL+.09,t))});
+      U.uGk.value[i+1]=.13*cl(op); U.uGp.value[i+1].x=k>0?ss(0,.035,k)*(.8+Math.exp(-k*9)):0; });
+    { const lk=outBack((t-farE.tL)/.08,2.4), [ax,ay]=aimAt(farE,head);
+      farE.ey.set({exist:ss(-.03,0,fq),open:fq>0?1.12*outBack(fq/.13,2.2):0,gx:lerp(farE.roam[0],ax,lk),gy:lerp(farE.roam[1],ay,lk),pupil:lerp(.5,.22,ss(.08,.2,fq))}); }
+    U.uGk.value[9]=p2?0:ss(19.46,19.6,t);
+    look.bg=[.003,.03,.035]; look.bloom=1; U.uRush.value=0;
     camera.near=.05;
     if(!p2) {
-      // Picture 1. Tight on the door for the frame it strains; the slam throws the camera back and wide,
-      // square enough to the wall to watch the leaf land and bounce; then it gives ground as she comes.
-      const fr=u*30, us=u<.1?(Math.floor(fr)+ss(.42,1,fr-Math.floor(fr)))/30:u;   // the camera steps with the door, so each pose is sharp
-      const pre=1-ss(0,.09,us), hit=ss(.112,.125,u)*Math.exp(-Math.max(u-.125,0)*8), drift=ss(.14,.62,u), pass=bump(u,.56,.72,.86), whip=ss(.82,.9,u)**2;
-      const zb=ss(.112,.125,u)*Math.exp(-Math.max(u-.125,0)*38);   // the frame it lands is sharp; the next one takes the blow, and the shake goes on
-      const yaw=(lerp(31,18,drift)+13*pre-4*pass)*deg-1.2*whip+.02*hit*Math.sin(u*47), pitch=(lerp(5,7,drift)-2*pre)*deg+.016*hit*Math.sin(u*59+1), roll=(-5+3.5*hit*Math.sin(u*41))*deg;
-      pos.set(lerp(.82,.6,drift)-.2*pre+.05*pass+.015*hit*Math.sin(u*53),lerp(1.02,.95,drift)+.02*hit*Math.sin(u*67+2),lerp(1.75,2.3,drift)-.5*pre+.1*hit);
-      camera.fov=lerp(86,90,drift)-20*pre+5*hit; camera.position.copy(pos); camera.up.set(Math.sin(roll),Math.cos(roll),0);
+      // Picture 1. On the door as it goes, stepping back with each pose so each is sharp. The blow throws the camera back and
+      // down to the floor, where the room's light has laid her shadow at our feet; then up, as she comes out of the light and by.
+      const fr=u*30, us=u<2/30?(Math.floor(fr)+ss(.42,1,fr-Math.floor(fr)))/30:u;
+      const pre=1-ss(-.033,.057,us), hit=ss(.079,.092,u)*Math.exp(-Math.max(u-.092,0)*8), zb=ss(.079,.092,u)*Math.exp(-Math.max(u-.092,0)*38);
+      const rec=1-Math.pow(1-cl((u-.08)/.2),3), rise=ss(.34,.52,u), pass=bump(u,.6,.75,.87), whip=Math.pow(ss(.73,.9,u),1.6);
+      const yaw=(lerp(31,22,rec)+13*pre-5*pass)*deg-1.2*whip+.02*hit*Math.sin(u*47), pitch=(lerp(5,-19,rec)+22*rise-2*pre)*deg+.016*hit*Math.sin(u*59+1), roll=(-5+2*rec+3.5*hit*Math.sin(u*41))*deg;
+      pos.set(lerp(.82,.3,rec)-.2*pre+.015*hit*Math.sin(u*53),lerp(1.02,1.46,rec)-.36*rise+.02*hit*Math.sin(u*67+2),lerp(1.75,2.95,rec)-.5*pre+.1*hit);
+      camera.fov=lerp(86,88,rec)-20*pre+5*hit; camera.position.copy(pos); camera.up.set(Math.sin(roll),Math.cos(roll),0);
       camera.lookAt(pos.x-Math.sin(yaw)*Math.cos(pitch),pos.y+Math.sin(pitch),pos.z-Math.cos(yaw)*Math.cos(pitch));
-      look.zoomBlur=cl(.3*zb+.3*pass+.5*whip); look.centre=[.3+.2*whip,.5]; look.warp=.12*hit; look.split=.3*zb+.15*hit+.4*pass;
-      hE.set({open:0,exist:0}); U.uGc.value[0].set(0,0,0);
+      look.zoomBlur=cl(.3*zb+.3*pass+.5*whip); look.centre=[.45+.2*whip,.55]; look.warp=.12*hit; look.split=.3*zb+.15*hit+.4*pass;
+      hE.set({open:0,exist:0}); U.uGk.value[0]=0;
+    } else if(!p3) {
+      // Picture 2, five frames. Snap in on the peephole opposite as it opens: wide, the pupil pins, it looks the way she went.
+      const push=outBack(v/.09,2), tr=.004, snap=outBack((v-.085)/.045,2.5), [ax,ay]=aimAt(hero1,head), tip=.05*(1-push);
+      pos.copy(E0).addScaledVector(hero.n,lerp(1.5,.54,push)-.7*v); pos.x+=tr*Math.sin(t*67); pos.y+=tr*Math.sin(t*53+1);
+      camera.fov=50; camera.position.copy(pos); camera.up.set(Math.sin(tip),Math.cos(tip),0); camera.lookAt(E0);
+      hE.set({exist:1,open:1.15*outBack(v/.07,2.6)-.14*bump(v,.125,.14,.165),gx:lerp(-.05,ax,snap)+.014*Math.sin(t*70),gy:lerp(.03,ay,snap)+.01*Math.sin(t*57),pupil:lerp(.5,.3,ss(.04,.085,v))-.05*snap});
+      U.uGk.value[0]=.13;
+      look.bloom=.45;   // keep the close-up's iris and pupil from washing out
+      look.zoomBlur=cl(.8*(1-ss(0,.07,v))); look.centre=[.5,.5]; look.warp=.22*(1-.5*push); look.split=.3*(1-ss(0,.1,v));
     } else {
-      // Picture 2. Snap in on the peephole, hold while the eye swings after her, then rip back until its
-      // door is the near edge of the picture and the corridor runs away from it to the window.
-      const push=outBack(v/.1,2.2);
-      const k=cl(outBack((v-.27)/.33,.7)*(v>.27?1:0)-.05*bump(v,.19,.25,.28)), kl=Math.pow(cl(k),1.5), kf=Math.pow(cl(k),.7);
-      const tr=.004*(1-k);
-      pos.copy(E0).addScaledVector(hero.n,lerp(1.5,.56,push)).lerp(C1,k); const dz=Math.pow(ss(.5,.98,v),1.4); pos.z-=.9*dz; pos.y+=.04*dz;   // and keep falling back, the far end swelling
-      pos.x+=tr*Math.sin(t*67); pos.y+=tr*Math.sin(t*53+1);
-      tgt.copy(E0).lerp(FAR,kl);
-      camera.fov=lerp(50,68,kf)-9*dz; camera.position.copy(pos); camera.up.set(0,1,0); camera.lookAt(tgt);
-      const snap=outBack((v-.065)/.06,2.5), snap2=outBack((v-.19)/.05,2.5), follow=ss(.3,.42,v), [ax,ay]=aimAt(hero1,head);
-      hE.set({exist:1,open:1.12-.3*bump(v,.05,.08,.12)+.1*ss(.1,.14,v)-.16*bump(v,.17,.2,.24),
-        gx:lerp(lerp(-.2,.4,snap)+.12*snap2,ax,follow)+.014*Math.sin(t*70),gy:lerp(lerp(.04,-.05,snap)-.04*snap2,ay,follow)+.01*Math.sin(t*57),pupil:lerp(.5,.36,ss(.09,.15,v))-.07*snap2});
-      U.uGc.value[0].copy(hero1.col).multiplyScalar(.13);
-      look.bloom=lerp(.45,1,kf);   // keep the close-up's iris and pupil from washing out
-      look.zoomBlur=cl(.8*(1-ss(0,.09,v))+.45*bump(v,.27,.36,.5)); look.warp=.22*(1-kf); look.split=.5*bump(v,.27,.34,.5);
+      // Picture 3. On the floor at her heels, as fast as she is, off to one side so the far end shows past her: one point, the doors
+      // coming off both edges and the tubes overhead. Each footfall jolts us. She outruns us; the lens closes on the window as it opens.
+      const [ax,ay]=aimAt(hero1,head); hE.set({exist:1,open:1,gx:ax,gy:ay,pupil:.3}); U.uGk.value[0]=.13;
+      const st=(ph*2)%1, thud=Math.exp(-st*6)*Math.sin(st*30), far=ss(0,.6,q), roll=-.13*Math.exp(-q*6)+.02*thud, cz=camZ(q);
+      pos.set(-.25-.13*ss(.05,.5,q)+.01*thud,.28+.3*ss(.1,.73,q)+.022*thud,cz);
+      tgt.set(lerp(.1,1.05,ss(.1,.7,q)),lerp(1,1.5,far),cz+lerp(4.5,9.5,far));
+      camera.fov=lerp(94,56,Math.pow(ss(.08,.7,q),.8))-4*bump(q,.2,.26,.4);
+      camera.position.copy(pos); camera.up.set(Math.sin(roll),Math.cos(roll),0); camera.lookAt(tgt);
+      camera.updateProjectionMatrix(); camera.updateMatrixWorld();
+      tmp.set(0,1.6,ZB).project(camera); look.centre=[cl(tmp.x*.5+.5),cl(tmp.y*.5+.5)];
+      look.zoomBlur=cl(.4*Math.exp(-q*8)+.07+.25*bump(q,.2,.25,.36)); look.warp=.1*Math.exp(-q*5); look.split=.25*Math.exp(-q*8)+.4*bump(q,.2,.25,.4);
+      U.uRush.value=1-.35*ss(.3,.73,q);
     }
   }};
 }

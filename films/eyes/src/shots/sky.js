@@ -11,8 +11,10 @@ import {beats as B} from '../story.js';
 // gradient, the eyes that sit behind the cloud, the moon, a cloud deck, the
 // eyes in front. Each shell is drawn far away (so it sits behind the town) but
 // slides as if it were much nearer, so the layers move against each other when
-// the camera cranes. A seam tears across the stars, a wave of eyes opens out
-// from it, the moon opens last, finds her, and its pupil snaps to a pin.
+// the camera cranes. A seam tears across the stars; a wave of eyes bursts out
+// along it, comes in from the edges of the sky and closes on the moon, the giants
+// opening one by one round it. The moon splits open last, finds her, and its pupil
+// snaps to a pin: we drop in low behind her, and its stare is a cone of light on her.
 //   node render.mjs --shot=sky --t=29.2,30.0,31.4,33.2,34.0,35.1 --scale=.5 --samples=2 --sheet --out=out/sky/a
 
 const RAD=Math.PI/180, V=(x,y,z)=>new T.Vector3(x,y,z);
@@ -38,17 +40,31 @@ const R={sky:380,far:300,moon:290,cloud:280,near:262}, RV={far:170,moon:900,clou
 const AMAX=1.15, T0=B.domeStart, DUR=B.domeEnd-B.domeStart;
 // A place on the frame at its widest (x across, y up, both -1…1), as a direction in the sky.
 const PF=45.5*RAD, aim=(x,y)=>V(x*.577,Math.sin(PF)+y*1.025*Math.cos(PF),-Math.cos(PF)+y*1.025*Math.sin(PF)).normalize();
-// The giants: place on the frame, width in degrees, roll, hue, pupil kind. Cloud wraps each like lids.
-const BIG=[[-.2,.7,24,.1,.6,6],[.46,.55,17,-.3,.1,1],[-.2,-.38,20,.05,.0,0],[.62,.1,11,-.42,.33,7],
-  [-.63,.48,13,.45,.52,4],[.5,.93,15,-.12,.9,5],[.3,-.3,11,.3,.76,2],[-.66,.97,14,.2,.14,3]];
+// The giants: place on the frame, width in degrees, roll, hue, pupil kind, when it opens, how long it takes.
+// They open one after another round the moon, each slower than the last; the widest, straight above the moon, last.
+const BIG=[[-.2,-.38,20,.05,.0,0,30.95,.45],[.3,-.3,11,.3,.76,2,31.2,.4],[.62,.1,11,-.42,.33,7,31.5,.5],[.46,.55,17,-.3,.1,1,31.8,.6],
+  [.5,.93,15,-.12,.9,5,32.05,.5],[-.66,.97,14,.2,.14,3,32.2,.5],[-.63,.48,13,.45,.52,4,32.35,.6],[-.2,.7,24,.1,.6,6,32.5,.8]];
+// How a giant opens over its own time (0…1): a peek, nearly shut again, then a slow heavy lift that goes a little too far.
+const slowOpen=x=>{ if(x<=0) return 0; if(x>=1) return 1; if(x<.22) return .04*x/.22+.15*Math.sin(Math.PI*x/.22);
+  const k=(x-.22)/.78; return .04+.96*(k*k*(3-2*k)+.08*Math.sin(Math.PI*k)*k); };
+// The wave. It bursts out along the tear, then comes in from the edges of the sky and closes on the moon;
+// the eyes that hug the moon wait, and go last, running up round its rim from the bottom.
+const WV={up:2.3,along:.33,rim:.36,close:.86,ring:1.36,fuse0:1.0,fuse1:1.12};
 // The grade laid over the open sky in the same three places: what the eyes and cloud are multiplied by.
 const TINT=[[30.6,[1,.36,.62],[1,.3,.72],[.5,.22,1]],[32.2,[1,.34,.5],[1,.27,.66],[.46,.18,.95]],[33.4,[1,.32,.44],[.9,.24,.6],[.4,.15,.85]],
-  [34.3,[.95,.2,.3],[.5,.1,.42],[.16,.05,.45]],[35.0,[.95,.17,.25],[.45,.08,.36],[.13,.04,.4]],[35.13,[.85,.035,.03],[.17,.006,.05],[.022,.004,.08]]];
+  [34.3,[.95,.2,.3],[.5,.1,.42],[.16,.05,.45]],[34.97,[.95,.17,.25],[.45,.08,.36],[.13,.04,.4]],
+  [35.0,[.5,.01,.03],[.05,0,.05],[.02,0,.05]],[35.11,[.5,.01,.03],[.05,0,.05],[.02,0,.05]],[35.17,[.92,.04,.05],[.5,.02,.2],[.1,.02,.4]]];
 // The sky's three colours once it is hot (by the seam, round the moon, overhead), keyed over the shot.
 const SKYC=[[30.6,[1,.26,.64],[.84,.06,.56],[.46,.07,.72]],[32.2,[1,.3,.56],[.86,.05,.5],[.44,.05,.64]],[33.4,[1,.28,.5],[.8,.04,.46],[.4,.04,.6]],
-  [34.3,[.95,.12,.3],[.5,.02,.33],[.2,.03,.42]],[35.0,[.96,.1,.24],[.46,.02,.27],[.16,.02,.36]],[35.13,[.98,.03,.05],[.4,0,.07],[.07,0,.14]]];
+  [34.3,[.95,.12,.3],[.5,.02,.33],[.2,.03,.42]],[34.97,[.96,.1,.24],[.46,.02,.27],[.16,.02,.36]],
+  [35.0,[.75,0,.03],[.04,0,.05],[.015,0,.04]],[35.11,[.75,0,.03],[.04,0,.05],[.015,0,.04]],[35.17,[1,.03,.05],[.5,0,.1],[.07,0,.22]]];
 
 const BOW=.6;
+const reachG=`
+float reach(vec3 d){
+  float ph=atan(d.x,dot(d,uS0)), a=asin(clamp(dot(d,uP),-1.,1.))-BOW*(1.-cos(ph));
+  return min(length(vec2(a*${WV.up.toFixed(2)},ph*${WV.along.toFixed(2)})),${WV.rim.toFixed(2)}+(1.-acos(clamp(dot(d,uMoon),-1.,1.)))*${WV.close.toFixed(2)});
+}`;
 const shared=`
 #define BOW ${BOW.toFixed(2)}
 vec2 cloudBoth(vec3 d,float t){
@@ -69,6 +85,7 @@ uniform vec3 uP,uS0,uMoon,uCA,uCB,uCC;
 varying vec3 vD;
 ${lib}
 #define BOW ${BOW.toFixed(2)}
+${reachG}
 void main(){
   vec3 d=normalize(vD);
   float a0=asin(clamp(dot(d,uP),-1.,1.)), ph=atan(d.x,dot(d,uS0));
@@ -88,7 +105,7 @@ void main(){
   st*=.7+.3*sin(uT*(2.+5.*h)+h*50.);
   night+=st*mix(vec3(.8,.95,1.),vec3(1.,.7,.95),vio)*1.5;
   // behind the wave: violet for a moment, then the three colours of the hour
-  float age=uFront-ad, hot=smoothstep(-.02,.15,age)*uHeat;
+  float age=uFront-reach(d), hot=smoothstep(-.02,.15,age)*uHeat;
   vec3 hotC=mix(uCA,uCB,smoothstep(.0,.42,ad)); hotC=mix(hotC,uCC,smoothstep(.36,1.,ad));
   hotC=mix(lin(vec3(.36,.1,.8)),hotC,smoothstep(.03,.42,age));
   hotC+=uCA*.25*smoothstep(.45,.9,fbm(vec2(ph*2.,a0*7.)-uT*.05))*exp(-ad*3.);
@@ -121,9 +138,9 @@ const cloudF=`
 #define NB ${BIG.length}
 uniform float uT,uFront,uHeat,uViolet,uRecoil,uDim,uMoonR;
 uniform vec3 uP,uS0,uMoon,uCA,uCB;
-uniform vec3 uBigD[NB],uBigX[NB]; uniform vec2 uBigS[NB];
+uniform vec3 uBigD[NB],uBigX[NB],uTA,uTB,uTC; uniform vec2 uBigS[NB]; uniform float uBigO[NB],uDuo;
 varying vec3 vD;
-${lib}${shared}
+${lib}${shared}${reachG}
 void main(){
   vec3 d=normalize(vD);
   if(d.y<.0) discard;
@@ -135,7 +152,7 @@ void main(){
     vec3 v=d/k-uBigD[i];
     vec2 e=vec2(dot(v,uBigX[i]),dot(v,cross(uBigX[i],uBigD[i])))/uBigS[i].x;     // eye units: its corners at x = ±1
     if(dot(e,e)>9.) continue;
-    float fi=float(i), x=(uT-uBigS[i].y+.15)/.7, o=x<0.?0.:1.-pow(1.-min(x,1.),3.);
+    float fi=float(i), o=uBigO[i];
     float X=clamp(e.x/1.06,-1.,1.), ax=1.-X*X, nz=fbm(e*2.3+fi*7.3)-.5;
     float sc=.05*abs(sin(e.x*6.5+fi*2.))+.14*nz;                                 // scalloped, like cumulus
     float top=o*.47*pow(ax,.6)+sc, bot=-o*.3*pow(ax,.75)+sc*.7-.02*(1.-o);
@@ -148,7 +165,7 @@ void main(){
   float md=acos(clamp(dot(d,uMoon),-1.,1.))/uMoonR;
   n-=.3*smoothstep(1.6,1.05,md+.4*(fbm(d.xz*7.)-.5));
   n-=.4*uRecoil*smoothstep(.09,.0,ad);
-  float age=uFront-ad, hot=smoothstep(-.05,.2,age)*uHeat;
+  float age=uFront-reach(d), hot=smoothstep(-.05,.2,age)*uHeat;
   float th=.5+.05*hot, m=smoothstep(th,th+.014,n)*(1.-cut)*smoothstep(.0,.22,d.y);
   if(m<.004) discard;
   float thick=n-th, mass=cb.y+(n-n0)*.4-th;
@@ -159,14 +176,17 @@ void main(){
   float s1=smoothstep(.04,.05,tone), s2=smoothstep(.095,.105,tone);
   float vio=uViolet*smoothstep(.2+1.5*uViolet,.0,ad);
   vec3 B1=mix(lin(vec3(.2,.36,.88)),lin(vec3(.52,.3,.95)),vio), B2=mix(lin(vec3(.1,.17,.62)),lin(vec3(.3,.12,.7)),vio), B3=mix(lin(vec3(.06,.09,.42)),lin(vec3(.16,.06,.46)),vio);
-  vec3 H1=mix(uCA,uCB,.55)*.95+.02, H2=uCB*.5+vec3(.012,0.,.03), H3=uCB*.2+vec3(.014,0.,.04);
+  // after the pin the shadows of the cloud go violet-black: the grade will multiply them, so they are written over it
+  vec3 gT=mix(uTA,uTB,smoothstep(.0,.34,ad)); gT=mix(gT,uTC,smoothstep(.4,.95,ad));
+  vec3 deep=vec3(.05,.004,.15)/max(gT,vec3(.02));
+  vec3 H1=mix(uCA,uCB,.55)*.95+.02, H2=uCB*.5+vec3(.012,0.,.03), H3=mix(uCB*.2+vec3(.014,0.,.04),deep,uDuo);
   vec3 body=mix(mix(B1,B2,s1),B3,s2), hotB=mix(mix(H1,H2,s1),H3,s2);
   float lw=smoothstep(.52,.36,lid);                                           // the rolls of a giant's lids
   if(lw>0.){
     float r1=smoothstep(.15,.17,lid), r2=smoothstep(.32,.34,lid);
     float crease=1.-.4*max(smoothstep(.014,.0,abs(lid-.16)),smoothstep(.014,.0,abs(lid-.33)));
     body=mix(body,mix(mix(B1,B2,r1),B3,r2)*crease,lw);
-    hotB=mix(hotB,mix(mix(H2*1.9,H2*1.05,r1),H3*1.25,r2)*crease,lw);
+    hotB=mix(hotB,mix(mix(H2*1.9,mix(H2*1.05,deep*2.1,uDuo),r1),H3*1.25,r2)*crease,lw);
   }
   body=mix(body,hotB,hot);
   float thin=1.-smoothstep(.02,.05,thick);
@@ -200,9 +220,10 @@ uniform float uFront,uHeat,uMoonR;
 uniform vec3 uP,uS0,uMoon,uTA,uTB,uTC;
 varying vec3 vD;
 #define BOW ${BOW.toFixed(2)}
+${reachG}
 void main(){
   vec3 d=normalize(vD);
-  float ad=abs(asin(clamp(dot(d,uP),-1.,1.))-BOW*(1.-cos(atan(d.x,dot(d,uS0))))), age=uFront-ad;
+  float ad=abs(asin(clamp(dot(d,uP),-1.,1.))-BOW*(1.-cos(atan(d.x,dot(d,uS0))))), age=uFront-reach(d);
   vec3 tint=mix(uTA,uTB,smoothstep(.0,.34,ad)); tint=mix(tint,uTC,smoothstep(.4,.95,ad));
   tint=mix(vec3(.74,.52,1.),tint,smoothstep(.05,.6,age));                    // violet first, just behind the wave
   float md=acos(clamp(dot(d,uMoon),-1.,1.))/uMoonR;
@@ -238,7 +259,7 @@ void main(){
 // The moon. Its skin is the lids; under them the whole ball is an eye.
 const moonV=`uniform float uQ; varying vec2 vQ; void main(){ vQ=position.xy*uQ; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`;
 const moonF=`
-uniform float uT,uOpen,uLine,uPupil,uFlare,uBurn,uVein,uHot,uGain,uDusk;
+uniform float uT,uOpen,uLine,uPupil,uFlare,uBurn,uVein,uHot,uGain,uDusk,uPull,uVTip,uWetL;
 uniform vec2 uGaze,uShake;
 varying vec2 vQ;
 ${lib}
@@ -297,43 +318,52 @@ void main(){
     scl*=mix(vec3(.55,.45,.8),vec3(1.),smoothstep(.05,.6,z));
     scl=mix(scl,lin(vec3(1.,.5,.66)),smoothstep(.6,1.,abs(q.x))*.6);
     scl=mix(scl,scl*vec3(1.,.72,.86),uHot*.6);
-    scl=mix(scl,scl*vec3(.4,.1,.12),uBurn);                  // the white goes sore, and darker than the iris
+    // once it burns the white stays cool: pale blue, deep blue under the lid and at the limb, sore only in the corners
+    vec3 cool=mix(lin(vec3(.2,.22,.7)),lin(vec3(.8,.9,1.)),lidSh*smoothstep(.0,.55,z));
+    cool=mix(cool,lin(vec3(.95,.3,.42)),smoothstep(.62,1.,abs(q.x))*.4);
+    scl=mix(scl,cool*.74,uBurn);
     // veins: they stand at the rim, then race in to the iris
     vec2 rv=q-G.xy*.55; float vr=length(rv), va=atan(rv.y,rv.x)/6.2832+.5, wig=.006*sin(vr*31.+va*70.)+.004*sin(vr*13.+va*40.);
     float v1=abs(pvn(vec2((va+wig)*26.,vr*1.6+3.),26.)-.5), v2=abs(pvn(vec2((va-wig)*70.,vr*3.+8.),70.)-.5), v3=abs(pvn(vec2((va+wig*2.)*150.,vr*5.+2.),150.)-.5);
     float fr=vr-mix(1.2,.6,uVein), fat=smoothstep(0.,.35,fr);
-    float vein=smoothstep(.03+.05*fat,.0,v1)*smoothstep(.0,.06,fr);
-    vein=max(vein,.85*smoothstep(.02+.035*fat,.0,v2)*smoothstep(.05,.2,fr));
+    float vw=1.+.5*uBurn;                                           // thicker once it burns, so they read from the street
+    float vein=smoothstep((.03+.05*fat)*vw,.0,v1)*smoothstep(.0,.06,fr);
+    vein=max(vein,.85*smoothstep((.02+.035*fat)*vw,.0,v2)*smoothstep(.05,.2,fr));
     vein=max(vein,.6*smoothstep(.03,.0,v3)*smoothstep(.14,.4,fr));
-    scl=mix(scl,mix(lin(vec3(.95,.06,.22)),lin(vec3(.5,.0,.07)),fat),clamp(vein,0.,1.)*.92*step(.001,uVein));
+    vec3 veinC=mix(lin(vec3(.95,.06,.22)),lin(vec3(.5,.0,.07)),fat);
+    veinC=mix(veinC,vec3(1.4,.55,.3),smoothstep(.0,.03,fr)*smoothstep(.17,.04,fr)*uVTip);        // the tips burn while they run
+    scl=mix(scl,veinC,clamp(vein,0.,1.)*.92*step(.001,uVein));
     scl*=1.-.4*smoothstep(1.2,1.,ri);
+    scl+=lin(vec3(1.,.3,.08))*.3*uBurn*smoothstep(1.55,1.,ri)*lidSh;                             // the iris lights the white next to it
 
     float flow=uT*.03, pr=uPupil*(1.+.03*sin(uT*2.3)+.012*sin(uT*9.1));
-    float f1=pvn(vec2(ph*90.,ri*2.2-flow),90.), f2=pvn(vec2((ph+uT*.003)*230.,ri*4.5+flow*2.),230.), f3=pvn(vec2((ph-uT*.004)*34.,ri*1.2+7.),34.);
+    float span=1.-pr, rho=(ri-pr)/span;                             // the iris is a sheet stretched from the pupil to its rim: all of it moves when the pupil does
+    float f1=pvn(vec2(ph*90.,rho*1.4+.8-flow),90.), f2=pvn(vec2((ph+uT*.003)*230.,rho*2.85+1.6+flow*2.),230.), f3=pvn(vec2((ph-uT*.004)*34.,rho*.76+7.4),34.);
     float fib=f1*.45+f2*.3+f3*.35;
-    float coll=.45+.05*(pvn(vec2(ph*64.,2.+uT*.25),64.)-.5)+.03*(pvn(vec2(ph*17.,5.),17.)-.5)+.01*sin(uT*1.7);
+    float coll=pr+span*.14+.05*(pvn(vec2(ph*64.,2.+uT*.25),64.)-.5)+.03*(pvn(vec2(ph*17.,5.),17.)-.5)+.01*sin(uT*1.7);
     vec3 cy=lin(vec3(.1,.9,1.));
     // calm: blue to cyan outside the collar, pink inside it
     vec3 outer=mix(lin(vec3(.02,.05,.45)),cy,smoothstep(.32,.85,fib))+lin(vec3(.8,1.,1.))*pow(f1,4.)*.9;
     vec3 inner=mix(lin(vec3(.5,.0,.34)),lin(vec3(1.,.25,.58)),smoothstep(.25,.8,fib));
     inner=mix(inner,lin(vec3(1.,.86,.4)),smoothstep(pr+.22,pr,ri)*.85);
     // burning: each fibre a hard stroke, black-red through orange to gold, so the drawing holds at full brightness
-    float deep=smoothstep(.36,.6,fib), hotF=smoothstep(.64,.86,fib);
+    float deep=smoothstep(mix(.36,.3,uBurn),mix(.6,.52,uBurn),fib), hotF=smoothstep(mix(.64,.56,uBurn),mix(.86,.78,uBurn),fib);
     vec3 bo=mix(mix(lin(vec3(.2,.0,.03)),lin(vec3(.95,.12,.03)),deep),lin(vec3(1.,.56,.1)),hotF);
     vec3 bi=mix(mix(lin(vec3(.42,.02,.0)),lin(vec3(1.,.4,.04)),deep),lin(vec3(1.,.88,.36)),hotF);
     outer=mix(outer,bo,uBurn); inner=mix(inner,bi,uBurn);
     vec3 ic=mix(inner,outer,smoothstep(coll-.015,coll+.05,ri));
     ic=mix(ic,mix(lin(vec3(1.,.82,.9)),lin(vec3(1.,.82,.3)),uBurn),smoothstep(.02,.004,abs(ri-coll))*.75);   // the collar
     ic*=1.-.45*smoothstep(.035,.01,abs(ri-coll-.045));                                                       // and the trough outside it
-    float crypt=smoothstep(.6,.7,pvn(vec2(ph*24.,ri*3.4+2.),24.))*smoothstep(coll+.03,coll+.14,ri)*smoothstep(.93,.78,ri);
+    float crypt=smoothstep(.6,.7,pvn(vec2(ph*24.,rho*2.15+3.2),24.))*smoothstep(coll+.03,coll+.14,ri)*smoothstep(.93,.78,ri);
     ic*=1.-.72*crypt;
     float rw=.012*(f3-.5);                                         // rings that stay drawn
-    ic*=1.-.6*max(smoothstep(.016,.004,abs(ri-.63-rw)),smoothstep(.014,.004,abs(ri-.75-rw)))*mix(.5,1.,uBurn);
+    ic*=1.-.6*max(smoothstep(.016,.004,abs(ri-pr-span*.42-rw)),smoothstep(.014,.004,abs(ri-pr-span*.6-rw)))*mix(.5,1.,uBurn);
     ic=mix(ic,mix(lin(vec3(.01,.02,.2)),lin(vec3(.06,.0,.05)),uBurn),smoothstep(.82,.9,ri)*.93);              // the limbal ring
     ic+=mix(cy,lin(vec3(1.,.3,.06)),uBurn)*smoothstep(.02,.0,abs(ri-.845))*.6;
     ic*=mix(.42,1.,smoothstep(.0,.42,dU));
     ic+=mix(cy,lin(vec3(1.,.5,.15)),uBurn)*.28*smoothstep(-.1,-.9,ai.y)*smoothstep(.84,.5,ri);
     ic*=1.+.25*uFlare;
+    ic+=vec3(1.2,.8,.35)*smoothstep(.07,.0,abs(ri-mix(.93,pr+.03,uPull)))*sin(3.1416*uPull)*.85*step(pr,ri);   // a ring of light drawn in as it tightens
     // round the pupil: a bright ring, then a dark gap so the ring reads
     float rgW=mix(.028,.05,uBurn), rgC=pr+rgW*.65;
     ic*=1.-.6*uBurn*smoothstep(.05,.01,abs(ri-rgC-rgW-.03));
@@ -396,6 +426,18 @@ void main(){
       crack=max(crack,smoothstep(.009+aa,.009-aa,sdSeg(q,b,e)+.012*length(q-b)/max(len,.01))*step(abs(xl),.93)*step(q.y-.01,lo));
     }
     col=mix(col,ink,max(lines,crack*.9));
+    // the split is wet: light runs out along it with the crack, lies broken on the lower lip, and pulls into threads as the lids part
+    if(uWetL>0.){
+      float lip=smoothstep(.011+aa,.003,abs(q.y-lo+.017+.012*Oc))*smoothstep(.4,.62,pvn(vec2(q.x*8.+uT*.9,3.),64.));
+      float run=exp(-(pow(abs(q.x)-uLine,2.)*.6+pow(q.y-rest,2.))/.0016)*step(uLine,.985)*step(.001,uLine)*2.;
+      float thr=0.;
+      for(int j=-1;j<=1;j++){
+        float ci=floor(q.x/.15)+float(j), xi=(ci+.5+.6*(h11(ci*3.7)-.5))*.15, snapAt=.25+.6*h11(ci*5.3);
+        float mid=clamp((q.y-lo)/max(up-lo,1e-3),0.,1.), wdt=(.0035+.011*pow(abs(2.*mid-1.),2.))*(1.-.8*smoothstep(snapAt-.3,snapAt,O));
+        thr=max(thr,smoothstep(wdt+aa,wdt-aa,abs(q.x-xi-.01*sin(mid*3.+ci)))*step(O,snapAt)*step(.45,h11(ci*9.1))*step(abs(xi),.8));
+      }
+      col=mix(col,vec3(1.25,1.35,1.5),clamp((lip*grown*inX*(1.-.7*open)+thr*open*smoothstep(.02,.08,O))*uWetL+run,0.,1.));
+    }
     col=mix(col,mix(lin(vec3(.12,.3,.75)),lin(vec3(.5,.04,.1)),uDusk),smoothstep(.972-aa,.972+aa,r)*.75);
   }
   gl_FragColor=vec4((col*disc+halo*(1.-disc))*uGain,disc);
@@ -414,7 +456,7 @@ void main(){
   gl_Position=projectionMatrix*viewMatrix*w;
 }`;
 const townF=`
-uniform vec3 uBase,uSky,uHaze,uEmit; uniform float uHazeK,uWin,uT,uLit,uUp; uniform vec2 uCell;
+uniform vec3 uBase,uSky,uHaze,uEmit,uSpotC,uShade; uniform vec4 uSpot; uniform float uHazeK,uWin,uT,uLit,uUp,uCool,uLamp; uniform vec2 uCell;
 varying vec3 vW,vN;
 ${lib}
 void main(){
@@ -425,22 +467,64 @@ void main(){
     float nose=smoothstep(.8,.86,fract(vW.y/.15+.02))*step(abs(N.y),.5)*step(vW.y,2.12)*step(-4.3,vW.z);
     c+=uSky*(.22*nose+.05*max(N.z,0.));
     c*=.55+.45*smoothstep(4.,-6.,vW.z);
+    if(N.y>.5&&vW.y>2.){                        // the landing is paved: joints, staggered row by row
+      float row=floor(vW.z/.62), jx=abs(fract(vW.x/.95+.5*mod(row,2.))-.5)*.95, jz=abs(fract(vW.z/.62)-.5)*.62, jw=fwidth(vW.z)*.8+.004;
+      c*=1.-.4*max(smoothstep(.012+jw,.012-jw,jx),smoothstep(.012+jw,.012-jw,jz))*smoothstep(24.,5.,length(vW-cameraPosition));
+    }
+    c*=1.-.4*uSpot.w;                           // everything on the ground falls back, so the pool is the one lit place
+    if(uSpot.w>0.){                             // the moon's light: a pool round her on the landing and the treads, her shadow thrown down the steps
+      vec3 Lm=vec3(0.,.788,-.616), pl=vW-Lm*((vW.y-2.1)/Lm.y);
+      float dr=length(pl.xz-uSpot.xy)/uSpot.z+.05*(vn(pl.xz*3.)-.5), fwp=fwidth(dr)*1.5+.004;
+      float pool=smoothstep(1.+fwp,1.-fwp,dr)*step(.3,dot(N,Lm));
+      float k=(vW.z-uSpot.y)/.866;                                  // back along a lower light to where she crouches
+      vec2 hp=vec2(vW.x-uSpot.x,vW.y+.5*k-2.1);
+      float fig=min(length((hp-vec2(0.,.4))/vec2(.3,.42))-1.,(length(hp-vec2(0.,.84))-.19)/.19);
+      fig=min(fig,(length(vec2(abs(hp.x)-.27,hp.y-.8))-.1)/.1);
+      float shd=smoothstep(.07,-.07,fig)*step(.02,k);
+      c+=uSpotC*uSpot.w*pool*(1.-shd)*(.62+.38*smoothstep(.76,.7,dr));
+      c=mix(c,vec3(.012,.002,.045),.85*shd*uSpot.w*smoothstep(9.,2.,k));          // and the shadow runs on past the pool, toward us
+    }
   }
+  c+=uShade*(.4+.6*smoothstep(0.,10.,vW.y));
   if(uWin>.5&&abs(N.y)<.5){
     float along=abs(N.x)>.5?vW.z:vW.x;
     vec2 g=vec2(along,vW.y)/uCell, id=floor(g), f=fract(g);
     float h=h21(id+31.*N.xz), box=step(.24,f.x)*step(f.x,.76)*step(.3,f.y)*step(f.y,.78), lit=step(1.-uLit,h);
     float k=h21(id+4.4);
     vec3 wc=k<.4?lin(vec3(1.,.74,.32)):(k<.6?lin(vec3(.3,.92,1.)):(k<.78?lin(vec3(1.,.32,.62)):(k<.9?lin(vec3(.45,1.,.62)):lin(vec3(.7,.5,1.)))));
+    wc=mix(wc,(k<.55?lin(vec3(.25,.95,1.)):lin(vec3(.4,1.,.6)))*(h21(id+2.2)<.62?1.:.22),uCool);   // only the cold ones stay on
     wc*=mix(1.,.35,step(f.y,.5)*step(.5,h21(id+7.)));                 // a blind half down
     c+=wc*box*lit*(1.25+.25*sin(uT*4.+h*60.)*step(.985,h));
     c+=uSky*.06*box*(1.-lit);
   }
-  c+=uEmit;
+  c+=uEmit*uLamp;
   c=mix(uHaze,c,exp(-uHazeK*length(vW-cameraPosition)));
   gl_FragColor=vec4(c,1.);
 }`;
 
+// The moon's stare made visible: a hard cone of light from its pupil down to her. A strip that turns to
+// face us; the cone's edge, its streaks and its core are cut in the fragment shader from the true distance to the axis.
+const beamV=`
+uniform vec3 uA,uB; uniform vec2 uR; varying vec3 vW;
+void main(){
+  vec3 c=mix(uA,uB,position.y), ax=normalize(uB-uA);
+  vW=c+normalize(cross(ax,cameraPosition-c))*position.x*mix(uR.x,uR.y,position.y)*1.2;
+  gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.);
+}`;
+const beamF=`
+uniform vec3 uA,uB,uC; uniform vec2 uR; uniform float uK,uT; varying vec3 vW;
+${lib}
+void main(){
+  vec3 ax=uB-uA; float len=length(ax); ax/=len;
+  vec3 rel=vW-uA; float sl=dot(rel,ax);
+  float u=dot(rel-ax*sl,normalize(cross(ax,cameraPosition-vW)))/mix(uR.x,uR.y,sl/len), v=abs(u), fw=fwidth(u)*1.2+1e-4;
+  float inC=smoothstep(1.+fw,1.-fw,v);
+  if(inC<.003) discard;
+  float st=step(.55,vn(vec2(u*5.+3.,uT*.35)))*.5+step(.62,vn(vec2(u*13.+9.,uT*.5+4.)))*.3;
+  float a=.1+.13*st+.2*smoothstep(.1+fw,.1-fw,v)+.26*smoothstep(.92-fw,.92+fw,v);
+  a*=mix(1.,.3,smoothstep(2.,20.,sl));                    // thinner where it crosses the moon itself
+  gl_FragColor=vec4(uC,a*inC*uK);
+}`;
 const premult={transparent:true,depthWrite:false,blending:T.CustomBlending,blendEquation:T.AddEquation,
   blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,blendSrcAlpha:T.OneFactor,blendDstAlpha:T.OneMinusSrcAlphaFactor};
 const U=o=>Object.fromEntries(Object.entries(o).map(([k,value])=>[k,{value}]));
@@ -609,14 +693,19 @@ function dome(rnd) {
       }};
   };
   const coarse=grid(.09), fine=grid(.03), MID=1.6*RAD, WIDE=4.8*RAD;
-  const fromSeam=d=>Math.abs(Math.asin(d.dot(POLE))-BOW*(1-Math.cos(Math.atan2(d.x,d.dot(S0)))));
+  const upM=V(0,1,0).addScaledVector(MOON,-MOON.y).normalize(), rtM=new T.Vector3().crossVectors(upM,MOON);
+  const reach=(d,fuse)=>{                                 // the same measure the shaders use, plus the ring round the moon
+    const ph=Math.atan2(d.x,d.dot(S0)), a=Math.asin(Math.min(1,Math.max(-1,d.dot(POLE))))-BOW*(1-Math.cos(ph)), m=d.angleTo(MOON);
+    if(fuse&&m<MOON_R*WV.ring) return WV.fuse0+(WV.fuse1-WV.fuse0)*Math.atan2(Math.abs(d.dot(rtM)),-d.dot(upM))/Math.PI;
+    return Math.min(Math.hypot(a*WV.up,ph*WV.along),WV.rim+(1-m)*WV.close);
+  };
   const when=(a,spread)=>T0+DUR*Math.min(a/AMAX,1.25)**(1/.85)+rnd()*spread;      // the wave reaches it
   const add=(d,w,roll,far,extra={})=>{
-    const [X,Y]=frame(d,roll), o={d,w,roll,far,X,Y,hw:Math.tan(w/2),open:when(fromSeam(d),extra.colossal?0:.22),...extra};
+    const [X,Y]=frame(d,roll), o={d,w,roll,far,X,Y,hw:Math.tan(w/2),open:when(reach(d,true),d.angleTo(MOON)<MOON_R*WV.ring?.04:.16),...extra};
     all.push(o); if(w>WIDE) heavy.push(o); else (w>MID?coarse:fine).add(o);
     return o;
   };
-  BIG.forEach(([x,y,w,roll,hue,kind])=>add(aim(x,y),w*RAD,roll,true,{hue,kind,colossal:true}));
+  BIG.forEach(([x,y,w,roll,hue,kind,open,dur])=>add(aim(x,y),w*RAD,roll,true,{hue,kind,open,dur,colossal:true}));
   const pick=()=>{                                         // a direction in the part of the sky the shot can see
     for(;;){
       const z=1-rnd()*(1-cap), p=rnd()*2*Math.PI, s=Math.sqrt(1-z*z), d=V(s*Math.cos(p),s*Math.sin(p),z).applyQuaternion(capQ);
@@ -628,26 +717,26 @@ function dome(rnd) {
       const w=(w0+(w1-w0)*rnd()**pow)*RAD, d=pick();
       if(d.angleTo(MOON)<MOON_R*1.09+w*.5) continue;
       if(heavy.some(o=>inside(d,o,1.1+w/o.w))||coarse.hit(d,w)||fine.hit(d,w)) continue;
-      add(d,w,(rnd()-.5)*.7+(rnd()<.05?Math.PI/2:0),rnd()<farShare||d.angleTo(MOON)<MOON_R*1.26+w*.5); i++;   // the ones by the moon sit behind it, so it can swell over them
+      add(d,w,(rnd()-.5)*.7+(rnd()<.05?Math.PI/2:0),rnd()<farShare||d.angleTo(MOON)<MOON_R*WV.ring+w*.5); i++;   // the ones by the moon sit behind it, so it can swell over them
     }
   };
   // a few wide ones, a middle tier you can read across a room, then small ones packed into what is left
   scatter(26,5,10,1.5,1); scatter(520,1.7,4.6,1.6,.7); scatter(15000,.85,1.6,1.3,.72); scatter(9000,.62,.85,1,.75);
   all.sort((a,b)=>b.w-a.w);
   const HUES=[.0,.96,.08,.52,.83,.33,.58,.14,.45,.7];
-  const lists={far:[],near:[]}, stars={far:[],near:[]};
+  const lists={far:[],near:[],big:[]}, stars={far:[],near:[]};
   const star=(o,Rr,dl,s,mag)=>stars[o.far?'far':'near'].push({matrix:place(dl.clone().multiplyScalar(Rr-1),dl.clone().negate(),s,rnd()*.8).premultiply(Qm),open:o.open,seed:rnd()*60,mag});
   for(const o of all){
     const Rr=o.far?R.far:R.near, size=2*Rr*o.hw, dl=o.d.clone().applyQuaternion(Qi), k=rnd(), small=o.w<MID;
     const matrix=place(dl.clone().multiplyScalar(Rr),dl.clone().negate(),size,o.roll).premultiply(Qm);
-    lists[o.far?'far':'near'].push({matrix,open:o.open,lock:B.moonOpens+.12+.3*o.d.angleTo(MOON)/1.4+rnd()*.05,seed:rnd()*60,
+    lists[o.colossal?'big':o.far?'far':'near'].push({matrix,open:o.open,lock:B.moonOpens+.12+.3*o.d.angleTo(MOON)/1.4+rnd()*.05,seed:rnd()*60,
       hue:o.hue??HUES[fl(rnd()*HUES.length)]+(rnd()-.5)*.05,
       kind:o.kind??(small?(k<.14?1:k<.2?2:0):(k<.14?1:k<.23?2:k<.29?3:k<.33?4:k<.37?5:k<.4?7:0)),
       pupil:.34+.14*rnd(), glow:o.colossal?.3:small?0:.25+.35*rnd(), rest:o.colossal?1:.8+.28*rnd()});
     star(o,Rr,dl,Rr*Math.max(.0075,o.hw*.9)*(.7+.6*rnd()),(.5+1.3*rnd()**2)*(1+2.5*ss(1*RAD,12*RAD,o.w)));
   }
   for(let i=0;i<7000;i++){                                 // and dust between them, which the wave puts out
-    const d=pick(), o={far:true,open:when(fromSeam(d),.22)};
+    const d=pick(), o={far:true,open:when(reach(d,false),.2)};
     star(o,R.far,d.clone().applyQuaternion(Qi),R.far*.0075*(.6+.6*rnd()),.35+.9*rnd()**2);
   }
   return {lists,stars,big:all.filter(o=>o.colossal),count:all.length};
@@ -667,8 +756,8 @@ export async function build(ctx) {
     depthWrite:false,uniforms:{...seamU,...U({uTip:-2,uSlit:0,uFlash:0,uGlow:0,uLash:0,uSeam:1})}}));
   sky.renderOrder=-30; sky.frustumCulled=false; G.sky.add(sky);
   const cloud=new T.Mesh(new T.SphereGeometry(R.cloud,48,32),new T.ShaderMaterial({vertexShader:shellV,fragmentShader:cloudF,side:T.BackSide,
-    ...premult,uniforms:{...seamU,...U({uRecoil:0,uBigD:big.map(o=>o.d),uBigX:big.map(o=>o.X),
-      uBigS:big.map(o=>new T.Vector2(o.hw,o.open))})}}));
+    ...premult,uniforms:{...seamU,...U({uRecoil:0,uDuo:0,uBigD:big.map(o=>o.d.clone()),uBigX:big.map(o=>o.X),
+      uBigS:big.map(o=>new T.Vector2(o.hw,o.open)),uBigO:big.map(()=>0)})}}));
   cloud.renderOrder=-2; cloud.frustumCulled=false; G.cloud.add(cloud);
   const starMesh=list=>{
     const m=new T.InstancedMesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({vertexShader:starV,fragmentShader:starF,
@@ -682,6 +771,9 @@ export async function build(ctx) {
   const farEyes=crowd(lists.far), nearEyes=crowd(lists.near);
   farEyes.renderOrder=-6; nearEyes.renderOrder=1; G.far.add(farEyes); G.near.add(nearEyes);
   farEyes.u.uRim?.value.setRGB(.05,.004,.12);
+  // each giant is its own draw, so its lids can be lifted slowly by hand
+  const bigEyes=lists.big.map(e=>{ const m=crowd([e]); m.renderOrder=-6; G.far.add(m); m.u.uRim?.value.setRGB(.05,.004,.12); return m; });
+  const crowds=[[farEyes,G.far,R.far],[nearEyes,G.near,R.near],...bigEyes.map(m=>[m,G.far,R.far])];
   const grade=new T.Mesh(new T.SphereGeometry(256,48,32),new T.ShaderMaterial({vertexShader:shellV,fragmentShader:tintF,side:T.BackSide,uniforms:seamU,
     transparent:true,depthWrite:false,blending:T.CustomBlending,blendEquation:T.AddEquation,blendSrc:T.DstColorFactor,blendDst:T.ZeroFactor,blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneFactor}));
   grade.renderOrder=3; grade.frustumCulled=false; G.moon.add(grade);
@@ -689,12 +781,17 @@ export async function build(ctx) {
     side:T.BackSide,...premult,uniforms:{uHeat:seamU.uHeat,uViolet:seamU.uViolet,uT:seamU.uT,uCA:seamU.uCA,uDim:{value:1}}}));
   haze.renderOrder=5; haze.frustumCulled=false; G.sky.add(haze);
   const QE=2.6, moon=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({vertexShader:moonV,fragmentShader:moonF,...premult,
-    uniforms:U({uQ:QE,uT:0,uOpen:0,uLine:0,uPupil:.36,uFlare:0,uBurn:0,uVein:0,uHot:0,uGain:1,uDusk:0,uGaze:new T.Vector2(),uShake:new T.Vector2()})}));
+    uniforms:U({uQ:QE,uT:0,uOpen:0,uLine:0,uPupil:.36,uFlare:0,uBurn:0,uVein:0,uHot:0,uGain:1,uDusk:0,uPull:0,uVTip:0,uWetL:0,uGaze:new T.Vector2(),uShake:new T.Vector2()})}));
   moon.renderOrder=-4; moon.frustumCulled=false; moon.matrixAutoUpdate=false; G.moon.add(moon);
+  const beam=new T.Mesh(new T.PlaneGeometry(2,1,1,48).translate(0,.5,0),new T.ShaderMaterial({vertexShader:beamV,fragmentShader:beamF,
+    transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,
+    uniforms:U({uA:V(0,0,0),uB:V(0,1,0),uC:V(1,.86,.62),uR:new T.Vector2(1,1),uK:0,uT:0})}));
+  beam.renderOrder=8; beam.frustumCulled=false; beam.visible=false; root.add(beam);
+  const bu=beam.material.uniforms;
   const mu=moon.material.uniforms, su=sky.material.uniforms, cu=cloud.material.uniforms;
 
   // ---- the town and her
-  const townU={uSky:{value:new T.Vector3()},uHaze:{value:new T.Vector3()},uT:seamU.uT};
+  const townU={uSky:{value:new T.Vector3()},uHaze:{value:new T.Vector3()},uT:seamU.uT,uSpot:{value:new T.Vector4()},uSpotC:{value:new T.Vector3(.95,.66,.36)},uShade:{value:new T.Vector3()},uCool:{value:0},uLamp:{value:1}};
   const mat=(base,o={})=>new T.ShaderMaterial({vertexShader:townV,fragmentShader:townF,uniforms:{...townU,
     ...U({uBase:new T.Vector3(...base),uEmit:new T.Vector3(...(o.emit||[0,0,0])),uHazeK:o.haze??.004,uWin:o.win?1:0,uLit:o.lit??.15,uUp:o.up??.4,
       uCell:new T.Vector2(...(o.cell||[.85,1.25]))})}});
@@ -707,11 +804,11 @@ export async function build(ctx) {
   inst(new T.CylinderGeometry(1,1,1,14),set.cyl,mat([.009,.004,.03])); inst(new T.ConeGeometry(1,1,14),set.cone,mat([.009,.004,.03]));
   const wireM=mat([.006,.003,.022]); set.wires.forEach(g=>root.add(new T.Mesh(g,wireM)));
   set.lamps.forEach(([m,c])=>{ const x=new T.Mesh(box,mat([0,0,0],{emit:c.map(v=>v*2.2)})); x.matrixAutoUpdate=false; x.matrix.copy(m); root.add(x); });
-  const g=girl(r); g.root.position.set(0,2.1,-5.1); root.add(g.root);
+  const g=girl(r); g.root.position.set(0,2.1,-5.5); root.add(g.root);
   // The kit has no pose with both arms up, so after pose() her arm joints are turned here: each
   // wrist reaches for the back of her head, elbows out. Same two-bone reach the kit uses.
-  const armOf=mark=>{ const hand=mark.parent, fore=hand.parent, arm=fore.parent; return {fore,arm,bend:arm.children.find(c=>c.material?.uniforms?.uBA)?.material.uniforms.uBA}; };
-  const ARMS=[[armOf(g.leftPalm),-1],[armOf(g.rightHand),1]], torso=g.chest.parent;
+  const armOf=mark=>{ const fore=mark?.parent?.parent, arm=fore?.parent; return arm?{fore,arm,bend:arm.children.find(c=>c.material?.uniforms?.uBA)?.material.uniforms.uBA}:null; };
+  const ARMS=[[armOf(g.leftPalm),-1],[armOf(g.rightHand),1]].filter(a=>a[0]), torso=g.chest.parent;   // if the kit's arms are ever built another way, she keeps the kit's pose
   const qI=new T.Quaternion(), mB=new T.Matrix4(), vA=V(), vB=V(), vC=V(), vX=V(), vY=V(), vZ=V(), cl1=x=>Math.min(1,Math.max(-1,x));
   const overHead=k=>{
     if(k<=0) return;
@@ -732,19 +829,22 @@ export async function build(ctx) {
   const back=track([[30.62,0],[30.82,.3,'out'],[31.08,.6,'io'],[34.4,.6,'lin'],[34.5,.66,'out'],[35.0,.66,'lin'],[35.2,1,'out']]);
 
   // ---- the camera
-  const HIT=4/30, LAND=6/30;                    // the fx overlay's impact frames end; our snap has landed
-  const pitch=track([[29.2,19.5],[29.38,18,'io'],[29.86,47,'whip'],[30.03,44.5,'io'],[33.4,45.5,'io'],[34.4,46,'io'],[35+HIT,46,'lin'],[35+LAND,38.8,'snap'],[36.2,38,'io']]);
-  const fov=track([[29.2,40],[29.38,39,'io'],[29.84,97,'whip'],[30.02,94,'io'],[33.4,91,'io'],[34.38,87,'in'],[34.46,81,'snap'],[35+HIT,80,'lin'],[35+LAND,66,'snap'],[35.5,65.5,'lin'],[36.2,55,'io']]);
-  const camX=track([[29.2,.3],[29.9,0,'whip'],[31.5,-.9,'io'],[33.4,.8,'io'],[35+HIT,.3,'io'],[35+LAND,0,'snap']]);
-  const camY=track([[29.2,.55],[29.9,.5,'whip'],[33.4,1.4,'io'],[35+HIT,1.6,'io'],[35+LAND,.5,'snap'],[36.2,.38,'out']]);
-  const camZ=track([[29.2,6.2],[29.36,6.35,'io'],[29.88,3.4,'whip'],[33.4,3.1,'io'],[35+HIT,3.0,'io'],[35+LAND,3.8,'snap'],[36.2,3.5,'out']]);
-  const roll=track([[30,0],[33.4,-3,'io'],[35+HIT,-4.5,'io'],[35+LAND,0,'snap']]);
+  const TWIST=2.1, HIT=4/30, LAND=6/30;                    // the fx overlay's impact frames end; our snap has landed
+  const pitch=track([[29.2,19.5],[29.38,18,'io'],[29.86,47,'whip'],[30.03,44.5,'io'],[33.4,45.5,'io'],[34.4,46,'io'],[35+HIT,46,'lin'],[35+LAND,28.5,'snap'],[36.2,29,'io']]);
+  const fov=track([[29.2,40],[29.38,39,'io'],[29.84,97,'whip'],[30.02,94,'io'],[33.4,91,'io'],[34.38,87,'in'],[34.46,81,'snap'],[35+HIT,80,'lin'],[35+LAND,85,'snap'],[36.2,82,'io']]);
+  // at the pin we drop in low and close behind her: she is the dark shape in the lower third, the moon over her
+  const camX=track([[29.2,.3],[29.9,0,'whip'],[31.5,-.9,'io'],[33.4,.8,'io'],[35+HIT,.3,'io'],[35+LAND,.38,'snap'],[36.2,.3,'io']]);
+  const camY=track([[29.2,.55],[29.9,.5,'whip'],[33.4,1.4,'io'],[35+HIT,1.6,'io'],[35+LAND,2.42,'snap'],[36.2,2.36,'out']]);
+  const camZ=track([[29.2,6.2],[29.36,6.35,'io'],[29.88,3.4,'whip'],[33.4,3.1,'io'],[35+HIT,3.0,'io'],[35+LAND,-2.2,'snap'],[36.2,-2.5,'out']]);
+  const roll=track([[30,0],[33.4,-3,'io'],[35+HIT,-4.5,'io'],[35+LAND,-1.5,'snap']]);
   // the moon
-  const mOpen=track([[33.56,0],[33.62,.07,'out'],[33.7,.05,'io'],[33.78,.3,'in'],[33.98,1.1,'out'],[34.14,1,'io'],[34.4,1,'lin'],[34.5,1.07,'out'],[35.0,1.05,'io'],[35.05,1.2,'snap']]);
-  const gx=track([[33.6,.52],[33.98,.5,'lin'],[34.03,-.46,'snap'],[34.2,-.44,'lin'],[34.25,-.12,'snap'],[34.4,-.1,'lin'],[34.5,0,'back']]);
-  const gy=track([[33.6,.42],[33.98,.36,'lin'],[34.03,.26,'snap'],[34.2,.28,'lin'],[34.25,.46,'snap'],[34.4,.45,'lin'],[34.5,-.03,'back']]);
-  const pupil=track([[33.6,.4],[34.4,.37,'io'],[34.52,.29,'out'],[35.0,.3,'io'],[35.04,.1,'snap'],[35.2,.135,'io']]);
-  const mRad=track([[33.4,1],[34.0,1.04,'out'],[35.0,1.06,'io'],[35.06,1.1,'snap'],[36.2,1.14,'io']]);
+  // the lids: a peek with something sliding under it, a squeeze, then flung open too far and settling
+  const mOpen=track([[33.52,0],[33.6,.2,'out'],[33.68,.16,'io'],[33.76,.04,'io'],[33.82,.35,'in'],[33.9,1.18,'out'],[34.0,.96,'io'],[34.1,1,'io'],[34.3,1,'lin'],[34.4,1.1,'io'],[34.47,.9,'whip'],[34.6,1.07,'out'],[35.0,1.05,'io'],[35.05,1.2,'snap']]);
+  // it looks about, winds back, whips down to her, goes past, and comes back to rest on her
+  const gx=track([[33.5,-.55],[33.74,.5,'io'],[33.98,.5,'lin'],[34.03,-.46,'snap'],[34.2,-.44,'lin'],[34.25,-.12,'snap'],[34.31,-.11,'lin'],[34.4,-.2,'io'],[34.47,.04,'whip'],[34.56,-.015,'io'],[34.66,0,'io']]);
+  const gy=track([[33.5,.02],[33.74,.06,'lin'],[33.88,.42,'io'],[33.98,.36,'lin'],[34.03,.26,'snap'],[34.2,.28,'lin'],[34.25,.46,'snap'],[34.31,.45,'lin'],[34.4,.56,'io'],[34.47,-.2,'whip'],[34.56,.03,'io'],[34.66,-.03,'io']]);
+  const pupil=track([[33.6,.4],[34.4,.37,'io'],[34.5,.42,'out'],[34.7,.3,'io'],[35.0,.3,'lin'],[35.04,.1,'snap'],[35.14,.16,'io'],[35.22,.16,'lin'],[35.42,.085,'snap'],[36.2,.095,'io']]);
+  const mRad=track([[33.4,1],[34.0,1.04,'out'],[35.0,1.06,'io'],[35.06,1.12,'snap'],[35+LAND,1.2,'io'],[36.2,1.25,'io']]);
   const slit=track([[T0,0],[31.2,.004,'out'],[33.2,.006,'io'],[35.0,.007,'io'],[35.05,.01,'snap'],[36.2,.008,'out']]);
   const tmp=new T.Vector3(), tgt=new T.Vector3(), setShell=(grp,Rr,Rv,cam)=>grp.position.copy(cam).multiplyScalar(1-Rr/Rv).addScaledVector(C0,Rr/Rv);
 
@@ -782,24 +882,33 @@ export async function build(ctx) {
     moon.matrix.copy(place(tmp.copy(MOON).multiplyScalar(R.moon),tgt.copy(MOON).negate(),R.moon*Math.tan(mr)*QE,0));
     seamU.uMoonR.value=mr;
     const quiver=ss(33.4,33.5,t)*(1-ss(33.56,33.7,t));
-    mu.uT.value=t; mu.uLine.value=E.out(sat((t-B.moonOpens)/.14)); mu.uOpen.value=mOpen(t)*(1+.012*wob(t,53,7)*hold);
+    mu.uT.value=t; mu.uLine.value=E.out(sat((t-B.moonOpens)/.16)); mu.uOpen.value=mOpen(t)*(1+.012*wob(t,53,7)*hold);
     mu.uGaze.value.set(gx(t)+.006*wob(t,71,1)*(1+3*hold),gy(t)+.006*wob(t,63,5)*(1+3*hold));
     mu.uPupil.value=pupil(t)*(1+.05*wob(t,59,2)*hold);
     mu.uFlare.value=pin?.7*Math.exp(-after*5)+.3+.12*hold*wob(t,23,9):0;
     mu.uBurn.value=pin?E.out(sat(after/.12)):0;
-    mu.uVein.value=.45*ss(33.7,35,t)+(pin?.25*E.out(sat(after/.12))+.3*E.out(sat((after-.12)/.45)):0);
+    mu.uVein.value=.36*ss(33.9,34.9,t)+(pin?.64*E.out(sat((after-.09)/.55)):0);
+    mu.uVTip.value=pin?ss(.05,.12,after)*(1-ss(.5,.75,after)):0; mu.uPull.value=E.out(sat((t-35.2)/.26));
+    mu.uWetL.value=ss(33.4,33.44,t)*(1-ss(33.95,34.15,t));
     mu.uDusk.value=pin?.92*E.out(sat(after/.13)):0;
     mu.uHot.value=.75*ss(31.2,33.2,t)+.25*blood;
     mu.uShake.value.set(wob(t,67,3)*.01*(quiver+hold*.5),wob(t,59,8)*.01*(quiver+hold*.5));
 
+    // the giants: each lifts its lids in its own time, and its cloud parts a little ahead of it and stays wrapped round it
+    big.forEach((o,i)=>{
+      bigEyes[i].u.uShut.value=1-slowOpen((t-o.open)/o.dur);
+      cu.uBigO.value[i]=E.out(sat((t-o.open+.22)/(o.dur*.75+.22)));
+      const dv=tmp.copy(o.d).multiplyScalar(R.far).add(G.far.position).sub(cam).normalize(), oc=tgt.copy(cam).sub(G.cloud.position), b=oc.dot(dv);
+      cu.uBigD.value[i].copy(dv).multiplyScalar(-b+Math.sqrt(Math.max(b*b-oc.lengthSq()+R.cloud*R.cloud,0))).add(oc).normalize();
+    });
     // the eyes: they search, then look to the moon as it opens, then come down to her with it
     const find=E.snap(sat((t-B.moonFinds)/.12));
     const clock=pin?B.moonPin+Math.max(after-.5,0):t;                                 // their own time stops for the beat
-    for(const [m,grp,Rr] of [[farEyes,G.far,R.far],[nearEyes,G.near,R.near]]){
+    for(const [m,grp,Rr] of crowds){
       m.u.uT.value=clock; m.u.uConstrict.value=pin?1:0; m.u.uWide.value=pin?1:.5*find;
       m.u.uSync.value=ss(33.2,33.29,t)*(1-ss(33.33,33.42,t));
       m.u.uTarget.value.copy(grp.position).addScaledVector(MOON,Rr*.62).lerp(cam,find);
-      m.u.uGain.value=(m===farEyes?.85:1)*(1-.2*blood-(pin?.2*E.out(sat(after/.13)):0));
+      m.u.uGain.value=(grp===G.far?.85:1)*(1-.2*blood-(pin?.2*E.out(sat(after/.13)):0));
       m.u.uVeins.value=1+find+(pin?E.out(sat((after-.1)/.4)):0); m.u.uTear.value=.6*ss(.5,1.1,after);
     }
 
@@ -808,16 +917,36 @@ export async function build(ctx) {
     const vio=seamU.uViolet.value;
     townU.uSky.value.set(.05,.16,.5).lerp(tmp.set(.2,.07,.55),vio).lerp(tmp.copy(seamU.uCB.value).lerp(seamU.uCA.value,.35),hotSky).multiplyScalar(.6+.3*hotSky+jolt*.8);
     townU.uHaze.value.set(.03,.09,.38).lerp(tmp.set(.12,.05,.42),vio).lerp(tmp.copy(seamU.uCB.value).multiplyScalar(.7),hotSky);
-    const cower0=pin?E.out(sat(after/.2)):0;
+    const cower0=pin?E.out(sat(after/.2)):0, duo=pin?E.out(sat(after/.16)):0;
+    cu.uDuo.value=pin?E.out(sat((after-.1)/.1)):0; townU.uCool.value=duo; townU.uLamp.value=1-.72*duo; townU.uShade.value.set(.012,.002,.042).multiplyScalar(duo);
+    townU.uHaze.value.lerp(tmp.set(.05,.005,.13),duo*.85);
+    // the beam: from the pupil to where she crouches. It stabs down thin at the pin and opens.
+    beam.visible=pin;
+    if(pin){
+      const wk=.12+.88*E.snap(sat(after/.1)), hp=g.chest.getWorldPosition(tgt), gz=mu.uGaze.value;
+      bu.uA.value.set(hp.x,2.1,hp.z);
+      bu.uB.value.set(Math.sin(gz.x)*Math.cos(gz.y)/QE,Math.sin(gz.y)/QE,0).applyMatrix4(moon.matrix).add(G.moon.position);
+      bu.uR.value.set(.66*wk,1.7*wk); bu.uT.value=t; bu.uK.value=(after<HIT?1.6:1)*(1+.06*wob(t,41,3)*hold);
+      townU.uSpot.value.set(hp.x,hp.z,.7*wk,1);
+    } else townU.uSpot.value.w=0;
     // she is lit by the sky: a soft key from it, and a thin rim in its colour of the moment
     const rimC=tmp.set(.21,.88,1).lerp(tgt.set(.6,.4,1),vio).lerp(tgt.copy(seamU.uCA.value).multiplyScalar(1.2).addScalar(.06),hotSky);
-    r.key(V(0,.5,-.86),0x5a6ad6,.3); r.ambient(new T.Color(0x565c96).lerp(new T.Color(0x6a3a78),hotSky),.8-.1*hotSky-.3*blood);
-    r.rim(new T.Color(rimC.x,rimC.y,rimC.z),1.5+.6*hotSky-.5*cower0);
-    for(const m of Object.values(g.materials)) if(m.uniforms.uRimK) m.uniforms.uRimK.value=.55;
+    rimC.lerp(tgt.set(1,.84,.6),duo);                                                // and after the pin, of the beam she is in
+    r.key(V(0,.79,-.62),new T.Color(0x5a6ad6).lerp(new T.Color(0xffdcae),duo),.3+.25*duo);
+    r.ambient(new T.Color(0x565c96).lerp(new T.Color(0x6a3a78),hotSky).lerp(new T.Color(0x2c1658),duo),.8-.1*hotSky-.3*blood-.2*duo);
+    r.rim(new T.Color(rimC.x,rimC.y,rimC.z),1.5+.6*hotSky-.5*cower0+1.6*duo);
+    for(const m of Object.values(g.materials)) if(m.uniforms.uRimK) m.uniforms.uRimK.value=.55-.25*duo;
     const lookUp=E.back(sat((t-29.2)/.36)), cower=pin?E.back(sat((after-.02)/.22)):0, flinch=jolt;
-    g.pose(t,{look:(.08+1.02*lookUp)*(1-cower)-1.25*cower,lean:(.45*lookUp+.3*flinch)*(1-cower)-.5*cower,arms:.15+.4*flinch,crouch:.25*flinch+2.3*cower,
+    g.pose(t,{look:(.08+1.02*lookUp)*(1-cower)-1.25*cower,lean:(.45*lookUp+.3*flinch)*(1-cower)-1.0*cower,arms:.15+.4*flinch,crouch:.25*flinch+3.4*cower,
       tremble:ss(B.domeStart,B.domeEnd,t)*.6+cower,turn:.12*Math.sin(t*1.3)*(1-cower),clutch:ss(31.2,32.5,t)*(1-cower),stumble:back(t),tilt:.07*lookUp*(1-cower),
       wind:Math.min(1,.15+.7*jolt)*(1-.6*cower0),fist:.3+.6*cower});
+    // she twists away from the stare as she drops, so we see her folded up small and not just her back; turned on the spot
+    g.root.rotation.y=0; g.root.position.set(0,2.1,-5.5);
+    if(cower0>0){
+      g.root.updateMatrixWorld(true);
+      const c=g.chest.getWorldPosition(tgt), ox=c.x, oz=c.z+5.5, a=TWIST*cower0, cs=Math.cos(a), sn=Math.sin(a);
+      g.root.rotation.y=a; g.root.position.set(ox-(ox*cs+oz*sn),2.1,-5.5+oz-(-ox*sn+oz*cs));
+    }
     overHead(cower);
 
     const L=ctx.look, whip=ss(29.36,29.6,t)*(1-ss(29.7,29.9,t)), land=pin?Math.exp(-Math.max(after-HIT,0)*6)*(after>=HIT?1:0):0;
@@ -833,6 +962,6 @@ export async function build(ctx) {
       L.centre=[.5+.5*tmp.x,.5+.5*tmp.y];
     }
     // no streaks of ours on the impact frames themselves; the push-in streaks as it lands, then the picture is still
-    L.zoomBlur=Math.max(.25*whip,after>=HIT&&after<HIT+.1?.4*(1-(after-HIT)/.1):0);
+    L.zoomBlur=Math.max(.25*whip,after>=HIT&&after<HIT+.1?.3*(1-(after-HIT)/.1):0);
   }};
 }

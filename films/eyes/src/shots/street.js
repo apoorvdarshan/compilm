@@ -9,7 +9,7 @@ import {beats} from '../story.js';
 // STREET 20.8–26.8. She sprints down a narrow back street after rain and the
 // city opens its eyes just ahead of her. The street runs down -z, the road is
 // y=0, the house fronts stand at x = ±2.75 and further out.
-//   node render.mjs --shot=street --t=20.8,21.2,21.8,22.4,23.0,23.6,24.2,24.6,24.72,24.9,25.2,25.3,25.8,26.3,26.6,26.77 --scale=.5 --samples=2 --sheet --cols=8 --out=out/street/a
+//   node render.mjs --shot=street --t=20.8,21.4,22.1,22.7,23.0,23.6,24.0,24.72,25.0,25.2,25.3,25.5,25.9,26.3,26.6,26.77 --scale=.5 --samples=2 --sheet --cols=8 --out=out/street/a
 //
 // The set is four instanced draws (boxes, tubes, balls, flat cards) painted by
 // two shaders, a sky ball and the road. The road is a real mirror: update()
@@ -119,7 +119,8 @@ void main(){
   gl_Position=projectionMatrix*viewMatrix*w;
 }`;
 // kind: 0 window · 1 halo · 2 round sign · 3 sign panel · 4 neon tube · 5 signal lamp · 6 vending front ·
-//       7 headlight · 8 steam · 9 splash ring · 10 splash drops · 11 water film · 12 fan grille · 13 the far tower's face.   aK = kind, a, the time an eye opens here, b
+//       7 headlight · 8 steam · 9 splash ring · 10 splash drops · 11 water film · 12 fan grille · 13 the far tower's face ·
+//       14 a manhole that opens like a lens iris · 15 drawn water thrown up from a shoe.   aK = kind, a, the time an eye opens here, b
 const cardFS = `
 ${env}
 uniform vec4 uBig; // the far tower: how open, how far the seam has run
@@ -138,7 +139,7 @@ void main(){
   vec2 q=vQ,h=vH; vec3 L=vC.rgb, rgb=vec3(0.); float a=0., seed=vC.a, kind=vK.x, w=length(fwidth(q))*.7+1e-4;
   float eyed=smoothstep(vK.z-.15,vK.z+.2,uT);
   if(kind<.5){
-    vec2 g=h/1.5, u=q/g; float d=sdBox(q,g,0.), fr=cover(d,w), gl=cover(d+.06,w), st=vK.w, lit=vK.y;
+    vec2 g=h/1.5, u=q/g; float d=sdBox(q,g,0.), fr=cover(d,w), gl=cover(d+.06,w), st=mod(vK.w,10.), lit=vK.y;
     vec3 room=L*mix(.45,1.2,smoothstep(-1.,.8,u.y))*(1.-.3*smoothstep(.4,1.,abs(u.x)));
     if(st<.5){ float op=.2+.55*h11(seed*3.3), cu=smoothstep(op,op+.05,abs(u.x)+.05*sin(u.y*5.+seed*9.));
       room=mix(room,L*.42*(.75+.35*sin(q.x*42.)),cu*.85); }
@@ -153,6 +154,9 @@ void main(){
     vec3 dk=lin(vec3(.06,.09,.26))*(.5+.8*smoothstep(-1.,1.,u.y))+lin(vec3(.3,.6,.95))*.3*cover(abs(fract(u.x*.5+u.y*.35+seed)-.5)-.07,.02);
     vec3 glass=mix(dk,room,lit);
     glass=mix(glass,L*.05+lin(vec3(.22,.02,.18))*.3,eyed*.92);
+    // the curtains are drawn across, then part the way the lids behind them part
+    vec2 cu=vK.w>9.5?u.yx:u; float shut=smoothstep(vK.z-.85,vK.z-.42,uT), gap=max(1.15*(1.-shut),eyed*.94*pow(max(1.-cu.y*cu.y,0.),.6));
+    glass=mix(glass,L*(.52+.17*sin(cu.x*38.+seed*9.))*(1.-.5*smoothstep(.12,0.,abs(cu.x)-gap)),smoothstep(gap,gap+.05,abs(cu.x)));
     vec3 fc=lin(vec3(.34,.33,.62))*(.5+wash(vW)*5.);
     rgb=mix(fc,glass,gl); rgb=mix(rgb,fc*.7,gl*cover(abs(q.x)-.022,w)*step(.5,h11(seed*13.)));
     rgb=mix(rgb,fc*1.7,fr*step(q.y,-g.y+.045));
@@ -161,9 +165,11 @@ void main(){
     float r=length(q/h); rgb=L*pow(max(1.-r,0.),2.4)*(vK.w>.5?eyed:1.-.5*eyed);
   } else if(kind<2.5){
     float Rr=min(h.x,h.y)*.94, r=length(q), dsc=cover(r-Rr,w), m=vK.w>.5?vK.w-1.:floor(h11(seed*7.)*3.), sy;
-    if(m<1.) sy=min(abs(r-Rr*.5)-Rr*.07,r-Rr*.2);
-    else if(m<2.) sy=abs(abs(q.x)+abs(q.y)-Rr*.5)-Rr*.08;
-    else { float an=atan(q.y,q.x)/6.2832*6.; vec2 pd=r*vec2(cos((fract(an)-.5)*1.0472),sin((fract(an)-.5)*1.0472))-vec2(Rr*.5,0.); sy=min(length(pd)-Rr*.1,r-Rr*.14); }
+    float pre=smoothstep(vK.z-.62,vK.z-.08,uT), ca=cos(pre*pre*5.), sa=sin(pre*pre*5.); vec2 qs=mat2(ca,-sa,sa,ca)*q;
+    if(m<1.) sy=min(abs(r-Rr*mix(.5,.74,pre))-Rr*.07,r-Rr*.2);
+    else if(m<2.) sy=abs(abs(qs.x)+abs(qs.y)-Rr*.5)-Rr*.08;
+    else { float an=atan(qs.y,qs.x)/6.2832*6.; vec2 pd=r*vec2(cos((fract(an)-.5)*1.0472),sin((fract(an)-.5)*1.0472))-vec2(Rr*.5,0.); sy=min(length(pd)-Rr*.1,r-Rr*.14); }
+    sy=mix(sy,min(abs(r-Rr*.4)-Rr*.07,r-Rr*.16),smoothstep(.4,1.,pre));
     vec3 face=mix(L*.3,L*.05,eyed)*(.7+.5*smoothstep(Rr,0.,r));
     if(vK.y>.5){ face=mix(lin(vec3(.75,.3,.7)),lin(vec3(.25,.6,.9)),smoothstep(-Rr,Rr,q.y))*(.5+.3*vn(q*3.))*(1.-.8*eyed); sy=1.; }
     rgb=mix(face,L*1.7+.25,cover(sy,w)*(1.-eyed));
@@ -173,7 +179,8 @@ void main(){
     float d=sdBox(q,h*.96,.05), pan=cover(d,w), n=max(vK.w,1.); bool vert=h.y>h.x;
     float al=(vert?q.y/h.y:q.x/h.x)*.5+.5, cs=(vert?h.y:h.x)*2./n, hs=min(cs,2.*(vert?h.x:h.y))*.5;
     vec2 p=vec2(vert?q.x:q.y,(fract(al*n)-.5)*cs)/hs; if(!vert) p=p.yx;
-    float gm=cover(glyph(p,floor(al*n)+seed*37.),w/hs), inv=vK.y;
+    float pre=smoothstep(vK.z-.62,vK.z-.08,uT), ca=cos(pre*pre*4.), sa=sin(pre*pre*4.);
+    float gm=cover(mix(glyph(mat2(ca,-sa,sa,ca)*p,floor(al*n)+seed*37.),min(abs(length(p)-.42)-.1,length(p)-.14),smoothstep(.4,1.,pre)),w/hs), inv=vK.y;
     vec3 bg=mix(L*.14,L*.95,inv)*(.75+.4*al), fg=mix(L*1.9+.35,L*.06,inv);
     bg=mix(bg,L*.05,eyed*.9);
     rgb=mix(bg,fg,gm*(1.-eyed));
@@ -221,6 +228,30 @@ void main(){
   } else if(kind<9.5){
     float r=length(q/h)+.12*(vn(q*9.+seed*5.)-.5), ag=vK.y, ring=cover(abs(r-(.2+.7*ag))-.045*(1.-ag),.03)*(1.-ag)*(1.-ag)*step(0.,ag)*step(ag,1.);
     rgb=L*ring*.45; a=ring*.15;
+  } else if(kind>14.5){
+    // Drawn water: a fan of tongues thrown up from a shoe. It leaps, hangs for the hold, then drops.
+    float ag=vK.y, sh=1e3;
+    if(ag>0.&&ag<1.){
+      float grow=1.-pow(1.-min(ag/.13,1.),3.), fall=smoothstep(.42,1.,ag); vec2 o=vec2(0.,-h.y*(1.+.9*fall*fall));
+      for(int i=0;i<9;i++){
+        float fi=float(i), an=(fi-4.)*.3+(h11(fi+seed*7.)-.5)*.22, len=h.y*(1.05+.85*h11(fi*3.+seed))*grow+1e-3, wd=h.x*.075*(1.-.55*fall)*(.7+.6*h11(fi*5.+seed));
+        vec2 dd=vec2(sin(an),cos(an)), l=q-o; float u=dot(l,dd), v=dot(l,vec2(dd.y,-dd.x))-sin(an)*.4*u*u/len, tt=clamp(u/len,0.,1.);
+        sh=min(sh,max(abs(v)-wd*pow(sin(3.14159*tt),.7)*(1.15-.5*tt),max(-u,u-len)));
+        sh=min(sh,length(vec2(u-len*(1.14+.3*fall),v))-wd*.55);
+      }
+    }
+    float edge=cover(sh,w), fill=cover(sh+.024,w), go=1.-.7*smoothstep(.85,1.,ag);
+    vec3 wc=mix(lin(vec3(.2,.62,.95))*.55,lin(vec3(.7,.95,1.))*.8,step(.012,-sh-.05+.06*sin(q.x*9.+q.y*5.)))+wash(vW)*.6;
+    a=edge*go*.92; rgb=mix(lin(vec3(.03,.06,.3)),wc,fill)*a;
+  } else if(kind>13.5){
+    // A manhole cover that opens like the iris of a lens: seven blades turn and draw back.
+    float Rr=min(h.x,h.y), r=length(q)/Rr, pw=w/Rr, op=smoothstep(vK.z-.6,vK.z+.3,uT), ap=.03+.69*op;
+    float sect=6.2832/7., an=atan(q.y,q.x)+op*1.9, poly=r*cos(mod(an,sect)-sect*.5)-ap;
+    float arm=cover(abs(fract(an/sect+(r-ap)*1.4)-.5)*sect*r-.016,pw)*step(0.,poly);
+    vec3 mc=lin(vec3(.2,.22,.42))*(.55+.5*step(.5,fract(r*8.)))*(.5+wash(vW)*5.);
+    mc=mix(mc,mc*.25,arm); mc=mix(mc,lin(vec3(.5,.55,.85))*(.5+wash(vW)*4.),cover(abs(r-.93)-.05,pw));
+    mc+=lin(vec3(1.,.5,.75))*.6*exp(-max(poly,0.)*14.)*op;
+    a=cover(-poly,pw)*cover(r-1.,pw); rgb=mc*a;
   } else if(kind>12.5){
     // A wall of windows that parts like lids: everything above the seam is pushed up, everything below pushed down.
     float aE=6.8, O=uBig.x*(1.-vK.y), run=uBig.y*(1.-vK.y); vec2 e=(q-vec2(0.,5.))/aE; float m=max(1.-e.x*e.x,0.);
@@ -246,6 +277,8 @@ void main(){
   } else if(kind>10.5){
     float r=length(q/h)+.2*(vn(vW.xz*2.3+seed*7.)-.5), in_=cover(r-.95,.04), rip=sin((length(q)-uT*.3)*20.)*.5+.5;
     a=in_*.5; rgb=lin(vec3(.06,.07,.34))*a+lin(vec3(.5,.8,1.))*in_*(.045*rip+.1*cover(abs(r-.9)-.03,.03));
+    float pre=smoothstep(vK.z-.55,vK.z+.08,uT), rn=length(q/h), rk=mix(1.,.3,pre);
+    rgb+=lin(vec3(.7,.95,1.))*.9*sin(3.14159*pre)*in_*max(max(cover(abs(rn-rk)-.04,.03),cover(abs(rn-rk*.6)-.035,.03)),cover(abs(rn-rk*1.5)-.03,.03)*step(rn,.9));
   } else {
     float ag=vK.y, s=0.;
     if(ag>0.&&ag<1.) for(int i=0;i<12;i++){
@@ -283,9 +316,9 @@ void main(){
   paint=max(paint,step(abs(p.x),1.9)*step(abs(p.y+39.6),1.3)*step(.5,fract(p.x/.9+.25))*smoothstep(.2,.5,fbm(p*3.3)));
   paint=max(paint,step(abs(p.x),1.9)*cover(abs(p.y+37.6)-.2,.01)*wear);
   paint=max(paint,step(abs(p.x),6.)*step(abs(p.y+68.),1.6)*step(.5,fract(p.x/.9))*.8);
-  float mh=length(p-vec2(-.75,-26.4)), lid=cover(mh-.4,.01);
+  float mh=length(p-vec2(.95,-26.7)), lid=cover(mh-1.05,.01);
   vec3 base=mix(asph,lin(vec3(.6,.62,.8))*(.5+.5*wear),paint*.85);
-  base=mix(base,lin(vec3(.13,.12,.22))*(.6+.6*step(.5,fract(mh*9.))+.5*step(.5,fract(atan(p.y+26.4,p.x+.75)*2.5))),lid);
+  base=mix(base,lin(vec3(.13,.12,.22))*(.6+.6*step(.5,fract(mh*9.))+.5*step(.5,fract(atan(p.y+26.7,p.x-.95)*2.5))),lid);
   base*=mix(1.,.45,smoothstep(2.35,2.5,abs(p.x))*step(-64.,p.y));
   base=base*(vec3(.5,.5,1.)+wash(vec3(p.x,1.2,p.y))*5.)+wash(vec3(p.x,1.2,p.y))*.006;
   // the mirror
@@ -333,8 +366,9 @@ export async function build(ctx) {
 
   // ---- the clock of the run: where she is, and how far ahead of her the eyes are opening
   // One cycle of her sprint covers STRIDE of ground, so her phase is read off the distance run and her feet hold the road.
-  const t0=20.8, tL=beats.streetLock, tS=tL-.4, STRIDE=1.73, SPEED=2.5*STRIDE, Z0=-13.5, TB=24.6;
-  const zRun=t=>Z0+(t<tS?-SPEED*(t-t0):-SPEED*(tS-t0)-SPEED*(tL-tS)/3*(1-(1-Math.min((t-tS)/(tL-tS),1))**3));
+  const t0=20.8, tL=beats.streetLock, tS=tL-.4, STRIDE=1.73, SPEED=2.5*STRIDE, Z0=-13.02, TB=24.6;
+  const zRun=t=>{ const u=Math.min((t-tS)/(tL-tS),1); return Z0+(t<tS?-SPEED*(t-t0):-SPEED*(tS-t0)-SPEED*(tL-tS)*(u-.375*u*u)); };
+  const whenAt=z=>{ let a=t0,b=tL; for(let i=0;i<24;i++){const m=(a+b)/2; if(zRun(m)>z) a=m; else b=m;} return b; }; // when she is at z
   const phase=t=>.44+(Z0-zRun(Math.min(t,tS+.06)))/STRIDE; // her left foot lands as the brake begins, and stays planted
   const front=t=>zRun(t)-6-42*clamp01((t-beats.streetWave)/(beats.streetWaveEnd-beats.streetWave))**3;
   const openAt=(z,y=0)=>{
@@ -369,11 +403,11 @@ export async function build(ctx) {
 
   // ---- eyes. w is the width between the corners; h stretches it (walls and puddles are seen edge-on, so their eyes are drawn long).
   const HUES=[.0,.96,.08,.52,.83,.33,.58,.14,.45,.9];
-  const eyeAdd=(p,n,w,{h=w,roll=0,open,hue,glow,kind,pupil,rest}={})=>{
+  const eyeAdd=(p,n,w,{h=w,roll=0,open,hue,glow,kind,pupil,rest,lock}={})=>{
     const Z=n.clone().normalize(), X=new T.Vector3().crossVectors(UP,Z); if(X.lengthSq()<1e-4) X.set(1,0,0); X.normalize();
     const Y=new T.Vector3().crossVectors(Z,X), k=R();
     const m=new T.Matrix4().makeBasis(X,Y,Z).multiply(new T.Matrix4().makeRotationZ(roll)).scale(V(w,h,1)).setPosition(p.x+Z.x*.03,p.y+Z.y*.03,p.z+Z.z*.03);
-    eyes.push({matrix:m,open:open??openAt(p.z,p.y)+R()*.1,lock:tL+R()*.05,seed:R()*60,hue:hue??(pick(HUES)+(R()-.5)*.04),
+    eyes.push({matrix:m,open:open??openAt(p.z,p.y)+R()*.1,lock:lock??tL+R()*.05,seed:R()*60,hue:hue??(pick(HUES)+(R()-.5)*.04),
       kind:kind??(k<.12?1:k<.2?2:k<.26?3:k<.29?4:k<.32?5:k<.35?7:0),pupil:pupil??(.34+.14*R()),glow:glow??(.5+.9*R()),rest:rest??(.82+.28*R())});
   };
   const FAR=-19.5; // nothing opens nearer the start than this: the wave begins ahead of her
@@ -408,23 +442,23 @@ export async function build(ctx) {
     box(x0+s*dp/2,h/2,zc,dp,h,w,wallC,0,{p:[types.reduce((a,t,i)=>a+t*4**i,0),n,0]});
     box(x0+s*dp/2,h+.1,zc,dp+.26,.22,w+.12,C(wallC,1.6));
     // windows, in the regular grid a real block has
-    const ww=rr(1.3,2.1), wh=rr(1.55,1.95), nF=Math.floor((h-3.9)/3), nc=Math.max(1,Math.round(w/(ww+1.1))), mood=pick(LIT);
+    const ww=rr(1.6,2.4), wh=rr(1.75,2.1), nF=Math.floor((h-3.9)/3), nc=Math.max(1,Math.round(w/(ww+1.1))), mood=pick(LIT);
     box(x0-s*.15,3.24,zc,.36,.12,w,C(wallC,1.4));
     for(let f=1;f<=nF;f++) box(x0-s*.09,3.3+3*f,zc,.2,.14,w,C(wallC,1.5));
     for(let f=0;f<nF;f++) for(let c=0;c<nc;c++){
-      const y=3.4+3*f+1.6, z=z1-(c+.5)*w/nc, lit=R()<.6, col=R()<.6?mood:pick(LIT), op=lit&&z<FAR?openAt(z,y)+R()*.12:1e9;
+      const y=3.4+3*f+1.6, z=z1-(c+.5)*w/nc, lit=R()<.6, col=R()<.6?mood:pick(LIT), op=lit&&z<FAR&&f<2?openAt(z,y)+R()*.12:1e9;
       card(x0-s*.03,y,z,ww*1.5,wh*1.5,C(col,lit?rr(1.1,2):1),0,{ry:-s*PI/2,p:[lit?1:0,op,Math.floor(R()*5)]});
-      if(lit&&z<FAR) eyeAdd(V(x0-s*.03,y,z),V(-s,0,0),wh*.98,{h:ww*1.72,roll:PI/2,open:op,kind:0});
+      if(op<1e8) eyeAdd(V(x0-s*.03,y,z),V(-s,0,0),wh*.98,{h:ww*1.72,roll:PI/2,open:op,kind:0});
       box(x0-s*.15,y+wh/2+.13,z,.32,.08,ww+.3,C(wallC,1.7)); box(x0-s*.09,y-wh/2-.08,z,.2,.07,ww+.2,C(wallC,1.5));
       if(!lit&&R()<.5){ // a balcony with washing
         box(x0-s*.5,y-wh/2-.3,z,1,.1,ww+.9,C(wallC,1.5)); box(x0-s*.98,y-wh/2+.2,z,.05,.9,ww+.9,pick([0x6a78c8,0x8a5ab0,0x4a9ab0]),2);
         if(R()<.7) for(let i=0;i<3;i++) box(x0-s*1.06,y-wh/2+.1-rr(0,.15),z+(i-1)*.55+rr(-.1,.1),.03,rr(.4,.75),.42,pick([0xff5fa8,0x55e6ff,0xf3ead8,0xffb347,0x7dffcf]));
       }
-      if(R()<.5&&c<nc-1){ // an air conditioner on a bracket, its fan toward us
-        const az=z-ww/2-.5, ay=y-.3, ax=x0-s*.6, fop=az<FAR?openAt(az,ay)+R()*.12:1e9;
-        box(ax,ay,az,.94,.62,.34,0xa9b4e0,3); box(x0-s*.34,ay-.36,az,.7,.05,.3,DARK);
-        if(az<FAR){ eyeAdd(V(ax-.13,ay,az+.16),V(0,0,1),.5,{h:.74,open:fop,glow:1.1});
-          films.push({m:mat(ax-.13,ay,az+.2,.56,.56,1),c:C(0xffffff),k:12,p:[0,0,0],seed:R()}); }
+      if(R()<.26&&c<nc-1&&f<2){ // a big condenser on a bracket, its fan toward us
+        const az=z-ww/2-.5, ay=y-.2, ax=x0-s*.9, fop=az<FAR?openAt(az,ay)+R()*.12:1e9;
+        box(ax,ay,az,1.56,1.04,.4,0xa9b4e0,3); box(x0-s*.5,ay-.57,az,1,.06,.34,DARK); box(x0-s*.5,ay+.2,az-.1,1,.05,.05,DARK);
+        if(az<FAR){ eyeAdd(V(ax-.13,ay,az+.2),V(0,0,1),.84,{h:1.26,open:fop,glow:1.2});
+          films.push({m:mat(ax-.13,ay,az+.24,.94,.94,1),c:C(0xffffff),k:12,p:[0,0,0],seed:R()}); }
       }
       if(!lit&&R()<.3) box(x0-s*.07,y,z,.1,wh,ww,pick([0x7a80c0,0x5aa0b0,0xa070b0]),2); // a shutter pulled down
     }
@@ -475,7 +509,7 @@ export async function build(ctx) {
     box(s*(ax+2.6),y0-.12,z+.06,4.8,.14,.14,0x7060b8); cyl(s*(ax+.35),(h+y0)/2,z+.1,.12,h-y0,0x2a2460);
     for(let r=0;r<rows;r++) for(let c=0;c<2;c++){
       const x=s*(ax+1.5+c*2.35), y=y0+.95+r*2.6, lit=R()<.8, op=lit?openAt(z,y)+R()*.15:1e9;
-      card(x,y,z+.04,1.9*1.5,1.25*1.5,C(R()<.6?mood:pick(LIT),lit?rr(1.2,2):1),0,{p:[lit?1:0,op,Math.floor(R()*5)]});
+      card(x,y,z+.04,1.9*1.5,1.25*1.5,C(R()<.6?mood:pick(LIT),lit?rr(1.2,2):1),0,{p:[lit?1:0,op,Math.floor(R()*5)+10]});
       box(x,y-.72,z+.1,2.1,.08,.2,0x7060b8);
       if(lit) eyeAdd(V(x,y,z+.06),V(0,0,1),1.84,{h:2.05,open:op});
     }
@@ -542,13 +576,25 @@ export async function build(ctx) {
     orb(x,y,z,size,size*1.14,size,C(col,1.5),5,{p:[1,op,0]});
     cyl(x,y+size*.6,z,size*.36,.06,DARK); cyl(x,y-size*.6,z,size*.32,.06,DARK); box(x,y-size*.92,z,.025,.26,.025,0xffc060);
     card(x,y,z+.05,size*3.6,size*3.6,C(col,.32),1,{p:[0,op,0]});
-    if(z<FAR) eyeAdd(V(x,y,z+size*.5),V(0,0,1),size*.9,{open:op,glow:1.2});
+    if(z<FAR) eyeAdd(V(x,y,z+size*.5),V(0,0,1),size*.9,{open:op,glow:1.2,lock:op+.35});
   };
   [[-21.6,4.3,5,[0xff4a2a,0xff7a2a]],[-27.5,4.5,6,[0xff3d6b,0xff5a2a]],[-56,5.2,5,[0xff4a2a,0xffa02a]]].forEach(([z,y,n,cols])=>{
     wire(V(-3,y+.55,z),V(3,y+.55,z),.8,.028,10);
     for(let i=0;i<n;i++){ const t=(i+.5)/n; lantern(-3+6*t,y+.55-.8*4*t*(1-t)-.44,z,cols[i%2]); }
   });
   [[-2.32,-23.5],[2.3,-44]].forEach(([x,z])=>[2.15,2.72,3.29].forEach(y=>lantern(x,y,z,0xff3d3d,.42)));
+
+  // ---- two big signs close beside her path; the camera glances at each as it opens, and each follows her past
+  [[-1,-25.5,22.65,0x3dffb0,7,.36,3],[1,-29.5,23.45,0xff9d2e,3,.08,2]].forEach(([s,z,at,col,kd,hu,mark])=>{
+    const r=1.2, x=s*1.95, y=3.55, ry=-s*.55, n=V(Math.sin(ry),0,Math.cos(ry));
+    cyl(x-n.x*.1,y,z-n.z*.1,2*r+.18,.18,DARK,1,{rx:PI/2,ry}); [-.5,.5].forEach(k=>box(s*2.7,y+k*r,z-.45,1.5,.09,.09,DARK));
+    card(x,y,z,2*r,2*r,C(col,1.15),2,{ry,p:[0,at,mark]}); card(x,y,z+.02,5.6,5.6,C(col,.3),1,{ry});
+    eyeAdd(V(x+n.x*.03,y,z+n.z*.03),n,2*r*.8,{open:at,kind:kd,hue:hu,glow:1.4,rest:1.05,lock:at+.45,pupil:.44});
+  });
+  // A manhole cover that opens like the iris of a lens, with an eye under it.
+  { const mx=.95, mz=-26.7, op=whenAt(mz+.9); // it opens as she draws level, a few steps ahead of the lens
+    eyeAdd(V(mx,-.02,mz),UP,1.3,{h:2.6,open:op+.05,kind:1,hue:.12,glow:1.4,rest:1.05});
+    films.push({m:mat(mx,.05,mz,2,2,1,0,-PI/2),c:C(0xffffff),k:14,p:[0,op,0],seed:R()}); }
 
   // ---- things on the street
   const vending=(x,z,ry,col)=>grp(x,z,ry,(wp,n)=>{
@@ -602,8 +648,10 @@ export async function build(ctx) {
   vents.forEach((v,i)=>{ const s=Math.sign(v.x); box(v.x+s*.06,v.y,v.z,.3,.5,.6,0x8a94c8,3); cyl(v.x-s*.2,v.y+.1,v.z,.22,.4,0x6a74a8,1,{rz:PI/2}); });
 
   // ---- puddles with something in them
-  const puddles=[[-.9,-21.4],[1.1,-23.4],[-1.3,-25.6],[.7,-27.4],[-.6,-29],[1.4,-30.5],[-1.25,-32.3],[1.15,-33.4],[-1.05,-34.6],[.25,-36.6],[1.3,-38.3],[-.5,-43],[1.,-47],[-.9,-53]]
-    .map(([x,z],i)=>{ const w=rr(.5,.78)*(i===9?1.3:1); eyeAdd(V(x,-.02,z),UP,w*1.15,{h:w*2.3,glow:1.2,rest:1}); films.push({m:mat(x,.03,z,w*2,w*2.6,1,0,-PI/2),c:C(0xffffff),k:11,p:[0,0,0],seed:R()}); return new T.Vector4(x,z,w*.9,w*1.35); });
+  // The first six lie on her line and open as she steps over them; the rest open with the wave.
+  const puddles=[[-.35,-21.4,1],[.4,-23.6,1],[-.3,-25.9,1],[.35,-27.9,1],[-.4,-29.4,1],[.3,-30.7,1],[-1.45,-24.4],[-1.25,-32.3],[1.15,-33.4],[-1.05,-34.6],[.25,-36.6],[1.3,-38.3],[-.5,-43],[1.,-47]]
+    .map(([x,z,step],i)=>{ const w=rr(.55,.8)*(i===10?1.3:1), op=step?whenAt(z+.35)-.05:openAt(z)+R()*.1;
+      eyeAdd(V(x,-.02,z),UP,w*1.15,{h:w*2.3,glow:1.2,rest:1,open:op}); films.push({m:mat(x,.03,z,w*2,w*2.6,1,0,-PI/2),c:C(0xffffff),k:11,p:[0,op,0],seed:R()}); return new T.Vector4(x,z,w*.9,w*1.35); });
 
   // ---- make the draws
   const solid=new T.ShaderMaterial({vertexShader:solidVS,fragmentShader:solidFS,uniforms:U});
@@ -623,7 +671,7 @@ export async function build(ctx) {
   inst(new T.PlaneGeometry(1,1),films,cardM,22);
 
   // Steam and splashes: a few cards moved every frame.
-  const ND=24, dynG=new T.PlaneGeometry(1,1), dynA=new Float32Array(ND*4), dynB=new Float32Array(ND*4);
+  const ND=28, dynG=new T.PlaneGeometry(1,1), dynA=new Float32Array(ND*4), dynB=new Float32Array(ND*4);
   dynG.setAttribute('aC',new T.InstancedBufferAttribute(dynA,4)); dynG.setAttribute('aK',new T.InstancedBufferAttribute(dynB,4));
   const dyn=new T.InstancedMesh(dynG,cardM,ND); dyn.frustumCulled=false; dyn.renderOrder=25; root.add(dyn);
   const dm=new T.Matrix4(), dq=new T.Quaternion(), flat=new T.Quaternion().setFromEuler(new T.Euler(-PI/2,0,0)), noQ=new T.Quaternion();
@@ -641,38 +689,39 @@ export async function build(ctx) {
   sky.renderOrder=-5; sky.frustumCulled=false; root.add(sky);
 
   const rg=rig(), g=girl(rg); root.add(g.root);
-  g.materials.hair.uniforms.uRimK.value=.95; // a rim of sign light, so her dark bob stands off the street
   const head=V(), F=V(), Up=V(), P=V(), vcam=new T.PerspectiveCamera();
   const steamC=C(0xd9b8ff,.5), splashC=C(0xbfe6ff,1);
 
   return {root, update(t,shot,camera) {
-    const zg=zRun(t), ph=phase(t), after=Math.max(t-tL,0), stop=t>=tL, s=Math.max(t-tS,0);
-    const bump=stop?0:Math.sin(PI*clamp01(s/(tL-tS))), skid=sm(0,.12,s)*(stop?0:1), cyc=Math.sin(ph*2*PI);
-    // her: the sprint, then the brake. Her left foot plants and slides, her arms fly out, her hair and hood carry on forward and settle.
-    g.root.position.set(0,0,zg); g.root.rotation.set(.12*bump,.3*bump,0);
-    const carry=-.7*sm(0,.12,s)*Math.exp(-Math.max(s-.12,0)*4.5)*Math.cos(Math.max(s-.12,0)*9);
-    g.pose(t,{run:stop?undefined:ph, stop:clamp01(s/.24)*(1-.3*sm(25.7,26.7,t)),
-      arms:.1+.8*sm(0,.16,s)*Math.exp(-Math.max(s-.3,0)*2.6), lean:.9*sm(0,.15,s)*Math.exp(-Math.max(s-.25,0)*4),
-      crouch:.55*sm(.05,.3,s)*Math.exp(-Math.max(s-.4,0)*3)+.06*sm(.4,.8,s), fist:s>0?.85-.6*sm(0,.15,s):undefined,
+    const zg=zRun(t), ph=phase(t), after=Math.max(t-tL,0), stop=t>=tL, s=Math.max(t-tS,0), TK=tL-tS, a2=Math.max(after-.2,0);
+    const skid=sm(0,.12,s)*(stop?0:1), cyc=Math.sin(ph*2*PI), hit=sm(TK-.07,TK,s);
+    // her: the sprint, then the brake. She turns a little side-on as her left foot slides; at 25.2 she is dead still in the
+    // braced pose for six frames, hair and hood thrown forward; only then do they swing back and her arms come down.
+    const br=sm(0,TK*.9,s); g.root.position.set(0,-.02*br,zg); const ease=1-.8*sm(25.45,26.1,t); g.root.rotation.set(.11*br*ease,.72*br,-.09*br*ease,'YXZ'); // she comes upright after the hold; her feet stay put
+    const carry=-.4*sm(.02,.3,s)-.9*hit+1.3*(1-Math.exp(-a2*5)*Math.cos(a2*8.5));
+    g.pose(t,{run:stop?undefined:ph, stop:clamp01(s/.3)*(1-.3*sm(25.9,26.7,t)),
+      arms:.1+.62*sm(.04,TK,s)*(1-.7*sm(.62,1.3,s)), lean:sm(.05,TK,s)*(1-.75*sm(.62,1.2,s)),
+      crouch:.6*sm(.05,TK,s)*(1-.7*sm(.62,1.2,s)), fist:s>0?.85-.75*sm(0,.2,s):undefined,
       wind:(.2+.1*Math.sin(t*3.3))*(1-sm(0,.1,s))+carry, sway:.3*Math.sin(t*2.1+1)*Math.exp(-s*3),
-      tremble:.9*sm(tL,tL+.15,t), look:.3*sm(tS+.12,tL+.1,t)+.62*sm(25.95,26.75,t), tilt:.07*sm(26,26.7,t),
-      turn:stop?.5*Math.exp(-after*5)*Math.sin(after*9):0, lids:1.2, pupil:.2});
+      tremble:.8*sm(tL+.25,tL+.6,t), look:.3*sm(tS+.1,tL,t)+.62*sm(25.95,26.75,t), tilt:.07*sm(26,26.7,t)+.1*br,
+      turn:-.35*br+.4*Math.exp(-a2*5)*Math.sin(a2*9), lids:1.2, pupil:.2});
     g.head.getWorldPosition(head);
     rg.key(V(.1,.8,-.6),0x9fd8ff,.6); rg.ambient(0x40308f,.95); rg.rim(stop?pal.pink:pal.cyan,1); rg.haze(0x8a2f86,.017);
     rg.point(0,V(-2.2,2.6,zg-2),pal.pink,7,1.5*(.65+.35*Math.sin(zg*.5)));
     rg.point(1,V(2.2,2.8,zg-3.5),pal.cyan,7,1.3*(.65+.35*Math.cos(zg*.37)));
     rg.point(2,V(0,3.6,zg-6),pal.amber,9,.7);
 
-    // camera: low behind her, bobbing; it runs on past the stop, comes back, then creeps to her shoulder
-    const D=2.3+.75*sm(20.8,21.7,t)-1.15*sm(tS+.05,tL+.04,t)+(stop?.6*(1-Math.exp(-after*6))+.14*Math.sin(after*14)*Math.exp(-after*5):0)-.38*sm(25.7,26.8,t);
-    const shake=stop?.05*Math.exp(-after*8):0, bob=stop?0:1-skid*.6;
-    const cx=.07*Math.sin(ph*PI)*bob+.28*sm(25.5,26.8,t)+shake*Math.sin(t*97);
-    const cy=.5+.04*Math.abs(Math.sin(ph*2*PI+.8))*bob+.6*sm(tS,tL+.1,t)+.12*sm(25.6,26.8,t)+shake*Math.cos(t*113);
-    // from 26.0 the frame tips up with her head, toward the moon between the roofs; it is still moving at the cut
-    const kUp=clamp01((t-25.95)/.85), ty=3.3+1.9*sm(TB-.1,TB+.22,t)-.5*sm(tL-.1,tL+.2,t)+.5*sm(25.5,26,t)+4.8*kUp*kUp*(1.5-.5*kUp), roll=stop?-.07*Math.exp(-after*2.2)-.03:.03+.022*cyc*bob;
-    camera.fov=84-17*sm(TB-.1,TB+.2,t)-8*sm(tL-.12,tL+.05,t);
+    // camera: low behind her, bouncing with her steps, glancing at the two big signs as they open. It closes in through
+    // the brake and is still from 25.2 (a full figure, low, under the tower's eye); then it creeps to her shoulder and tips up.
+    const bumpf=u=>u>0&&u<1?Math.sin(PI*u)**2:0, glance=-bumpf((t-22.4)/1)+bumpf((t-23.25)/1), bob=stop?0:1-.7*sm(0,.15,s), creep=sm(25.42,26.95,t);
+    const D=2.3+.75*sm(20.8,21.7,t)-.6*sm(tS+.03,tL,t)+(stop?.05*(1-Math.exp(-after*8)):0)-1.3*creep;
+    const cx=.07*Math.sin(ph*PI)*bob-.35*glance+.24*creep;
+    const cy=.5+.075*Math.abs(Math.sin(ph*2*PI+.8))*bob+.4*sm(tS,tL,t)+.28*creep;
+    const kUp=clamp01((t-25.9)/.9), roll=stop?-.04*Math.exp(-after*2.2)-.02:.03+.03*cyc*bob-.05*glance;
+    const ty=3.3+.3*Math.sin(ph*4*PI+1.2)*bob+.5*Math.abs(glance)+1.9*sm(TB-.1,TB+.22,t)-1.6*sm(tL-.1,tL,t)+.3*sm(25.42,26,t)+4*kUp*kUp*(1.5-.5*kUp);
+    camera.fov=84-17*sm(TB-.1,TB+.2,t)-3*sm(tL-.1,tL,t)+2*creep;
     camera.position.set(cx,cy,zg+D); camera.up.set(Math.sin(roll),Math.cos(roll),0);
-    camera.lookAt(-.3*sm(25.5,26.8,t),ty,zg+D-17);
+    camera.lookAt(3.7*glance-.2*creep,ty,zg+D-17);
     camera.updateProjectionMatrix(); camera.updateMatrixWorld();
 
     // eyes
@@ -699,6 +748,10 @@ export async function build(ctx) {
     // the brake: water thrown forward from the sliding foot, twice, and a wide ring
     [[.03,.7,2.2,1.1],[.16,.6,1.7,.8]].forEach(([d,len,sx,sy])=>{ const a=(t-tS-d)/len; P.set(-.1,sy*.5,zg-.42); setDyn(n++,P,noQ,sx,sy,splashC,10,a>0&&a<1?a:-1); });
     const sk=(t-tS)/.75; P.set(-.08,.012,zg-.3); setDyn(n++,P,flat,3.2,3.2,splashC,9,sk>0&&sk<1?sk:-1);
+    // the stop: water leaps from both shoes in drawn tongues, hangs through the hold, and drops
+    const fa=(t-tL+.07)/.8;
+    P.set(-.3,.42,zg-.36); setDyn(n++,P,noQ,1.7,.84,splashC,15,fa>0&&fa<1?fa:-1);
+    P.set(.3,.26,zg+.1); setDyn(n++,P,noQ,1,.52,splashC,15,fa>.02&&fa<1?fa-.02:-1);
     for(;n<ND;n++) setDyn(n,P,noQ,.01,.01,splashC,9,-1);
     dyn.instanceMatrix.needsUpdate=true; dynG.attributes.aC.needsUpdate=true; dynG.attributes.aK.needsUpdate=true;
 
@@ -716,8 +769,8 @@ export async function build(ctx) {
     P.set(camera.position.x,camera.position.y,camera.position.z-300).project(camera);
     const L=ctx.look;
     L.centre=[Math.min(.8,Math.max(.2,P.x*.5+.5)),Math.min(.8,Math.max(.2,P.y*.5+.5))];
-    L.zoomBlur=stop?.5*Math.exp(-after*16):.16+.03*cyc*(1-skid)+.34*sm(tL-.14,tL,t);
-    L.warp=stop?-.28*Math.exp(-after*10):.1; L.split=stop?1.1*Math.exp(-after*8):.15*skid;
+    L.zoomBlur=stop?0:(.07+.02*cyc)*(1-sm(0,.1,s))+.04*skid+.4*sm(tL-.075,tL-.035,t);
+    L.warp=stop?-.08*Math.exp(-after*30):.1*(1-sm(0,.3,s)); L.split=stop?.3*Math.exp(-after*30):.12*sm(tL-.075,tL-.035,t);
     L.bg=[.02,.01,.06]; L.bloom=1.1; L.ink=.9;
   }};
 }

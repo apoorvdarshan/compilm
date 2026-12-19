@@ -16,14 +16,14 @@ import {beats} from '../story.js';
 // eye sits in the palm, and a second sheet in front carries the scratching
 // finger. The camera is a zoom, a centre and a roll, so the pull-back is a
 // multiplane move.
-//   node render.mjs --shot=inside --t=39.6,40.4,40.6,41.0,41.4,42.0,42.2,42.5,43.0,43.6,44.0,44.2,44.5,44.8,45.4,45.8 --scale=.5 --samples=2 --sheet --cols=8 --out=out/inside/a
+//   node render.mjs --shot=inside --t=39.6,40.4,40.7,41.2,41.6,42.0,42.4,42.7,43.0,43.2,43.6,43.9,44.1,44.25,44.6,44.9,45.4,45.8 --scale=.5 --samples=2 --sheet --cols=9 --out=out/inside/p3/a
 export const cuts=[beats.end];
 
 const vs=`varying vec2 vP; void main(){ vP=position.xy; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`;
 
 const common=`
 #define PI 3.14159265
-uniform float uT,uZ,uK,uRot,uPx,uSeed,uBoil;
+uniform float uT,uZ,uK,uRot,uPx,uSeed,uBoil,uOpen;
 uniform vec2 uC;
 uniform vec2 uF[6]; uniform vec4 uFT;      // the scratching finger's bones in its own units; where its nail point is, its size, its lift
 varying vec2 vP;
@@ -75,6 +75,15 @@ float stroke(vec2 p,vec2 a,vec2 b,vec2 c,float w,float aa){
   float ww=w*smoothstep(0.,.12,t)*mix(1.,.12,t*t);
   return smoothstep(ww+aa,ww-aa,d.x)*step(.0005,ww);
 }
+const vec2 EC=vec2(0.,-.03); const float ER=.235, ETILT=-.14;
+vec2 toEye(vec2 p){return rt(p-EC,-ETILT)/ER;}
+vec2 fromEye(vec2 e){return EC+rt(e*ER,ETILT);}
+// The kit eye's lids ('girl'), in eye units, so the skin can be drawn round them.
+float lidY(float x,float A,float pw,float s,float t){float a=max(1.-x*x,0.);return A*pow(a,pw)-s*a+t*x;}
+void lids(float x,out float up,out float lo){
+  float O=uOpen, Oc=clamp(O,0.,1.), seal=1.-smoothstep(0.,.55,O), xc=clamp(x,-1.,1.), sg=.07*(1.-Oc);
+  up=lidY(xc,O*.86,.62+1.1*seal,sg,.035)+.035*(x-xc); lo=lidY(xc,-O*.5,.8+1.1*seal,sg,.035)+.035*(x-xc);
+}
 // The scratching finger's three bones and its nail, in its own units (nail point at the origin).
 float fingerD(vec2 l,out vec3 c1,out vec3 c2,out vec3 c3,out float dN){
   c1=ucap(l,uF[0],uF[1],.066,.078); c2=ucap(l,uF[1],uF[2],.078,.087); c3=ucap(l,uF[2],uF[3],.087,.104);
@@ -87,11 +96,11 @@ float fingerD(vec2 l,out vec3 c1,out vec3 c2,out vec3 c3,out float dN){
 // The painting: the other bedroom far out of focus, and the hand in front of it.
 const back=`
 uniform vec4 uD[15]; uniform vec4 uE[5]; uniform float uG[5];   // bones, how bent, and how much of the last bone we still see
-uniform float uDetail,uLw,uOpen,uFlush,uSwell,uZb,uLight,uPool,uPre,uWarm,uSpill;
+uniform float uDetail,uLw,uFlush,uSwell,uZb,uLight,uPool,uPre,uWarm,uSpill,uPalm,uRoomG,uFold;
+uniform vec4 uHit;                       // where the nail has just bitten, and how hard
 uniform vec2 uBo;
 uniform vec4 uS1,uS2,uSk,uDrag;
 ${common}
-const vec2 EC=vec2(0.,-.03); const float ER=.235, ETILT=-.14;
 const int ORD[5]=int[5](0,1,4,3,2);
 const vec2 PV[12]=vec2[12](vec2(-.345,.40),vec2(-.07,.455),vec2(.17,.42),vec2(.36,.315),vec2(.418,.02),vec2(.40,-.30),
   vec2(.275,-.58),vec2(.25,-1.3),vec2(-.23,-1.3),vec2(-.225,-.56),vec2(-.33,-.25),vec2(-.36,.15));
@@ -104,14 +113,6 @@ float sdPoly(vec2 p){
     if(all(c)||all(not(c))) s=-s;
   }
   return s*sqrt(d);
-}
-vec2 toEye(vec2 p){return rt(p-EC,-ETILT)/ER;}
-vec2 fromEye(vec2 e){return EC+rt(e*ER,ETILT);}
-// The kit eye's lids ('girl'), in eye units, so the skin can be drawn round them.
-float lidY(float x,float A,float pw,float s,float t){float a=max(1.-x*x,0.);return A*pow(a,pw)-s*a+t*x;}
-void lids(float x,out float up,out float lo){
-  float O=uOpen, Oc=clamp(O,0.,1.), seal=1.-smoothstep(0.,.55,O), xc=clamp(x,-1.,1.), sg=.07*(1.-Oc);
-  up=lidY(xc,O*.86,.62+1.1*seal,sg,.035)+.035*(x-xc); lo=lidY(xc,-O*.5,.8+1.1*seal,sg,.035)+.035*(x-xc);
 }
 float eyeOut(vec2 e){float up,lo; lids(e.x,up,lo); return length(vec2(max(abs(e.x)-1.,0.),max(max(e.y-up,lo-e.y),0.)));}
 float blob(vec2 p,vec2 c,vec2 ax,vec2 r){vec2 q=p-c; q=vec2(dot(q,ax),dot(q,vec2(-ax.y,ax.x)))/r; return exp(-dot(q,q));}
@@ -206,7 +207,7 @@ vec3 room(vec2 f){
 void main(){
   vec2 P=toHand(vP);
   float aa=length(fwidth(P))*.7+1e-5, U=uPx;
-  vec3 bgc=room(vP);
+  vec3 bgc=mix(lin(vec3(.05,.19,.24)),room(vP),uRoomG);     // seen through a gap, close, the room is only its colour
   // The skin is dragged along under the nail.
   vec2 dq=P-uDrag.xy; vec2 p=P-uDrag.zw*exp(-dot(dq,dq)/.02);
   vec2 pb=p+(vec2(vn(p*7.+uSeed),vn(p*7.+uSeed+37.))-.5)*uBoil;   // line boil
@@ -223,7 +224,7 @@ void main(){
   vec2 nP=grad(dP,P);
   float edge=smoothstep(-.13,0.,dP);
   float dH=(Hf(p+LN*.012)-Hf(p))/.012;
-  float litP=LZ-.12*dH+dot(nP,LXY)*edge*edge*1.15;
+  float litP=LZ-.12*dH*uPalm+dot(nP,LXY)*edge*edge*1.15;
   float sh=smoothstep(.3+fwidth(litP)*.7,.3-fwidth(litP)*.7,litP);
   float a=smoothstep(aa,-aa,dP);
   vec2 e=toEye(pb), eu=toEye(p);
@@ -260,7 +261,7 @@ void main(){
   // The ball of the thumb turns away from the light: a crescent of shadow lying against the life line.
   vec3 lf=sdSide(pc,vec2(-.40,.10),vec2(-.15,-.12),vec2(-.11,-.57));
   float lw0=.082*pow(sin(PI*clamp(lf.y*1.04,0.,1.)),.75)*(.7+.6*lf.y);
-  sh=max(sh,smoothstep(aa,-aa,lf.x-lw0)*step(lf.z,0.)*step(.002,lw0));
+  sh=max(sh,smoothstep(aa,-aa,lf.x-lw0)*step(lf.z,0.)*step(.002,lw0)*uPalm);
   ink2=max(ink2,stroke(pc,vec2(.03,-.50),vec2(.05,-.38),vec2(.0,-.26),cw*.7,aa)*.7);          // fate line
   ink2=max(ink2,stroke(pb,vec2(-.24,-.605),vec2(.0,-.585),vec2(.27,-.615),cw*.85,aa));         // wrist
   ink2=max(ink2,stroke(pb,vec2(.25,-.665),vec2(.02,-.64),vec2(-.2,-.66),cw*.7,aa)*.8);
@@ -286,6 +287,21 @@ void main(){
     ink2=max(ink2,clamp(fine,0.,1.)*.32*uDetail*smoothstep(.0,.25,dE));
   }
 
+  ink2*=uPalm;
+  // The valleys that run down into the palm from between the fingers. The first is long: the dark between
+  // the first two fingers runs on down it. Close on the eye it hangs into the corner of the frame like a lock of hair.
+  float lock=0.; vec3 lockC=vec3(0.);
+  { vec2 w0=.5*(uD[3].xy+uD[6].xy)+vec2(.004,.06), w1=.5*(uD[6].xy+uD[9].xy)+vec2(0.,.03), w2=.5*(uD[9].xy+uD[12].xy)+vec2(.0,.035);
+    vec2 dc=sdCurve(pb,w0,w0+vec2(-.035,-.13),w0+vec2(.07,-.27)); float wd=.036*pow(1.-clamp(dc.y,0.,1.),.7);
+    lock=smoothstep(aa,-aa,dc.x-wd)*step(.0005,wd);
+    // her hair's colours from the close-ups: dark teal, a lighter strand down the middle, one band of shine
+    float side=dot(pb-w0,vec2(.9,-.44))+.5*dc.y*.05;
+    lockC=mix(lin(vec3(.07,.235,.29)),lin(vec3(.17,.54,.6)),smoothstep(wd*.5,wd*.15,abs(dc.x-wd*.45))*.75*step(.001,wd));
+    lockC=mix(lockC,lin(vec3(.5,.9,.88)),smoothstep(.06,.0,abs(dc.y-.42-.05*vn(pb*30.)))*smoothstep(wd*.9,wd*.4,dc.x)*.55);
+    lockC=mix(lockC,lin(vec3(.03,.09,.14)),smoothstep(cw*.7+aa,cw*.7-aa,abs(dc.x-wd*.12))*.6);
+    vec3 v1=ucap(pb,w1,w1+vec2(.02,-.13),.02,.002), v2=ucap(pb,w2,w2+vec2(-.02,-.11),.018,.002);
+    sh=max(sh,smoothstep(aa,-aa,dc.x-wd*1.7-.006)*step(.0005,wd)*smoothstep(-.01,.03,dot(pb-w0,vec2(.9,-.44))+.01));   // and its own shadow beside it
+    sh=max(sh,smoothstep(aa,-aa,min(v1.x,v2.x))*uPalm); }
   // ---- the swollen lids round her eye (the eye itself is the kit's, laid over this)
   float up,lo; lids(e.x,up,lo);
   float dU=up-e.y, dL=e.y-lo, O=uOpen, ax=max(1.-e.x*e.x,0.);
@@ -376,7 +392,7 @@ void main(){
     float thr=.31+(i==0?.04:0.), es=aa/R.y*.8;
     float own=smoothstep(thr+es,thr-es,lit);
     own=max(own,max(top<2.5?cast3*smoothstep(.02,.1,E.w-E.z+.02*E.y):0.,top<1.5?cast2*smoothstep(.03,.12,E.z):0.));
-    float m=smoothstep(aa,-aa,dD);
+    float m=smoothstep(aa,-aa,dD)*(i>0?mix(smoothstep(.35,.75,c1.z),1.,max(uPalm,step(c1.x,min(c2.x,c3.x))<.5?1.:0.)):1.);
     // Pink in the tips and the joints.
     float tipF=(top>2.5?smoothstep(.15,1.05,c3.z):(i==0&&top>1.5?smoothstep(.3,1.1,c2.z):0.))*.62;
     float jf=.3*exp(-dot(pb-A.zw,pb-A.zw)/(R.y*R.y*.8))+.26*exp(-dot(pb-B.xy,pb-B.xy)/(R.z*R.z*.8));
@@ -408,19 +424,29 @@ void main(){
   }
 
   // ---- tones, rim light, ink
+  sh=max(sh,lock*(1.-uFold));
   col*=mix(vec3(1.),SHADE(),sh);
+  col=mix(col,lockC,lock*uFold);
+  ink2*=1.-lock*uFold;
   vec2 nA=grad(dAll,P);
   float inside=smoothstep(aa,-aa,dAll);
   float rc=smoothstep(.15,.95,dot(nA,vec2(.96,.26))), ra=smoothstep(.35,1.,dot(nA,vec2(-.93,-.36)));
   float wob=smoothstep(.22,.62,vn(pb*4.3+uSeed*.3))*1.25;
-  float rimC=smoothstep(-U*uLw*15.*rc*wob-aa,-U*uLw*15.*rc*wob+aa,dAll)*step(.02,rc)*inside;
-  float rimA=smoothstep(-U*uLw*11.*ra*wob-aa,-U*uLw*11.*ra*wob+aa,dAll)*step(.02,ra)*inside;
+  float rimC=smoothstep(-U*uLw*15.*rc*wob-aa,-U*uLw*15.*rc*wob+aa,dAll)*step(.02,rc)*inside*uPalm;
+  float rimA=smoothstep(-U*uLw*11.*ra*wob-aa,-U*uLw*11.*ra*wob+aa,dAll)*step(.02,ra)*inside*uPalm;
   col=mix(col,lin(vec3(1.,.36,.70))*1.25,rimC);                 // the lamp's pink down the right edges
   col=mix(col,lin(vec3(.86,1.,.42))*1.2,rimA);                  // the window's lime down the left
   col=mix(col,mix(ROSE(),lin(vec3(.50,.14,.36)),sh),ink2*a);
   col=mix(col,INK(),ink);
   float alpha=max(a,ink);
   col=mix(bgc,col,alpha);
+  // The bite: a few short pale strokes thrown out from the nail for the frames the blow is held.
+  if(uHit.z>0.){ vec2 hq=P-uHit.xy; float hr=length(hq), ha=atan(hq.y,hq.x);
+    float k=floor(ha/.7854+.5), sp=h11(k*3.1+uHit.w), ang=k*.7854+(sp-.5)*.3;
+    vec2 hd=vec2(cos(ang),sin(ang)); float al=dot(hq,hd), ac=abs(dot(hq,vec2(-hd.y,hd.x)));
+    float r0=.085+.03*sp, r1=r0+(.07+.06*h11(k*7.7+uHit.w))*uHit.z;
+    float tick=smoothstep(.011*(1.-(al-r0)/(r1-r0))+aa,.011*(1.-(al-r0)/(r1-r0))-aa,ac)*step(r0,al)*step(al,r1)*step(.25,sp);
+    col=mix(col,lin(vec3(1.,.93,.9))*1.25,tick); }
   // Light: a small pool on the eye first, then the whole picture.
   vec2 pr=vec2(1.05,.85)*(1.+1.6*uLight); float pool=uPool*exp(-dot(eu/pr,eu/pr)*1.1);
   float amt=clamp(max(uLight,pool),0.,1.);
@@ -429,73 +455,165 @@ void main(){
   gl_FragColor=vec4(col,1.);
 }`;
 
-// The sheet in front: the other hand's index finger, hooked, coming down from
-// the top right. We see its back: knuckles, wrinkles, the long teal nail.
+// The sheet in front: the other hand. Her right, seen from its back as it reaches
+// in from the top right: the index hooked out with its long teal nail, the other
+// three fingers folded under in a stack, the thumb tucked along the near edge,
+// the wrist going up into the same magenta cuff. It is drawn like the palm hand:
+// tapered bones, hard violet shadow shapes, ink that is heavy away from the light,
+// the room's two rim lights. The same sheet carries the small bright window in
+// her iris (the highlight her eye has in the face close-ups).
 const front=`
+uniform vec4 uWin;                       // her iris centre (eye units), its radius, how bright the window is
+uniform vec4 uHand;                      // how far the folded fingers clench, the cuff's swing
 ${common}
 void main(){
   vec2 P=toHand(vP);
+  vec4 o=vec4(0.);
+  // ---- the window in her eye
+  if(uWin.w>0.){ vec2 e=toEye(P);
+    if(abs(e.x)<1.1&&abs(e.y)<1.1){
+      float ae=length(fwidth(e))*.7+1e-5, up,lo; lids(e.x,up,lo);
+      float R=uWin.z; vec2 q=(e-uWin.xy-vec2(.36,.36)*R)/(R*.17);
+      q=rt(q,-.1); q.x+=q.y*.16;
+      vec2 pane=abs(abs(q)-.56)-.44; float d=max(pane.x,pane.y)*R*.17;
+      float hl=smoothstep(ae,-ae,d)*smoothstep(-ae,ae,min(up-e.y,e.y-lo)-.05)*smoothstep(R*.97,R*.9,length(e-uWin.xy))*uWin.w;
+      o=vec4(lin(vec3(1.,.97,.9))*1.5*hl,hl); } }
+  // ---- the hand
   vec2 l0=(P-uFT.xy)/uFT.z;
-  float aa=length(fwidth(l0))*.7+1e-5, U=uPx/uFT.z*1.1, lw=U*6.;
+  vec2 K=uF[3], h=uF[4], r=vec2(-h.y,h.x);                       // the index knuckle; toward the wrist; toward the little finger
+  if(uFT.w>1.39||sdSeg(l0,vec2(0.),K+h*2.4)>.95){ gl_FragColor=o; return; }
+  float aa=length(fwidth(l0))*.7+1e-5, U=uPx/uFT.z, lw=U*5.5, cw=U*3.;
   vec2 p=l0+(vec2(vn(l0*6.+uSeed),vn(l0*6.+uSeed+37.))-.5)*uBoil;
-  vec3 c1,c2,c3; float dN; float dF=fingerD(p,c1,c2,c3,dN);
-  vec2 ax=normalize(uF[3]-uF[2]), sd=vec2(ax.y,-ax.x);          // sd: the side away from the palm's fingers
-  vec2 hb=rt(ax,-.5);                                              // the back of the hand runs off up and to the right
-  float dH=smin(ucap(p,uF[3]+sd*.2+hb*.1,uF[3]+sd*.26+hb*.9,.27,.33).x,length(p-uF[3])-.125,.07);
-  dH=smin(dH,length(p-uF[3]-sd*.25-ax*.03)-.118,.05);
-  vec3 cm=ucap(p,uF[3]+sd*.25-ax*.0,uF[3]+sd*.27-ax*.24,.112,.1);
-  if(min(min(dF,dN),min(dH,cm.x))>lw*2.+aa){ gl_FragColor=vec4(0.); return; }
-  float mH=smoothstep(aa,-aa,dH), mM=smoothstep(aa,-aa,cm.x), mF=smoothstep(aa,-aa,dF);
-  // Mostly in shadow: the lamp catches the outer edge, the window rims the near one.
-  vec3 ct=c1.x<0.?c1:(c2.x<0.?c2:c3);
-  vec2 dv=normalize(c1.x<0.?uF[1]-uF[0]:(c2.x<0.?uF[2]-uF[1]:uF[3]-uF[2]));
-  float lt=ct.y*dot(vec2(dv.y,-dv.x),LXY)+sqrt(1.-ct.y*ct.y)*LZ;
-  float sF=smoothstep(.31+aa*9.,.31-aa*9.,lt);
-  float sM=smoothstep(-.42-aa*9.,-.42+aa*9.,cm.y);
-  vec2 nH=grad(dH,P);
-  float lH=dot(nH,LN)*smoothstep(-.055,-.02,dH);                 // near us and out of the light: only its edge is lit
-  float sH=smoothstep(.42+aa*9.,.42-aa*9.,lH);
-  sH=max(sH,smoothstep(.05,.03,cm.x));
-  float s=mix(mix(sH,max(sM,.0),mM),max(sF,smoothstep(.62,.8,c3.z)*step(c3.x,0.)*step(0.,min(c1.x,c2.x))),mF);
-  s=max(s,(1.-mF)*smoothstep(.045,.03,dF));                         // the finger's own shadow on the fist
-  float kn=exp(-dot(p-uF[3],p-uF[3])/.02)+exp(-dot(p-uF[5],p-uF[5])/.014);
-  vec3 col=mix(SKIN(),BLUSH(),clamp(.2+.45*kn,0.,1.));
-  float fj=.3*exp(-dot(p-uF[1],p-uF[1])/.008)+.4*exp(-dot(p-uF[2],p-uF[2])/.011)+.45*exp(-dot(p-uF[3],p-uF[3])/.02)+.4*smoothstep(.7,-.2,c1.z)*step(c1.x,0.);
-  col=mix(col,mix(SKIN(),BLUSH(),clamp(fj,0.,1.)*.85),mF);
-  float ink=smoothstep(lw+aa,lw-aa,abs(dH))*(1.-mM);
-  ink=max(ink,smoothstep(lw+aa,lw-aa,abs(cm.x)));
-  ink*=1.-mF;
-  // Wrinkles over the knuckles.
-  vec2 d2=normalize(uF[2]-uF[1]); float ink2=0.;
-  for(float k=-1.;k<=1.;k++){
-    ink2=max(ink2,crease(p,uF[2]+d2*k*.034,-d2*sign(k+.5),.087,.34,U*2.8,aa));
-    ink2=max(ink2,crease(p,uF[1]+d2*k*.024,-d2*sign(k+.5),.078,.3,U*2.3,aa)*.8);
+  vec2 q=vec2(dot(p-K,r),dot(p-K,h));                             // the hand's own frame: across the knuckles, up the arm
+  vec2 Lq=vec2(dot(LXY,r),dot(LXY,h));
+  float clench=uHand.x;
+  vec3 col=SKIN(); float sh=0., ink=0., ink2=0., a=0., dAll=9.;
+
+  // sleeve and cuff, going off the top of the frame
+  vec2 cq=vec2(q.x-.1,.66-q.y); float sag=.03*(1.-cq.x*cq.x/.04);
+  float dBand=sdBox(vec2(cq.x,cq.y+sag),vec2(.2,.095),.05);
+  vec2 sq=vec2(q.x-.1-.05*uHand.y,1.36-q.y);
+  float dSl=sdBox(vec2(sq.x,sq.y+sag*1.4),vec2(.265,.6),.1);
+  { float mS=smoothstep(aa,-aa,dSl);
+    float sC=clamp(sq.x/.265,-1.,1.);
+    float lit=sC*Lq.x*.8+sqrt(1.-sC*sC)*.56-.13*sin(q.y*30.+q.x*12.)*smoothstep(.95,1.2,q.y);
+    float s=smoothstep(.31,.29,lit); s=max(s,smoothstep(.06,.04,dBand+.015*sin(q.x*40.)));
+    col=mix(col,mix(lin(vec3(.95,.11,.52)),lin(vec3(.50,.06,.47)),s),mS); a=max(a,mS); dAll=min(dAll,dSl);
+    float fd=stroke(q,vec2(-.02,.8),vec2(-.07,.95),vec2(-.12,1.15),U*4.,aa)+stroke(q,vec2(.2,.8),vec2(.25,.96),vec2(.22,1.2),U*3.5,aa)+stroke(q,vec2(.09,.81),vec2(.08,.9),vec2(.03,1.02),U*3.,aa);
+    ink=max(ink,max(clamp(fd,0.,1.)*mS,smoothstep(lw+aa,lw-aa,abs(dSl)))); }
+
+  // the thumb, tucked along the near edge, under the hand
+  { vec2 Tb=vec2(-.085,.34), Tm=vec2(-.185,.13), Tt=vec2(-.135,-.07-.02*clench);
+    vec3 t1=ucap(q,Tb,Tm,.105,.08), t2=ucap(q,Tm,Tt,.078,.06);
+    float dT=min(t1.x,t2.x), m=smoothstep(aa,-aa,dT);
+    vec3 ct=t2.x<t1.x?t2:t1; vec2 dv=normalize(t2.x<t1.x?Tt-Tm:Tm-Tb);
+    float lit=ct.y*dot(vec2(dv.y,-dv.x),Lq)+sqrt(1.-ct.y*ct.y)*LZ;
+    vec2 tn=normalize(Tt-Tm); float dTn=ucap(q,Tt+tn*.02,Tt+tn*.15,.045,.01).x, mN=smoothstep(aa,-aa,dTn);
+    col=mix(col,mix(lin(vec3(.03,.50,.56)),TEAL(),smoothstep(-.02,.02,dot(q-Tt,vec2(-tn.y,tn.x)))),mN); sh*=1.-mN; ink*=1.-mN; a=max(a,mN); dAll=min(dAll,dTn);
+    ink=max(ink,smoothstep(U*3.6+aa,U*3.6-aa,abs(dTn)));
+    col=mix(col,mix(SKIN(),BLUSH(),clamp(.25+.5*exp(-dot(q-Tm,q-Tm)/.01)+.5*smoothstep(.4,1.,t2.z)*step(t2.x,t1.x),0.,1.)*.8),m);
+    sh=mix(sh,smoothstep(.31+aa*9.,.31-aa*9.,lit),m); ink*=1.-m; a=max(a,m); dAll=min(dAll,dT);
+    ink=max(ink,smoothstep(lw*1.1+aa,lw*1.1-aa,abs(dT)));
+    ink2=max(ink2*(1.-m),crease(q,Tm,normalize(Tm-Tb),.08,.3,cw,aa)*m); }
+
+  // the back of the hand and the wrist: one shape, the knuckles standing out of its edge
+  vec2 KN[4]=vec2[4](vec2(0.),vec2(.086,.02),vec2(.162,.012),vec2(.23,-.014));
+  float RK[4]=float[4](.104,.085,.077,.067);
+  float dB=min(ucap(q,vec2(.105,.085),vec2(.1,.4),.19,.135).x,ucap(q,vec2(.1,.4),vec2(.1,.7),.135,.125).x);
+  for(int i=0;i<4;i++) dB=smin(dB,length(q-KN[i])-RK[i]-.004,.035);
+  { float m=smoothstep(aa,-aa,dB);
+    vec2 nB=grad(dB,l0); vec2 nq=vec2(dot(nB,r),dot(nB,h));
+    float eB=smoothstep(-.11,0.,dB), lit=LZ+dot(nq,Lq)*eB*eB*1.15;
+    float s=smoothstep(.3+aa*6.,.3-aa*6.,lit);
+    float kb=0., kn=0.;
+    for(int i=0;i<4;i++){ vec2 d=q-KN[i]; float dl=length(d), rr=RK[i];
+      kn+=exp(-dl*dl/(rr*rr*.7));
+      s=max(s,smoothstep(aa,-aa,dl-rr*1.02)*smoothstep(-aa,aa,dl-rr*.5-rr*.5*smoothstep(-.6,.5,dot(d/max(dl,1e-4),normalize(Lq)))));   // each knuckle's own crescent
+      kb=max(kb,crease(q,KN[i]+vec2(0.,.01),vec2(0.,1.),rr*.9,.5,cw,aa)*smoothstep(rr*1.1,rr*.6,dl)); }
+    s=max(s,smoothstep(aa,-aa,ucap(q,vec2(-.06,.34),vec2(-.1,.1),.06,.03).x));                                    // the hollow beside the thumb
+    col=mix(col,mix(SKIN(),BLUSH(),clamp(.14+.5*kn+.3*smoothstep(.45,.62,q.y),0.,1.)*.8),m);
+    sh=mix(sh,s,m); ink*=1.-m; ink2*=1.-m; a=max(a,m); dAll=min(dAll,dB);
+    float wv=mix(1.5,.55,smoothstep(-.5,.5,dot(nq,Lq)))*(.9+.25*vn(p*23.+uSeed));
+    ink=max(ink,smoothstep(lw*wv+aa,lw*wv-aa,abs(dB)));
+    // tendons to the knuckles, the wrinkle at each, the wrist's fold
+    float td=stroke(q,KN[0]+vec2(.01,.07),vec2(.05,.2),vec2(.085,.36),cw*.8,aa)+stroke(q,KN[1]+vec2(.0,.075),vec2(.095,.2),vec2(.1,.34),cw*.8,aa)
+      +stroke(q,KN[2]+vec2(-.005,.07),vec2(.145,.19),vec2(.125,.33),cw*.7,aa)+stroke(q,KN[3]+vec2(-.01,.065),vec2(.2,.17),vec2(.16,.31),cw*.6,aa);
+    ink2=max(ink2,max(clamp(td,0.,1.)*.75,kb)*m);
+    ink2=max(ink2,stroke(q,vec2(-.02,.5),vec2(.1,.47),vec2(.22,.5),cw*.8,aa)*m*.8); }
+  // the cuff over the wrist
+  { float mB=smoothstep(aa,-aa,dBand);
+    float sC=clamp(cq.x/.2,-1.,1.), lit=(sC+.35*(cq.y+sag))*Lq.x*.8+sqrt(1.-sC*sC)*.56;
+    float s=smoothstep(.31,.29,lit); s=max(s,smoothstep(aa,-aa,cq.y+sag+.068)*smoothstep(-.3,.1,-sC*sign(Lq.x)));
+    float stripe=smoothstep(aa,-aa,abs(abs(cq.y+sag-.006)-.037)-.015);
+    float rib=smoothstep(U*1.6+aa,U*1.6-aa,abs(fract(cq.x/.036+.07*sin(cq.y*30.))-.5)*.036)*smoothstep(-.012,-.035,dBand);
+    vec3 cc=mix(mix(lin(vec3(.95,.11,.52)),TEAL(),stripe),mix(lin(vec3(.50,.06,.47)),lin(vec3(.05,.42,.56)),stripe),s);
+    cc=mix(cc,mix(lin(vec3(.55,.04,.40)),lin(vec3(.03,.45,.5)),stripe),rib*.7);
+    col=mix(col,cc,mB); sh*=1.-mB; ink*=1.-mB; ink2*=1.-mB; a=max(a,mB); dAll=min(dAll,dBand);
+    ink=max(ink,smoothstep(lw+aa,lw-aa,abs(dBand)));
+    sh=max(sh,(1.-mB)*smoothstep(aa,-aa,dB)*smoothstep(.05,.03,dBand+.01)*step(cq.y,0.)); }   // its shadow on the wrist
+
+  // the three folded fingers: we see the back of the first bone, down to the bent knuckle
+  for(int k=3;k>=1;k--){
+    vec2 A=KN[k], dir=normalize(vec2(.07+.03*float(k),-1.)), B=A+dir*(.165-.012*float(k)-.02*clench);
+    float ra=RK[k], rb=ra*.93;
+    vec3 c=ucap(q,A,B,ra,rb); float m=smoothstep(aa,-aa,c.x);
+    float lit=c.y*dot(vec2(dir.y,-dir.x),Lq)+sqrt(1.-c.y*c.y)*LZ;
+    float s=smoothstep(.31+aa*9.,.31-aa*9.,lit);
+    s=max(s,smoothstep(aa,-aa,ucap(q+normalize(Lq)*.03,KN[k-1],KN[k-1]+dir*.17,RK[k-1],RK[k-1]*.93).x)*step(.5,float(k-1)));   // the next finger's shadow on it
+    float pad=exp(-dot(q-B,q-B)/(rb*rb*.8));
+    col=mix(col,mix(SKIN(),BLUSH(),clamp(.2+.55*pad+.4*exp(-dot(q-A,q-A)/(ra*ra*.7)),0.,1.)*.8),m);
+    sh=mix(sh,s,m); ink*=1.-m; ink2*=1.-m; a=max(a,m); dAll=min(dAll,c.x);
+    float wv=mix(1.5,.55,smoothstep(-.5,.5,c.y*dot(vec2(dir.y,-dir.x),Lq)))*(.9+.25*vn(p*23.+uSeed));
+    ink=max(ink,smoothstep(lw*wv+aa,lw*wv-aa,abs(c.x))*smoothstep(.02,.3,c.z+.2));
+    ink2=max(ink2,(crease(q,B-dir*.012,-dir,rb,.45,cw,aa)+crease(q,B-dir*.04,-dir,rb*.8,.35,cw*.7,aa)*.7+crease(q,A+dir*.01,-dir,ra*.9,.4,cw*.9,aa))*m);
   }
-  ink2=max(ink2,crease(p,uF[3]-ax*.02,-ax,.12,.55,U*3.2,aa));
-  ink2*=mF;
-  ink2=max(ink2,crease(p,uF[5]+ax*.03,ax,.105,.5,U*3.,aa)*mM*(1.-mF));
-  // The nail: long, pointed, painted teal, a hard gloss down one side.
-  vec2 dn=normalize(uF[1]-uF[0]), nq=vec2(dot(p-uF[0],dn),dot(p-uF[0],vec2(-dn.y,dn.x)));
-  float mN=smoothstep(aa,-aa,dN);
-  vec3 nc=mix(TEAL(),lin(vec3(.02,.46,.55)),smoothstep(-.004-aa,-.004+aa,nq.y*-1.-.012+.05*nq.x));
-  nc=mix(nc,lin(vec3(.55,1.,.93)),smoothstep(.02,.0,abs(dN+.012))*.5);
-  nc=mix(nc,vec3(1.5),smoothstep(.006+aa,.006-aa,sdSeg(nq,vec2(.04,.022),vec2(-.045,.013)))+smoothstep(.006+aa,.006-aa,length(nq-vec2(-.072,.008))));
-  col=mix(col,lin(vec3(.62,.2,.36)),smoothstep(.02,.0,dN)*(1.-mN)*mF*.5);                  // the fold of skin round it
-  col=mix(col,nc,mN); s*=1.-mN*.75; ink2*=1.-mN;
-  float a=max(max(mH,mM),max(mF,mN));
-  float dAll=min(min(dF,dN),min(dH,cm.x));
-  col*=mix(vec3(1.),SHADE()*vec3(.9,.86,1.),s);
+
+  // the index finger and its nail, over everything
+  vec3 c1,c2,c3; float dN; float dF=fingerD(p,c1,c2,c3,dN);
+  { float mF=smoothstep(aa,-aa,dF);
+    vec3 ct=c1.x<0.?c1:(c2.x<0.?c2:c3);
+    vec2 dv=normalize(c1.x<0.?uF[1]-uF[0]:(c2.x<0.?uF[2]-uF[1]:uF[3]-uF[2]));
+    float lt=ct.y*dot(vec2(dv.y,-dv.x),LXY)+sqrt(1.-ct.y*ct.y)*LZ;
+    float sF=smoothstep(.31+aa*9.,.31-aa*9.,lt);
+    sh=max(sh,(1.-mF)*smoothstep(.04,.02,dF)*a*step(-.3,q.y));                                    // its shadow on the folded fingers beside it
+    float fj=.3*exp(-dot(p-uF[1],p-uF[1])/.008)+.4*exp(-dot(p-uF[2],p-uF[2])/.011)+.45*exp(-dot(p-uF[3],p-uF[3])/.02)+.4*smoothstep(.7,-.2,c1.z)*step(c1.x,0.);
+    col=mix(col,mix(SKIN(),BLUSH(),clamp(fj,0.,1.)*.85),mF);
+    vec2 hq=vec2((ct.y+.4)/.2,(ct.z-.5)/.3);
+    col=mix(col,lin(vec3(1.,.88,.76)),smoothstep(1.2,.8,dot(hq,hq))*(1.-sF)*mF*step(c3.x,0.)*step(0.,min(c1.x,c2.x))*.6);
+    float joined=smoothstep(.0,.1,q.y+.05);                                                      // where it runs into the hand there is no line
+    sh=mix(sh,sF,mF*(1.-.6*joined)); ink*=1.-mF; ink2*=1.-mF; a=max(a,mF); dAll=min(dAll,dF);
+    vec3 cn=c1.x<c2.x&&c1.x<c3.x?c1:(c2.x<c3.x?c2:c3);
+    vec2 dn2=normalize(c1.x<c2.x&&c1.x<c3.x?uF[1]-uF[0]:(c2.x<c3.x?uF[2]-uF[1]:uF[3]-uF[2]));
+    float wv=mix(1.5,.55,smoothstep(-.5,.5,cn.y*dot(vec2(dn2.y,-dn2.x),LXY)))*(.9+.25*vn(p*23.+uSeed));
+    ink=max(ink,smoothstep(lw*wv+aa,lw*wv-aa,abs(dF))*(1.-joined*step(dB,-lw)));
+    // wrinkles over its knuckles
+    vec2 d2=normalize(uF[2]-uF[1]), ax=normalize(uF[3]-uF[2]); float wr=0.;
+    for(float k=-1.;k<=1.;k++){
+      wr=max(wr,crease(p,uF[2]+d2*k*.034,-d2*sign(k+.5),.087,.34,cw,aa));
+      wr=max(wr,crease(p,uF[1]+d2*k*.024,-d2*sign(k+.5),.078,.3,cw*.8,aa)*.8); }
+    ink2=max(ink2,wr*mF);
+    // the nail: long, pointed, painted teal, a hard gloss down one side
+    vec2 dn=normalize(uF[1]-uF[0]), nq=vec2(dot(p-uF[0],dn),dot(p-uF[0],vec2(-dn.y,dn.x)));
+    float mN=smoothstep(aa,-aa,dN);
+    vec3 nc=mix(TEAL(),lin(vec3(.02,.46,.55)),smoothstep(-.004-aa,-.004+aa,nq.y*-1.-.012+.05*nq.x));
+    nc=mix(nc,lin(vec3(.55,1.,.93)),smoothstep(.02,.0,abs(dN+.012))*.5);
+    nc=mix(nc,vec3(1.5),smoothstep(.006+aa,.006-aa,sdSeg(nq,vec2(.04,.022),vec2(-.045,.013)))+smoothstep(.006+aa,.006-aa,length(nq-vec2(-.072,.008))));
+    col=mix(col,lin(vec3(.62,.2,.36)),smoothstep(.02,.0,dN)*(1.-mN)*mF*.5);                  // the fold of skin round it
+    col=mix(col,nc,mN); sh*=1.-mN*.75; ink2*=1.-mN; a=max(a,mN); dAll=min(dAll,dN);
+    ink*=1.-mN*step(dN,-lw);
+    ink=max(ink,smoothstep(U*3.6+aa,U*3.6-aa,abs(dN))); }
+
+  // ---- tones, rim light, ink
+  col*=mix(vec3(1.),SHADE(),sh);
   vec2 nA=grad(dAll,P);
   float rc=smoothstep(.15,.95,dot(nA,vec2(.96,.26))), ra=smoothstep(.35,1.,dot(nA,vec2(-.93,-.36)));
   float wob=smoothstep(.22,.62,vn(p*4.3+uSeed*.3))*1.25;
   col=mix(col,lin(vec3(1.,.36,.70))*1.25,smoothstep(-U*13.*rc*wob-aa,-U*13.*rc*wob+aa,dAll)*step(.02,rc)*a);
   col=mix(col,lin(vec3(.86,1.,.42))*1.2,smoothstep(-U*10.*ra*wob-aa,-U*10.*ra*wob+aa,dAll)*step(.02,ra)*a);
-  col=mix(col,mix(ROSE(),lin(vec3(.48,.13,.36)),s),ink2);
-  ink=max(ink,smoothstep(lw*1.1+aa,lw*1.1-aa,abs(dF))*(1.-mN*step(dN,-lw)));
-  ink=max(ink,smoothstep(U*3.6+aa,U*3.6-aa,abs(dN)));
+  col=mix(col,mix(ROSE(),lin(vec3(.48,.13,.36)),sh),ink2*a);
   col=mix(col,INK(),ink);
   float alpha=max(a,ink);
-  gl_FragColor=vec4(col*alpha,alpha);
+  gl_FragColor=vec4(col*alpha,alpha)+o*(1.-alpha);
 }`;
 
 const cl=(x,a=0,b=1)=>x<a?a:x>b?b:x, mix=(a,b,k)=>a+(b-a)*k;
@@ -531,10 +649,10 @@ const EC=[0,-.03], ER=.235, ETILT=-.14;
 export async function build(ctx) {
   const root=new T.Group(), V2=()=>new T.Vector2(), V4=()=>new T.Vector4();
   const U=o=>Object.fromEntries(Object.entries(o).map(([k,value])=>[k,{value}]));
-  const shared=U({uT:0,uZ:1,uK:0,uRot:0,uPx:.001,uSeed:0,uBoil:0,uC:V2(),uF:Array.from({length:6},V2),uFT:new T.Vector4(9,9,1,2)});
-  const bu={...shared,...U({uD:Array.from({length:15},V4),uE:Array.from({length:5},V4),uG:[1,1,1,1,1],uDetail:0,uLw:1,uOpen:0,uFlush:0,uSwell:0,
+  const shared=U({uT:0,uZ:1,uK:0,uRot:0,uPx:.001,uSeed:0,uBoil:0,uOpen:0,uC:V2(),uF:Array.from({length:6},V2),uFT:new T.Vector4(9,9,1,2)});
+  const bu={...shared,...U({uD:Array.from({length:15},V4),uE:Array.from({length:5},V4),uG:[1,1,1,1,1],uDetail:0,uLw:1,uFlush:0,uPalm:1,uRoomG:1,uFold:0,uHit:V4(),uSwell:0,
     uZb:1,uLight:0,uPool:0,uPre:0,uWarm:0,uSpill:0,uBo:V2(),uS1:new T.Vector4(.22,-.385,.33,-.185),uS2:new T.Vector4(.205,-.39,.32,-.175),uSk:V4(),uDrag:V4()})};
-  const fu={...shared};
+  const fu={...shared,...U({uWin:V4(),uHand:V4()})};
   const sheet=new T.PlaneGeometry(1.3,2.2);
   const painting=new T.Mesh(sheet,new T.ShaderMaterial({vertexShader:vs,fragmentShader:back,uniforms:bu,depthTest:false,depthWrite:false}));
   painting.renderOrder=1;
@@ -549,14 +667,14 @@ export async function build(ctx) {
   // Bend the digits. curl 0 = flat, .8 = the last bone pointing straight at us. The
   // finger keeps its length: the curl is the top bone shortening and its pad, nearer
   // and so bigger, coming down over the bone below.
-  function bend(curl,splay,thumb) {
+  function bend(curl,splay,thumb,fan) {
     for(let i=0;i<5;i++){
       const g=DG[i]; let x=g.b[0],y=g.b[1],z=0; const P=[x,y], Zs=[0], bd=[0,0];
       if(i===0){
         let a=(g.a+thumb*26)*DEG;
         for(let k=0;k<3;k++){ x+=Math.sin(a)*g.L[k]; y+=Math.cos(a)*g.L[k]; P.push(x,y); Zs.push(.06*thumb*(k+1)); a+=(-9+40*thumb)*DEG; }
       } else {
-        const c=Math.min(curl[i-1],.8), fl=[3+10*c,6+34*c,8+44*c]; let th=0, ia=(g.a+splay*g.sp+c*g.cv)*DEG;
+        const c=Math.min(curl[i-1],.8), fl=[3+10*c,6+34*c,8+44*c]; let th=0, ia=(g.a+splay*g.sp+c*g.cv+fan[i-1])*DEG;
         for(let k=0;k<3;k++){
           th+=fl[k]*DEG; let l=g.L[k]*Math.cos(th); if(Math.abs(l)<.03) l=l<0?-.03:.03;
           x+=Math.sin(ia)*l; y+=Math.cos(ia)*l; z+=g.L[k]*Math.sin(th); P.push(x,y); Zs.push(z); ia+=g.bn*DEG;
@@ -570,16 +688,26 @@ export async function build(ctx) {
   }
 
   // Where she looks: [time, gaze x, gaze y, seconds]. Holds, then snaps.
-  const gaze=[[40.4,.0,-.1,.1],[40.66,.02,.0,.08],[40.84,-.46,.03,.07],[41.12,.47,-.03,.07],[41.38,.06,.3,.07],[41.74,-.3,.2,.08],
-    [42.02,.34,.12,.08],[42.22,.0,.34,.07],[42.5,-.38,.22,.07],[42.72,.36,.26,.07],[43.02,.0,.02,.06],[43.46,-.34,-.2,.07],[43.72,.44,.24,.05],
-    [43.93,.5,-.3,.05],[44.16,.5,-.2,.07],[44.4,.52,-.32,.06],[44.66,.0,.03,.06]];
+  // In the dark she darts about; in the light she looks left, right; as the frame
+  // opens she looks down for her own cheek and finds a wrist; then at us, knowing;
+  // then at the hand that is coming. After the second scratch she looks at us and stays.
+  const gaze=[[40.4,.0,-.1,.1],[40.66,.02,.0,.08],[40.9,-.4,.03,.07],[41.16,.36,-.03,.07],[41.44,.0,.05,.07],[41.76,-.5,.04,.07],
+    [42.1,.5,-.02,.07],[42.4,.12,.16,.07],[42.6,-.08,-.5,.06],[43.2,.0,.02,.06],[43.5,.5,.42,.05],[43.82,.5,-.05,.06],
+    [43.97,.46,-.34,.04],[44.2,.5,-.1,.07],[44.44,.46,-.34,.05],[44.74,.0,.02,.06]];
   // Her lids: [time, openness, seconds].
-  const lids=[[40.4,0,.1],[40.4,1.12,.22],[40.7,1.0,.2],[43.02,1.17,.08],[43.26,.04,.05],[43.34,1.06,.1],[43.72,1.2,.06],
-    [44.0,.34,.05],[44.13,.8,.14],[44.3,.98,.1],[44.5,.26,.05],[44.66,1.2,.1],[45.0,1.1,.4]];
-  const pupils=[[40.4,.52,.1],[40.55,.3,.5],[43.02,.19,.08],[43.5,.26,.3],[43.72,.15,.06],[44.66,.17,.08],[45.0,.22,.6]];
-  // The scratching nail: [time, point x, point y, lift, flex, seconds]. Each scratch: draw back, rake, spring away.
-  const nail=[[43.0,1.05,1.45,1.4,0,.1],[43.42,.5,.05,.9,.1,.3],[43.68,.33,-.26,.5,.15,.24],[43.93,S1.x-.02,S1.y-.035,.12,-.2,.065],[n1,S1.z,S1.w,0,.7,.085],
-    [44.2,.41,-.13,.6,.25,.2],[44.42,S2.x-.02,S2.y-.035,.12,-.2,.07],[n2,S2.z,S2.w,0,.75,.085],[44.72,.44,-.08,.75,.15,.34],[45.5,.425,-.11,.6,.2,.3]];
+  const lids=[[40.4,0,.1],[40.4,1.12,.22],[40.7,1.0,.2],[41.44,.9,.06],[41.6,1.02,.2],[42.6,1.12,.06],[43.2,1.22,.06],[43.5,1.27,.05],
+    [43.985,.42,.03],[44.2,.86,.12],[44.38,1.02,.08],[44.485,.36,.03],[44.74,1.2,.1],[45.1,1.12,.5]];
+  const pupils=[[40.4,.52,.1],[40.55,.36,.5],[41.44,.26,.1],[42.6,.22,.08],[43.2,.16,.06],[43.5,.13,.05],[44.74,.16,.08],[45.1,.21,.6]];
+  // The scratching nail: [time, point x, point y, lift, flex, seconds]. It arrives and hangs there,
+  // works the air once, then for each scratch: draw back, drop, a two-frame rake, the blow held, spring away.
+  const HOLD=.17;
+  const nail=[[43.3,1.6,1.75,1.38,.1,.1],[43.33,.45,.0,.95,.15,.22],[43.62,.43,-.04,.95,.6,.08],[43.72,.44,-.01,.95,.1,.1],
+    [43.82,.47,-.1,.75,-.35,.1],[43.93,S1.x,S1.y,.04,-.1,.04],[n1-.02,S1.z,S1.w,0,.75,.035],[n1+HOLD,.5,-.04,.7,.2,.2],
+    [44.34,.47,-.1,.8,-.35,.09],[44.43,S2.x,S2.y,.04,-.1,.04],[n2-.02,S2.z,S2.w,0,.8,.035],[n2+HOLD,.52,-.02,.8,.15,.3],
+    [45.42,.47,-.1,.85,-.3,.3]];
+  // A blow: nothing, then all at once, held, then let go.
+  const held=(t,a,d)=>t<a?0:t<a+HOLD?cl((t-a)/.025):Math.exp(-(t-a-HOLD)/d);
+  const e3=x=>1-(1-cl(x))**3, L=Math.log;
 
   return {root, update(t,shot,camera){
     const D=12; camera.fov=2*Math.atan(1/D)*180/Math.PI; camera.position.set(0,0,D); camera.lookAt(0,0,0);
@@ -587,91 +715,108 @@ export async function build(ctx) {
     const alive=t>=beats.herEyeOpens-.02&&t<beats.end;
     painting.visible=t<beats.end; cel.visible=her.visible=alive;
     const tq=Math.floor(t*15+1e-4)/15;                         // the hand is animated on twos
+    const f=t*30;
 
-    // ---- the move. A close-up that creeps; a first step back to where it could still be
-    // a face, held for a breath; then one fast pull that lets the fingers in.
-    const Z0=2.8, Zm=2.34, Z1=.68;                          // the end frame is the opening's first frame
-    const a1=ss(beats.pullBack,42.14,t), a2=cl((t-42.3)/(beats.reveal-42.3));
-    const k2=a2<.5?4*a2**3:1-4*(1-a2)**3;
-    const creep=.05*ss(40.4,41.4,t)+.03*ss(42.1,42.3,t);
-    let Z=Z0*Math.pow(Zm/Z0,a1)*Math.pow(Z1/Zm,k2)*(1-creep*(1-k2));
-    Z*=(1-.035*ss(42.72,42.99,t)*(1-ss(42.99,43.35,t)))*(1+.02*ss(43.4,45.8,t));
-    const kk=cl(.22*a1+.78*k2);                                // how far the whole move has gone
-    const rot=mix(ETILT,.085,ss(0,1,kk))+.012*Math.sin(t*.7)*kk;
+    // ---- the move: four framings and three steps between them.
+    //   dark  her eye fills the frame, a pool of light on it
+    //   A     41.4 the light comes up and we ease back: an eye, skin, a lock of hair at the top edge. Her face.
+    //   B     frames 1276-1278 snap; held 1279-1286: palm lines, no brow, no nose, the roots of fingers along the top
+    //   C     frames 1287-1289 snap; from 1290 (43.0): the whole hand, held up in somebody else's room
+    const sA=e3((t-beats.pullBack)/.2), pB=cl((f-1275)/4), pC=cl((f-1286)/4), sB=e3(pB), sC=e3(pC);
+    const st=(d,a,b,c)=>mix(mix(mix(d,a,sA),b,sB),c,sC);
+    let Z=Math.exp(st(L(2.7),L(2.2),L(1.5),L(.54)));
+    Z*=1+.035*ss(40.4,41.4,t)*(1-sA)-.02*ss(41.6,42.5,t)*(1-sB)-.012*cl((f-1279)/7)*(1-sC)+.03*ss(43.1,45.8,t);
+    Z*=1-.03*(f>=1290?Math.exp(-(f-1290)/1.6):0)-.02*(f>=1279&&f<1287?Math.exp(-(f-1279)/1.3):0);   // each landing overshoots and settles
+    const kk=st(0,.08,.4,1);                                   // how far the whole move has gone
+    const rot=st(-.2,-.2,-.06,.03)+.012*Math.sin(t*.7)*sC;
     // Blows and tremble.
-    const fear=ss(42.9,43.2,t)*.5+ss(43.9,44.1,t)*.5;
+    const fear=ss(42.9,43.2,t)*.4+ss(43.45,43.6,t)*.6;
     const drag=[.48,.88];
-    const rec=.05*ring(t-n1,3.2,.16)+.07*ring(t-n2,3,.2);
-    const jolt=.03*ring(t-n1,5,.11)+.045*ring(t-n2,5,.13)+.02*ring(t-beats.reveal,4,.1);
-    const trem=.004*fear+.006*hit(t-n2,.5);
-    // Where her eye sits in the frame, start to end.
-    let fx=mix(0,-.035,kk)+(drag[0]*(rec+jolt)+trem*wob(tq*11,1)+.006*Math.sin(t*1.3)*kk)*Z;
-    let fy=mix(mix(.13,.2,a1),-.078,ss(0,1,k2))+(drag[1]*(rec+jolt)+trem*wob(tq*13,2)+.008*Math.sin(t*1.1+1)*kk)*Z;
+    const b1=held(t,n1-.01,.12), b2=held(t,n2-.01,.16);
+    const rec=.035*b1+.05*b2-.012*ring(t-n1-HOLD+.01,4,.14)-.018*ring(t-n2-HOLD+.01,3.5,.18);
+    const quiet=(t>=n1-.03&&t<n1+HOLD-.01)||(t>=n2-.03&&t<n2+HOLD-.01)?0:1;      // nothing drifts while a blow is held
+    const trem=(.004*fear+.006*hit(t-n2-HOLD,.5))*quiet;
+    // Where her eye sits in the frame.
+    let fx=st(0,.05,.0,-.135)+(drag[0]*rec+trem*wob(tq*11,1)+.006*Math.sin(t*1.3)*sC*quiet)*Z;
+    let fy=st(-.02,-.19,.09,-.06)+(drag[1]*rec+trem*wob(tq*13,2)+.008*Math.sin(t*1.1+1)*sC*quiet)*Z;
     const cr=Math.cos(rot), sr=Math.sin(rot);
     shared.uC.value.set(EC[0]-(cr*fx-sr*fy)/Z,EC[1]-(sr*fx+cr*fy)/Z);
-    shared.uT.value=t; shared.uZ.value=Z; shared.uRot.value=rot; shared.uK.value=.5*Math.max(0,1-kk)**1.5;
+    shared.uT.value=t; shared.uZ.value=Z; shared.uRot.value=rot; shared.uK.value=.5*Math.max(0,1-st(0,.62,.8,1))**1.5;
     shared.uPx.value=2/1920/Z;
     const detail=ss(.9,1.7,Z);
     bu.uDetail.value=detail; bu.uLw.value=mix(1,1.25,detail);
     shared.uSeed.value=Math.floor(t*10+1e-4)*1.7; shared.uBoil.value=mix(.004,.0022,detail);
     // The room behind moves much less than the hand: that gap is the depth.
-    bu.uZb.value=1.5-.5*kk; bu.uBo.value.set(.04*(1-kk)-fx*.25,.1*(1-kk)-(fy+.078)*.25);
-    // Light: a pool on the eye as it opens, then the room.
+    bu.uZb.value=1.5-.5*kk; bu.uBo.value.set(.04*(1-kk)-fx*.25,.1*(1-kk)-(fy+.06)*.25);
+    bu.uRoomG.value=st(0,0,.6,1); bu.uPalm.value=sB; bu.uFold.value=(1-.85*sB)*(1-sC);
+    // Light: a pool on the eye as it opens, then her face, then the room.
     bu.uPre.value=ss(40.3,40.5,t);
-    bu.uPool.value=1.25*ss(40.36,40.75,t); bu.uLight.value=ss(41.3,42.05,t)*.92+.08*ss(42.05,42.5,t);
+    bu.uPool.value=1.25*ss(40.36,40.75,t); bu.uLight.value=st(0,.86,.95,1)*ss(beats.pullBack,beats.pullBack+.3,t);
     bu.uWarm.value=t<40.4?.0045*(Math.exp(-(((t-39.95)/.07)**2))+.8*Math.exp(-(((t-40.2)/.07)**2))):0;
 
-    // ---- the palm's own fingers: a held pose that breathes, then flinches shut a little at each scratch
-    const f1=hit(tq-n1-.02,.25), f2=hit(tq-n2-.02,.55), stay=.1*ss(n1,n1+.2,tq)+.1*ss(n2,n2+.2,tq);
+    // ---- the palm's own fingers. Close in, the first finger stands apart from the others (the gap is the
+    // lock of hair); wide, they are as the opening's. They pull together as the hand arrives and flinch at each blow.
+    const fl1=held(tq,n1+.02,.3), fl2=held(tq,n2+.02,.5), stay=.08*ss(n1,n1+.2,tq)+.1*ss(n2,n2+.2,tq);
     const curl=[0,1,2,3].map(i=>{
-      const late=tq-i*.034, g=[.8,.9,1.1,1.25][i];
-      return .12+[0,.01,.05,.08][i]+.012*wob(tq*.8,i)+g*(.3*hit(late-n1-.02,.25)+.4*hit(late-n2-.02,.55)+stay)+.035*fear*wob(tq*7,i+4);
+      const g=[.8,.9,1.1,1.25][i];
+      return .12+[0,.01,.05,.08][i]+.012*wob(tq*.8,i)*quiet+g*(.3*fl1+.4*fl2+stay)+.035*fear*wob(tq*7,i+4)*quiet;
     });
-    const splay=.12+.05*Math.sin(tq*.9)-.35*f1-.45*f2-.25*ss(43.6,43.9,tq);
-    const thumb=.2+.05*wob(tq*.7,9)+.25*f1+.35*f2+stay;
-    bend(curl,splay,thumb);
+    const tense=ss(43.35,43.6,tq);
+    const splay=.12+.05*Math.sin(tq*.9)*quiet-.3*fl1-.4*fl2-.3*tense;
+    const thumb=.2+.05*wob(tq*.7,9)*quiet+.25*fl1+.35*fl2+stay;
+    const open=1-sC;
+    bend(curl,splay,thumb,[-8*open,3*open,-2*open-4*tense,-5*open-9*tense]);
 
-    // ---- the other hand's finger
+    // ---- the other hand
     const [nx,ny,lift,flex]=pose(nail,t);
-    const hov=Math.min(lift,1)*.01;
-    const tipx=nx+hov*Math.sin(t*5.1)+.004*hov*100*.0*0, tipy=ny+hov*Math.cos(t*4.3);
-    const sc=1.4+.1*Math.min(lift,1.5);
+    const hov=Math.min(lift,1)*.012*quiet;
+    const tipx=nx+hov*Math.sin(t*5.1), tipy=ny+hov*Math.cos(t*4.3);
+    const sc=1.06+.07*Math.min(lift,1.5);
     shared.uFT.value.set(tipx,tipy,sc,lift);
-    { const F=shared.uF.value; let a=(35-8*flex+8*Math.min(lift,1))*DEG, x=0, y=0;
+    { const F=shared.uF.value; let a=(22-7*flex+8*Math.min(lift,1))*DEG, x=0, y=0;
       const step=(l,da)=>{ x+=Math.cos(a)*l; y+=Math.sin(a)*l; a+=da*DEG; };
-      step(.115,0); F[0].set(x,y); step(.2,27+20*flex); F[1].set(x,y); step(.25,22+14*flex); F[2].set(x,y); step(.36,0); F[3].set(x,y);
-      const ca=Math.cos(a), sa=Math.sin(a);
-      F[4].set(x+ca*.44+sa*.2,y+sa*.44-ca*.2); F[5].set(x-ca*.24+sa*.27,y-sa*.24-ca*.27); }
-    const k1=out3((t-n1)/.085), kk2=out3((t-n2)/.085);
-    bu.uSk.value.set(k1,kk2,ss(n1+.05,n1+.9,t),ss(n2+.05,n2+.9,t));
-    // Skin pulled along with the nail, let go, and springing back.
-    const pull=.05*(k1*(1-ss(n1+.09,n1+.16,t))-.3*ring(t-n1-.13,7,.07))+.06*(kk2*(1-ss(n2+.09,n2+.16,t))-.3*ring(t-n2-.13,7,.07));
+      step(.115,0); F[0].set(x,y); step(.2,22+16*flex); F[1].set(x,y); step(.25,17+12*flex); F[2].set(x,y); step(.36,0); F[3].set(x,y);
+      // The wrist: the hand hangs from it, and flicks with each rake.
+      const ha=(99+5*flex-5*Math.min(lift,1)+2.5*Math.sin(t*2.3)*quiet)*DEG;
+      F[4].set(Math.cos(ha),Math.sin(ha)); F[5].set(0,0); }
+    fu.uHand.value.set(.5*flex+.5*(b1+b2),Math.sin(t*3.1)*quiet,0,0);
+    const k1=out3((t-n1+.02)/.035), k2=out3((t-n2+.02)/.035);
+    bu.uSk.value.set(k1,k2,ss(n1+.05,n1+.9,t),ss(n2+.05,n2+.9,t));
+    // Skin pulled along with the nail, held with the blow, then let go and springing back.
+    const pull=.075*(k1*(t<n1+HOLD?1:0)-.35*ring(t-n1-HOLD,7,.07))+.09*(k2*(t<n2+HOLD?1:0)-.35*ring(t-n2-HOLD,7,.07));
     bu.uDrag.value.set(tipx,tipy,drag[0]*pull,drag[1]*pull);
+    const biting=t>=n1+.015&&t<n1+HOLD-.01?1:t>=n2+.015&&t<n2+HOLD-.01?2:0;
+    bu.uHit.value.set(biting===1?S1.z:S2.z,biting===1?S1.w:S2.w,biting?(biting===1?.8:1.1):0,biting*3.7);
 
     // ---- her eye
     const sacc=n=>(hash(Math.floor(t*n)+n*3.3)-.5);
     const [gx0,gy0]=pose(gaze,t), [op]=pose(lids,t), [pu]=pose(pupils,t);
-    const plead=ss(44.66,44.9,t);
-    const tr2=.5+.5*fear+.6*plead;
+    const plead=ss(44.74,45.,t);
+    const tr2=(.5+.5*fear+.5*plead)*(.3+.7*quiet);
     const gx=gx0+.018*tr2*sacc(9)+.006*tr2*Math.sin(t*67), gy=gy0+.012*tr2*sacc(7)+.005*tr2*Math.cos(t*59);
-    const open=op*(1+.012*Math.sin(t*23)*tr2);
-    const tear=.12*ss(42.6,43.2,t)+.4*ss(43.2,44.4,t)+.48*ss(n2,n2+.16,t);
-    her.set({open,gx,gy,pupil:pu+.012*Math.sin(t*5.3)+.008*sacc(5),hue:.072,seed:1,glow:.03,kind:0,exist:alive?1:0,
+    const lid=op*(1+.012*Math.sin(t*23)*tr2);
+    // A tear line from the first: she shut her eyes on the sky. It wells with fear, brims at the first scratch, spills at the second.
+    const tear=.3*ss(40.6,41.3,t)+.08*ss(42.9,43.6,t)+.22*ss(n1,n1+.12,t)+.4*ss(n2,n2+.14,t);
+    her.set({open:lid,gx,gy,pupil:pu+.012*Math.sin(t*5.3)*quiet+.008*sacc(5),hue:.072,seed:1,glow:.03,kind:0,exist:alive?1:0,
       tear,veins:1+.5*ss(42.9,43.4,t)+.6*ss(n1,45.2,t),wet:1});
-    bu.uOpen.value=open; { const x=cl((t-n2-.1)/1.2); bu.uSpill.value=1-(1-x)**2; }
+    shared.uOpen.value=lid; { const x=cl((t-n2-.1)/1.2); bu.uSpill.value=1-(1-x)**2; }
     bu.uFlush.value=.3+.12*ss(43,45.5,t)+.25*hit(t-n1,.5)+.3*hit(t-n2,.9);
     bu.uSwell.value=.45+.2*ss(.9,.4,op)*(t>43.9?1:0);
     const w=1+shared.uK.value*(fx*fx+fy*fy)/(Z*Z);
     her.position.set(fx/w,fy/w,.01); her.rotation.z=ETILT-rot; her.scale.setScalar(2*ER*Z/w);
-    her.material.uniforms.uGain.value=(.55+.37*ss(40.5,41.3,t))*(1-.1*ss(44.4,44.9,t));
+    her.material.uniforms.uGain.value=(.55+.37*ss(40.5,41.3,t))*(1-.08*ss(44.4,44.9,t));
+    // The window in her iris, as in the close-ups of her face: it sits on the cornea, so it follows the iris only part of the way.
+    const cy=.12*(Math.min(lid,1.3)*.36-.14*(1-cl(lid)));
+    fu.uWin.value.set(1.2*Math.sin(gx)*Math.cos(gy),1.2*Math.sin(gy)+cy,.66,alive?ss(40.5,40.8,t)*ss(.3,.6,lid):0);
 
-    // ---- finish: streaks through the fast pull, a calmer frame under the title
-    const speed=Math.sin(Math.PI*a2)**2*(a2>0&&a2<1?1:0);
-    look.zoomBlur=.42*speed+.3*Math.abs(ring(t-n1,5,.06))+.35*Math.abs(ring(t-n2,5,.06)); look.centre=[.5+fx*.4,.5+fy*.25];
-    look.aberration=1+2.2*speed; look.warp=-.1*speed;
-    look.exposure=(t<40.4?1:.94+.1*ss(41.4,43,t))*(1-.1*ss(44.4,44.95,t));
+    // ---- finish: two frames of streaks in each snap, a hard split on each blow, a calmer frame under the title
+    const smear=(pB>0&&pB<1?(1-pB)**2:0)+(pC>0&&pC<1?(1-pC)**2:0);
+    const blow=(t>=n1-.015&&t<n1+.018?1:0)+(t>=n2-.015&&t<n2+.018?1:0);
+    look.zoomBlur=cl(1.1*smear+.3*blow); look.centre=[.5+fx*.4,.5+fy*.25];
+    look.aberration=1+2.4*smear+1.2*blow; look.warp=-.12*smear;
+    look.exposure=(t<40.4?1:.94+.1*sC)*(1-.08*ss(44.4,44.95,t));
     look.vignette=1.25-.3*kk; look.bloom=.6+.1*kk; look.grain=.8;
-    look.split=.5*Math.abs(ring(t-n1,6,.07))+.6*Math.abs(ring(t-n2,6,.07));
+    look.split=.6*blow;
     if(t>=beats.end){ look.grain=0; look.vignette=0; }
   }};
 }

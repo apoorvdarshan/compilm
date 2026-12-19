@@ -7,13 +7,14 @@ import {rng,place,onRect,wave} from '../kit/scatter.js';
 import {lib} from '../kit/glsl.js';
 import {beats,heartbeats} from '../story.js';
 
-// room, 13–19 s. Her whole bedroom fills with eyes. Three pictures:
-//   13.0  from over the door, where the first three are, looking back at her and the room she is about to lose:
-//         the lamp, the city in the window, the fairy lights. The wave comes in over our heads.
-//   14.57 from the floor by the door, up past her, as it crosses the ceiling and comes down the window wall.
-//   15.57 from high in the back corner: the floor closes round her feet; they search; at 16.9 every one finds her;
-//         at 17.8 they blink together and the room goes dark with them, because by then they are the light.
-//         She falls back a step and runs for the door.
+// room, 13–19 s. Her whole bedroom fills with eyes. It starts in the night the last shot left: the window, her
+// fist, the three. Then the eyes are the light, and every surface the wave reaches takes their colours.
+//   13.0  from over the door, where the first three are, looking back at her in the dark room. The wave comes in
+//         over our heads and the camera sinks toward her as it passes.
+//   14.57 from the floor behind her, close, up past her as it crosses the ceiling and comes down the window wall.
+//   15.57 from the floor in front of her, close, rising as the floor closes round her feet. At 16.9 every one finds
+//         her and the camera is thrown up over the room; at 17.8 they blink together and the room goes dark with
+//         them, because by then they are the light. She falls back a step and runs for the door.
 //   node render.mjs --shot=room --t=13.0,13.4,14.0,14.4,14.8,15.3,15.7,16.2,16.8,17.0,17.8,17.9,18.3,18.9 --scale=.5 --samples=2 --sheet --cols=7 --out=out/room/a
 const V=(x,y,z)=>new T.Vector3(x,y,z);
 const sat=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
@@ -131,7 +132,7 @@ function layout(b,rnd){
   b.bulbs.forEach((p,i)=>add(V(1.94,p.y,p.z),V(-1,0,0),.085,{bulb:1,hue:[.08,.96,.52,.12,.83][i%5],kind:0,roll:(rnd()-.5)*.8}));
   // Round her feet: five big ones on the rug, set like petals, then a looser ring further out.
   for(let i=0;i<5;i++){
-    const a=.35+i*1.2566+(rnd()-.5)*.3, r=.66+.06*rnd();
+    const a=1.35+i*1.2566+(rnd()-.5)*.3, r=.66+.06*rnd();
     add(V(stand.x+r*Math.cos(a),0,stand.z+r*Math.sin(a)),V(0,1,0),[.5,.38,.46,.4,.44][i],
       {roll:Math.atan2(-Math.cos(a),-Math.sin(a))+(rnd()-.5)*.3,hue:[.93,.52,.08,.8,.33][i],kind:[0,3,1,0,2][i],glow:.7,open:16.56+.035*[0,3,1,4,2][i]});   // the very last to open, one after another
   }
@@ -192,7 +193,7 @@ function layout(b,rnd){
 // thins to nothing round her feet, so she stands in a pool of dark.
 const sheetVert=`varying vec3 vW; void main(){ vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`;
 const sheetFrag=`
-uniform float uT, uK, uHot; uniform vec3 uO, uHer; uniform vec2 uStand; uniform vec4 uW;   // uW: t0, t1, dmax, curve
+uniform float uT, uK, uHot, uWash; uniform vec3 uO, uHer; uniform vec2 uStand; uniform vec4 uW;   // uW: t0, t1, dmax, curve
 varying vec3 vW;
 ${lib}
 float reach(vec3 p){
@@ -217,8 +218,8 @@ void main(){
   float mottle=smoothstep(.36,.72,fbm(q*1.7+3.+vec2(-uT*.04,uT*.06)));
   float breathe=.8+.2*sin(uT*2.3+n*17.);
   float pool=mix(1.,smoothstep(.2,1.25,distance(vW.xz,uHer.xy)),uHer.z*(1.-smoothstep(.0,.3,vW.y)));
-  float shut=vW.y<.05?mix(.4,1.,smoothstep(.25,.85,r)):1.;       // the last snap under her feet is not a flash
-  vec3 c=(mix(f,vec3(1.,.9,.95),.4)*edge*3.2+f*tail*.3)*shut+a*lit*mottle*breathe*(.075+.06*uHot)*pool;
+  float shut=vW.y<.05?mix(.4,1.,smoothstep(.25,.85,r))*mix(.6,1.,smoothstep(.9,1.8,r)):1.;   // the ring round her is seen close: not a glare, and the last snap under her feet not a flash
+  vec3 c=(mix(f,vec3(1.,.9,.95),.4)*edge*3.2+f*tail*.3)*shut+a*lit*mix(.4,1.,mottle)*breathe*(uWash+.06*uHot)*pool;
   vec3 N=normalize(cross(dFdx(vW),dFdy(vW)));                     // seen edge-on the front would pile up into a glare
   c*=mix(.25,1.,smoothstep(.05,.45,abs(dot(N,normalize(cameraPosition-vW)))))*mix(.4,1.,smoothstep(.5,2.2,distance(cameraPosition,vW)));
   gl_FragColor=vec4(c*uK,1.);
@@ -250,7 +251,7 @@ export async function build(ctx) {
   // --- their light on the surfaces --------------------------------------------
   const her=new T.Vector3(stand.x,stand.z,0);
   const sheetMat=new T.ShaderMaterial({vertexShader:sheetVert,fragmentShader:sheetFrag,transparent:true,depthWrite:false,blending:T.AdditiveBlending,
-    uniforms:{uT:{value:0},uK:{value:1},uHot:{value:0},uO:{value:O},uHer:{value:her},uStand:{value:new T.Vector2(stand.x,stand.z)},uW:{value:new T.Vector4(T0,T1,DMAX,CURVE)}}});
+    uniforms:{uT:{value:0},uK:{value:1},uHot:{value:0},uWash:{value:.2},uO:{value:O},uHer:{value:her},uStand:{value:new T.Vector2(stand.x,stand.z)},uW:{value:new T.Vector4(T0,T1,DMAX,CURVE)}}});
   for(const name of LIT){
     const s=b.surfaces[name], m=new T.Mesh(new T.PlaneGeometry(2,2),sheetMat), lift=s.normal.y>.9&&s.origin.y<.05?.0085:.002;
     m.matrixAutoUpdate=false; m.matrix.makeBasis(s.u,s.v,s.normal).setPosition(s.origin.clone().addScaledVector(s.normal,lift));
@@ -282,8 +283,8 @@ export async function build(ctx) {
   const DOWN=V(0,-1,0), qA=new T.Quaternion(), qF=new T.Quaternion(), vD=V(0,0,0), vE=V(0,0,0), vP=V(0,0,0);
   const limbs=[g.leftPalm,g.rightHand].map((m,i)=>{ const hand=m.parent, fore=hand.parent, arm=fore.parent;
     return {s:i?1:-1,arm,fore,torso:arm.parent,a:fore.position.length(),b:hand.position.length(),bend:arm.children.find(c=>c.material?.uniforms?.uBA)?.material.uniforms.uBA.value}; });
-  function shield(k,peek,at){                                        // k 0–1 how far up they are · peek 0–1 lowers them to look over · at: her head, world
-    for(const L of limbs){
+  function shield(kL,kR,peek,at){                                    // kL kR 0–1 how far up each is · peek 0–1 lowers them to look over · at: her head, world
+    for(const L of limbs){ const k=L.s<0?kL:kR; if(k<=0) continue;
       vD.copy(at); L.torso.worldToLocal(vD);
       vD.x-=L.s*SH.x; vD.y+=(L.s<0?SH.yl:SH.yr)-SH.peek*peek; vD.z+=L.s<0?SH.zl:SH.zr; vD.sub(L.arm.position);          // shoulder to wrist
       const len=Math.min(vD.length(),(L.a+L.b)*.995), x=(L.a*L.a-L.b*L.b+len*len)/(2*len), h=Math.sqrt(Math.max(L.a*L.a-x*x,0));
@@ -298,17 +299,16 @@ export async function build(ctx) {
     }
   }
   const head=V(0,0,0), chest=V(0,0,0), cam=V(0,0,0), tgt=V(0,0,0), lampPos=V(0,0,0), tmp=V(0,0,0), col=new T.Color(), col2=new T.Color(), amb0=new T.Color(0x3d2f8f).convertSRGBToLinear(),
-    deep=new T.Color(0x2c1c8c).convertSRGBToLinear(), warm=new T.Color(0x4b34a0).convertSRGBToLinear(), white=new T.Color(1,1,1), pale=new T.Color(), first=new T.Color(0xff5a78).convertSRGBToLinear();
+    deep=new T.Color(0x2c1c8c).convertSRGBToLinear(), warm=new T.Color(0x4b34a0).convertSRGBToLinear(), white=new T.Color(1,1,1), pale=new T.Color(), air=new T.Color(), green=new T.Color().setHSL(FIRST[2].hue,1,.5), first=new T.Color(0xff5a78).convertSRGBToLinear();
   // The way she faces when they find her (three-quarters to the lens, so her braced legs read), the way she falls
   // back from it, and from where that leaves her, the line to the door and the heading that runs along it.
   const YL=5.25, back=V(Math.sin(YL),0,Math.cos(YL)), way=V(door.x-stand.x-.36*back.x,0,door.z-stand.z-.36*back.z).normalize(), YR=Math.atan2(-way.x,-way.z);
   const C=V(stand.x-.05,.95,stand.z+.05);
-  const EDGE=V(-Math.sin(5.3),0,-Math.cos(5.3)).multiplyScalar(.45);   // where the closing floor finds her: off the middle of the rug, toward the bed
+  const P2=stand.clone().addScaledVector(back,-.36);                  // where the closing floor finds her: off the middle of the rug, two steps from it
   // when the wave reaches her things: each light in the room goes out as it is taken
   const tLamp=arrive(reach(b.at.lamp,stand)), tScreen=arrive(reach(b.at.laptop,stand)), tWin=arrive(reach(b.at.window,stand)),
     tF0=arrive(reach(b.bulbs.at(-1),stand)), tF1=arrive(reach(b.bulbs[0],stand));
-  const yawAt=t=>key(t,[[13.0,0],[13.08,-.07],[13.4,3.2,'b'],[13.9,3.2],[14.2,4.4,'o'],[14.3,4.45],[14.56,5.9,'o'],[15.3,6.05],
-    [15.56,5.4],[15.93,5.4],[16.03,5.05,'o'],[16.23,5.05],[16.33,5.55,'o'],[16.48,5.55],[16.6,YL,'o'],[18.56,YL],[18.65,YR,'o']]);
+  const yawAt=t=>key(t,[[13.0,0],[13.08,-.07],[13.4,3.2,'b'],[13.9,3.2],[14.2,4.4,'o'],[14.3,4.45],[14.56,YL,'o'],[18.5,YL],[18.68,YR]]);   // after 14.56 her feet stay where they are until she runs: only her head and chest turn
 
   return {root, update(t,shot,camera) {
     const fr=sat((t-T0)/(T1-T0)), Df=DMAX*Math.pow(fr,1/CURVE);      // how far the front has got
@@ -324,41 +324,43 @@ export async function build(ctx) {
     // them, and hides again as they open. Then she falls back a step, looks for the door, drops her weight and goes.
     const still=1-locked, yaw=yawAt(t), spin=(yaw-yawAt(t-.05))/.05;
     const up2=key(t,[[LOCK-.02,0],[LOCK+.06,1,'o'],[BACK,1],[BACK+.08,0,'o']]);                    // her forearms across her face
+    const upL=t<BACK?up2:key(t,[[BACK,1],[BACK+.1,.6,'o'],[18.34,.6],[18.42,0,'o']]);              // the left one stays up as she falls back, until she sees the door
     const peek=key(t,[[BLINK+.02,0],[BLINK+.08,1,'o'],[BLINK+.2,1],[BLINK+.26,0,'o']]);           // and lowered, in the dark
     const turn=key(t,[[13.0,2.0],[13.08,2.05],[13.4,.15,'o'],[13.9,.15],[14.0,1.25,'o'],[14.12,1.2],[14.22,.25,'s'],[14.3,.3],[14.38,1.1,'o'],[14.46,1.0],[14.56,.1,'s'],
       [14.78,.0],[14.86,.35,'o'],[15.2,.3],[15.3,-.9,'o'],[15.48,-.9],[15.56,0,'o'],[15.62,-1.1,'o'],[15.78,-1.1],[15.84,1.1,'o'],[15.98,1.1],[16.04,-1.0,'o'],[16.16,-1.0],[16.22,1.15,'o'],
-      [16.34,1.15],[16.4,-1.1,'o'],[16.5,-1.1],[16.56,1.0,'o'],[16.66,1.0],[16.72,-.7,'o'],[16.8,-.7],[16.85,.4,'o'],
-      [LOCK-.02,.4],[LOCK+.06,.25,'o'],[BACK,.25],[BACK+.2,.2,'o'],[18.38,.2],[18.45,-2.3,'o'],[18.56,-2.3],[18.66,0,'o']]);
-    const look=key(t,[[13.0,.28],[13.4,.4,'o'],[13.7,.45],[14.04,1.05,'s'],[14.2,.7],[14.56,.75],[14.78,.8],[14.88,1.05,'o'],[15.25,.85],[15.5,.2,'s'],[15.56,-.3],[15.68,-.62,'o'],[16.24,-.55],
-      [16.5,-.4],[16.76,-.5,'o'],[LOCK-.02,-.45],[LOCK+.07,-.55,'o'],[BLINK+.02,-.55],[BLINK+.08,-.1,'o'],[BLINK+.2,-.1],[BLINK+.26,-.6,'o'],[BACK,-.6],[BACK+.1,.3,'o'],[18.38,.3],[18.45,.05,'o'],[18.8,0]]);
-    const crouch=key(t,[[13.0,.3],[13.4,.12,'o'],[13.9,.1],[14.08,.42,'o'],[14.56,.25],[14.78,.2],[14.9,.62,'o'],[15.5,.45],[15.6,.4],[16.0,.6],[16.5,.72],[LOCK-.02,.72],[LOCK+.06,.82,'o'],[17.35,.82],[17.43,.95,'o'],
-      [BACK,.95],[BACK+.1,.3],[18.38,.3],[18.46,.85,'o'],[18.56,.85],[18.66,.1,'o'],[18.74,0]]);
-    const arms=key(t,[[13.0,0],[13.1,0],[13.5,.35],[13.9,.35],[14.08,1,'o'],[14.56,.8],[14.78,.7],[14.9,1,'o'],[15.6,.7],[15.9,.1],[BACK,.1],[BACK+.12,.2],[18.56,.2],[18.68,.35]]);
+      [16.34,1.15],[16.4,-1.1,'o'],[16.5,-1.1],[16.56,1.0,'o'],[16.6,1.0],[16.67,.2,'o'],[16.78,.2],[16.85,-.35,'o'],
+      [LOCK-.02,-.35],[LOCK+.06,.25,'o'],[BACK,.25],[BACK+.12,-.6,'o'],[18.34,-.6],[18.41,-2.3,'o'],[18.5,-2.3],[18.68,0]]);   // her head finds the door and stays on it while her body comes round under it
+    const look=key(t,[[13.0,.28],[13.4,.35,'o'],[13.88,.8,'l'],[14.04,1.05,'o'],[14.2,.7],[14.56,.75],[14.78,.8],[14.88,1.05,'o'],[15.25,.85],[15.5,.2,'s'],[15.56,-.3],[15.68,-.62,'o'],[16.24,-.55],
+      [16.5,-.4],[16.6,-.4],[16.67,-1.0,'o'],[16.78,-1.0],[16.85,.45,'o'],[LOCK-.02,.45],[LOCK+.07,-.55,'o'],[BLINK+.02,-.55],[BLINK+.08,-.1,'o'],[BLINK+.2,-.1],[BLINK+.26,-.6,'o'],[BACK,-.6],[BACK+.1,-.2,'o'],[18.34,-.2],[18.41,.05,'o'],[18.8,0]]);
+    const crouch=key(t,[[13.0,.3],[13.4,.12,'o'],[13.9,.1],[14.08,.42,'o'],[14.56,.25],[14.78,.2],[14.9,.62,'o'],[15.3,.4],[15.44,.7,'o'],[15.6,.6],[16.0,.6],[16.5,.72],[LOCK-.02,.72],[LOCK+.06,.82,'o'],[17.35,.82],[17.43,.95,'o'],
+      [BACK,.95],[BACK+.1,.3],[18.34,.3],[18.42,.85,'o'],[18.52,.85],[18.62,.1,'o'],[18.7,0]]);
+    const arms=key(t,[[13.0,0],[13.1,0],[13.5,.35],[13.9,.35],[14.08,1,'o'],[14.56,.8],[14.78,.7],[14.9,1,'o'],[15.28,.85],[15.44,.1,'o'],[BACK,.1],[BACK+.12,.2],[18.56,.2],[18.68,.35]]);
     const lean=key(t,[[13.0,.5],[13.5,.35],[13.7,.35],[14.04,1,'s'],[14.3,.5],[14.56,.3],[14.78,.3],[14.9,.9,'o'],[15.5,.5],[15.6,.3],[16.0,-.3],[LOCK,-.3],[LOCK+.07,-.5,'o'],[BACK,-.5],[BACK+.1,.4,'o'],[18.56,0]]);
-    const clutch=key(t,[[13.0,1],[13.1,1],[13.5,0],[15.6,0],[15.9,1],[BACK,1],[BACK+.08,0,'o']]);
+    const clutch=key(t,[[13.0,1],[13.1,1],[13.5,0],[15.3,0],[15.46,1,'o'],[BACK,1],[BACK+.08,0,'o']]);
     const stop=key(t,[[13.3,0],[13.44,.45,'o'],[13.92,.45],[14.02,0],[LOCK-.03,0],[LOCK+.07,1,'o'],[BACK,1],[BACK+.1,0]]);
-    const stumble=key(t,[[14.78,0],[14.9,.3,'o'],[15.4,.3],[15.55,0],[15.93,0],[15.99,.17,'o'],[16.06,0],[16.23,0],[16.29,.17,'o'],[16.36,0],[16.48,0],[16.54,.17,'o'],[16.61,0],   // three small steps back
-      [BACK,0],[BACK+.07,.3,'o'],[BACK+.15,.6],[BACK+.22,.95,'o'],[18.56,1],[18.6,0]]);
-    const fist=t<13.5?undefined:key(t,[[13.5,.25],[LOCK-.03,.25],[LOCK+.07,.7,'o'],[BACK,.7],[BACK+.1,0,'o'],[18.56,.1],[18.66,.85]]);
+    // The kit's stumble plants her feet itself and carries her .36 back. Before they find her it is her two steps
+    // back to the middle of the rug; on the hit she is set down there braced, and it is used again for the step at 18.2.
+    const stumble=t<LOCK?key(t,[[14.78,0],[14.9,.3,'o'],[15.0,.3],[15.2,0],[15.96,0],[16.04,.3,'o'],[16.14,.6],[16.32,.6],[16.4,.8,'o'],[16.5,1]])
+      :key(t,[[BACK,0],[BACK+.07,.3,'o'],[BACK+.14,.6],[BACK+.2,.95,'o'],[18.52,1],[18.6,.17,'l'],[18.66,0,'l']]);
+    const fist=t<13.5?undefined:key(t,[[13.5,.25],[LOCK-.03,.25],[LOCK+.07,.7,'o'],[BACK,.7],[BACK+.1,0,'o'],[18.52,.1],[18.62,.85]]);
     const wind=key(t,[[13.2,0],[13.36,.35,'o'],[13.86,.2],[14.02,.95,'o'],[14.3,.5],[14.7,.15],[LOCK-.02,.05],[LOCK+.06,-.5,'o'],[BACK,-.5],[BACK+.1,.6,'o'],[18.56,.2]]);   // below zero her hair falls forward
-    const edge=key(t,[[15.25,0],[15.5,1],[15.93,1],[16.03,.66,'o'],[16.23,.66],[16.33,.33,'o'],[16.48,.33],[16.58,0,'o']]);   // how far off the middle of the rug she is
-    const gone=key(t,[[18.58,0],[18.7,.2,'i'],[19.0,1.45,'l']]);       // how far she has run; her stride is phased from it, 1.73 to the cycle, so her feet hold
-    const off=.36*ss(18.56,18.6,t);                                  // the step the stumble took, handed over to the run
-    const hop=.03*(bump(t,13.24,.07)+bump(t,14.1,.06)+bump(t,14.44,.06))+.014*(bump(t,15.99,.04)+bump(t,16.29,.04)+bump(t,16.54,.04));   // her feet leave the floor as she whirls, and a little on each step back
+    const gone=key(t,[[18.56,0],[18.68,.2,'i'],[19.0,1.76,'l']]);     // how far she has run, to the door; her stride is phased from it, 1.73 to the cycle, so her feet hold
+    const off=.36*ss(18.52,18.62,t);                                  // the step the stumble took, handed over to the run
+    const hop=.03*(bump(t,13.24,.07)+bump(t,14.1,.06)+bump(t,14.44,.06)+bump(t,18.59,.045));   // her feet leave the floor as she whirls, and as she turns to run
     const frozen=locked*(1-ss(LOCK+.12,LOCK+.4,t)), eased=ss(13.0,13.5,t);   // the first half second eases out of the pose first.js leaves her in
-    g.root.position.copy(stand).addScaledVector(EDGE,edge).addScaledVector(back,off).addScaledVector(way,gone); g.root.position.y+=hop;
+    g.root.position.copy(t>=LOW0&&t<LOCK?P2:stand).addScaledVector(back,off).addScaledVector(way,gone); g.root.position.y+=hop;   // the move off the middle is under the cut
     g.root.rotation.y=yaw;
     g.pose(t,{turn:turn*left,look:look*up,lean,arms,crouch,clutch,stop,stumble,fist,wind,tilt:mix(-.1,.1*Math.sin(t*1.9)*still+.16*up2,eased),
-      sway:-Math.tanh(spin/7)*left,tremble:mix(.9,.35+.65*locked,eased)*(1-frozen),lids:1.2,
+      sway:-Math.tanh(spin/7)*left,tremble:mix(.9,.35+.3*ss(16.4,16.6,t)+.35*locked,eased)*(1-frozen),lids:1.2,
       gaze:[.25*Math.sin(t*9.)*still*eased+.3*peek*Math.sign(Math.sin(t*31.)),.1*still*eased+.2*peek],
-      pupil:.16,eyeGlow:mix(.45,.1,eased)+.2*peek,run:t>18.57?.2+gone/1.73:undefined});   // her own eyes stay low: they are not lamps
+      pupil:.16,eyeGlow:mix(.45,.1,eased)+.2*peek,run:t>18.555?.2+gone/1.73:undefined});   // her own eyes stay low: they are not lamps
     g.root.updateMatrixWorld(true); g.head.getWorldPosition(head);
-    if(up2>0){ shield(up2,peek,head); g.root.updateMatrixWorld(true); }
+    if(up2>0||upL>0){ shield(upL,up2,peek,head); g.root.updateMatrixWorld(true); }
     g.head.getWorldPosition(head); g.chest.getWorldPosition(chest);
     pool.position.set(chest.x,.012,chest.z); poolU.uA.value=mix(.45,.8,full);
     her.set(chest.x,chest.z,full);
     g.leftPalm.getWorldPosition(leak.position);
-    leak.material.uniforms.uK.value=clutch*clutch*(1-.75*up2)*(.82+.2*Math.exp(-(t-(heartbeats.findLast(x=>x<=t)??t))*6)+.05*Math.sin(t*23));
+    leak.material.uniforms.uK.value=clutch*clutch*(1-.75*up2)*mix(1,.6,ss(LOW1-.01,LOW1,t))*(.82+.2*Math.exp(-(t-(heartbeats.findLast(x=>x<=t)??t))*6)+.05*Math.sin(t*23));
     for(const m of pools) m.material.uniforms.uK.value=mix(1,.45,full)*mix(.3,1,dim);
 
     // --- the eyes ---------------------------------------------------------------
@@ -371,53 +373,61 @@ export async function build(ctx) {
     if(u.uTear) u.uTear.value=.55*after;                                                  // and they open again wet
     sheetMat.uniforms.uT.value=t; sheetMat.uniforms.uK.value=mix(.3,1,dim)*mix(1,1.25,locked); sheetMat.uniforms.uHot.value=locked;
 
-    // --- light: her room, warm and lit, then each light is taken and the eyes' own colours are all there is -------------
-    const out=(at,w=.5)=>1-ss(at-.05,at+w,t);
-    const lamp=mix(.2,.8,out(tLamp))*mix(.3,1,dim), moon=mix(.4,1,out(tWin,.8))*mix(.3,1,dim);
-    b.light(t,{lamp,moon,fairy:mix(.0,1.2,1-ss(tF0,tF1+.2,t)),city:mix(.55,1.1,out(tWin,.8))*mix(.4,1,dim),screen:mix(.1,1,out(tScreen,.3)),hall:mix(.5,1,dim),her:chest});
+    // --- light: night, as the last shot left it: the window, her fist, the three. Then the eyes are the light: the
+    // sheets brighten each surface as the wave reaches it, and the air of the room fills with their colour behind it.
+    const out=(at,w=.5)=>1-ss(at-.05,at+w,t), blaze=ss(T0+.2,T1+.15,t);
+    const lamp=.07*out(tLamp)*mix(.3,1,dim), moon=mix(.4,1,out(tWin,.8))*mix(.3,1,dim);
+    b.light(t,{lamp,moon,fairy:.1*(1-ss(tF0,tF1+.2,t)),city:mix(.55,1.1,out(tWin,.8))*mix(.4,1,dim),screen:.12*out(tScreen,.3),hall:mix(.5,1,dim),her:chest});
     // one coloured light rides the front: out of the first eye, over the ceiling, down the far wall, then it hangs over her
     lampPos.set(-.05,2.3,2.4-Math.min(Df,5)*.96).lerp(tmp.set(-.2,1.9,2.15),1-ss(0,1.2,Df)).lerp(tmp.set(stand.x,1.75,stand.z-.1),ss(5,DMAX,Df));
     const hA=.72+.2*Math.sin(t*1.7)+.05*Math.sin(t*4.3), hB=.55+.07*Math.sin(t*1.1+2.);
     col.setHSL(mix(hA,.94,locked)%1,1,.5); col2.setHSL(hB%1,1,.5);
-    const wk=ss(T0-.05,T0+.5,t)*dim;
-    room.point(2,lampPos,col,mix(2.4,3.6,full),wk*mix(.7,1.0,full)*(1+.5*locked));
-    room.ambient(pale.copy(deep).lerp(warm,1-full),mix(1.15,.95,full)*mix(.85,1,dim));
+    const wk=mix(.25,1,ss(T0-.05,T0+.5,t))*dim;
+    room.point(2,lampPos,pale.copy(first).lerp(col,ss(T0,T0+.5,t)),mix(2.4,3.6,full),wk*mix(.7,1.25,blaze)*(1+.5*locked));
+    room.ambient(pale.copy(warm).lerp(air.setHSL(mix(.8,.92,locked),1,.5),.4*blaze),mix(.95,AIR*mix(.3,1,dim),blaze));
     room.rim(col,1);
-    // her own lights, paler so her colours hold: the lamp, the first eyes on her face, the travelling colour, the floor
-    // glaring up at her. After they find her she is nearly a cut-out, edged in their colour.
-    fig.key(V(-.2,.5,-.84),0xb9c8ff,(.55*moon+.2*full)*(1-.8*locked)+.03); fig.ambient(pale.copy(amb0).lerp(warm,.6*(1-full)),mix(1,.42,locked)*mix(.4,1,dim)); fig.haze(pal.night,.01);
-    fig.rim(col2.lerp(col,locked).lerp(white,.15*locked),(1+.6*full+.9*locked)*dim+.15);
-    fig.point(0,b.at.lamp,pal.amber,4.2,2.4*lamp);
-    fig.point(1,lampPos,pale.copy(first).lerp(col,wk).lerp(white,.4),mix(3.4,5,full),mix(.55,.9,wk)*mix(.4,1,dim)*(1-.6*locked));
+    sheetMat.uniforms.uWash.value=WASH;
+    // her own lights: a dark shape at first, the green one over her head, the red one at her back, her fist under her
+    // chin. Then the travelling colour and the floor glaring up at her. After they find her she is nearly a cut-out.
+    fig.key(V(-.2,.5,-.84),pale.set(0x4a6fe0).lerp(white,.5*blaze),mix(.08,.5*moon+.2,blaze)*(1-.8*locked)+.03);
+    fig.ambient(pale.copy(amb0).lerp(warm,.5*blaze),mix(.42,1,blaze)*mix(1,.42,locked)*mix(.4,1,dim)); fig.haze(pal.night,.01);
+    fig.rim(col2.lerp(col,locked).lerp(white,.15*locked),(.6+.6*blaze+1.3*locked)*dim+.15);
+    fig.point(0,tmp.set(FIRST[2].pos.x,2.55,FIRST[2].pos.z),green,3.2,.1*mix(1,.5,blaze)*mix(.3,1,dim));
+    fig.point(1,lampPos,pale.copy(first).lerp(col,.35*blaze).lerp(white,.25),mix(3.4,5,full),mix(.4,.5,blaze)*mix(.4,1,dim)*(1-.6*locked));
     if(t<14.5){ g.leftPalm.getWorldPosition(tmp); tmp.lerp(chest,.5); tmp.y+=.04; fig.point(2,tmp,0xffc070,.34,.9*clutch); }   // her fist's light on her chin
-    else fig.point(2,tmp.set(chest.x,.05,chest.z),pale.copy(col).lerp(white,.25),2.2,ss(16.3,16.8,t)*dim*(.55+.2*locked));
+    else fig.point(2,tmp.set(chest.x,.05,chest.z),pale.copy(col).lerp(white,.25),2.2,ss(15.6,16.4,t)*dim*(.55+.2*locked));
 
     // --- camera -------------------------------------------------------------------
     let fov, roll;
     if(t<LOW0){
       // over the door, looking back across her room: the lamp, the window, the fairy lights. The wave comes in from behind us.
-      const q=(t-13)/(LOW0-13), qe=E.s(q), qo=E.o(sat(q*1.5));
-      cam.set(mix(.6,.42,qe),mix(2.2,2.0,qe),mix(2.38,2.05,qe)); tgt.set(mix(.42,.25,qe),mix(1.12,1.5,qo),-1.2);
+      const q=(t-13)/(LOW0-13), qe=E.s(q), qo=E.o(sat(q*1.5)), sink=ss(13.8,LOW0+.15,t);
+      cam.set(mix(.6,.42,qe),mix(2.2,2.0,qe)-.6*sink,mix(2.38,2.05,qe)-.5*sink); tgt.set(mix(.42,.25,qe),mix(1.12,1.5,qo)+.45*sink,-1.2);
       fov=mix(84,100,qo); roll=mix(.07,-.08,qe);
     } else if(t<LOW1){
-      // from the floor by the door, up past her at the ceiling as the wave goes over
-      const q=(t-LOW0)/(LOW1-LOW0);
-      cam.set(-1.62+.2*q,.07+.03*q,2.3-.2*q); tgt.set(.45,3.0-.3*q,-1.1);
-      fov=mix(108,98,E.o(q)); roll=-.16+.07*q;
+      // from the floor behind her, close, up past her at the ceiling as the wave goes over
+      const q=(t-LOW0)/(LOW1-LOW0), qo=1-(1-q)**2;                 // a push that is already slowing when the cut lands on it
+      cam.set(-.84+.16*qo,.09+.05*qo,1.36-.14*qo); tgt.set(.5,2.5-.2*qo,-.9);
+      fov=mix(102,94,E.o(q)); roll=-.14+.06*q;
     } else {
-      // high in the back corner: a slow orbit, pushing in while the lens widens, so the room stretches
-      const p=mix(.62,1,sat((t-LOW1)/(LOCK-LOW1))), pe=Math.pow(p,1.3);
+      // From the floor in front of her, close, rising as the floor closes round her feet until it looks down at them.
+      // When they find her it is thrown up and back in two frames and holds there, high over the room, while they stare.
+      const q=sat((t-LOW1)/(LOCK-LOW1)), qe=q*q*(2-q), qr=sat((q-.2)/.8)**2*(2-sat((q-.2)/.8)), mid=ss(16.0,16.5,t);   // eased in, still moving when the snap comes
       const breath=ss(LOCK-.2,LOCK,t)*(1-locked);                   // a breath out before the snap
       const snap=t<LOCK?0:E.o(sat((t-LOCK)/.07)), ring=t<LOCK+.07?0:Math.exp(-(t-LOCK-.07)*12)*Math.sin((t-LOCK-.07)*22);
-      const whip=key(t,[[BACK,0],[18.46,0],[18.66,.55,'s'],[18.94,1,'o']]);
-      const hold=sat((t-LOCK)/(BACK-LOCK));
-      fov=mix(66,108,pe)+5*breath; const d0=mix(3.62,2.1,pe);
-      fov=mix(fov,mix(86,75,hold),snap)-1.6*ring; fov=mix(fov,90,whip);
-      const d=mix(d0,2.0,snap)+.4*whip, az=mix(.62,.2,pe)+.18*hold*snap-.32*whip, el=mix(.43,.5,pe)-.14*whip;
+      const whip=key(t,[[BACK,0],[18.44,0],[18.64,.55,'s'],[18.94,1,'o']]);
+      const hold=Math.max(Math.min(t,18.5)-LOCK,0)/(BACK-LOCK);   // creeping in on her while they stare, and still creeping as she falls back
+      const d=1.8+.6*whip, az=.2+.18*hold-.32*whip, el=.5-.14*whip;
       cam.set(Math.sin(az)*Math.cos(el),Math.sin(el),-Math.cos(az)*Math.cos(el)).multiplyScalar(d).add(C);
-      tgt.set(stand.x-.06,mix(mix(1.7,.92,ss(0,.75,p)),1.08,snap),stand.z+.08);
+      tgt.set(stand.x-.06,1.08,stand.z+.08);
       tgt.lerp(tmp.copy(g.root.position).setY(1.05).lerp(door,.45*whip),ss(BACK,BACK+.25,t));
-      roll=mix(-.2,.1,pe)+(.05+.1*hold)*snap-.36*whip;
+      cam.addScaledVector(way,.7*gone); cam.y-=.3*whip;             // and goes after her when she runs
+      fov=mix(mix(84,74,hold)-1.6*ring,88,whip); roll=.15+.1*hold-.36*whip;
+      if(snap<1){
+        cam.lerp(tmp.set(mix(LOWCAM[0],LOWCAM[3],qe),mix(LOWCAM[1],LOWCAM[4],qr),mix(LOWCAM[2],LOWCAM[5],qe)),1-snap);
+        tgt.lerp(tmp.set(mix(P2.x,stand.x,mid),mix(.96,.7,qr),mix(P2.z,stand.z,mid)),1-snap);
+        fov=mix(mix(94,84,qe)+4*breath,fov,snap); roll=mix(mix(-.14,.07,qe),roll,snap);
+      }
     }
     // her heart in the camera after they find her, and a kick on the snap
     const kick=t<LOCK?0:.03*Math.exp(-(t-LOCK)*22), shake=.0022*locked+kick;
@@ -433,15 +443,17 @@ export async function build(ctx) {
       L.centre=[sat(.5+.5*tmp.x,.25,.75),sat(.5+.5*tmp.y,.25,.75)];
     }
     L.bg=[.012,.006,.05];
-    L.bloom=(1.05+.2*full-.3*locked)*mix(.5,1,dim);
+    L.bloom=(1.15+.1*full-.3*locked)*mix(.5,1,dim);
     L.aberration=.9+.35*full+1.6*bump(t,LOCK+.04,.07)+.5*pulse+.9*whipB;
     L.warp=.04+.1*full-.22*bump(t,LOCK+.03,.05)+.05*locked+.035*pulse;
     L.zoomBlur=.85*bump(t,LOCK+.03,.04)+.4*whipB;
     L.split=.45*bump(t,LOCK+.05,.06);
-    L.exposure=mix(1.12,1.06,full)*mix(.82,1,dim)*(1-.07*locked-.05*after);
-    L.vignette=1.1+.3*locked;
+    L.exposure=mix(1,EXPO,blaze)*mix(.82,1,dim)*(1-.07*locked-.05*after);
+    L.vignette=mix(1.25,1.1,blaze)+.3*locked;
   }};
 }
 // Numbers to tune by eye. The shield: how far across, up (left, right), forward (left, right) of the middle of her head each wrist goes;
 // how far a peek lowers them; and which way the elbows point (out, forward).
 const SH={x:.05,yl:.05,yr:.0,zl:-.17,zr:-.2,peek:.085,out:.45,fwd:-.5};
+// How bright the eyes make the room once it is theirs: the wash on the walls, the air, the exposure. And the low camera before the lock: from x,y,z to x,y,z.
+const WASH=.28, AIR=1.7, EXPO=1.08, LOWCAM=[.5,.26,-.95,.3,1.22,-1.1];
