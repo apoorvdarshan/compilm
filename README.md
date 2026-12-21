@@ -10,7 +10,6 @@ AI makes every Compilm film, with whatever gives the best result: code, Blender,
   <a href="https://www.youtube.com/@apoorvdarshan"><img src="https://img.shields.io/badge/YouTube-@apoorvdarshan-FF0000?style=for-the-badge&logo=youtube&logoColor=white" alt="YouTube"></a>
   <a href="https://x.com/compilmstudio"><img src="https://img.shields.io/badge/X-@compilmstudio-000000?style=for-the-badge&logo=x&logoColor=white" alt="X"></a>
   <a href="https://www.instagram.com/compilmstudio/"><img src="https://img.shields.io/badge/Instagram-@compilmstudio-E4405F?style=for-the-badge&logo=instagram&logoColor=white" alt="Instagram"></a>
-  <a href="https://www.linkedin.com/company/compilm"><img src="https://img.shields.io/badge/LinkedIn-Compilm-0A66C2?style=for-the-badge" alt="LinkedIn"></a>
 </p>
 
 <p align="center"><a href="#-the-films">The films</a> · <a href="#-how-a-film-is-made">How it's made</a> · <a href="#-commission-a-film">Commission a film</a> · <a href="#-whats-in-this-repository">The code</a></p>
@@ -138,7 +137,7 @@ Short links, set in `site/public/_redirects`:
 | `/youtube` | Apoorv Darshan’s YouTube channel (@apoorvdarshan) |
 | `/github` | this repository |
 | `/instagram` | @compilmstudio |
-| `/linkedin` | the Compilm LinkedIn page |
+| `/linkedin` | Apoorv Darshan’s LinkedIn profile |
 | `/x` | @compilmstudio on X |
 | `/kofi` | Ko-fi |
 | `/producthunt` | Compilm on Product Hunt |
