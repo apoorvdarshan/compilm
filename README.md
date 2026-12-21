@@ -8,7 +8,7 @@ AI makes every Compilm film, with whatever gives the best result: code, Blender,
 <p align="center">
   <a href="https://compilm.com"><img src="https://img.shields.io/badge/website-compilm.com-000000?style=for-the-badge" alt="Website"></a>
   <a href="https://www.youtube.com/@apoorvdarshan"><img src="https://img.shields.io/badge/YouTube-@apoorvdarshan-FF0000?style=for-the-badge&logo=youtube&logoColor=white" alt="YouTube"></a>
-  <a href="https://x.com/compilmstudio"><img src="https://img.shields.io/badge/X-@compilmstudio-000000?style=for-the-badge&logo=x&logoColor=white" alt="X"></a>
+  <a href="https://x.com/apoorvdarshan"><img src="https://img.shields.io/badge/X-@apoorvdarshan-000000?style=for-the-badge&logo=x&logoColor=white" alt="Apoorv Darshan on X"></a>
   <a href="https://www.instagram.com/compilmstudio/"><img src="https://img.shields.io/badge/Instagram-@compilmstudio-E4405F?style=for-the-badge&logo=instagram&logoColor=white" alt="Instagram"></a>
 </p>
 
@@ -138,7 +138,7 @@ Short links, set in `site/public/_redirects`:
 | `/github` | this repository |
 | `/instagram` | @compilmstudio |
 | `/linkedin` | Apoorv Darshan’s LinkedIn profile |
-| `/x` | @compilmstudio on X |
+| `/x` | @apoorvdarshan on X |
 | `/kofi` | Ko-fi |
 | `/producthunt` | Compilm on Product Hunt |
 | `/upwork` | Hire Compilm on Upwork |

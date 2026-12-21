@@ -88,7 +88,7 @@ function head({ title, description, path, ogType = 'website', image = '/og.png',
   <meta property="og:description" content="${esc(description)}">
   <meta property="og:image" content="${SITE}${image}">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:site" content="@compilmstudio">
+  <meta name="twitter:site" content="@apoorvdarshan">
 ${jsonld.map(ld).join('\n')}
 </head>`
 }
@@ -116,7 +116,7 @@ const FOOTER = `  <footer class="site-footer">
       <ul class="footer-links">
         <li><a href="https://www.youtube.com/@apoorvdarshan">YouTube</a></li>
         <li><a href="https://www.instagram.com/compilmstudio/">Instagram</a></li>
-        <li><a href="https://x.com/compilmstudio">X</a></li>
+        <li><a href="https://x.com/apoorvdarshan">Apoorv on X</a></li>
         <li><a href="https://github.com/apoorvdarshan/compilm">GitHub</a></li>
         <li><a href="https://www.producthunt.com/products/compilm">Product Hunt</a></li>
         <li><a href="https://ko-fi.com/apoorvdarshan">Ko-fi</a></li>
