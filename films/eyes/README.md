@@ -2,7 +2,7 @@
 
 She scratches an itch in her palm, and it opens and looks at her. Then the walls do. Then the street. Then the sky.
 
-[Watch Eyes on YouTube](https://www.youtube.com/shorts/7yLATkzsqY4) · [Stills and credits](https://compilm.com/films/eyes/)
+[Watch Eyes on YouTube](https://www.youtube.com/shorts/WcqhOe35-3s) · [Stills and credits](https://compilm.com/films/eyes/)
 
 A [Compilm](../../README.md) original directed by Apoorv Darshan. **46 seconds · 1080 × 1920 · 30 fps · stereo · no dialogue · loops.** Every picture is drawn in code with Three.js and GLSL: there are no image files or models in this folder. The sound is synthesized in Python. The [direction sheet](BOARD.md) has the story and timing.
 

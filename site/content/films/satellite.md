@@ -6,10 +6,11 @@ section: films
 h1: "satellite"
 summary: "The Earth's lights go out and one satellite is left listening: 86 seconds, made entirely in code by Claude Opus 5.5 in Python with Blender."
 published: 2026-12-11
-updated: 2026-12-11
+updated: 2026-12-21
 related: [/films/seed/, /films/blink/, /how/blender-python-film/, /how/rendering-in-cycles/, /work/launch-film/]
-video: w-j8NjaFq3w
-uploaded: "2026-12-11T08:11:51Z"
+video: k1YNxWAPgLI
+released: "2026-12-11T08:11:51Z"
+uploaded: "2026-12-21T07:53:19Z"
 duration: PT1M26S
 image: /images/satellite-1920.jpg
 alt: "A communications satellite with two long solar wings hangs over the dark Earth, with a thin green line of airglow along the horizon."
@@ -85,7 +86,7 @@ The satellite is built the same way: a bus in gold and silver blanket, mirror-ti
 
 ## Watch it and read the code
 
-- [Watch satellite on YouTube](https://youtu.be/w-j8NjaFq3w)
+- [Watch satellite on YouTube](https://youtu.be/k1YNxWAPgLI)
 - [Read the code on GitHub](https://github.com/apoorvdarshan/compilm/tree/main/films/satellite)
 
 To build the film yourself you need Blender 5.3 and ffmpeg, and the sound needs an ElevenLabs API key. The README in the film's folder lists every command. If you want to start somewhere, `scene/earth.py` builds the planet, `scene/satellite.py` the satellite and `scene/story.py` holds the film's clock.

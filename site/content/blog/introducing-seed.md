@@ -31,4 +31,4 @@ The maple, about 2,300 branches and 50,000 leaves, is worked out once as it stan
 
 ## Watch it
 
-[Watch seed on YouTube](https://youtu.be/9URHbIkW48c), read [the film's page](/films/seed/), or [read the code](https://github.com/apoorvdarshan/compilm/tree/main/films/seed/three).
+[Watch seed on YouTube](https://youtu.be/3iQSBcGUUzs), read [the film's page](/films/seed/), or [read the code](https://github.com/apoorvdarshan/compilm/tree/main/films/seed/three).

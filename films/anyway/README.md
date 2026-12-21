@@ -1,7 +1,7 @@
 # …anyway
 
 **A 21-second anime meme made entirely in code by Claude Opus 5.5.** A [Compilm](../../README.md) film. [Watch it on
-YouTube](https://youtu.be/iBwZL4NNGSI) · [About the film](https://compilm.com/films/anyway/).
+YouTube](https://www.youtube.com/shorts/zEweAdBwwMc) · [About the film](https://compilm.com/films/anyway/).
 
 A meteor falls on a seaside town at sunset and hits a giant ape in the shoulder. A crystal takes hold of him: cyan veins
 crawl up his neck, his eyes go blank white, and he screams. He powers up like the hero of a fighting anime, with a gold

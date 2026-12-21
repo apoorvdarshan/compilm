@@ -31,4 +31,4 @@ About 2,000 lines of Python driving Blender 5.3. 2,064 frames at 1920 by 818, re
 
 ## Watch it
 
-[Watch satellite on YouTube](https://youtu.be/w-j8NjaFq3w), read [the film's page](/films/satellite/), or [read the code on GitHub](https://github.com/apoorvdarshan/compilm/tree/main/films/satellite).
+[Watch satellite on YouTube](https://youtu.be/k1YNxWAPgLI), read [the film's page](/films/satellite/), or [read the code on GitHub](https://github.com/apoorvdarshan/compilm/tree/main/films/satellite).

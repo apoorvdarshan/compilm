@@ -2,6 +2,8 @@
 
 A 60-second anime horror short. A girl rides a lift alone at night. The mirror behind her stops obeying her.
 
+[Watch four on YouTube](https://youtu.be/Gvf6IN4pFEA)
+
 Made entirely in code: Python drives Blender 5.3.1, there is no .blend file and no keyframe. The character, the
 lift and every drawing of the film are built by the scripts in `scene/`, and each frame is a pure function of its
 number. Voices (Japanese) and sound effects are from ElevenLabs. English subtitles.

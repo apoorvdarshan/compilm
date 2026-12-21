@@ -6,10 +6,11 @@ section: films
 h1: "four"
 summary: "A girl rides a lift alone at night, and the mirror behind her stops copying her: 60 seconds of anime horror in Japanese with English subtitles, made entirely in code by Claude Fable 5.2 in Python with Blender."
 published: 2026-12-13
-updated: 2026-12-13
+updated: 2026-12-21
 related: [/films/seed/, /films/satellite/, /films/blink/, /work/launch-film/]
-video: KDLIlA7cDzg
-uploaded: "2026-12-13T05:15:07Z"
+video: Gvf6IN4pFEA
+released: "2026-12-13T05:15:07Z"
+uploaded: "2026-12-21T07:53:21Z"
 duration: PT1M1S
 image: /images/four-1920.jpg
 alt: "In a lift under a red emergency light, a girl with long dark hair stares ahead while a second, smiling copy of her leans against her head in the mirror."
@@ -90,7 +91,7 @@ The mirror is camera maths. Her true reflection is the same scene rendered from 
 
 ## Watch it and read the code
 
-- [Watch four on YouTube](https://youtu.be/KDLIlA7cDzg)
+- [Watch four on YouTube](https://youtu.be/Gvf6IN4pFEA)
 - [Read the code on GitHub](https://github.com/apoorvdarshan/compilm/tree/main/films/four)
 
 To make the film yourself you need Blender 5.3.1 and ffmpeg on a Mac. The README in the film's folder lists the commands. If you want to start somewhere, `scene/story.py` holds the film's clock, `scene/look.py` the look and `compose.py` how the layers become frames.

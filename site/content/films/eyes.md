@@ -7,10 +7,12 @@ h1: "Eyes"
 summary: "She scratches an itch in her palm, and it opens and looks at her. A 46-second anime horror short that loops, drawn in Three.js and GLSL."
 vertical: true
 published: 2026-12-19
-updated: 2026-12-19
+updated: 2026-12-21
 related: [/films/four/, /films/freefall/, /films/anyway/, /how/animation-functions-of-time/]
-video: 7yLATkzsqY4
-uploaded: "2026-12-19T12:53:21Z"
+video: WcqhOe35-3s
+short: true
+released: "2026-12-19T12:53:21Z"
+uploaded: "2026-12-21T07:53:24Z"
 duration: PT47S  # YouTube's reported duration for the 46.000-second master
 image: /images/eyes-1920.jpg
 alt: "The moon has opened into a huge blue eye in a sky crowded with smaller eyes, seen through power lines. Beside it is the title Eyes."
@@ -76,4 +78,4 @@ The [score](https://github.com/apoorvdarshan/compilm/blob/main/films/eyes/sound/
 | Format | 10 shots, 1,380 frames at 30 fps, 1080 × 1920, 9:16, stereo. It loops |
 | Render | WebKit on macOS, 12 exposures per frame, encoded with FFmpeg |
 
-[Watch on YouTube](https://www.youtube.com/shorts/7yLATkzsqY4) · [Get the code](https://github.com/apoorvdarshan/compilm/tree/main/films/eyes)
+[Watch on YouTube](https://www.youtube.com/shorts/WcqhOe35-3s) · [Get the code](https://github.com/apoorvdarshan/compilm/tree/main/films/eyes)

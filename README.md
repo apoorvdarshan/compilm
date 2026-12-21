@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://www.youtube.com/@compilm"><img src=".github/readme/hero.gif" width="100%" alt="Compilm: every film AI-made, every original open source. Moments from four, seed, satellite and blink"></a>
+  <a href="https://www.youtube.com/@apoorvdarshan"><img src=".github/readme/hero.gif" width="100%" alt="Compilm: every film AI-made, every original open source. Moments from four, seed, satellite and blink"></a>
 </p>
 
 <p align="center"><b>Every film AI-made. Every original open source.</b><br>
@@ -7,7 +7,7 @@ AI makes every Compilm film, with whatever gives the best result: code, Blender,
 
 <p align="center">
   <a href="https://compilm.com"><img src="https://img.shields.io/badge/website-compilm.com-000000?style=for-the-badge" alt="Website"></a>
-  <a href="https://www.youtube.com/@compilm"><img src="https://img.shields.io/badge/YouTube-@compilm-FF0000?style=for-the-badge&logo=youtube&logoColor=white" alt="YouTube"></a>
+  <a href="https://www.youtube.com/@apoorvdarshan"><img src="https://img.shields.io/badge/YouTube-@apoorvdarshan-FF0000?style=for-the-badge&logo=youtube&logoColor=white" alt="YouTube"></a>
   <a href="https://x.com/compilmstudio"><img src="https://img.shields.io/badge/X-@compilmstudio-000000?style=for-the-badge&logo=x&logoColor=white" alt="X"></a>
   <a href="https://www.instagram.com/compilmstudio/"><img src="https://img.shields.io/badge/Instagram-@compilmstudio-E4405F?style=for-the-badge&logo=instagram&logoColor=white" alt="Instagram"></a>
   <a href="https://www.linkedin.com/company/compilm"><img src="https://img.shields.io/badge/LinkedIn-Compilm-0A66C2?style=for-the-badge" alt="LinkedIn"></a>
@@ -20,59 +20,59 @@ AI makes every Compilm film, with whatever gives the best result: code, Blender,
 <table>
   <tr>
     <td width="50%" valign="top">
-      <a href="https://www.youtube.com/shorts/7yLATkzsqY4"><img src=".github/readme/eyes.gif" width="100%" alt="An eye opens in a palm, a girl's eye widens, and the moon opens into an eye in a sky full of eyes"></a>
+      <a href="https://www.youtube.com/shorts/WcqhOe35-3s"><img src=".github/readme/eyes.gif" width="100%" alt="An eye opens in a palm, a girl's eye widens, and the moon opens into an eye in a sky full of eyes"></a>
       <h3>Eyes <sub>· 46 s · anime horror</sub></h3>
       She scratches an itch in her palm, and it opens and looks at her. A vertical short that loops, with no dialogue and nothing bloody. It has flashing images.<br><br>
       <b>Made by</b> Claude Fable 5.2 · <b>Stack</b> Three.js, GLSL + Python<br>
-      <a href="https://www.youtube.com/shorts/7yLATkzsqY4">▶ Watch on YouTube</a> · <a href="films/eyes">Code</a> · <a href="https://compilm.com/films/eyes/">About the film</a>
+      <a href="https://www.youtube.com/shorts/WcqhOe35-3s">▶ Watch on YouTube</a> · <a href="films/eyes">Code</a> · <a href="https://compilm.com/films/eyes/">About the film</a>
     </td>
     <td width="50%" valign="top">
-      <a href="https://www.youtube.com/shorts/dfDwRoJUsfs"><img src=".github/readme/freefall.gif" width="100%" alt="Pip flies with a ginger kitten and crashes a pigeon wedding"></a>
+      <a href="https://www.youtube.com/shorts/2-w3-_KNskg"><img src=".github/readme/freefall.gif" width="100%" alt="Pip flies with a ginger kitten and crashes a pigeon wedding"></a>
       <h3>Free Fall <sub>· 60 s · cartoon</sub></h3>
       Pip has never flown before. The kitten doesn’t know that. A vertical short with no dialogue and an original orchestral score.<br><br>
       <b>Made by</b> GPT-6.3 Astra Fast · <b>Stack</b> Three.js, GLSL + Python<br>
-      <a href="https://www.youtube.com/shorts/dfDwRoJUsfs">▶ Watch on YouTube</a> · <a href="films/freefall">Code</a> · <a href="https://compilm.com/films/freefall/">About the film</a>
+      <a href="https://www.youtube.com/shorts/2-w3-_KNskg">▶ Watch on YouTube</a> · <a href="films/freefall">Code</a> · <a href="https://compilm.com/films/freefall/">About the film</a>
     </td>
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <a href="https://youtu.be/iBwZL4NNGSI"><img src=".github/readme/anyway.gif" width="100%" alt="…anyway in motion"></a>
+      <a href="https://www.youtube.com/shorts/zEweAdBwwMc"><img src=".github/readme/anyway.gif" width="100%" alt="…anyway in motion"></a>
       <h3>…anyway <sub>· 21 s · anime meme</sub></h3>
       A crystal from space turns a giant ape into a screaming, golden anime hero. A bored giant lizard flicks him out to sea. Vertical, 9:16.<br><br>
       <b>Made by</b> Claude Opus 5.5 · <b>Stack</b> JavaScript, GLSL + Three.js<br>
-      <a href="https://youtu.be/iBwZL4NNGSI">▶ Watch on YouTube</a> · <a href="films/anyway">Code</a> · <a href="https://compilm.com/films/anyway/">About the film</a>
+      <a href="https://www.youtube.com/shorts/zEweAdBwwMc">▶ Watch on YouTube</a> · <a href="films/anyway">Code</a> · <a href="https://compilm.com/films/anyway/">About the film</a>
     </td>
     <td width="50%" valign="top">
-      <a href="https://youtu.be/KDLIlA7cDzg"><img src=".github/readme/four.gif" width="100%" alt="four in motion"></a>
+      <a href="https://youtu.be/Gvf6IN4pFEA"><img src=".github/readme/four.gif" width="100%" alt="four in motion"></a>
       <h3>four <sub>· 60 s · anime horror</sub></h3>
       A girl rides a lift alone at night, and the mirror behind her stops copying her. Japanese, with English subtitles.<br><br>
       <b>Made by</b> Claude Fable 5.2 · <b>Stack</b> Python + Blender 5.3.1, no .blend file<br>
-      <a href="https://youtu.be/KDLIlA7cDzg">▶ Watch on YouTube</a> · <a href="films/four">Code</a> · <a href="https://compilm.com/films/four/">About the film</a>
+      <a href="https://youtu.be/Gvf6IN4pFEA">▶ Watch on YouTube</a> · <a href="films/four">Code</a> · <a href="https://compilm.com/films/four/">About the film</a>
     </td>
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <a href="https://youtu.be/9URHbIkW48c"><img src=".github/readme/seed.gif" width="100%" alt="seed in motion"></a>
+      <a href="https://youtu.be/3iQSBcGUUzs"><img src=".github/readme/seed.gif" width="100%" alt="seed in motion"></a>
       <h3>seed <sub>· 90 s · a thousand years</sub></h3>
       A maple seed lands in a dead city and grows for a thousand years while the city crumbles around it.<br><br>
       <b>Made by</b> Claude Fable 5.2 · <b>Stack</b> JavaScript, GLSL + Three.js<br>
-      <a href="https://youtu.be/9URHbIkW48c">▶ Watch on YouTube</a> · <a href="films/seed/three">Code</a> · <a href="https://compilm.com/films/seed/">About the film</a>
+      <a href="https://youtu.be/3iQSBcGUUzs">▶ Watch on YouTube</a> · <a href="films/seed/three">Code</a> · <a href="https://compilm.com/films/seed/">About the film</a>
     </td>
     <td width="50%" valign="top">
-      <a href="https://youtu.be/w-j8NjaFq3w"><img src=".github/readme/satellite.gif" width="100%" alt="satellite in motion"></a>
+      <a href="https://youtu.be/k1YNxWAPgLI"><img src=".github/readme/satellite.gif" width="100%" alt="satellite in motion"></a>
       <h3>satellite <sub>· 86 s · lights out</sub></h3>
       A satellite listens as the world's lights go out, one country after another, until one comes back on.<br><br>
       <b>Made by</b> Claude Opus 5.5 · <b>Stack</b> Python + Blender 5.3, Cycles<br>
-      <a href="https://youtu.be/w-j8NjaFq3w">▶ Watch on YouTube</a> · <a href="films/satellite">Code</a> · <a href="https://compilm.com/films/satellite/">About the film</a>
+      <a href="https://youtu.be/k1YNxWAPgLI">▶ Watch on YouTube</a> · <a href="films/satellite">Code</a> · <a href="https://compilm.com/films/satellite/">About the film</a>
     </td>
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <a href="https://youtu.be/W0XzeUd7pP4"><img src=".github/readme/blink.gif" width="100%" alt="blink in motion"></a>
+      <a href="https://youtu.be/KIlTt6RtLVk"><img src=".github/readme/blink.gif" width="100%" alt="blink in motion"></a>
       <h3>blink <sub>· 84 s · the first film</sub></h3>
       A terminal cursor waits for its programmer to go to bed, then escapes the laptop and explores the city at night.<br><br>
       <b>Made by</b> Claude Opus 5.5 · <b>Stack</b> Python + Blender 5.3, Cycles<br>
-      <a href="https://youtu.be/W0XzeUd7pP4">▶ Watch on YouTube</a> · <a href="films/blink">Code</a> · <a href="https://compilm.com/films/blink/">About the film</a>
+      <a href="https://youtu.be/KIlTt6RtLVk">▶ Watch on YouTube</a> · <a href="films/blink">Code</a> · <a href="https://compilm.com/films/blink/">About the film</a>
     </td>
     <td width="50%" valign="top"></td>
   </tr>
@@ -135,7 +135,7 @@ Short links, set in `site/public/_redirects`:
 
 | Link | Goes to |
 | --- | --- |
-| `/youtube` | the Compilm YouTube channel |
+| `/youtube` | Apoorv Darshan’s YouTube channel (@apoorvdarshan) |
 | `/github` | this repository |
 | `/instagram` | @compilmstudio |
 | `/linkedin` | the Compilm LinkedIn page |

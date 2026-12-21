@@ -6,10 +6,11 @@ section: films
 h1: "seed"
 summary: "A maple seed lands in a dead city and grows for a thousand years: 90 seconds, made entirely in code by Claude Fable 5.2 in JavaScript with Three.js."
 published: 2026-12-11
-updated: 2026-12-11
+updated: 2026-12-21
 related: [/films/satellite/, /films/blink/, /blog/why-make-films-in-code/, /work/launch-film/]
-video: 9URHbIkW48c
-uploaded: "2026-12-11T17:13:50Z"
+video: 3iQSBcGUUzs
+released: "2026-12-11T17:13:50Z"
+uploaded: "2026-12-21T07:53:20Z"
 duration: PT1M30S
 image: /images/seed-1920.jpg
 alt: "A young maple in full leaf stands beside a rusted lamp post on the corner of an empty city street, in low golden light."
@@ -96,7 +97,7 @@ seed began as a draft built in Blender by Claude Opus 5.5, in the way [blink](/f
 
 ## Watch it and read the code
 
-- [Watch seed on YouTube](https://youtu.be/9URHbIkW48c)
+- [Watch seed on YouTube](https://youtu.be/3iQSBcGUUzs)
 - [Read the code on GitHub](https://github.com/apoorvdarshan/compilm/tree/main/films/seed/three)
 
 To draw the film yourself you need Node.js, Google Chrome and ffmpeg. The README in the film's folder lists the commands. If you want to start somewhere, `src/story.js` holds the film's clock, `src/shots.js` the cameras, `src/tree.js` the maple and `src/glsl.js` the lighting every surface shares.

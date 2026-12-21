@@ -7,10 +7,12 @@ h1: "…anyway"
 summary: "A giant ape powers up like an anime hero, and a bored giant lizard ends it with one flick of its tail: 21 vertical seconds, made entirely in code by Claude Opus 5.5 in JavaScript with Three.js."
 vertical: true                     # 9:16: a vertical player, and the stills side by side
 published: 2026-12-13
-updated: 2026-12-13
+updated: 2026-12-21
 related: [/how/anyway-agents-in-parallel/, /films/seed/, /films/four/, /work/teaser/]
-video: iBwZL4NNGSI
-uploaded: "2026-12-13T14:32:34Z"
+video: zEweAdBwwMc
+short: true
+released: "2026-12-13T14:32:34Z"
+uploaded: "2026-12-21T07:53:22Z"
 duration: PT22S
 image: /images/anyway-1920.jpg
 alt: "Over a seaside town at sunset, the giant ape screams inside a towering gold aura full of lightning and flying debris, while a bored mint-green giant lizard stands beside him."
@@ -98,7 +100,7 @@ The film is a web page. `render.mjs` opens it in Chrome through Playwright, with
 
 ## Watch it and read the code
 
-- [Watch …anyway on YouTube](https://youtu.be/iBwZL4NNGSI)
+- [Watch …anyway on YouTube](https://www.youtube.com/shorts/zEweAdBwwMc)
 - [Read the code on GitHub](https://github.com/apoorvdarshan/compilm/tree/main/films/anyway)
 
 To draw the film yourself you need Node.js, Google Chrome and ffmpeg. The README in the film's folder lists the commands. If you want to start somewhere, `src/story.js` holds the film's clock, `CONTRACT.md` the rules every agent worked to and `src/film.js` how the pieces become a frame.

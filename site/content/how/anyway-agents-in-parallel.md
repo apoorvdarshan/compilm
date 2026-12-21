@@ -64,4 +64,4 @@ Some agents built nothing at all. They read the code for mistakes, checked that 
 
 ## Watch it and read the code
 
-The film is on [YouTube](https://youtu.be/iBwZL4NNGSI). The contract is [films/anyway/CONTRACT.md](https://github.com/apoorvdarshan/compilm/blob/main/films/anyway/CONTRACT.md), the clock is `src/story.js`, and the loader that puts the pieces together is `src/film.js`. How a Three.js film can draw any frame from its number is described for seed in [a film as a web page](/how/seed-frame-by-number/).
+The film is on [YouTube](https://www.youtube.com/shorts/zEweAdBwwMc). The contract is [films/anyway/CONTRACT.md](https://github.com/apoorvdarshan/compilm/blob/main/films/anyway/CONTRACT.md), the clock is `src/story.js`, and the loader that puts the pieces together is `src/film.js`. How a Three.js film can draw any frame from its number is described for seed in [a film as a web page](/how/seed-frame-by-number/).

@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://compilm.com/</loc><lastmod>2026-12-19</lastmod></url>
-  <url><loc>https://compilm.com/work/</loc><lastmod>2026-12-15</lastmod></url>
-  <url><loc>https://compilm.com/films/</loc><lastmod>2026-12-19</lastmod></url>
+  <url><loc>https://compilm.com/</loc><lastmod>2026-12-21</lastmod></url>
+  <url><loc>https://compilm.com/work/</loc><lastmod>2026-12-21</lastmod></url>
+  <url><loc>https://compilm.com/films/</loc><lastmod>2026-12-21</lastmod></url>
   <url><loc>https://compilm.com/how/</loc><lastmod>2026-12-13</lastmod></url>
   <url><loc>https://compilm.com/for/</loc><lastmod>2026-12-19</lastmod></url>
   <url><loc>https://compilm.com/guides/</loc><lastmod>2026-12-19</lastmod></url>
@@ -30,13 +30,13 @@
   <url><loc>https://compilm.com/compare/code-made-film-vs-stock-footage/</loc><lastmod>2026-12-14</lastmod></url>
   <url><loc>https://compilm.com/compare/path-tracing-vs-real-time-rendering-for-films/</loc><lastmod>2026-12-13</lastmod></url>
   <url><loc>https://compilm.com/faq/</loc><lastmod>2026-12-19</lastmod></url>
-  <url><loc>https://compilm.com/films/anyway/</loc><lastmod>2026-12-13</lastmod></url>
-  <url><loc>https://compilm.com/films/blink/</loc><lastmod>2026-12-11</lastmod></url>
-  <url><loc>https://compilm.com/films/eyes/</loc><lastmod>2026-12-19</lastmod></url>
-  <url><loc>https://compilm.com/films/four/</loc><lastmod>2026-12-13</lastmod></url>
-  <url><loc>https://compilm.com/films/freefall/</loc><lastmod>2026-12-19</lastmod></url>
-  <url><loc>https://compilm.com/films/satellite/</loc><lastmod>2026-12-11</lastmod></url>
-  <url><loc>https://compilm.com/films/seed/</loc><lastmod>2026-12-11</lastmod></url>
+  <url><loc>https://compilm.com/films/anyway/</loc><lastmod>2026-12-21</lastmod></url>
+  <url><loc>https://compilm.com/films/blink/</loc><lastmod>2026-12-21</lastmod></url>
+  <url><loc>https://compilm.com/films/eyes/</loc><lastmod>2026-12-21</lastmod></url>
+  <url><loc>https://compilm.com/films/four/</loc><lastmod>2026-12-21</lastmod></url>
+  <url><loc>https://compilm.com/films/freefall/</loc><lastmod>2026-12-21</lastmod></url>
+  <url><loc>https://compilm.com/films/satellite/</loc><lastmod>2026-12-21</lastmod></url>
+  <url><loc>https://compilm.com/films/seed/</loc><lastmod>2026-12-21</lastmod></url>
   <url><loc>https://compilm.com/for/ai-agents/</loc><lastmod>2026-12-14</lastmod></url>
   <url><loc>https://compilm.com/for/ai-startups/</loc><lastmod>2026-12-14</lastmod></url>
   <url><loc>https://compilm.com/for/apis/</loc><lastmod>2026-12-14</lastmod></url>

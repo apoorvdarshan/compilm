@@ -6,10 +6,11 @@ section: films
 h1: "blink"
 summary: "A terminal cursor escapes the laptop for one night: 84 seconds, made entirely in code by Claude Opus 5.5 in Python with Blender."
 published: 2026-12-09
-updated: 2026-12-11
+updated: 2026-12-21
 related: [/how/blender-python-film/, /how/cameras-in-code/, /how/rendering-in-cycles/, /blog/introducing-compilm-and-blink/, /work/launch-film/]
-video: W0XzeUd7pP4
-uploaded: "2026-12-09T12:01:34Z"
+video: KIlTt6RtLVk
+released: "2026-12-09T12:01:34Z"
+uploaded: "2026-12-21T07:53:19Z"
 duration: PT1M24S
 image: /images/blink-1920.jpg
 alt: "A glowing white cursor stands on top of a laptop lid at night, with city lights blurred behind a rainy window."
@@ -88,7 +89,7 @@ Cycles then path-traces each frame ([rendering in Cycles](/how/rendering-in-cycl
 
 ## Watch it and read the code
 
-- [Watch blink on YouTube](https://youtu.be/W0XzeUd7pP4)
+- [Watch blink on YouTube](https://youtu.be/KIlTt6RtLVk)
 - [Read the code on GitHub](https://github.com/apoorvdarshan/compilm/tree/main/films/blink)
 
 The code is MIT licensed. To build the film yourself you need Blender 5.3 and ffmpeg, and the sound needs an ElevenLabs API key. The README in the film's folder lists every command, from building the scene to the final encode. If you want to start somewhere, `scene/anim.py` holds the timeline and the choreography, `scene/shots.py` the cameras and `scene/materials.py` every material.

@@ -114,7 +114,7 @@ const FOOTER = `  <footer class="site-footer">
         <li><a href="/blog/">Blog</a></li>
       </ul>
       <ul class="footer-links">
-        <li><a href="https://www.youtube.com/@compilm">YouTube</a></li>
+        <li><a href="https://www.youtube.com/@apoorvdarshan">YouTube</a></li>
         <li><a href="https://www.instagram.com/compilmstudio/">Instagram</a></li>
         <li><a href="https://www.linkedin.com/company/compilm">LinkedIn</a></li>
         <li><a href="https://x.com/compilmstudio">X</a></li>
@@ -152,13 +152,15 @@ const breadcrumbLd = (trail) => ({
   itemListElement: trail.map(([href, label], i) => ({ '@type': 'ListItem', position: i + 1, name: label, item: SITE + href })),
 })
 
+const youtubeUrl = (p) => `https://www.youtube.com/${p.short ? 'shorts/' : 'watch?v='}${p.video}`
+
 function pageLd(p) {
   const out = []
   const base = { '@context': 'https://schema.org', url: SITE + p.path, name: p.h1, description: p.description }
   if (p.section === 'films' && p.video) {
     out.push({
-      ...base, '@type': 'VideoObject', thumbnailUrl: [`${SITE}${p.image}`], uploadDate: p.uploaded,
-      duration: p.duration, embedUrl: `https://www.youtube.com/embed/${p.video}`, contentUrl: `https://www.youtube.com/watch?v=${p.video}`,
+      ...base, '@type': 'VideoObject', thumbnailUrl: [`${SITE}${p.image}`], datePublished: p.published, uploadDate: p.uploaded,
+      duration: p.duration, embedUrl: `https://www.youtube.com/embed/${p.video}`, contentUrl: youtubeUrl(p),
       publisher: { '@type': 'Organization', '@id': ORG_ID, name: 'Compilm', url: `${SITE}/` },
     })
   } else if (p.section === 'work') {
@@ -268,8 +270,9 @@ ${FOOTER}
 const fmtDate = (d) => new Date(`${d}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
 const HUB_BY_PATH = new Map(Object.entries(HUBS).map(([k, h]) => [h.path, { ...h, section: k, summary: h.intro }]))
 
-// The newest film first.
-const filmsOf = (pages) => pages.filter((p) => p.section === 'films').sort((a, b) => String(b.uploaded).localeCompare(String(a.uploaded)))
+// Re-uploading a film must not move it ahead of newer releases.
+const releaseTime = (p) => new Date(p.released ?? p.uploaded).getTime()
+const filmsOf = (pages) => pages.filter((p) => p.section === 'films').sort((a, b) => releaseTime(b) - releaseTime(a))
 const slugOf = (p) => p.path.split('/').filter(Boolean).at(-1)
 
 // Who made each film, in what language and with what: the same facts on the films page and the home page.
@@ -406,6 +409,11 @@ const known = new Set([...byPath.keys(), ...HUB_BY_PATH.keys(), '/', '/work/'])
 for (const p of pages) {
   for (const r of p.related ?? []) if (!known.has(r)) problems.push(`${p.file}: related path ${r} does not exist`)
   if (p.section === 'films' && p.path) {
+    if (!/^[\w-]{11}$/.test(p.video)) problems.push(`${p.file}: invalid YouTube video ID`)
+    if (!Number.isFinite(releaseTime(p)) || !Number.isFinite(Date.parse(p.uploaded))) problems.push(`${p.file}: invalid release or upload date`)
+    if (!p.html.includes(`href="${youtubeUrl(p)}"`) && !p.html.includes(`href="https://youtu.be/${p.video}"`)) {
+      problems.push(`${p.file}: missing YouTube link for the embedded film`)
+    }
     const images = new Set([...p.html.matchAll(/<img src="(\/images\/[^"]+)"/g)].map((m) => m[1]))
     if (p.image) images.add(p.image)
     for (const size of [960, 1920]) for (const ext of ['jpg', 'webp']) images.add(`/images/${slugOf(p)}-${size}.${ext}`)
@@ -453,7 +461,7 @@ const homeFilm = (p, i) => {
           <div><dt>Tech stack</dt><dd>${esc(p.stack)}</dd></div>
         </dl>
         <div class="actions">
-          <a class="button" href="https://www.youtube.com/watch?v=${esc(p.video)}">Watch on YouTube</a>
+          <a class="button" href="${esc(youtubeUrl(p))}">Watch on YouTube</a>
           <a href="${p.path}">About the film</a>
           <a href="${esc(p.code)}">Read the code</a>
         </div>
@@ -473,15 +481,15 @@ const homeFilmCard = (p) => {
           <p class="film-card-text">${esc(p.synopsis)}</p>
           <p class="film-card-meta">${esc(p.length)} · ${esc(p.model)} · ${esc(p.language)}</p>
           <div class="film-card-links">
-            <a href="https://www.youtube.com/watch?v=${esc(p.video)}">Watch</a>
+            <a href="${esc(youtubeUrl(p))}">Watch</a>
             <a href="${esc(p.code)}">Code</a>
           </div>
         </article>`
 }
 const homeFilms = (list) => [homeFilm(list[0], 0), ...(list.length > 1 ? [`      <div class="film-grid">\n${list.slice(1).map(homeFilmCard).join('\n')}\n      </div>`] : [])].join('\n\n')
 const homeFilmLd = (p) => ld({
-  '@context': 'https://schema.org', '@type': 'VideoObject', name: p.h1, description: p.summary, thumbnailUrl: [`${SITE}${p.image}`], uploadDate: p.uploaded, duration: p.duration,
-  url: `https://www.youtube.com/watch?v=${p.video}`, embedUrl: `https://www.youtube.com/embed/${p.video}`, publisher: { '@type': 'Organization', name: 'Compilm', url: `${SITE}/` },
+  '@context': 'https://schema.org', '@type': 'VideoObject', name: p.h1, description: p.summary, thumbnailUrl: [`${SITE}${p.image}`], datePublished: p.published, uploadDate: p.uploaded, duration: p.duration,
+  url: youtubeUrl(p), embedUrl: `https://www.youtube.com/embed/${p.video}`, publisher: { '@type': 'Organization', name: 'Compilm', url: `${SITE}/` },
 })
 // The hand-written pages share the generated header and footer.
 for (const [file, active] of [['index.html', null], ['work/index.html', '/work/'], ['404.html', null]]) {

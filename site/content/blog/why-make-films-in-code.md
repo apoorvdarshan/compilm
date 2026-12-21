@@ -49,4 +49,4 @@ Working this way has real limits, and we'd rather state them plainly.
 
 A launch film has to get the details right: the product's name, the date, the last line on screen. Code is good at details. Text is set from strings, so the name is spelled as written. Timing is in seconds, so a beat can move by a tenth of a second. And when the product changes after launch, the film can change with it.
 
-That's the case for code. To see it in practice, [watch blink](https://youtu.be/W0XzeUd7pP4), then [open the code](https://github.com/apoorvdarshan/compilm/tree/main/films/blink).
+That's the case for code. To see it in practice, [watch blink](https://youtu.be/KIlTt6RtLVk), then [open the code](https://github.com/apoorvdarshan/compilm/tree/main/films/blink).

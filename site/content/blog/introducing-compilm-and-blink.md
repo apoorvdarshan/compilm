@@ -38,7 +38,7 @@ Each of these steps has its own page under [How it's made](/how/), starting with
 
 ## Watch it, read it, build it
 
-- [Watch blink on YouTube](https://youtu.be/W0XzeUd7pP4)
+- [Watch blink on YouTube](https://youtu.be/KIlTt6RtLVk)
 - [Read the code on GitHub](https://github.com/apoorvdarshan/compilm/tree/main/films/blink), MIT licensed
 - The film itself is under [CC BY 4.0](https://github.com/apoorvdarshan/compilm/blob/main/LICENSE-FILMS.md), so you can share and remix it with credit to Compilm
 - [blink's page](/films/blink/), with stills, credits and the technical details

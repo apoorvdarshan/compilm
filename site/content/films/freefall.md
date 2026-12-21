@@ -7,10 +7,12 @@ h1: "Free Fall"
 summary: "Pip has never flown before. The kitten doesn’t know that. A 60-second cartoon in Three.js, with an original orchestral score."
 vertical: true
 published: 2026-12-19
-updated: 2026-12-19
+updated: 2026-12-21
 related: [/films/anyway/, /films/seed/, /how/animation-functions-of-time/, /guides/sound-design-for-launch-videos/]
-video: dfDwRoJUsfs
-uploaded: "2026-12-19T06:47:36Z"
+video: 2-w3-_KNskg
+short: true
+released: "2026-12-19T06:47:36Z"
+uploaded: "2026-12-21T07:53:25Z"
 duration: PT1M1S  # YouTube's reported duration for the 60.000-second master
 image: /images/freefall-1920.jpg
 alt: "Pip, a blue pigeon in a red scarf, flies under a bright sky with a ginger kitten on his back. Beside them is the title Free Fall."
@@ -66,4 +68,4 @@ Listen for three notes on the clarinet: C, F, A. At the wedding, four notes of W
 | Picture | 22 shots, 1,800 frames at 30 fps, 1080 × 1920, 9:16 |
 | Render | WebKit on macOS, 24 samples per frame, encoded with FFmpeg |
 
-[Watch on YouTube](https://www.youtube.com/shorts/dfDwRoJUsfs) · [Get the code, artwork prompts and score](https://github.com/apoorvdarshan/compilm/tree/main/films/freefall)
+[Watch on YouTube](https://www.youtube.com/shorts/2-w3-_KNskg) · [Get the code, artwork prompts and score](https://github.com/apoorvdarshan/compilm/tree/main/films/freefall)

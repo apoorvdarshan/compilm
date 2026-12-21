@@ -1,6 +1,6 @@
 # satellite
 
-**A short film made entirely in code by Claude Opus 5.5.** A [Compilm](../../README.md) film. [Watch it on YouTube](https://youtu.be/w-j8NjaFq3w).
+**A short film made entirely in code by Claude Opus 5.5.** A [Compilm](../../README.md) film. [Watch it on YouTube](https://youtu.be/k1YNxWAPgLI).
 
 A gold-wrapped communications satellite hangs over the night side of the Earth, its dish turned down to the cities,
 the world's radio voices coming up through it. Then the lights go out, one country after another, until the last city

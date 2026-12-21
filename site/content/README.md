@@ -33,8 +33,10 @@ checkout:                                      # package pages only: the Contra 
   text: "One or two sentences above the checkout: what is paid now and what is paid later."
   service: https://contra.com/s/...            # the same package as a Contra service
 # film pages only (all required; the films page and the home page are built from them):
-video: W0XzeUd7pP4                             # YouTube ID
-uploaded: "2026-12-09T12:01:34Z"               # when it went public on YouTube (newest film is listed first)
+video: KIlTt6RtLVk                             # YouTube ID
+uploaded: "2026-12-21T07:53:19Z"               # when the current YouTube video went public
+released: "2026-12-09T12:01:34Z"               # original release for sorting; omit if the same as uploaded
+short: false                                   # optional: true for a YouTube Short
 duration: PT1M24S                              # the film's length, ISO 8601
 image: /images/blink-1920.jpg                  # hero still; also /images/<slug>-960.jpg and both sizes as .webp
 alt: "What the hero still shows"
@@ -110,7 +112,7 @@ Apoorv Darshan. Website https://compilm.com.
 
 **blink** (the first Compilm film):
 - 84 seconds, 24 fps, 2,016 frames, 1920×818 (2.35:1). Made entirely in code by Claude Opus 5.5,
-  directed by Apoorv Darshan. Watch: https://youtu.be/W0XzeUd7pP4. Code (MIT):
+  directed by Apoorv Darshan. Watch: https://youtu.be/KIlTt6RtLVk. Code (MIT):
   https://github.com/apoorvdarshan/compilm/tree/main/films/blink
 - Story: a terminal cursor waits for its programmer to go to bed. Then it pushes out of the laptop screen,
   explores the desk, squeezes out under the window, flies over the city at night and races home before
@@ -129,7 +131,7 @@ Apoorv Darshan. Website https://compilm.com.
 
 **satellite** (the second Compilm film):
 - 86 seconds, 24 fps, 2,064 frames, 1920×818 (2.35:1). Made entirely in code by Claude Opus 5.5,
-  directed by Apoorv Darshan. Watch: https://youtu.be/w-j8NjaFq3w. Code (MIT):
+  directed by Apoorv Darshan. Watch: https://youtu.be/k1YNxWAPgLI. Code (MIT):
   https://github.com/apoorvdarshan/compilm/tree/main/films/satellite
 - Story: a communications satellite hangs over the night side of the Earth, its dish turned down to the cities.
   The lights go out, one country after another, until it is alone. It keeps searching until it passes into the
@@ -144,7 +146,7 @@ Apoorv Darshan. Website https://compilm.com.
 
 **seed** (the third Compilm film):
 - 90 seconds, 24 fps, 2,160 frames, 1920×818 (2.35:1). Made entirely in code by Claude Fable 5.2,
-  directed by Apoorv Darshan. Watch: https://youtu.be/9URHbIkW48c. Code (MIT):
+  directed by Apoorv Darshan. Watch: https://youtu.be/3iQSBcGUUzs. Code (MIT):
   https://github.com/apoorvdarshan/compilm/tree/main/films/seed/three
 - Story: a maple key spins down into a dead city and lands in a crack in the sidewalk. It grows through a
   thousand years of seasons and storms while the city crumbles, until the streets are a forest and a new key
@@ -162,7 +164,7 @@ Apoorv Darshan. Website https://compilm.com.
   `/images/seed/still-1585.jpg`, `/images/seed/still-1880.jpg`.
 **four** (the fourth Compilm film):
 - 60 seconds, 24 fps, 1,440 frames, 1920×818 (2.35:1). Anime horror in Japanese with English subtitles. Made entirely in
-  code by Claude Fable 5.2, directed by Apoorv Darshan. Watch: https://youtu.be/KDLIlA7cDzg. Code (MIT):
+  code by Claude Fable 5.2, directed by Apoorv Darshan. Watch: https://youtu.be/Gvf6IN4pFEA. Code (MIT):
   https://github.com/apoorvdarshan/compilm/tree/main/films/four
 - Story: a girl rides a lift alone at night; the mirror stops copying her and whispers "Don't get off at four"; the doors
   open on four and a voice outside calls in her own voice; at the end there are two of her in the mirror.
@@ -176,7 +178,7 @@ Apoorv Darshan. Website https://compilm.com.
 **…anyway** (the fifth Compilm film):
 - 21 seconds, 30 fps, 630 frames, 1080×1920 (9:16), the first vertical Compilm film: a meme film with original
   characters. Made entirely in code by Claude Opus 5.5, as 82 AI agents working in parallel, directed by Apoorv Darshan.
-  Watch: https://youtu.be/iBwZL4NNGSI. Code (MIT): https://github.com/apoorvdarshan/compilm/tree/main/films/anyway
+  Watch: https://www.youtube.com/shorts/zEweAdBwwMc. Code (MIT): https://github.com/apoorvdarshan/compilm/tree/main/films/anyway
 - Story: a meteor hits a giant ape on a seaside promenade at sunset. A crystal takes hold of him and he powers up like
   an anime hero: a gold aura, lightning, floating cars, hair that spikes up and turns gold. A bored giant lizard flicks him
   out to sea with its tail and says "…anyway." Both monsters are our own designs and have no names; never name or compare
@@ -195,7 +197,7 @@ Apoorv Darshan. Website https://compilm.com.
 
 **Free Fall** (the sixth Compilm original):
 - 60 seconds, 30 fps, 1,800 frames, 1080×1920 (9:16). Directed by Apoorv Darshan. GPT-6.3 Astra Fast worked
-  with twelve parallel AI agents. Watch: https://www.youtube.com/shorts/dfDwRoJUsfs.
+  with twelve parallel AI agents. Watch: https://www.youtube.com/shorts/2-w3-_KNskg.
   Source: https://github.com/apoorvdarshan/compilm/tree/main/films/freefall
 - Story: on his first flight, Pip crashes a wedding, eats a sandwich in mid-air and rescues a kitten.
 - 22 shots in Three.js 0.187.0 and GLSL, with four OpenAI-generated background paintings. WebKit drew each
@@ -207,7 +209,7 @@ Apoorv Darshan. Website https://compilm.com.
 **Eyes** (the seventh Compilm original):
 - 46 seconds, 30 fps, 1,380 frames, 1080×1920 (9:16), stereo, no dialogue, loops. Anime horror with nothing bloody.
   Flashing images at 6.2, 16.9, 25.2 and 35 seconds. Directed by Apoorv Darshan. Claude Fable 5.2 worked with a
-  team of parallel AI agents (twenty in the first wave). Watch: https://www.youtube.com/shorts/7yLATkzsqY4.
+  team of parallel AI agents (twenty in the first wave). Watch: https://www.youtube.com/shorts/WcqhOe35-3s.
   Source: https://github.com/apoorvdarshan/compilm/tree/main/films/eyes
 - Story: a girl scratches an itch in her palm, and an eye opens there and looks at her. Then eyes open on her
   bedroom walls, in the corridor, on a neon street in the rain and across the whole sky. The moon is an eye and
