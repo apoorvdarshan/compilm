@@ -158,35 +158,36 @@ function core(K, o, got) {
 // ---- ready-made copies: data/blanket_<key>.blend holds the objects, data/blanket_<key>.json their names and the pull rows they were animated with.
 // The key covers this source, so editing core() falls back to the slow path until it is baked again:
 //   tools/bk asset blanket --opts '{"bake":true}' --views front --frame 404 --lens 38 --dist 0.5 --z 0.75
-const BAKES = [{ o: { frames: [475, 582] }, pulls: K => { const { fr, CUES } = K.story, S = fr(CUES.rope_snap); return [[475, 1], [S - 1, 1], [S + 2, 0.5], [S + 5, 0], [582, 0]]; } }, // s08
-  { o: { moon: [0, 9, 1.7], elev: 42 }, pulls: () => [] }]; // s06
+const BAKES = { s06: [{ moon: [0, 9, 1.7], elev: 42 }, []], s08: [{ moon: [0, 9, 1.7], elev: 42, frames: [475, 582] }, [[475, 1], [582, 1]]] }; // options, pull rows
 const hashOf = str => { let h = 7; for (let i = 0; i < str.length; i++) h = (Math.imul(h, 31) + str.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
 const keyOf = (K, o) => hashOf(core.toString() + JSON.stringify([o.moon || [0, 9, 1.7], o.elev ?? 50, o.chin ?? 36, o.frames || [301, 420], o.pull ?? null, K.story.CUES.blanket]));
 function load(K, o) {
-  const f = `data/blanket_${keyOf(K, o)}`, { names, rows } = JSON.parse(fs.read(f + '.json')), list = Array.from(K.D.libraries.load(f + '.blend', { objects: names }).objects), by = {};
-  for (const ob of list) { K.link(ob); by[ob.name.replace(/\.\d{3}$/, '')] = ob; } const miss = names.filter(k => !by[k]); if (miss.length) throw Error('missing ' + miss.slice(0, 3));
+  // no file for these frames: take the one with the default frames, same shapes, and write new keys (about 1-3 s)
+  const own = `data/blanket_${keyOf(K, o)}`, foreign = !fs.exists(own + '.json'), f = foreign ? `data/blanket_${keyOf(K, { ...o, frames: undefined })}` : own, { names, rows } = JSON.parse(fs.read(f + '.json')), list = Array.from(K.D.libraries.load(f + '.blend', { objects: names }).objects), by = {};
+  try { for (const ob of list) { K.link(ob); by[ob.name.replace(/\.\d{3}$/, '')] = ob; } const miss = names.filter(k => !by[k]); if (miss.length) throw Error('missing ' + miss.slice(0, 3));
+  if (foreign) for (const ob of list) { ob.animation_data_clear(); if (ob.data && ob.data.shape_keys) ob.data.shape_keys.animation_data_clear(); } } catch (e) { for (const ob of list) K.D.objects.remove(ob, { do_unlink: true }); throw e; } // never leave half a blanket behind
   const pick = p => names.filter(k => new RegExp(`^${p}\\d+$`).test(k)).sort((a, b) => a.slice(p.length) - b.slice(p.length)).map(k => by[k]);
-  return { root: by.blanket, rows, morphs: ['sheet', 'hem', 'pads', 'lotus', 'lotus_c'].map(k => by['blanket_' + k]), beads: pick('blanket_bead'), fishes: pick('blanket_fish').map((r, k) => ({ r, tail: by['blanket_fishtail' + k], k })) };
+  return { root: by.blanket, rows: foreign ? null : rows, morphs: ['sheet', 'hem', 'pads', 'lotus', 'lotus_c'].map(k => by['blanket_' + k]), beads: pick('blanket_bead'), fishes: pick('blanket_fish').map((r, k) => ({ r, tail: by['blanket_fishtail' + k], k })) };
 }
-function make(K, o) { let got = null; try { got = load(K, o); } catch (e) { K.problems.push('blanket, using slow path: ' + String(e.message || e).slice(0, 160)); } return core(K, o, got); }
+function make(K, o) { let got = null; try { got = load(K, o); } catch (e) { K.problems.push('blanket, using slow path: ' + String(e.message || e).slice(0, 160)); } const r = core(K, o, got); if (got && got.rows === null) r.flush(); return r; }
 
-async function bakeAll(K) {
+async function bakeAll(K, which) {
   const D = K.D, say = x => K.problems.push('BAKED ' + x); let t0 = Date.now(), last; const lap = () => { const v = Date.now() - t0; t0 = Date.now(); return v + ' ms'; };
   const all = r => { const out = []; const walk = ob => { out.push(ob); for (const c of ob.children) walk(c); }; walk(r); return out; };
   const look = (r, fs_) => fs_.map(f => { K.scene().frame_set(f); const p = ['blanket_sheet', 'blanket_hem'].map(k => Float32Array.from(bulk.mesh_read({ object: k }).positions)), q = [...r.beads, ...r.fishes.map(x => x.r)].flatMap(b => [...b.location.toArray(), b.scale.x, b.rotation_euler.z]); return [...p, q]; });
   const diff = (a, b) => { let m = 0; a.forEach((x, i) => x.forEach((y, k) => { if (y.length !== b[i][k].length) m = 1e9; else for (let j = 0; j < y.length; j++) m = max(m, abs(y[j] - b[i][k][j])); })); return m.toExponential(1); };
-  for (const { o, pulls } of BAKES) { const [a, b] = o.frames || [301, 420], at = [a + 40, a + 62, a + 75, a + 100], f = `data/blanket_${keyOf(K, o)}`; lap();
-    const r = core(K, o, null); say(`${f} built slowly, ${lap()}`); for (const [x, y] of pulls(K)) r.pull(x, y); r.flush(); say(`pull rows, ${lap()}`);
-    const obs = all(r.root), names = obs.map(x => x.name), want = look(r, at); lap(); const w = await ba.session.save({ path: f + '.blend', copy: true, compress: true });
-    fs.write(f + '.json', JSON.stringify({ names, rows: r.rows(), opts: o, about: 'Ready-made blanket for src/assets/blanket.js: object names in the .blend and the pull rows it is animated with.' })); say(`${w.bytes} bytes, ${lap()}`);
-    const data = obs.map(x => x.data).filter(Boolean); for (const x of obs) D.objects.remove(x, { do_unlink: true }); for (const m of new Set(data)) try { if (!m.users) D.meshes.remove(m); } catch (e) { /* shared mesh already gone */ }
-    const n0 = K.problems.length; lap(); last = make(K, o); for (const [x, y] of pulls(K)) last.pull(x, y); last.flush(); say(`loaded back, ${lap()}${K.problems.length > n0 ? ' BUT SLOW PATH' : ''}, largest difference ${diff(want, look(last, at))} m`);
-    if (b === 582) { lap(); last.pull(b, 1); last.flush(); say(`unbaked pull rows on loaded objects, ${lap()}`); last.pull(b, 0); last.flush(); say(`and back, ${lap()}, largest difference ${diff(want, look(last, at))} m`); for (const x of all(last.root)) D.objects.remove(x, { do_unlink: true }); } }
+  const wipe = r => { const obs = all(r.root), data = obs.map(x => x.data).filter(Boolean); for (const x of obs) D.objects.remove(x, { do_unlink: true }); for (const m of new Set(data)) try { if (!m.users) D.meshes.remove(m); } catch (e) { /* shared mesh already gone */ } };
+  const again = (tag, o, pulls, want, at) => { const n0 = K.problems.length; lap(); const r = make(K, o); for (const [x, y] of pulls) r.pull(x, y); r.flush(); say(`${tag}, ${lap()}${K.problems.length > n0 ? ' BUT SLOW PATH' : ''}` + (want ? `, largest difference ${diff(want, look(r, at))}` : '')); return r; };
+  for (const [shot, [o, pulls]] of Object.entries(BAKES)) { if (which !== true && !which.includes(shot)) continue; if (last) wipe(last);
+    const [a] = o.frames || [301, 420], at = [a + 40, a + 62, a + 75, a + 100], f = `data/blanket_${keyOf(K, o)}`; lap();
+    const r = core(K, o, null); for (const [x, y] of pulls) r.pull(x, y); r.flush(); say(`${shot} ${f} built slowly, ${lap()}`); const names = all(r.root).map(x => x.name), want = look(r, at);
+    lap(); const w = await ba.session.save({ path: f + '.blend', copy: true, compress: true }); fs.write(f + '.json', JSON.stringify({ names, rows: r.rows(), opts: o, about: 'Ready-made blanket for src/assets/blanket.js: object names in the .blend and the pull rows it is animated with.' })); say(`${w.bytes} bytes, ${lap()}`); wipe(r);
+    last = again('loaded back', o, pulls, want, at); if (o.frames) { wipe(last); wipe(again('same shapes, other frames', { ...o, frames: [a, a + 100] }, pulls.map(([x, y]) => [min(x, a + 100), y]))); last = again('loaded again', o, pulls, want, at); } }
   return last;
 }
 
 export async function build(K, o = {}) {
-  const b = o.bake ? await bakeAll(K) : make(K, o);
+  const b = o.bake ? await bakeAll(K, o.bake) : make(K, o);
   if (o.demo || o.bake) { const pond = K.toon(['#7FA9F0', '#B98BE0'], { name: 'blanket_demo_pond', rim: 0.7, rimColor: '#FFB08A' }); K.mesh('blanket_pond', [[-30, -20, 0.004], [30, -20, 0.004], [30, 60, 0.004], [-30, 60, 0.004]], [[0, 1, 2, 3]], pond);
     const m = await K.asset('moon', { halo: false }, b.moonPose); m.root.parent = b.root; if (m.face) m.face(301, { lidL: 1, lidR: 1, mouth: 0.05, smile: 0.8, puff: 0.2, brow: 0, blush: 1 }); }
   return b;

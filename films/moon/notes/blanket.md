@@ -7,10 +7,10 @@ FINAL interface (as in the first note; s06 already matches it): `const b = await
 - Baked for frames 301-420 (`{frames: [a, b]}` to change); `{pull: 1}` = simply tucked in from the first frame, still rippling.
 
 ## Ready-made copies
-`data/blanket_<key>.blend` + `.json`: the finished blanket (meshes, shape keys, materials, keys), one per shot that uses it (s06: elev 42, own gag; s08: frames 475-582 with
-its pull rows). The key covers the source of `core()` and the options. Anything that does not match still works, only slower:
-- other options, or an edited `core()`: "blanket, using slow path" under PROBLEM, built in JavaScript;
-- other `pull` rows on the same options: loaded objects, keys rewritten live. All `pull` calls of a shot are collected and applied once, when the shot's code next awaits or returns.
-  Need it sooner (a `frame_set` in the middle of `build`)? Call `b.flush()`.
-Bake again (update `BAKES` in blanket.js if a shot changed its options or rows): `tools/bk asset blanket --opts '{"bake":true}' --views front --frame 404 --lens 38 --dist 0.5 --z 0.75`
-Calling `asset('blanket', {frames: [475, 582]})` without any `pull` gives s08's rows, not the s06 gag. `.gitignore` skips `*.blend`: add these with `git add -f`.
+`data/blanket_<key>.blend` + `.json`: the finished blanket (meshes, shape keys, materials, keys), one per shot that uses it. s06 and s08 both use elev 42. The key covers the source
+of `core()` and the options, so nothing stale can load. What does not match still works:
+- other `frames` or other `pull` rows, same moon/elev/chin: same shapes from the file, keys rewritten live (1-3 s);
+- other elev/moon/chin, or an edited `core()`: "blanket, using slow path" under PROBLEM, built in JavaScript (10 s or more).
+All `pull` calls of a shot are collected and applied once, when the shot's code next awaits or returns. Need it sooner (a `frame_set` in the middle of `build`)? Call `b.flush()`.
+Bake again (first update `BAKES` in blanket.js if a shot changed): `tools/bk asset blanket --opts '{"bake":["s06","s08"]}' --views front --frame 404 --lens 38 --dist 0.5 --z 0.75`
+`.gitignore` skips `*.blend`: add these with `git add -f`.
