@@ -1,0 +1,7 @@
+look/
+out/
+.blood/
+*.blend
+*.blend1
+sound/stems/*.wav
+data/*.tmp
