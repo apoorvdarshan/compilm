@@ -77,7 +77,7 @@ export async function build(K, opts = {}) {
   if (opts.bake) K.problems.push('info: ' + log.join(', '), 'info: key covers ' + Object.keys(files).join(', ')); (await import('../kit.js')).timings.push(['lane:', log.filter(l => /^(key|live|still|placed)/.test(l)).join(' ')]);
 
   // puddles mirror through screen tracing; no light probe (see notes/water.md)
-  if (opts.mirror !== false) { const ev = scene.eevee; ev.use_raytracing = true; ev.ray_tracing_method = 'SCREEN'; const q = ev.ray_tracing_options; q.resolution_scale = '1'; q.trace_max_roughness = 0.2; q.use_denoise = false; q.screen_trace_quality = 0.5; }
+  if (opts.mirror !== false) { const ev = scene.eevee; ev.use_raytracing = true; ev.ray_tracing_method = 'SCREEN'; const q = ev.ray_tracing_options; q.resolution_scale = '1'; q.trace_max_roughness = 0.2; q.use_denoise = false; q.screen_trace_quality = 0.8; }
   const ctl = controls(K, objs); lap('ready');
   let sky = null; if (opts.sky !== false) { sky = await K.asset('sky', { set: 'village', yaw: 0 }); lap('sky'); const far = await K.asset('distance', { set: 'village' }); lap('distance'); if (!opts.preview) { sky.root.parent = root; far.root.parent = root; } }
   const out = { root, sky, ...ctl, lot: { x: [3, 17], y: [18, 30] } }; Object.defineProperty(out, 'lamps', { get: ctl.list, enumerable: false });
@@ -199,7 +199,7 @@ async function make(K, shot, log, lap, names) {
   let tow = null; try { if (fs.exists('data/tow.json') && fs.exists('data/tow.bin')) tow = K.blood('tow'); } catch (e) { tow = null; } if (tow && !(tow.first > 0 && tow.stride > 6 && tow.f32.length >= tow.stride * 200)) tow = null;
   const moonAt = f => { if (tow) { const n = Math.floor(tow.f32.length / tow.stride), i = clamp(Math.floor((f - tow.first) / (tow.step || 1)), 0, n - 1) * tow.stride; return [tow.f32[i + 5], tow.f32[i + 6]]; } return [56.2 - (clamp(f, 577, 792) - 577) * 0.223, 7.2]; };
   // wires across the lane: pushed up over the moon, then a twang
-  const R = 3.15; for (const w of cross) { let off = 0; for (let f = 570; f <= 800; f++) { const [my, mz] = moonAt(f), d = my - w.y; let v = 0; if (Math.abs(d) < R) { v = Math.max(0, (mz + Math.sqrt(R * R - d * d) - w.z + 0.35) / R); off = f; } else if (off && f - off < 40) v = 0.5 * Math.exp(-(f - off) / 9) * Math.cos((f - off) * 0.95); w.rows.push([f, v]); } key(w.ob.data.shape_keys, 'key_blocks["up"].value', w.rows, 'LINEAR'); }
+  const R = 3.15; for (const w of cross) { let off = 0; for (let f = 570; f <= 800; f++) { const [my, mz] = moonAt(f), d = my - w.y; let v = 0; if (f > 576 && Math.abs(d) < R) { v = Math.max(0, (mz + Math.sqrt(R * R - d * d) - w.z + 0.35) / R); off = f; } else if (off && f - off < 40) v = 0.5 * Math.exp(-(f - off) / 9) * Math.cos((f - off) * 0.95); w.rows.push([f, v]); } key(w.ob.data.shape_keys, 'key_blocks["up"].value', w.rows, 'LINEAR'); }
 
   // ---- lamp posts, rows of paper lanterns, light pools on the ground ---------------------------------------------------------------
   const pool = haloMat('lane_pool', '#FF9E4E', 0.4, true), disc = K.mesh('lamp_pool_m', [[-1, -1, 0], [1, -1, 0], [1, 1, 0], [-1, 1, 0]], [[0, 1, 2, 3]], pool, root); let nd = 0;
@@ -231,6 +231,7 @@ async function make(K, shot, log, lap, names) {
   // ---- slim, weld, then the keys that switch parts off ------------------------------------------------------------------------
   slim(K, tree_(root), bld); mark('slim');
   const gone = weld(K, root, tree_(root), lamps, new Set(wild.map(o => o.name))); mark('weld');
+  const sway = new Set(tree_(root).filter(o => { for (let q = o; q; q = q.parent) if (busy(q)) return true; return false; }).map(o => o.name)), goneNames = new Set(gone.map(o => o.name));
   for (const o of gone) key(o, 'hide_render', [[1, 0], [673, 1], [745, 0]], 'CONSTANT');
 
   // ---- lights play by themselves -------------------------------------------------------------------------------------------------
@@ -239,12 +240,12 @@ async function make(K, shot, log, lap, names) {
 
   // notes for controls(), then everything into one collection of its own
   lamps.forEach((l, i) => { const t = w => [i, l.y.toFixed(3), l.lo, l.hi, l.pop, w].join('|'); for (const o of l.obs) o['lane_lamp'] = t(0); for (const [, w, o] of l.lights) o['lane_lamp'] = t(w); });
-  const [live, still] = names.map(n => D.collections.new(n)); const moves = o => { for (let q = o; q; q = q.parent) if (busy(q)) return true; return false; };
-  const all = tree_(root), solid = all.filter(o => o.type === 'MESH' && !o.hide_render && !moves(o) && !o.children.length && !/^(lane_(?!weld)|tree_)/.test(o.name) && !Array.from(o.keys()).includes('lane_lamp'));
-  const mw = solid.map(o => o.matrix_world.copy()); solid.forEach((o, i) => { o.parent = null; o.matrix_world = mw[i]; }); const isStill = new Set(solid.map(o => o.name));
-  // empties that carry nothing are left behind
-  const need = new Set(['lane_root', root.name]); for (const o of all) if (o.type !== 'EMPTY' && !isStill.has(o.name) && (!o.hide_render || moves(o))) for (let q = o; q; q = q.parent) need.add(q.name);
-  for (const o of all) { for (const c of Array.from(o.users_collection)) c.objects.unlink(o); if (isStill.has(o.name)) still.objects.link(o); else if (need.has(o.name)) live.objects.link(o); } mark(`collected, live ${live.all_objects.length} still ${still.all_objects.length}`);
+  // live: what shots change after loading (lamps, switched-off parts, a few lane_ parts by name). still: all the rest, also what sways by itself.
+  // Parts that move by their own keys keep their chain of parents; the others are cut loose, so empties that carry nothing are left behind.
+  const [live, still] = names.map(n => D.collections.new(n)), all = tree_(root), at = new Map(all.map(o => [o.name, o.matrix_world.copy()])), inLive = new Set([root.name]), inStill = new Set(), chain = new Set();
+  for (const o of all) { if (o === root || o.type === 'EMPTY' || (o.hide_render && !goneNames.has(o.name))) continue; const to = o.type === 'LIGHT' || goneNames.has(o.name) || Array.from(o.keys()).includes('lane_lamp') || /^lane_(poles|wires_long|puddle)/.test(o.name) ? inLive : inStill; to.add(o.name); if (sway.has(o.name)) for (let q = o; q && q.name !== root.name; q = q.parent) { to.add(q.name); chain.add(q.name); } }
+  for (const o of all) { const L = inLive.has(o.name), S = inStill.has(o.name); if ((L || S) && o.name !== root.name) { if (!chain.has(o.name)) { o.parent = L ? root : null; o.matrix_world = at.get(o.name); } else if (!L && o.parent && o.parent.name === root.name) o.parent = null; } }
+  for (const o of all) { const L = inLive.has(o.name), S = inStill.has(o.name); for (const c of Array.from(o.users_collection)) c.objects.unlink(o); if (L) live.objects.link(o); if (S) still.objects.link(o); } mark(`collected, live ${live.all_objects.length} still ${still.all_objects.length}`);
   return [live, still];
 }
 

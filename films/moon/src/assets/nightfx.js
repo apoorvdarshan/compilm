@@ -174,13 +174,13 @@ const make = {
     const c = ob.constraints.new('DAMPED_TRACK'); c.target = cam(K); c.track_axis = 'TRACK_Z'; return { beams: ob };
   },
   dust(K, o, root) {
-    const [x0, x1, y0, y1, z0, z1] = o.area || [-9, 9, -3, 16, 0.6, 7], n = o.count || 90, G = 9, r = rnd(5), a = o.from ?? -12, b = o.to ?? 620, obs = [], mat = material(K, 'nfx_orb'), tint = K.hex(o.color || '#FFC46B'), W = x1 - x0, SG = 12, RG = 7;
+    const [x0, x1, y0, y1, z0, z1] = o.area || [-9, 9, -3, 16, 0.6, 7], n = o.count || 90, G = 9, r = rnd(5), a = o.from ?? -12, b = o.to ?? 620, obs = [], mat = material(K, 'nfx_orb'), tint = K.hex(o.color || '#FFEFB0'), W = x1 - x0, SG = 12, RG = 7;
     for (let g = 0; g < G; g++) { const V = [], F = [], h = Array.from({ length: 8 }, r), m = Math.floor(n / G) + (g < n % G ? 1 : 0);
-      for (let i = 0; i < m; i++) { const c = [(r() - 0.5) * W * 0.35, lerp(y0, y1, r()), lerp(z0, z1, r())], q = lerp(0.025, 0.075, r() ** 2) * (o.size ?? 1), o0 = V.length, id = (u, v) => o0 + 1 + (u - 1) * SG + v % SG; V.push([c[0], c[1], c[2] + q]);
+      for (let i = 0; i < m; i++) { const c = [(r() - 0.5) * W * 0.35, lerp(y0, y1, r()), lerp(z0, z1, r())], q = lerp(0.045, 0.14, r() ** 2) * (o.size ?? 1), o0 = V.length, id = (u, v) => o0 + 1 + (u - 1) * SG + v % SG; V.push([c[0], c[1], c[2] + q]);
         for (let u = 1; u < RG; u++) for (let v = 0; v < SG; v++) { const A = Math.PI * u / RG, B = 2 * Math.PI * v / SG; V.push([c[0] + q * Math.sin(A) * Math.cos(B), c[1] + q * Math.sin(A) * Math.sin(B), c[2] + q * Math.cos(A)]); }
         V.push([c[0], c[1], c[2] - q]); const e = V.length - 1; for (let v = 0; v < SG; v++) { F.push([o0, id(1, v), id(1, v + 1)], [e, id(RG - 1, v + 1), id(RG - 1, v)]); for (let u = 1; u < RG - 1; u++) F.push([id(u, v), id(u + 1, v), id(u + 1, v + 1), id(u, v + 1)]); } }
       const ob = noShadow(K.mesh('nfx_motes' + g, V, F, mat, root)), P = [[], [], [], []], sp = lerp(0.2, 0.5, h[0]);
-      for (let f = a; f <= b; f += 8) { const t = f / 24, u = ((((g + h[1]) / G * W + t * sp) % W) + W) % W; [x0 + u, 0.35 * Math.sin(t * 0.7 + h[2] * 9), 0.4 * Math.sin(t * (0.6 + 0.5 * h[3]) + h[4] * 9), 0.85 * clamp(Math.min(7 * u / W - 0.4, 7 * (1 - u / W) - 0.4), 0, 1) * (0.7 + 0.3 * Math.sin(t * 1.7 + h[5] * 9))].forEach((v, j) => P[j].push([f, v])); }
+      for (let f = a; f <= b; f += 8) { const t = f / 24, u = ((((g + h[1]) / G * W + t * sp) % W) + W) % W; [x0 + u, 0.35 * Math.sin(t * 0.7 + h[2] * 9), 0.4 * Math.sin(t * (0.6 + 0.5 * h[3]) + h[4] * 9), 1.15 * clamp(Math.min(7 * u / W - 0.4, 7 * (1 - u / W) - 0.4), 0, 1) * (0.7 + 0.3 * Math.sin(t * 1.7 + h[5] * 9))].forEach((v, j) => P[j].push([f, v])); }
       ob.color = [tint[0], tint[1], tint[2], 0]; for (let j = 0; j < 3; j++) curve1(K, ob, 'location', j, P[j]); curve1(K, ob, 'color', 3, P[3]); obs.push(ob); }
     return { motes: obs };
   },

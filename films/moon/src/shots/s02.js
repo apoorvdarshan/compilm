@@ -1,6 +1,6 @@
 // s02 (97..168): she putters past a moon asleep in a rice field and leaves. One empty beat. Squeak. The scooter comes back in tail
 // first, her behind it, pushing. She sees the moon and lets go; the scooter rolls on without her. She stares.
-import { stage, evening, lampOn, lerp, smooth } from './s01.js';
+import { stage, evening, lampOn, snore, lerp, smooth } from './s01.js';
 const A = 91, Z = 174;                          // six frames either side of the cut
 const PASS = 119, BRAKE = 138, LET = 158;       // CUES.ride_by, CUES.brake, and the frame she lets go (CUES.back_in 152 = she shows up)
 // Must match the first frame of s03 (positions, road drop, look). Light levels come from evening() in s01.js, shared by s01-s03.
@@ -19,11 +19,13 @@ function roadX(f) {
 
 export async function build(K) {
   const { D } = K;
-  const st = await stage(K, A, Z, { frogScale: 1.5 }), { frog } = st; evening(K, st); // same field, moon, snore and frog as s01 and s03
+  const st = await stage(K, A, Z, { frogScale: 1.5, bubble: 'manual' }), { frog } = st; evening(K, st); // same field, moon, snore and frog as s01 and s03
   if (frog.look) for (const [f, y] of [[A, -0.5], [108, -0.5], [128, 0.5], [146, 0.5], [156, 0.35], [Z, 0.3]]) frog.look(f, y, 0);
   for (const n of ['pd_road', 'pd_marks', 'pd_ground', 'pd_flora', 'pd_pebbles', 'pd_bits', 'waterBank']) { const o = D.objects.get(n); if (o) o.location.z -= S03.drop; }
   { const fl = D.objects.get('pd_flora'); if (fl) fl.location.x -= 0.35; }
-  { const g = D.objects.get('moon_bubble_grp'); if (g) g.location.x += 0.2; }
+  // drool bubble: small and below the mouth. Starts at s01's size, ends at s03's, so neither cut jumps
+  if (st.moon.bubble) for (let f = A; f <= Z; f += 3) st.moon.bubble(f, 0.3 + lerp(0.24, 0.12, smooth((f - 97) / 71)) * (1 - snore(f).fill));
+  { const g = D.objects.get('moon_bubble_grp'); if (g) g.location.x += 0.26; }
 
   // ---- girl and scooter
   const scooter = await K.asset('scooter'), girl = await K.asset('girl');

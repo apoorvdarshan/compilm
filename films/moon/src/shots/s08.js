@@ -1,6 +1,6 @@
 // s08 (481-576): knot, throttle, wheelspin, SNAP, plop. Three quick set-ups cut inside the shot:
-//   A 481-504 she yanks the knot tight, moon asleep behind   B 505-531 low on the scooter: wheels spin, spray, lunge
-//   C 532-576 wide: rope snaps straight, moon stretches like dough, pops out of the mud and sails after her.
+//   A 481-504 she yanks the knot tight, moon asleep behind   B 505-552 the pull: moon left, ONE fat rope, her on the right; the quilt slides
+//   off, the rope sags, snaps dead straight, the moon stretches   C 553-576 plop: it pops out of the mud and sails after her.
 const TAU = Math.PI * 2, deg = d => d * Math.PI / 180;
 const rnd = i => { const x = Math.sin(i * 91.7 + 47.3) * 43758.5453; return x - Math.floor(x); };
 const lerp = (a, b, t) => a + (b - a) * t, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
@@ -17,41 +17,45 @@ function curve(rows) {
 export async function build(K) {
   const { fr, CUES } = K.story, { Vector } = K;
   const F0 = 475, F1 = 582, KNOT = fr(CUES.knot), THR = fr(CUES.throttle), SNAP = fr(CUES.rope_snap), PLOP = fr(CUES.plop); // 491 510 534 553
-  const CB = 505, CC = 532; // first frames of set-ups B and C
+  const CB = 505, CC = PLOP, inB = f => f >= CB && f < CC; // first frames of set-ups B and C
   const frames = Array.from({ length: F1 - F0 + 1 }, (_, i) => F0 + i), bake = fn => frames.map(f => [f, fn(f)]);
   // time only moves forward: s07 0.48, s08 0.48 -> 0.54, s09 0.65
   K.key(K.scene(), '["dusk"]', [[481, 0.48], [576, 0.54]], 'LINEAR'); K.key(K.scene(), '["glow"]', [[481, 0.17], [PLOP, 0.2], [PLOP + 10, 0.27], [576, 0.27]], 'LINEAR');
 
   // ---------------------------------------------------------------- scooter + girl on one carrier, pivoting on the rear wheel. Starts where s05 left it
   const PIV = 0.57, X0 = 0.2, Y0 = 0.3, XS = 4.9, car = K.empty('s08_car');
-  const sx = curve([[F0, X0], [THR - 1, X0], [THR + 2, X0 - 0.1], [THR + 10, X0 - 0.06], [THR + 13, X0 + 0.35], [THR + 16, X0 + 1.2], [THR + 20, X0 + 2.8], [SNAP - 1, XS - 0.25], [SNAP, XS], [SNAP + 2, XS - 0.12], [SNAP + 4, XS - 0.34], [SNAP + 7, XS - 0.26], [SNAP + 12, XS - 0.12], [PLOP - 1, XS + 0.05], [PLOP + 1, XS + 0.7], [PLOP + 4, XS + 2.5], [PLOP + 8, XS + 5], [PLOP + 14, XS + 7], [F1, XS + 8.4]]);
+  const BX = 6.4, BY = -0.92; // where she strains in B: nearer and to the right, clear of moon and rope
+  const bo = curve([[CB, -0.75], [THR - 1, -0.75], [THR + 2, -0.82], [THR + 10, -0.76], [THR + 14, -0.72], [THR + 20, -0.4], [SNAP - 1, -0.02], [SNAP, 0.06], [SNAP + 2, -0.04], [SNAP + 4, -0.2], [SNAP + 7, -0.13], [SNAP + 12, -0.05], [PLOP - 1, 0.06]]), yS = f => inB(f) ? BY : Y0;
+  const sxA = curve([[F0, X0], [THR - 1, X0], [THR + 2, X0 - 0.1], [THR + 10, X0 - 0.06], [THR + 13, X0 + 0.35], [THR + 16, X0 + 1.2], [THR + 20, X0 + 2.8], [SNAP - 1, XS - 0.25], [SNAP, XS], [SNAP + 2, XS - 0.12], [SNAP + 4, XS - 0.34], [SNAP + 7, XS - 0.26], [SNAP + 12, XS - 0.12], [PLOP - 1, XS + 0.05], [PLOP + 1, XS + 0.7], [PLOP + 4, XS + 2.5], [PLOP + 8, XS + 5], [PLOP + 14, XS + 7], [F1, XS + 8.4]]), sx = f => inB(f) ? BX + bo(f) : sxA(f);
   const spin = f => clamp((f - THR) / 3) * (1 - clamp((f - PLOP) / 3)), shake = (f, a) => a * (f % 2 ? 1 : -1);
-  const wheelie = curve([[F0, 0], [THR, 0], [THR + 3, 0.05], [THR + 10, 0.03], [THR + 13, 0.3], [THR + 18, 0.08], [SNAP - 1, 0.02], [SNAP + 2, 0.66], [SNAP + 6, 0.32], [SNAP + 10, 0.44], [SNAP + 15, 0.3], [PLOP - 1, 0.38], [PLOP + 2, 0.5], [PLOP + 7, 0.06], [F1, 0]]);
+  const wheelie = curve([[F0, 0], [THR, 0], [THR + 3, 0.05], [THR + 10, 0.03], [THR + 13, 0.3], [THR + 18, 0.08], [SNAP - 1, 0.02], [SNAP + 2, 0.6], [SNAP + 6, 0.38], [SNAP + 10, 0.48], [SNAP + 15, 0.36], [PLOP - 1, 0.38], [PLOP + 2, 0.5], [PLOP + 7, 0.06], [F1, 0]]);
   const yaw = f => spin(f) * (f < THR + 12 ? 0.12 * Math.sin((f - THR) * 1.05) : f > SNAP ? 0.05 * Math.sin((f - SNAP) * 1.3) : 0);
   const idle = f => f < CB ? 0 : f < THR ? 0.004 : f < THR + 12 ? 0.012 : f > SNAP + 2 && f < PLOP ? 0.012 : 0.004;
-  K.key(car, 'location', bake(f => [sx(f) - PIV, Y0 + 0.03 * spin(f) * Math.sin(f * 0.9), 0.5 + shake(f, idle(f))]), 'LINEAR');
+  K.key(car, 'location', bake(f => [sx(f) - PIV, yS(f) + 0.03 * spin(f) * Math.sin(f * 0.9), 0.5 + shake(f, idle(f))]), 'LINEAR');
   K.key(car, 'rotation_euler', bake(f => [0.05 * yaw(f), -wheelie(f) + shake(f, idle(f) * 0.6), yaw(f)]), 'LINEAR');
   const sc = await K.asset('scooter', {}); sc.root.parent = car; sc.root.location = [PIV, 0, 0];
   if (sc.roll) for (const [f, v] of [[F0, 0], [THR - 1, 0], [THR + 3, 1.6], [THR + 12, 9], [SNAP, 15], [PLOP, 26], [PLOP + 8, 32], [F1, 35]]) sc.roll(f, v);
-  if (sc.light) for (const [f, v] of [[F0, 0.4], [THR - 4, 0.4], [THR - 2, 0.6], [F1, 0.6]]) sc.light(f, v);
+  if (sc.light) for (const [f, v] of [[F0, 0.4], [THR - 4, 0.4], [THR - 2, 0.3], [F1, 0.3]]) sc.light(f, v);
   if (sc.putter) sc.putter(THR - 5, PLOP, 0.006);
+  for (const o of Array.from(K.D.objects)) if (/^sc_(crate|coil|strap)/.test(o.name)) K.key(o, 'hide_render', [[F0 - 2, 0], [CB, 1]], 'CONSTANT'); // the crate has given its rope: off for the pull, a clean silhouette
   if (sc.steer) for (const [f, v] of [[F0, 0.35], [CB - 1, 0.35], [THR - 1, 0], [THR + 4, -0.16], [THR + 8, 0.16], [THR + 12, 0], [F1, 0]]) sc.steer(f, v);
 
   const girl = await K.asset('girl', {}), g = girl.root; g.parent = car;
-  if (girl.pose) for (const [f, n, a] of [[F0, 'tie', 0.05], [KNOT - 12, 'tie', 0.35], [KNOT - 8, 'tie', 0], [KNOT - 5, 'tie', 0.35], [KNOT - 2, 'tie', 0], [KNOT + 1, 'tie', 1], [KNOT + 5, 'tie', 0.8], [CB - 1, 'tie', 0.9], [CB, 'ride', 0.2], [THR - 2, 'ride', 0.1], [THR + 2, 'lean', 0.7], [THR + 10, 'lean', 1], [THR + 13, 'ride', 0], [THR + 18, 'lean', 1], [SNAP - 1, 'lean', 1], [SNAP + 2, 'ride', 0], [SNAP + 6, 'lean', 0.6], [SNAP + 12, 'lean', 1], [PLOP - 1, 'lean', 1], [PLOP + 2, 'ride', 0], [F1, 'ride', 0.3]]) girl.pose(f, n, a);
-  if (girl.look) for (const [f, y, p] of [[F0, 0, 0.05], [KNOT + 1, -0.1, 0.1], [KNOT + 6, 0.95, 0.35], [CB - 1, 0.95, 0.35], [CB, -0.35, 0.05], [THR - 1, -0.35, 0.05], [THR + 2, -0.1, 0.1], [SNAP - 1, 0, 0.1], [SNAP + 2, -0.2, 0.55], [SNAP + 6, -0.25, 0.05], [PLOP - 1, -0.25, 0.1], [PLOP + 2, -0.2, 0.5], [F1, 0, 0.2]]) girl.look(f, y, p);
+  if (girl.pose) for (const [f, n, a] of [[F0, 'tie', 0.05], [KNOT - 12, 'tie', 0.35], [KNOT - 8, 'tie', 0], [KNOT - 5, 'tie', 0.35], [KNOT - 2, 'tie', 0], [KNOT + 1, 'tie', 1], [KNOT + 5, 'tie', 0.8], [CB - 1, 'tie', 0.9], [CB, 'ride', 0.2], [THR - 2, 'ride', 0.1], [THR + 2, 'lean', 0.7], [THR + 10, 'lean', 1], [SNAP - 1, 'lean', 1], [SNAP + 1, 'ride', 0.6], [SNAP + 4, 'lean', 1], [SNAP + 9, 'lean', 0.75], [SNAP + 13, 'lean', 1], [PLOP - 1, 'lean', 1], [PLOP + 2, 'ride', 0], [F1, 'ride', 0.3]]) girl.pose(f, n, a);
+  if (girl.look) for (const [f, y, p] of [[F0, 0, 0.05], [KNOT + 1, -0.1, 0.1], [KNOT + 6, 0.95, 0.35], [CB - 1, 0.95, 0.35], [CB, -0.35, 0.05], [THR - 1, -0.35, 0.05], [THR + 2, -0.1, 0.1], [SNAP - 1, -0.3, 0.05], [SNAP + 1, -0.3, 0.3], [SNAP + 5, -0.45, 0], [PLOP - 1, -0.45, 0.05], [PLOP + 2, -0.2, 0.5], [F1, 0, 0.2]]) girl.look(f, y, p);
   if (girl.face) for (const [f, v] of [[F0, { mouth: 'flat', eyes: 'dot', brow: -0.4 }], [KNOT, { mouth: 'flat', eyes: 'shut', brow: -1 }], [KNOT + 6, { mouth: 'smile', eyes: 'dot', brow: 0.4 }], [CB, { mouth: 'flat', eyes: 'dot', brow: -1 }], [SNAP, { mouth: 'open', eyes: 'dot', brow: 1 }], [SNAP + 5, { mouth: 'flat', eyes: 'shut', brow: -1 }], [PLOP, { mouth: 'open', eyes: 'dot', brow: 1 }]]) girl.face(f, v);
 
   // ---------------------------------------------------------------- moon: outer empty stretches along `dir`, inner one undoes the rotation
   const outer = K.empty('s08_stretch'), inner = K.empty('s08_unstretch', outer);
-  const mpos = curve([[F0, [0, 9, 1.71]], [SNAP, [0, 9, 1.71]], [SNAP + 2, [0.4, 8.6, 1.9]], [SNAP + 5, [0.12, 8.88, 1.76]], [SNAP + 11, [0.4, 8.6, 2.0]], [PLOP - 1, [0.85, 8.15, 2.35]], [PLOP + 1, [1.05, 7.95, 4.0]], [PLOP + 4, [1.3, 7.7, 6.4]], [PLOP + 9, [1.7, 7.3, 7.6]], [PLOP + 15, [2.4, 6.7, 7.1]], [PLOP + 23, [3.6, 5.8, 6.3]], [F1, [4.6, 5.2, 6.1]]]);
+  const mposB = curve([[F0, [0, 9, 1.71]], [SNAP, [0, 9, 1.71]], [SNAP + 2, [0.26, 8.78, 1.85]], [SNAP + 5, [0.08, 8.93, 1.74]], [SNAP + 11, [0.24, 8.8, 1.95]], [PLOP - 1, [0.45, 8.6, 2.25]]]), mstB = curve([[F0, 1], [SNAP, 1], [SNAP + 2, 1.14], [SNAP + 5, 0.98], [SNAP + 11, 1.09], [PLOP - 1, 1.2]]);
+  const mposC = curve([[F0, [0, 9, 1.71]], [SNAP, [0, 9, 1.71]], [SNAP + 2, [0.4, 8.6, 1.9]], [SNAP + 5, [0.12, 8.88, 1.76]], [SNAP + 11, [0.4, 8.6, 2.0]], [PLOP - 1, [0.85, 8.15, 2.35]], [PLOP + 1, [1.05, 7.95, 4.0]], [PLOP + 4, [1.3, 7.7, 6.4]], [PLOP + 9, [1.7, 7.3, 7.6]], [PLOP + 15, [2.4, 6.7, 7.1]], [PLOP + 23, [3.6, 5.8, 6.3]], [F1, [4.6, 5.2, 6.1]]]), mpos = f => f < CC ? mposB(f) : mposC(f);
   const breath = f => Math.sin((f - F0) / 40 * TAU) * (1 - clamp((f - SNAP) / 2));
-  const mrot = curve([[F0, [-50, 1, 0]], [SNAP, [-50, 1, 0]], [SNAP + 2, [-42, 9, 13]], [SNAP + 6, [-49, 3, 9]], [PLOP - 1, [-36, 13, 22]], [PLOP + 5, [-18, -9, 28]], [PLOP + 12, [-7, 15, 30]], [PLOP + 20, [-16, -4, 32]], [F1, [-14, 2, 32]]]); // starts tucked in, as s06 leaves it
-  const mst = curve([[F0, 1], [SNAP, 1], [SNAP + 2, 1.2], [SNAP + 5, 0.98], [SNAP + 11, 1.12], [PLOP - 1, 1.32], [PLOP + 1, 1.36], [PLOP + 5, 0.8], [PLOP + 9, 1.14], [PLOP + 13, 0.93], [PLOP + 17, 1.04], [F1, 1]]);
+  const mrot = curve([[F0, [-42, 1, 0]], [CB - 1, [-42, 1, 0]], [CB, [-42, 1, 9]], [SNAP, [-42, 1, 9]], [SNAP + 2, [-34, 8, 15]], [SNAP + 6, [-42, 3, 12]], [PLOP - 1, [-36, 13, 22]], [PLOP + 5, [-18, -9, 28]], [PLOP + 12, [-7, 15, 30]], [PLOP + 20, [-16, -4, 32]], [F1, [-14, 2, 32]]]); // starts tucked in, as s06 leaves it
+  const mstC = curve([[F0, 1], [SNAP, 1], [SNAP + 2, 1.2], [SNAP + 5, 0.98], [SNAP + 11, 1.12], [PLOP - 1, 1.32], [PLOP + 1, 1.36], [PLOP + 5, 0.8], [PLOP + 9, 1.14], [PLOP + 13, 0.93], [PLOP + 17, 1.04], [F1, 1]]), mst = f => f < CC ? mstB(f) : mstC(f);
   const up = curve([[F0, 0], [PLOP - 1, 0], [PLOP + 2, 1], [F1, 1]]); // pull direction swings from along the rope to straight up
   K.key(outer, 'location', bake(f => { const p = mpos(f); return [p[0], p[1], p[2] + 0.05 * breath(f)]; }), 'LINEAR');
   const RO = [], RI = [], RS = []; outer.rotation_mode = 'QUATERNION'; inner.rotation_mode = 'QUATERNION';
-  for (const f of frames) { const p = mpos(f), h = [sx(f) - 0.9, Y0, 0.83], u = up(f), d = Vector([(h[0] - p[0]) * (1 - u), (h[1] - p[1]) * (1 - u), lerp(h[2] - p[2] + 2.2, 10, u)]);
+  for (const f of frames) { const p = mpos(f), h = [sx(f) - 0.9, yS(f), 0.83], u = up(f), d = Vector([(h[0] - p[0]) * (1 - u), (h[1] - p[1]) * (1 - u), lerp(h[2] - p[2] + 2.2, 10, u)]);
     const q = d.to_track_quat('X', 'Z'), s = f < SNAP ? 1 + 0.012 * breath(f) : mst(f) + (f > SNAP + 5 && f < PLOP ? shake(f, 0.008) : 0), qi = q.conjugated();
     const sg = RO.length && RO[RO.length - 1][1].reduce((a, v, i) => a + v * [q.w, q.x, q.y, q.z][i], 0) < 0 ? -1 : 1;
     RO.push([f, [q.w * sg, q.x * sg, q.y * sg, q.z * sg]]); RI.push([f, [qi.w * sg, qi.x * sg, qi.y * sg, qi.z * sg]]); RS.push([f, [s, 1 / Math.sqrt(s), 1 / Math.sqrt(s)]]); }
@@ -76,8 +80,22 @@ export async function build(K) {
       R[k].push([f, [0, 0.35, 0.7, 1, 1, 1, 1].map((t, i) => { const h = Math.max(0, i - 3); return [hitchW[0] - 0.04 + d[0] * t - [0, 0.05, 0.07, 0.06][h], hitchW[1] + d[1] * t + 0.01 * h, hitchW[2] + d[2] * t - (i === 1 || i === 2 ? sag : 0) - [0, 0.03, 0.12, 0.24][h]]; })]); }); }
     R.forEach((r, k) => { const t = K.tube('s08_end' + k, r[0][1], 0.03, K.toon('rope', { rim: 0.2 })); r[0][1].forEach((_, i) => K.key(t.data, `splines[0].points[${i}].co`, r.map(([f, q]) => [f, [...q[i], 1]]), 'LINEAR')); K.key(t, 'hide_render', [[F0 - 2, 0], [LET, 1]], 'CONSTANT'); }); }
   // Blood's rope, glued to hitch and moon. The knot starts fat and loose, cinches on the cue
+  // (Blood's rope with its bow is seen in A and from the plop on; the pull has its own, below)
   const rope = await K.asset('rope', { data: 'rope_s08', from: sc.sockets?.hitch, to: moon.sockets?.tie, moon: moon.root });
   if (rope.hitch) K.key(rope.hitch.root, 'scale', [[F0, 1.15], [KNOT - 6, 1.3], [KNOT - 3, 1.1], [KNOT - 1, 1.25], [KNOT + 1, 0.48], [KNOT + 3, 0.85], [KNOT + 6, 0.62], [KNOT + 8, 0.68], [F1, 0.68]].map(([f, v]) => [f, [v, v, v]]));
+  const tree = roots => { const out = [], walk = o => { if (!out.includes(o)) { out.push(o); for (const k of o.children) walk(k); } }; roots.filter(Boolean).forEach(walk); return out; };
+  const showOnly = (roots, rows) => { for (const o of tree(roots)) if (!o.hide_render) K.key(o, 'hide_render', rows, 'CONSTANT'); };
+  showOnly([rope.root, rope.hitch?.root, rope.bow?.root], [[F0 - 2, 0], [CB, 1], [CC, 0]]);
+  // the pull: one fat rope from where it leaves the water, on the moon's right side, through empty air to the hitch.
+  // Same three-strand rope asset, fed with our own forty points: a lazy sag until the snap, then a ruler with a twang.
+  const entry = K.empty('s08_entry'), entryAt = f => { const m = mposB(Math.min(f, CC - 1)), u = clamp((f - SNAP) / (CC - SNAP)); return [m[0] + 2.45 - 0.25 * u, m[1] - 1.3 + 0.1 * u, 0.08 + 0.22 * u]; };
+  K.key(entry, 'location', bake(entryAt), 'LINEAR');
+  const N = 40, pts = new Float32Array(frames.length * N * 3), slack = curve([[F0, 1.5], [CB, 1.45], [THR, 1.4], [THR + 14, 1.25], [THR + 20, 0.8], [SNAP - 2, 0.28], [SNAP, 0], [F1, 0]]), ground = y => (y < 1.6 ? 0.5 : y < 2.6 ? lerp(0.5, 0.0, y - 1.6) : 0) + 0.09;
+  frames.forEach((f, k) => { const w = wheelie(f), a = [sx(f) - PIV - 0.3 * Math.cos(w) - 0.33 * Math.sin(w), yS(f), 0.5 - 0.3 * Math.sin(w) + 0.33 * Math.cos(w)], b = entryAt(f), sg = slack(f), tw = f >= SNAP ? 0.42 * Math.exp(-(f - SNAP) / 5.5) * Math.cos((f - SNAP) * Math.PI / 2 + 0.5) : 0;
+    for (let i = 0; i < N; i++) { const t = i / (N - 1), bow = 4 * t * (1 - t), wig = f < SNAP ? 0.05 * sg * Math.sin(f * 0.8 - t * 9) * bow : 0, x = lerp(a[0], b[0], t) - 0.35 * sg * bow * (1 - t), y = lerp(a[1], b[1], t); let z = lerp(a[2], b[2], t) - sg * 0.95 * bow + wig + tw * Math.sin(Math.PI * t) + 0.35 * tw * Math.sin(3 * Math.PI * t);
+      if (f < SNAP && t > 0.02 && t < 0.98) z = Math.max(z, ground(y)); pts.set([x, y, z], (k * N + i) * 3); } });
+  let pull = null; try { const m = await import('../assets/rope.js'); pull = await m.build({ ...K, blood: () => ({ first: F0, frames: frames.length, stride: 120, step: 1, length: 8, tension: [0], f32: pts }) }, { from: sc.sockets.hitch, to: entry, radius: 0.09, ink: 0.022, bow: false, knotRadius: 0.05, twist: 0.8 }); } catch (e) { K.problems.push('s08 rope: ' + String(e.message || e).slice(0, 200)); }
+  if (pull) showOnly([pull.root, pull.hitch?.root], [[F0 - 2, 1], [CB, 0], [CC, 1]]);
 
   // the frog, still on top since s04: rides the pop, runs out of moon, drops back into the pond without comment
   const frog = await K.asset('frog', {}), OFF = PLOP + 5, topOf = f => { const p = mpos(f); return [p[0], p[1], p[2] + 2.9 / Math.sqrt(f < SNAP ? 1 : f < PLOP ? mst(f) : 1 / mst(f))]; }, o0 = topOf(OFF);
@@ -89,8 +107,10 @@ export async function build(K) {
   // ---------------------------------------------------------------- the location
   const set = await K.asset('paddy_set', { shot: 's08' });
   if (set.water && set.water.contact) for (const [f, a] of [[F0, 1], [PLOP, 1], [F1, 1]]) set.water.contact(f, 0, 9, 2.47, a);
-  const bl = await K.asset('blanket', { frames: [F0, F1] });
-  if (bl.pull) for (const [f, v] of [[F0, 1], [SNAP - 1, 1], [SNAP + 2, 0.5], [SNAP + 5, 0], [F1, 0]]) bl.pull(f, v);
+  // quilt: its own beat. A small slip, a wait, then the whole thing slides down off the moon into the pond, still a quilt, gone by 525
+  const bl = await K.asset('blanket', { moon: [0, 9, 1.7], elev: 42, frames: [F0, F1] }); if (bl.pull) for (const f of [F0, F1]) bl.pull(f, 1);
+  K.key(bl.root, 'location', [[F0, [0, 0, 0]], [CB + 1, [0, 0, 0]], [CB + 4, [0, -0.12, -0.38]], [CB + 6, [0, -0.1, -0.3]], [CB + 9, [0, -0.12, -0.36]], [CB + 14, [0, -0.35, -1.7]], [CB + 19, [0, -0.6, -3.5]], [F1, [0, -0.6, -3.5]]]);
+  for (const o of tree([bl.root])) if (!o.hide_render) K.key(o, 'hide_render', [[F0 - 2, 0], [CB + 20, 1]], 'CONSTANT');
 
   // ---------------------------------------------------------------- light: the rig of s03 with its gold cooled to rose for this later dusk, scaled to a moon of radius 3 and turned with each set-up's camera
   const { D } = K, sky = set.sky; if (sky && sky.front) { try { sky.front.data.driver_remove('energy'); } catch (e) { /* no driver */ } sky.front.data.energy = 0.14; }
@@ -98,11 +118,14 @@ export async function build(K) {
   const rig = (name, at, turn) => { const e = K.empty(name); K.key(e, 'location', bake(at), 'LINEAR'); K.key(e, 'rotation_euler', [[F0, turn[0]], [CB, turn[1]], [CC, turn[2]]].map(([f, d]) => [f, [0, 0, deg(d)]]), 'CONSTANT'); return e; };
   const cool = (l, a, b) => K.key(l.data, 'color', [[481, K.hex(a).slice(0, 3)], [576, K.hex(b).slice(0, 3)]], 'LINEAR');
   const lampOn = (name, loc, energy, [color, late], roots, parent) => { const l = K.lamp(name, loc, { energy, color, size: 1 }, parent); if (late) cool(l, color, late); l.data.use_shadow = false; l.data.specular_factor = 0; const c = D.collections.new(name + '_on'), walk = o => { c.objects.link(o); for (const k of o.children) walk(k); }; roots.forEach(walk); l.light_linking.receiver_collection = c; return l; };
-  const mRig = rig('s08_rigM', f => mpos(f), [-2, 5, 12]), hRig = rig('s08_rigH', f => [sx(f), Y0, 0.5], [0, 18, 0]), M = [moon.root], her = [g, sc.root];
+  const mRig = rig('s08_rigM', f => mpos(f), [-2, 18, 12]), hRig = rig('s08_rigH', f => [sx(f), yS(f), 0.5], [0, -10, 0]), M = [moon.root], her = [g, sc.root];
   lampOn('s08_form', [5.8, 5.9, 5.1], 6600, ['#FFBE7A', '#FFAEA6'], M, mRig); lampOn('s08_gold', [-1, 8.1, 4.8], 35700, ['#FF9C4E', '#FF8AA6'], M, mRig); lampOn('s08_lilac', [-6.4, -7.1, -5.8], 6400, ['#2A00FF'], M, mRig);
   lampOn('s08_kick', [3.2, -4.4, 2.55], 340, ['#FFD0B8', '#FFC6CE'], her, hRig); lampOn('s08_edgeS', [0.5, 2.55, 2.25], 1500, ['#FFA25E', '#FF92B0'], [sc.root], hRig);
   if (!frog.standin) { const fRig = K.empty('s08_rigF'); K.key(fRig, 'location', bake(f => { const t = Math.max(0, f - OFF) / 24, q = topOf(Math.min(f, OFF)); return [q[0] - 4.2 * t, q[1] - 2.5 * t, q[2] + 5.5 * t - 11 * t * t]; }), 'LINEAR'); lampOn('s08_frog', [2.5, -2.6, 1.5], 555, ['#FFE0B4', '#FFD2D2'], [frog.root], fRig); lampOn('s08_frogEdge', [1.2, 1.7, 1.3], 1600, ['#FFA25E', '#FF92B0'], [frog.root], fRig); }
   const eg = lampOn('s08_edge', [0.6, 2.2, 2.45], 3200, ['#FFA25E', '#FF92B0'], [g], hRig); K.key(eg, 'location', [[F0, [-0.35, 2.2, 2.45]], [CB, [0.6, 2.2, 2.45]]], 'CONSTANT');
+
+  lampOn('s08_quilt', [-5, -3, 8], 1050, ['#FFE3D0', '#FFD9DC'], [bl.root], null); // as in s06: the quilt stays glossy with the front key down
+  if (pull) lampOn('s08_ropeKey', [3.6, -3.4, 7.5], 1500, ['#FFEBD2', '#FFE2D2'], [pull.root, pull.hitch && pull.hitch.root].filter(Boolean), null);
 
   // ---------------------------------------------------------------- effects, all drawn shapes
   const hideOutside = (ob, a, b) => K.key(ob, 'hide_render', [[F0 - 2, 1], [a, 0], [b, 1]], 'CONSTANT');
@@ -118,20 +141,16 @@ export async function build(K) {
   const puff = (n, f0, p, v, r, life) => { const ob = inst(n, protoP), at = u => [p[0] + v[0] * (1 - (1 - u) ** 2), p[1] + v[1] * (1 - (1 - u) ** 2), p[2] + v[2] * u]; K.key(ob, 'location', [0, 0.3, 0.65, 1].map(u => [f0 + life * u, at(u)]), 'LINEAR');
     K.key(ob, 'scale', [[f0, [0.02, 0.02, 0.02]], [f0 + life * 0.3, [r, r, r * 0.9]], [f0 + life * 0.6, [r * 0.95, r * 0.95, r * 0.85]], [f0 + life, [0.01, 0.01, 0.01]]]); hideOutside(ob, f0, f0 + life); };
   // rear wheel: spray and dust, first while it spins on the spot, then while it strains on the taut rope
-  const wheel = f => [sx(f) - 0.7, Y0, 0.56]; let id = 0;
-  for (let f = THR; f < PLOP - 4; f++) { const strain = f >= SNAP + 3, live = f < THR + 14 || strain; if (!live) continue;
-    for (let j = 0; j < (strain ? 2 : 4); j++) { const i = id++, w = wheel(f); fling('s08_sp' + i, f, [w[0], w[1] + (rnd(i) - 0.5) * 0.12, w[2]], [-(1.8 + 2.8 * rnd(i + 300)), 1.4 * (rnd(i + 600) - 0.45), (2.6 + 3.4 * rnd(i + 900)) * (strain ? 0.5 : 1)], 0.03 + 0.065 * rnd(i + 1200) ** 1.6, 0.5); }
-    if (!strain || f % 2) { const i = id++, w = wheel(f); puff('s08_pf' + i, f, [w[0] - 0.05, w[1] + 0.12 * (rnd(i) - 0.5), 0.6], [-(0.7 + 1.0 * rnd(i + 50)), 0.5 * (rnd(i + 70) - 0.4), 0.12 + 0.4 * rnd(i + 90)], (0.1 + 0.13 * rnd(i + 110)) * (strain ? 0.75 : 1), 11); } }
-  // SNAP: water shaken off the rope along its whole length
-  for (let i = 0; i < 26; i++) { const t = 0.06 + 0.8 * i / 26; fling('s08_tw' + i, SNAP + (i % 2), [lerp(XS - 0.87, 0.3, t), lerp(Y0, 6.4, t), lerp(0.85, 0.6, t)], [1.6 * (rnd(i + 40) - 0.5), 1.6 * (rnd(i + 41) - 0.5), 1 + 2.6 * rnd(i + 42)], 0.045 + 0.05 * rnd(i + 43), 0.02); }
-  // impact strokes round the hitch, flat to the camera, five frames
-  { const v = [], q = []; for (let i = 0; i < 9; i++) { const a = TAU * (i + 0.3 * rnd(i + 9)) / 9, r0 = 0.42, r1 = 0.75 + 0.4 * rnd(i + 17), w = 0.035, c = Math.cos(a), n = Math.sin(a), o = v.length; v.push([c * r0, n * r0, 0], [c * (r0 + 0.12) - n * w, n * (r0 + 0.12) + c * w, 0], [c * r1, n * r1, 0], [c * (r0 + 0.12) + n * w, n * (r0 + 0.12) - c * w, 0]); q.push([o, o + 1, o + 2, o + 3]); }
-    const ob = K.mesh('s08_bang', v, q, K.glowMat('#FFFBEA', 1.1, 's08_bang')), h = [XS - 0.95, Y0, 0.95], to = Vector([3.9 - h[0], -8.6 - h[1], 3.1 - h[2]]).normalized(); ob.location = [h[0] + to.x * 0.8, h[1] + to.y * 0.8, h[2] + to.z * 0.8]; ob.rotation_euler = to.to_track_quat('Z', 'Y').to_euler(); ob.visible_shadow = false;
-    K.key(ob, 'scale', [[SNAP, 0.3], [SNAP + 1, 0.7], [SNAP + 3, 0.88], [SNAP + 5, 0.95]].map(([f, k]) => [f, [k, k, k]]), 'LINEAR'); hideOutside(ob, SNAP, SNAP + 5); }
+  const wheel = f => [sx(f) - 0.66, yS(f), 0.55]; let id = 0;
+  for (let f = THR; f < PLOP - 3; f++) { const w = wheel(f);
+    for (let j = 0; j < 3; j++) { const i = id++; fling('s08_sp' + i, f, [w[0], w[1] + (rnd(i) - 0.5) * 0.12, w[2]], [-(1.0 + 2.0 * rnd(i + 300)), -0.9 * rnd(i + 600), 0.9 + 1.5 * rnd(i + 900)], 0.025 + 0.045 * rnd(i + 1200) ** 1.6, 0.5); }
+    if (f % 2 === 0) { const i = id++; puff('s08_pf' + i, f, [w[0] - 0.05, w[1] + 0.1 * (rnd(i) - 0.5), 0.58], [-(0.5 + 0.6 * rnd(i + 50)), -0.35 * rnd(i + 70), 0.06 + 0.14 * rnd(i + 90)], 0.09 + 0.08 * rnd(i + 110), 10); } }
+  // SNAP: a few drops shaken off the far half of the rope
+  for (let i = 0; i < 9; i++) { const t = 0.4 + 0.5 * i / 9, a = [BX - 0.95, BY, 0.9], b = entryAt(SNAP); fling('s08_tw' + i, SNAP + (i % 3), [0, 1, 2].map(k => lerp(a[k], b[k], t)), [0.5 * (rnd(i + 40) - 0.5), 0.5 * (rnd(i + 41) - 0.5), 0.8 + 1.4 * rnd(i + 42)], 0.045 + 0.035 * rnd(i + 43), 0.02); }
   // the mud will not let go: a skirt of pond clings to the moon, stretches, then tears into a crown
   const water = K.toon(['#FFF6FA', '#AFCBFA'], { name: 's08_water', at: 0.12, rim: 0.35, rimColor: '#FFE3F0', nightTint: 0.12, soft: 0.1 });
   const lathe = (n, seg, ringsN, fn, mat) => { const v = [], q = []; for (let r = 0; r <= ringsN; r++) for (let j = 0; j < seg; j++) v.push(fn(r / ringsN, TAU * j / seg)); for (let r = 0; r < ringsN; r++) for (let j = 0; j < seg; j++) { const b = (j + 1) % seg; q.push([r * seg + j, r * seg + b, (r + 1) * seg + b, (r + 1) * seg + j]); } return K.mesh(n, v, q, mat); };
-  const skirt = lathe('s08_skirt', 72, 8, (t, a) => { const r = 2.35 + 1.5 * (1 - t) ** 2.4 + 0.05 * Math.sin(a * 9) * t; return [Math.cos(a) * r, Math.sin(a) * r, t * (1 + 0.12 * Math.sin(a * 7 + 1))]; }, water);
+  const skirt = lathe('s08_skirt', 72, 8, (t, a) => { const r = 2.35 + 0.7 * (1 - t) ** 2.4 + 0.05 * Math.sin(a * 9) * t; return [Math.cos(a) * r, Math.sin(a) * r, t * (1 + 0.12 * Math.sin(a * 7 + 1))]; }, water);
   K.key(skirt, 'location', bake(f => { const p = mpos(Math.min(f, PLOP - 1)); return [p[0] * 0.8, 9 + (p[1] - 9) * 0.8, 0.02]; }), 'LINEAR'); K.key(skirt, 'scale', [[SNAP, [0.98, 0.98, 0.01]], [SNAP + 2, [1, 1, 0.45]], [SNAP + 5, [1, 1, 0.15]], [SNAP + 11, [1.01, 1.01, 0.6]], [PLOP - 1, [0.98, 0.98, 1.25]], [PLOP + 1, [0.8, 0.8, 1.9]]]); hideOutside(skirt, SNAP, PLOP + 1);
   const C = [0.6, 8.4, 0.02];
   // crown: round fat tongues, each with a bead riding on its tip
@@ -147,15 +166,16 @@ export async function build(K) {
   for (let i = 0; i < 64; i++) { const a = TAU * (i + rnd(i + 5)) / 64, h = 1.5 + 4 * rnd(i + 80), r = 1.4 + 0.9 * rnd(i + 120); fling('s08_pl' + i, PLOP + (i % 3), [C[0] + Math.cos(a) * r, C[1] + Math.sin(a) * r, 0.3], [Math.cos(a) * h, Math.sin(a) * h, 6 + 6.5 * rnd(i + 160)], 0.07 + 0.17 * rnd(i + 200) ** 2, 0.02); }
   for (let i = 0; i < 30; i++) { const f = PLOP + 3 + Math.floor(i * 0.9), p = mpos(f), a = TAU * rnd(i + 400), r = 1.7 * rnd(i + 420); fling('s08_dr' + i, f, [p[0] + Math.cos(a) * r, p[1] + Math.sin(a) * r, p[2] - 2.6], [0, 0, -0.5], 0.06 + 0.07 * rnd(i + 440), 0.02); } // dripping off its bottom
   const foam = K.glowMat('#FFF3F6', 1, 's08_foam');
-  const ring = (i, f0, r0, r1, life, w) => { const v = [], q = [], n = 96; for (let j = 0; j < n; j++) { const a = TAU * j / n, k = 1 + 0.015 * Math.sin(a * 5 + i * 2), th = w * (0.65 + 0.35 * Math.sin(a * 3 + i)); v.push([Math.cos(a) * k, Math.sin(a) * k, 0], [Math.cos(a) * (k - th), Math.sin(a) * (k - th), 0]); } for (let j = 0; j < n; j++) { const b = (j + 1) % n; q.push([2 * j, 2 * b, 2 * b + 1, 2 * j + 1]); }
-    const ob = K.mesh('s08_ring' + i, v, q, foam); ob.location = [C[0], C[1], 0.03 + 0.004 * i]; K.key(ob, 'scale', [0, 0.25, 0.5, 0.75, 1].map(u => { const r = lerp(r0, r1, 1 - (1 - u) ** 1.7); return [f0 + life * u, [r, r, 1]]; }), 'LINEAR'); hideOutside(ob, f0, f0 + life); };
+  const ring = (i, f0, r0, r1, life, w, c = C) => { const v = [], q = [], n = 96; for (let j = 0; j < n; j++) { const a = TAU * j / n, k = 1 + 0.015 * Math.sin(a * 5 + i * 2), th = w * (0.65 + 0.35 * Math.sin(a * 3 + i)); v.push([Math.cos(a) * k, Math.sin(a) * k, 0], [Math.cos(a) * (k - th), Math.sin(a) * (k - th), 0]); } for (let j = 0; j < n; j++) { const b = (j + 1) % n; q.push([2 * j, 2 * b, 2 * b + 1, 2 * j + 1]); }
+    const ob = K.mesh('s08_ring' + i, v, q, foam); ob.location = [c[0], c[1], 0.03 + 0.004 * i]; K.key(ob, 'scale', [0, 0.25, 0.5, 0.75, 1].map(u => { const r = lerp(r0, r1, 1 - (1 - u) ** 1.7); return [f0 + life * u, [r, r, 1]]; }), 'LINEAR'); hideOutside(ob, f0, f0 + life); };
+  { const e = entryAt(SNAP); ring(5, SNAP, 0.12, 0.95, 13, 0.1, e); ring(6, SNAP + 6, 0.12, 0.8, 13, 0.09, e); ring(7, CB + 13, 3.0, 4.6, 16, 0.03, [0, 8.2]); } // where the rope leaves the water; where the quilt went under
   ring(0, SNAP, 2.6, 4.2, 14, 0.03); ring(1, SNAP + 8, 2.7, 4.6, 16, 0.025); ring(2, PLOP, 2.2, 7.5, 24, 0.05); ring(3, PLOP + 5, 1.6, 6.4, 24, 0.045); ring(4, PLOP + 11, 1.2, 5.2, 22, 0.04);
 
   // ---------------------------------------------------------------- camera: linear bake so the two inner cuts stay hard and the hits can jolt
   const camA = curve([[F0, [-0.42, -3.15, 1.14, -0.6, 0.3, 1.28, 33]], [KNOT - 1, [-0.46, -3.0, 1.12, -0.62, 0.3, 1.26, 34]], [KNOT + 2, [-0.48, -2.85, 1.12, -0.63, 0.3, 1.24, 34]], [CB, [-0.52, -2.75, 1.12, -0.62, 0.3, 1.3, 34]]]);
-  const camB = curve([[CB, [1.1, -4.05, 0.74, -0.02, 0.3, 1.72, 30]], [THR, [1.05, -3.95, 0.72, -0.04, 0.3, 1.72, 30]], [THR + 10, [1.0, -3.75, 0.7, -0.05, 0.3, 1.7, 31]], [THR + 14, [1.05, -3.75, 0.7, 0.2, 0.3, 1.68, 30]], [THR + 18, [1.25, -3.8, 0.72, 1.0, 0.3, 1.62, 30]], [CC, [1.6, -3.8, 0.76, 2.4, 0.3, 1.55, 30]]]);
-  const camC = curve([[CC, [3.95, -8.7, 3.1, 2.75, 5, 2.75, 30]], [PLOP - 1, [3.9, -8.2, 3.0, 2.75, 5, 2.85, 31.5]], [PLOP + 2, [3.95, -8.2, 2.9, 2.3, 5, 3.7, 33]], [PLOP + 8, [4.1, -8.5, 2.6, 2.2, 5, 5.0, 34]], [F1, [4.3, -8.9, 2.5, 2.9, 5, 5.0, 33]]]);
+  const camB = curve([[CB, [5.3, -6.35, 4.75, 4.0, 3.98, 1.86, 24]], [THR + 14, [5.45, -6.1, 4.7, 4.2, 3.98, 1.83, 24]], [SNAP, [5.56, -6.0, 4.66, 4.42, 3.98, 1.72, 24]], [CC - 1, [5.6, -5.9, 4.6, 4.52, 3.98, 1.7, 24.2]]]);
+  const camC = curve([[532, [3.95, -8.7, 3.1, 2.75, 5, 2.75, 30]], [PLOP - 1, [3.9, -8.2, 3.0, 2.75, 5, 2.85, 31.5]], [PLOP + 2, [3.95, -8.2, 2.9, 2.3, 5, 3.7, 33]], [PLOP + 8, [4.1, -8.5, 2.6, 2.2, 5, 5.0, 34]], [F1, [4.3, -8.9, 2.5, 2.9, 5, 5.0, 33]]]);
   const jolt = f => [[KNOT, 0.012], [SNAP, 0.16], [PLOP, 0.26]].reduce((a, [h, s]) => f >= h && f < h + 9 ? a + s * Math.exp(-(f - h) / 2.6) * (Math.floor((f - h) / 2) % 2 ? -1 : 1) : a, 0);
-  K.cameraMove(frames.map(f => { const c = f < CB ? camA(f) : f < CC ? camB(f) : camC(f), j = jolt(f), r = f >= THR && f < CC ? shake(f, 0.006) : 0; return [f, [c[0], c[1], c[2] + j * 0.25 + r], [c[3], c[4], c[5] + j + r], c[6]]; }), 'LINEAR');
+  K.cameraMove(frames.map(f => { const c = f < CB ? camA(f) : f < CC ? camB(f) : camC(f), j = jolt(f), r = f >= THR && f < THR + 12 ? shake(f, 0.005) : 0; return [f, [c[0], c[1], c[2] + j * 0.25 + r], [c[3], c[4], c[5] + j + r], c[6]]; }), 'LINEAR');
   if (set.water && set.water.mirror) { try { set.water.mirror([moon]); } catch (err) { K.problems.push('s08 mirror: ' + String(err.message || err).slice(0, 200)); } } // last: the reflected moon follows the real one
 }
