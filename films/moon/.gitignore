@@ -7,7 +7,7 @@ sound/stems/*.wav
 data/*.tmp
 
 # baked shader and mesh caches, loaded by src/assets
-!data/*.blend
+!data/water_nodes_*.blend
 # big set bakes are rebuilt from source on first use
 data/lane_set*.blend
 data/lane_set*.json
