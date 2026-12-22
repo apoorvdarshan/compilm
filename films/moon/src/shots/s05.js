@@ -16,6 +16,24 @@ const RELEASE = [[260, 0.36], [275, 0.66], [290, 1.15]];
 const dent = f => { let d = Math.max(0, -gap(f)); for (const [at, a] of RELEASE) if (f >= at) d += jelly(f, at, -a * 0.75); return d; };
 const wide = f => { let d = 0.25 * Math.max(0, -gap(f - 2)); for (const [at, a] of RELEASE) if (f >= at + 2) d += jelly(f, at + 2, a * 0.28, 0.09, 0.85); return d; };
 
+// The pole, shared with s06. rest = where it ends up on frame 312: lying across the road, tip at the water's edge.
+export const POLE = { L: 6.9, sag: -0.06, rest: { base: [-1.9, -3.85, 0.6], tip: [-1.2, 3.0, 0.6] } };
+export const poleTurn = (K, base, tip) => { const q = K.Vector(tip.map((v, i) => v - base[i])).to_track_quat('X', 'Z'); return [q.w, q.x, q.y, q.z]; };
+export function restingPole(K) { const { base, tip } = POLE.rest, pole = bamboo(K); pole.location = base; pole.rotation_quaternion = poleTurn(K, base, tip); pole.data.shape_keys.key_blocks.get('bow').value = POLE.sag; return pole; }
+export function bamboo(K) {
+  const N = 57, SG = 10, vs = [], bow = [], fs_ = [], grip = 0.9, L = POLE.L;
+  for (let i = 0; i < N; i++) { const x = L * i / (N - 1), node = i % 7 === 0 ? 1.28 : 1, r = lerp(0.062, 0.036, i / (N - 1)) * node; const b = x > grip ? Math.sin(Math.PI * (x - grip) / (L - grip)) : -(grip - x) * Math.PI / (L - grip);
+    for (let j = 0; j < SG; j++) { const a = 2 * Math.PI * j / SG; vs.push([x, r * Math.cos(a), r * Math.sin(a)]); bow.push(x, r * Math.cos(a), r * Math.sin(a) + 0.62 * b); } }
+  for (let i = 0; i < N - 1; i++) for (let j = 0; j < SG; j++) fs_.push([i * SG + j, (i + 1) * SG + j, (i + 1) * SG + (j + 1) % SG, i * SG + (j + 1) % SG]);
+  fs_.push(Array.from({ length: SG }, (_, j) => j)); fs_.push(Array.from({ length: SG }, (_, j) => (N - 1) * SG + SG - 1 - j));
+  // three leaves nobody bothered to cut off, near the tip
+  for (const [x, s, dz] of [[5.6, 1, 0.5], [5.62, -1, 0.35], [6.35, 1, 0.42]]) { const o = vs.length, w = 0.075, b = 0.62 * Math.sin(Math.PI * (x - grip) / (L - grip));
+    const lf = [[x, 0, 0], [x - 0.22, s * 0.16 - w * 0, dz * 0.55 + w], [x - 0.62, s * 0.3, dz * 0.62], [x - 0.3, s * 0.18, dz * 0.4 - w]]; for (const p of lf) { vs.push(p); bow.push(p[0], p[1], p[2] + b); } fs_.push([o, o + 1, o + 2, o + 3]); }
+  const pole = K.mesh('s05_pole', vs, fs_, K.toon(['#DDF260', '#8DBF3C'], { name: 's05_bamboo', rim: 0.2, nightTint: 0.2 })); pole.rotation_mode = 'QUATERNION';
+  pole.shape_key_add({ name: 'Basis' }); const kb = pole.shape_key_add({ name: 'bow' }); kb.data.foreach_set('co', bow); kb.slider_min = -1; kb.slider_max = 1; K.ink(pole, 0.016);
+  return pole;
+}
+
 export async function build(K) {
   const { D, Vector } = K, sc = K.scene();
   const call = (o, fn, ...a) => { if (o && typeof o[fn] === 'function') { try { o[fn](...a); } catch (e) { K.problems.push(`s05 ${fn}: ${String(e.message || e).slice(0, 160)}`); } } };
@@ -73,27 +91,18 @@ export async function build(K) {
   for (const [f, y, p] of [[235, 0, 0.15], [284, 0, 0.1], [292, 0, 0.1], [293, 0.75, 0.3], [304, 0.7, 0.3], [307, -1.2, 0], [318, -1.28, -0.03]]) call(girl, 'look', f, y, p);
 
   // ---- bamboo pole ----------------------------------------------------------------------------------------------------
-  const L = 6.9, HAND = []; const sock = girl.sockets && girl.sockets.handR;
+  const { L } = POLE, HAND = []; const sock = girl.sockets && girl.sockets.handR;
   for (const f of frames) { if (f >= CUT) break; if (sock) { sc.frame_set(f); const t = sock.matrix_world.translation; HAND.push([t.x, t.y, t.z]); } else { const g = gp(f); HAND.push([g[0] + 0.3 * Math.cos(yaw) + 0.18, g[1] + 0.3 * Math.sin(yaw), g[2] + 0.72]); } }
-  const N = 57, SG = 10, vs = [], bow = [], fs_ = [], grip = 0.9;
-  for (let i = 0; i < N; i++) { const x = L * i / (N - 1), node = i % 7 === 0 ? 1.28 : 1, r = lerp(0.062, 0.036, i / (N - 1)) * node; const b = x > grip ? Math.sin(Math.PI * (x - grip) / (L - grip)) : -(grip - x) * Math.PI / (L - grip);
-    for (let j = 0; j < SG; j++) { const a = 2 * Math.PI * j / SG; vs.push([x, r * Math.cos(a), r * Math.sin(a)]); bow.push(x, r * Math.cos(a), r * Math.sin(a) + 0.62 * b); } }
-  for (let i = 0; i < N - 1; i++) for (let j = 0; j < SG; j++) fs_.push([i * SG + j, (i + 1) * SG + j, (i + 1) * SG + (j + 1) % SG, i * SG + (j + 1) % SG]);
-  fs_.push(Array.from({ length: SG }, (_, j) => j)); fs_.push(Array.from({ length: SG }, (_, j) => (N - 1) * SG + SG - 1 - j));
-  // three leaves nobody bothered to cut off, near the tip
-  for (const [x, s, dz] of [[5.6, 1, 0.5], [5.62, -1, 0.35], [6.35, 1, 0.42]]) { const o = vs.length, w = 0.075, b = 0.62 * Math.sin(Math.PI * (x - grip) / (L - grip));
-    const lf = [[x, 0, 0], [x - 0.22, s * 0.16 - w * 0, dz * 0.55 + w], [x - 0.62, s * 0.3, dz * 0.62], [x - 0.3, s * 0.18, dz * 0.4 - w]]; for (const p of lf) { vs.push(p); bow.push(p[0], p[1], p[2] + b); } fs_.push([o, o + 1, o + 2, o + 3]); }
-  const pole = K.mesh('s05_pole', vs, fs_, K.toon(['#DDF260', '#8DBF3C'], { name: 's05_bamboo', rim: 0.2, nightTint: 0.2 })); pole.rotation_mode = 'QUATERNION';
-  pole.shape_key_add({ name: 'Basis' }); const kb = pole.shape_key_add({ name: 'bow' }); kb.data.foreach_set('co', bow); kb.slider_min = -1; kb.slider_max = 1; K.ink(pole, 0.016);
-  const bend = f => { if (f >= CUT) return -0.06; let b = 0.75 * Math.max(0, -gap(f)) - 0.12 - 0.06 * Math.sin(f * 0.9); for (const [at, a] of RELEASE) b += jelly(f, at, -a * 0.45, 0.16, 1.3); return clamp(b, -1, 1); };
+  const pole = bamboo(K);
+  const bend = f => { if (f >= CUT) return POLE.sag; let b = 0.75 * Math.max(0, -gap(f)) - 0.12 - 0.06 * Math.sin(f * 0.9); for (const [at, a] of RELEASE) b += jelly(f, at, -a * 0.45, 0.16, 1.3); return clamp(b, -1, 1); };
   K.key(pole.data.shape_keys, 'key_blocks["bow"].value', frames.map(f => [f, bend(f)]), 'LINEAR');
-  // B: left leaning on the cheek; the second honk is the last straw and it slides off and drops across the bank
-  const REST = [-1.95, 0.4, 0.64], fall = f => clamp((f - 303) / 6) ** 2; const restTip = toWorld(CL, 300);
+  // B: left leaning on the cheek; the second honk is the last straw and it slides off and clatters down across the road
+  const LEAN = [-1.95, 0.4, 0.56], fall = f => clamp((f - 303) / 7) ** 1.8; const restTip = toWorld(CL, 300);
   const locs = [], rots = [];
   for (const f of frames) { let tip, base;
     if (f < CUT) { const g = gap(f), n = toWorld(CL, f), c = toWorld([0, 0, 0], f), d = n.map((v, i) => (v - c[i]) / 3.03), h = HAND[f - F0]; tip = n.map((v, i) => v + d[i] * Math.max(g, -dent(f))); const len = Math.hypot(...tip.map((v, i) => v - h[i])) || 1, u = tip.map((v, i) => (v - h[i]) / len); base = tip.map((v, i) => v - u[i] * L); }
-    else { const t = fall(f), rattle = f < 303 ? 0.03 * Math.sin(f * 2.2) * Math.exp(-Math.max(0, f - 296) * 0.3) * (f >= 296 ? 1 : 0) : 0; base = REST; tip = [lerp(restTip[0] - 0.1, -2.9, Math.sqrt(t)), lerp(restTip[1], 5.8, t), lerp(restTip[2] + 0.1, 0.45, t) + rattle + (f > 309 ? 0.5 * Math.abs(Math.sin((f - 309) * 0.75)) * Math.exp(-(f - 309) * 0.35) : 0)]; }
-    const u = Vector(tip.map((v, i) => v - base[i])), q = u.to_track_quat('X', 'Z'); locs.push([f, base]); rots.push([f, [q.w, q.x, q.y, q.z]]); }
+    else { const t = fall(f), rattle = f < 303 ? 0.03 * Math.sin(f * 2.2) * Math.exp(-Math.max(0, f - 296) * 0.3) * (f >= 296 ? 1 : 0) : 0; base = mix3(LEAN, POLE.rest.base, t); tip = mix3([restTip[0] - 0.1, restTip[1], restTip[2] + 0.1 + rattle], POLE.rest.tip, t); if (f === 311) tip[2] += 0.22; }
+    locs.push([f, base]); rots.push([f, poleTurn(K, base, tip)]); }
   for (let i = 1; i < rots.length; i++) { const a = rots[i - 1][1], b = rots[i][1]; if (a.reduce((s, v, k) => s + v * b[k], 0) < 0) rots[i][1] = b.map(v => -v); }
   K.key(pole, 'location', locs, 'LINEAR'); K.key(pole, 'rotation_quaternion', rots, 'LINEAR');
 

@@ -91,10 +91,10 @@ export async function build(K) {
   const camC = curve([[532, [3.95, -8.7, 3.1, 2.75, 5, 2.75, 30]], [PLOP - 1, [3.9, -8.2, 3.0, 2.75, 5, 2.85, 31.5]], [PLOP + 2, [3.95, -8.2, 2.9, 2.3, 5, 3.7, 33]], [PLOP + 8, [4.1, -8.5, 2.6, 2.2, 5, 5.0, 34]], [F1, [4.3, -8.9, 2.5, 2.9, 5, 5.0, 33]]]);
   // the pull: one fat rope from where it leaves the water, on the moon's right side, through empty air to the hitch.
   // Same three-strand rope asset, fed with our own forty points: a lazy sag until the snap, then a ruler with a twang. Its last two points dive under
-  // the surface. After the cut it is the same rope with Blood's bend, and its end comes up out of the water to the real tie point (553-556).
+  // the surface. After the cut it is the same rope with Blood's bend, and from 554, when the bow breaks the surface, its end sits on the real tie point.
   const entry = K.empty('s08_entry'), entryAt = f => { const m = mposB(Math.min(f, CC - 1)), u = clamp((f - SNAP) / (CC - SNAP)); return [m[0] + 2.45 - 0.25 * u, m[1] - 1.3 + 0.1 * u, 0.04]; };
   const tieAt = {}; for (let f = CC; f <= F1; f++) { K.scene().frame_set(f); vl.update(); tieAt[f] = W(moon.sockets.tie); }
-  const m0 = mposC(CC), wet = [m0[0] + 2, m0[1] - 1.3, -0.12], endAt = f => { if (f < CC) { const e = entryAt(f); return [e[0] - 0.05, e[1] + 0.14, -0.4]; } const u = [0, 0.45, 0.85][f - CC] ?? 1; return wet.map((x, k) => lerp(x, tieAt[f][k], u)); };
+  const m0 = mposC(CC), wet = [m0[0] + 2, m0[1] - 1.3, -0.12], endAt = f => { if (f < CC) { const e = entryAt(f); return [e[0] - 0.05, e[1] + 0.14, -0.4]; } return f === CC ? wet : tieAt[f]; };
   K.key(entry, 'location', bake(endAt), 'LINEAR');
   // Every frame is ONE smooth curve as the camera sees it: the chord, plus a lazy belly (slack) or a sideways twang (taut), or Blood's bend after the cut.
   // Where that would dip into road or bank, the point slides towards the lens along its own view ray: clear of the ground, unmoved in the picture.
@@ -122,6 +122,7 @@ export async function build(K) {
   // ---------------------------------------------------------------- the location
   const set = await K.asset('paddy_set', { shot: 's08' });
   if (set.water && set.water.contact) for (const [f, a] of [[F0, 1], [PLOP, 1], [F1, 1]]) set.water.contact(f, 0, 9, 2.47, a);
+  for (const o of Array.from(K.D.objects)) if (/^pd_fly4/.test(o.name) && !o.hide_render) K.key(o, 'hide_render', [[F0 - 2, 0], [CB, 1], [CC, 0]], 'CONSTANT'); // this dragonfly hovers right on the rope in B
   // quilt: its own beat. A small slip, a wait, then the whole thing slides down off the moon into the pond, still a quilt, gone by 525
   const bl = await K.asset('blanket', { moon: [0, 9, 1.7], elev: 42, frames: [F0, F1] }); if (bl.pull) for (const f of [F0, F1]) bl.pull(f, 1);
   K.key(bl.root, 'location', [[F0, [0, 0, 0]], [CB + 1, [0, 0, 0]], [CB + 4, [0, -0.12, -0.38]], [CB + 6, [0, -0.1, -0.3]], [CB + 9, [0, -0.12, -0.36]], [CB + 14, [0, -0.35, -1.7]], [CB + 19, [0, -0.6, -3.5]], [F1, [0, -0.6, -3.5]]]);
@@ -161,7 +162,7 @@ export async function build(K) {
     for (let j = 0; j < 3; j++) { const i = id++; fling('s08_sp' + i, f, [w[0], w[1] + (rnd(i) - 0.5) * 0.12, w[2]], [-(1.0 + 2.0 * rnd(i + 300)), -0.9 * rnd(i + 600), 0.9 + 1.5 * rnd(i + 900)], 0.025 + 0.045 * rnd(i + 1200) ** 1.6, 0.5); }
     if (f % 2 === 0) { const i = id++; puff('s08_pf' + i, f, [w[0] - 0.05, w[1] + 0.1 * (rnd(i) - 0.5), 0.58], [-(0.5 + 0.6 * rnd(i + 50)), -0.35 * rnd(i + 70), 0.06 + 0.14 * rnd(i + 90)], 0.09 + 0.08 * rnd(i + 110), 10); } }
   // SNAP: a few drops shaken off the far half of the rope
-  for (let i = 0; i < 9; i++) { const t = 0.4 + 0.5 * i / 9, a = [BX - 0.95, BY, 0.9], b = entryAt(SNAP); fling('s08_tw' + i, SNAP + (i % 3), [0, 1, 2].map(k => lerp(a[k], b[k], t)), [0.5 * (rnd(i + 40) - 0.5), 0.5 * (rnd(i + 41) - 0.5), 0.8 + 1.4 * rnd(i + 42)], 0.045 + 0.035 * rnd(i + 43), 0.02); }
+  for (let i = 0; i < 9; i++) { const q = ropeAt(SNAP)[13 + Math.round(i * 2.4)], d = i % 2 ? 1 : -1; fling('s08_tw' + i, SNAP + (i % 2), [q[0] + 0.12 * d, q[1], q[2] + 0.05], [d * (1.5 + 0.9 * rnd(i + 40)), 0.4 * (rnd(i + 41) - 0.5), 0.8 + 0.9 * rnd(i + 42)], 0.032 + 0.028 * rnd(i + 43), 0.02); } // to both sides, off the rope at once
   // the mud will not let go: a skirt of pond clings to the moon, stretches, then tears into a crown
   const water = K.toon(['#FFF6FA', '#AFCBFA'], { name: 's08_water', at: 0.12, rim: 0.35, rimColor: '#FFE3F0', nightTint: 0.12, soft: 0.1 });
   const lathe = (n, seg, ringsN, fn, mat) => { const v = [], q = []; for (let r = 0; r <= ringsN; r++) for (let j = 0; j < seg; j++) v.push(fn(r / ringsN, TAU * j / seg)); for (let r = 0; r < ringsN; r++) for (let j = 0; j < seg; j++) { const b = (j + 1) % seg; q.push([r * seg + j, r * seg + b, (r + 1) * seg + b, (r + 1) * seg + j]); } return K.mesh(n, v, q, mat); };
@@ -204,10 +205,16 @@ export async function build(K) {
   const jolt = f => [[KNOT, 0.012], [SNAP, 0.16], [PLOP, 0.26]].reduce((a, [h, s]) => f >= h && f < h + 9 ? a + s * Math.exp(-(f - h) / 2.6) * (Math.floor((f - h) / 2) % 2 ? -1 : 1) : a, 0);
   K.cameraMove(frames.map(f => { const c = f < CB ? camA(f) : f < CC ? camB(f) : camC(f), j = jolt(f), r = f >= THR && f < THR + 12 ? shake(f, 0.005) : 0; return [f, [c[0], c[1], c[2] + j * 0.25 + r], [c[3], c[4], c[5] + j + r], c[6]]; }), 'LINEAR');
   if (set.water && set.water.mirror) { try { set.water.mirror([moon]); } catch (err) { K.problems.push('s08 mirror: ' + String(err.message || err).slice(0, 200)); } } // last: the reflected moon follows the real one
-  if ((await import('../picks.js')).PICKS.s08check) { const ro = pull.rope, sce = K.scene(), dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]), out = [];
-    const probe = f => { const dg = K.bpy.context.evaluated_depsgraph_get(), ev = ro.evaluated_get(dg), me = ev.to_mesh(), co = new Float32Array(me.vertices.length * 3); me.vertices.foreach_get('co', co); ev.to_mesh_clear(); const at = i => [0, 1, 2].map(k => [0, 10, 20].reduce((a, j) => a + co[(5760 + i * 30 + j) * 3 + k] / 3, 0)), P = ropeAt(f), m = at(180); let dev = 9; for (let i = 1; i < P.length; i++) for (let u = 0; u <= 1; u += 0.1) dev = Math.min(dev, dist(m, P[i - 1].map((x, k) => lerp(x, P[i][k], u)))); return [dist(at(0), W(sc.sockets.hitch)), dist(at(359), W(entry)), dev].map(x => x.toFixed(3)).join('/'); };
-    const FS = [505, 506, 512, 520, 530, 534, 536, 537, 545, 552, 553, 554, 556, 560];
-    for (const f of FS) { sce.frame_set(f); vl.update(); const a = probe(f), form = dist(hitchAt(f), W(sc.sockets.hitch)).toFixed(3); ro.update_tag(); vl.update(); out.push(`${f} plain ${a} tagged ${probe(f)} formula ${form}`); }
-    K.key(ro, 'location', bake(f => [0, 0, 1e-6 * (f % 2)]), 'LINEAR'); out.push('with own key:'); for (const f of FS) { sce.frame_set(f); vl.update(); out.push(`${f} ${probe(f)}`); }
-    throw new Error('ROPE DIAG (hitch/end/shape in m) hideV ' + ro.hide_viewport + '\n' + out.join('\n')); }
+  if ((await import('../picks.js')).PICKS.s08check) { const ro = pull.rope, sce = K.scene(), rows = [], bad = [], kept = {}, dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]), T0 = Date.now(), R = 360;
+    // pass 1, every frame, no rays: rendered, both ends, no gap, one thickness, ink on the strands
+    for (let f = CB; f <= 576; f++) { sce.frame_set(f); vl.update(); const ev = ro.evaluated_get(K.bpy.context.evaluated_depsgraph_get()), me = ev.to_mesh(), n = me.vertices.length, co = new Float32Array(n * 3); me.vertices.foreach_get('co', co); ev.to_mesh_clear();
+      const sweep = (off, S, J) => { const c = []; let r0 = 9, r1 = 0, step = 0; for (let i = 0; i < R; i++) { const p = J.map(j => { const o = (off + i * S + j) * 3; return [co[o], co[o + 1], co[o + 2]]; }), q = [0, 1, 2].map(k => p.reduce((a, x) => a + x[k], 0) / J.length); for (const x of p) { const m = dist(q, x); r0 = Math.min(r0, m); r1 = Math.max(r1, m); } c.push(q); if (i) step = Math.max(step, dist(c[i], c[i - 1])); } return { c, r0, r1, step }; };
+      const I = sweep(0, 16, [0, 4, 8, 12]), X = sweep(R * 16, 30, [0, 10, 20]), ink = Math.max(...X.c.map((q, i) => dist(q, I.c[i]))), gh = dist(X.c[0], W(sc.sockets.hitch)), ge = dist(X.c[R - 1], W(entry)), gt = dist(X.c[R - 1], W(moon.sockets.tie)), step = Math.max(I.step, X.step); kept[f] = [X.c, W(sce.camera)];
+      const ok = !ro.hide_render && n === R * 46 && gh < 0.03 && ge < 0.03 && step < 0.12 && ink < 0.02 && X.r1 / X.r0 < 1.12 && (f <= CC || gt < 0.03); rows.push(`${f}:${ro.hide_render ? 'HIDDEN' : 'on'} ${gh.toFixed(3)} ${ge.toFixed(3)} ${step.toFixed(3)} ${X.r0.toFixed(3)}-${X.r1.toFixed(3)}${f >= CC ? ' tie ' + gt.toFixed(2) : ''}`); if (!ok) bad.push(rows[rows.length - 1]); }
+    const t1 = (Date.now() - T0) / 1000; if (bad.length) throw new Error('GEO ' + bad.length + ' bad\n' + bad.slice(0, 30).join('\n'));
+    // pass 2: what stands between the lens and the rope
+    const see = []; if ((await import('../picks.js')).PICKS.s08check !== 'geo') for (let f = CB; f < CC; f += f >= 532 && f < 541 ? 1 : 3) { if ((Date.now() - T0) / 1000 > 200) { see.push('time'); break; } sce.frame_set(f); vl.update(); const dg = K.bpy.context.evaluated_depsgraph_get(), [c, cam] = kept[f], block = {}; let seen = 0, tot = 0, quilt = 0;
+      for (let i = 10; i < R * 0.95; i += 24) { const d = dist(c[i], cam), dir = c[i].map((x, k) => (x - cam[k]) / d); let from = 0, name = null; for (let g = 0; g < 12; g++) { const h = sce.ray_cast(dg, Vector(cam.map((x, k) => x + dir[k] * from)), Vector(dir), { distance: d - 0.13 - from }); if (!h[0]) break; const o = h[4], at = dist([h[1].x, h[1].y, h[1].z], cam); if (!o.hide_render && !/^rope_|halo/.test(o.name)) { name = o.name; break; } from = at + 0.004; if (from > d - 0.14) break; } tot++; if (!name) seen++; else if (/^blanket/.test(name)) quilt++; else block[name] = (block[name] || 0) + 1; }
+      see.push(`${f}:${seen}/${tot}${quilt ? ' quilt ' + quilt : ''} ${Object.entries(block).map(x => x.join('x')).join(' ')}`); if ((seen + quilt) / tot < 0.75 || (f > 525 && quilt)) bad.push(see[see.length - 1]); }
+    if (bad.length) throw new Error('SEEN ' + bad.length + ' bad\n' + see.join('\n')); K.problems.push(`ROPE GATE PASS, ${rows.length} frames, ${t1}s + ${((Date.now() - T0) / 1000 - t1).toFixed(0)}s\nframe: hitch gap, end gap, largest step, thickness\n` + rows.join('\n') + '\nvisible samples\n' + see.join('\n')); }
 }

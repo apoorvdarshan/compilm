@@ -1,6 +1,7 @@
 // s06 (313-408): the moon heaves itself over, flops on its back, grumbles, and tucks itself in with the pond.
-// Opens on the end of s05 (notes/s05.md): moon (0, 9, 1.7) on its cheek, girl and scooter on the road below it, frog on top, pole already gone.
+// Opens on the end of s05 (notes/s05.md): moon (0, 9, 1.7) on its cheek, girl and scooter on the road below it, frog on top, her pole lying where it fell.
 import { evening } from './s01.js';
+import { restingPole } from './s05.js';
 const TAU = Math.PI * 2, deg = d => d * Math.PI / 180;
 const rnd = i => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 const ease = t => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
@@ -73,6 +74,9 @@ export async function build(K) {
     const c = K.D.collections.new(name + '_on'), walk = o => { c.objects.link(o); for (const k of o.children) walk(k); }; roots.forEach(walk); l.light_linking.receiver_collection = c; return l; };
   lampAt('s06_kick', [2.1, -5.1, 3.05], 300, '#FFD0B0', [g, sc.root]); lampAt('s06_edge', [0.85, 1.9, 2.95], 6400, '#FFAE3A', [g]); lampAt('s06_edgeS', [0.72, 2.85, 2.75], 1500, '#FFAE3A', [sc.root]);
   lampAt('s06_quilt', [-5, -3, 8], 1050, '#FFE3D0', [bl.root, ...wet]); // only here: keeps the water sheet and the splash glossy once the front key is down
+
+  // ---- the pole from s05, exactly where it came to rest on frame 312 (agent 41); lit by the same lamp as the girl
+  { const pole = restingPole(K), on = K.D.collections.get('s06_kick_on'); if (on) on.objects.link(pole); }
 
   // ---- camera: low over her shoulder while it looms, a jolt on the flop, then a crane up to look down into the bed
   const L = 36;

@@ -47,7 +47,7 @@ export function pulse(K, target, R, f0, f1, parent) { prop(K, 'pulse', [[f0 - 12
 export async function build(K) {
   const A = 955, B = 1038, DEG = Math.PI / 180, raw = risePath(K), F = range(A, B, 2), s = K.scene();
   const rise = f => { const q = raw(f), k = ease((f - 966) / 60); return { ...q, p: [q.p[0] + 0.75 * k, q.p[1], q.p[2] + 1.0] }; };
-  K.setGlobals({ dusk: 0.8, glow: 0.66 }); K.key(s, '["dusk"]', [[A, 0.8], [965, 0.8], [1000, 1], [B, 1]]); K.key(s, '["glow"]', [[A, 0.62], [961, 0.67], [966, 0.64], [974, 1], [984, 0.93], [B, 1]]);
+  K.setGlobals({ dusk: 0.8, glow: 0.66 }); K.key(s, '["dusk"]', [[A, 0.8], [965, 0.8], [1000, 1], [B, 1]]); K.key(s, '["glow"]', [[A, 0.62], [961, 0.67], [966, 0.64], [975, 0.84], [988, 0.88], [B, 1]]);
   prop(K, 's14_night', [[A, 0], [965, 0], [1000, 1], [B, 1]], 'BEZIER');
   const hill = await K.asset('hill_set', { skyOpts: { key: 0.8 } }), sky = hill.standin || !hill.sky ? await K.asset('sky', { set: 'hill', key: 0.8 }) : hill.sky, fx = K.empty('s14_fx'); if (sky.standin) nightSky(K, fx);
   if (hill.moonAt) for (const f of range(A, B, 6)) hill.moonAt(f, rise(f).p);
@@ -70,10 +70,10 @@ export async function build(K) {
   if (cat.pose) { cat.pose(A, 'look_up'); cat.pose(B, 'look_up'); for (const [f, y, p] of [[A, 0, -0.12], [968, 0, -0.12], [982, 0, 0.08], [1010, 0.06, 0.2], [B, 0, 0.32]]) cat.look(f, y, p); for (let f = A, i = 0; f <= B + 16; f += 16, i++) cat.tail(f, i % 2 ? 0.7 : -0.7); }
   // camera: opens on s13's last set-up (35 mm, low behind her), then cranes back and up to open the whole valley under the moon
   const cb = K.blood('climb'), at = cb ? (949 - cb.first) * cb.stride + 4 : 0, c = cb ? [cb.f32[at], cb.f32[at + 1], cb.f32[at + 2]] : [0, 7.2, 3.7];
-  const l0 = [c[0] - 0.4, c[1] - 12.07, c[2] - 2.24], l1 = [0.35, -9.6, 5.5], p0 = Math.atan2(2.91, 12.07), y0 = Math.atan2(0.4, 12.07);
+  const l0 = [c[0] - 0.4, c[1] - 12.07, c[2] - 2.24], l1 = [0.6, -9.6, 5.5], p0 = Math.atan2(2.91, 12.07), y0 = Math.atan2(0.4, 12.07);
   const cam = f => { const u = ease((f - 963) / 42), d = (f - 1005) * 0.012 * ease((f - 987) / 18), l = l0.map((v, i) => lerp(v, l1[i], u)), p = lerp(p0, -4 * DEG, ease((f - 963) / 40)), y = lerp(y0, 0.4 * DEG, u); l[1] -= d; l[2] += d; return [f, l, [l[0] + 30 * Math.tan(y), l[1] + 30, l[2] + 30 * Math.tan(p)], lerp(35, 27, ease((f - 963) / 30))]; };
   K.cameraMove(range(A, B, 3).map(cam), 'LINEAR');
-  nightGlass(K, 27, { at: [0, 0.14], r: [0.28, 0.70], tint: '#5F72DE', prop: 's14_night' });
+  nightGlass(K, 27, { at: [0, 0.14], r: [0.26, 0.66], tint: '#5A6DDC', prop: 's14_night' });
   pulse(K, moon.root, 30, 971, 992, fx);
   // one wavefront: glints from nightfx, field colour from hill_set, crest and dusk pane from sweep(), all on the same clock
   const REACH = 312; await K.asset('nightfx', { fx: ['silver'], center: [0, 8, -25], reach: REACH }); const [t0, t1] = K.story.CUES.silver_wave.map(K.story.fr);
