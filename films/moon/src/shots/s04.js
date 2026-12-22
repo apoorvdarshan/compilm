@@ -24,12 +24,13 @@ export async function build(K) {
   if (sky.front) { sky.front.data.driver_remove('energy'); sky.front.data.energy = 0.14; }
   const amb = Array.from(S.world.node_tree.nodes).find(n => n.bl_idname === 'ShaderNodeBackground'); if (amb) amb.inputs.get('Strength').default_value = 0.55;
   const lampOn = (name, loc, energy, color, roots, size = 0.7) => { const l = K.lamp(name, loc, { energy, color, size }); l.data.use_shadow = false; l.data.specular_factor = 0; const g = K.D.collections.new(name + '_on'); roots.forEach(q => walk(q, o => g.objects.link(o))); l.light_linking.receiver_collection = g; };
-  lampOn('s04_form', [5.8, 14.9, 6.8], 6600, '#FFC45A', [moon.root]); lampOn('s04_gold', [-1.0, 17.1, 6.5], 35700, '#FFA41E', [moon.root]);
-  lampOn('s04_lilac', [-3.6, 3.2, 3.4], 4200, '#2000FF', [moon.root]);          // s03 has it low on the left; here it must reach the crown's near slope
+  lampOn('s04_form', [5.8, 14.9, 6.8], 2000, '#FFC45A', [moon.root]); lampOn('s04_gold', [-1.0, 17.1, 5.3], 35700, '#FFA41E', [moon.root]);
+  lampOn('s04_lilac', [-3.0, 2.6, 4.2], 7500, '#2000FF', [moon.root]);          // s03 has it low on the left; here it must reach the crown's near slope
+  // form is weaker and gold lower than in s03: we look along the crown, which both would flood to cream; gold may only graze the crest
   await K.asset('distance', { set: 'paddy' }, {});
   // drifting seed fluff, always moving
   const h = i => { const x = Math.sin(i * 127.1 + 3.7) * 43758.5453; return x - Math.floor(x); }, fluff = K.glowMat('#FFF1C9', 0.95, 's04_fluff');
-  for (let i = 0; i < 9; i++) { const x = (h(i + 40) - 0.5) * 1.3, y = 8 + 1.6 * h(i), z = z0 + 1.1 * h(i + 80), o = K.sphere('s04_f' + i, 0.0025 + 0.002 * h(i + 20), fluff, null, 10, 6), rows = [];
+  for (let i = 0; i < 9; i++) { const x = (h(i + 40) - 0.5) * 1.3, y = 8.95 + 1.2 * h(i), z = z0 + 1.1 * h(i + 80), o = K.sphere('s04_f' + i, 0.0025 + 0.002 * h(i + 20), fluff, null, 10, 6), rows = [];
     for (let f = a; f <= b; f += 8) { const t = (f - A) / 24; rows.push([f, [x + 0.22 * t + 0.04 * Math.sin(t * 3 + i), y, z + 0.1 * t + 0.03 * Math.sin(t * 4 + i * 2)]]); } K.key(o, 'location', rows); }
   // a red dragonfly parks on its eye; the frog could not care less; the croak fires it off
   const bl = fr(CUES.frog_blink), c = fr(CUES.croak), zAt = f => { const k = tops.findIndex(r => r[0] >= f), q = tops[k < 0 ? tops.length - 1 : k], w = tops[Math.max(k - 1, 0)] || q; return q[0] === w[0] ? q[1] : w[1] + (q[1] - w[1]) * (f - w[0]) / (q[0] - w[0]); };

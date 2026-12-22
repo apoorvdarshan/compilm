@@ -32,9 +32,10 @@ const PRINT = {
 };
 function print(K, name, tint = '#BBAAE4') {
   const key = 'laundry_' + name, had = K.D.materials.get(key); if (had) return had;
-  const S = 320, im = K.D.images.new(key, S, S), px = new Float32Array(S * S * 4), f = PRINT[name], memo = {};
-  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { let r = 0, g = 0, b = 0; for (const [a, c] of [[0.25, 0.25], [0.75, 0.25], [0.25, 0.75], [0.75, 0.75]]) { const h = f((x + a) / S, (y + c) / S), q = memo[h] || (memo[h] = rgb(h)); r += q[0]; g += q[1]; b += q[2]; }
-    px.set([r / 4, g / 4, b / 4, 1], (y * S + x) * 4); }
+  const S = 256, G = S + 1, im = K.D.images.new(key, S, S), px = new Float32Array(S * S * 4).fill(1), f = PRINT[name], memo = {}, g = new Float32Array(G * G * 3);
+  // one sample per pixel corner, each pixel averages its four: soft edges for a quarter of the work
+  for (let y = 0, o = 0; y < G; y++) for (let x = 0; x < G; x++) { const h = f(min(x / S, 0.9999), min(y / S, 0.9999)), q = memo[h] || (memo[h] = rgb(h)); g[o++] = q[0]; g[o++] = q[1]; g[o++] = q[2]; }
+  for (let y = 0, o = 0; y < S; y++) for (let x = 0; x < S; x++, o++) { const a = (y * G + x) * 3, b = a + G * 3; for (let c = 0; c < 3; c++) px[o++] = (g[a + c] + g[a + 3 + c] + g[b + c] + g[b + 3 + c]) / 4; }
   im.pixels.foreach_set(px); im.update(); im.pack();
   return K.toon(['#FFFFFF', '#B9B4E6'], { name: key, soft: 0.05, rim: 0.18, glow: 0.06, nightTint: 0.42, rimColor: '#FFC0A8', color: nt => { const t = nt.nodes.new('ShaderNodeTexImage'); t.image = im; t.extension = 'EXTEND'; const c = t.outputs.get('Color'); return [c, K.mixRGB(nt, 'MULTIPLY', 1, c, K.hex(tint))]; } });
 }
@@ -153,8 +154,8 @@ export async function build(K, opts = {}) {
   }
   // The nightcap: a striped sheet, twisted to a point, a balled-up yellow sock for a pompom.
   if (opts.cap !== false) {
-    const TH = 35 * deg, ns = 44, na = 48, dirx = cos(2.5), diry = sin(2.5);
-    const C = (s, k) => { const t = ph(k), b = ss(0.22, 0.95, s), q = b * (3.05 + 0.12 * sin(t)), sway = b * b * 0.3 * sin(t + 0.6), up = R * cos(TH) - 0.12 + 1.75 * sin(min(1, s * 1.75) * PI / 2) - 1.75 * ss(0.5, 1, s) * (1 + 0.14 * sin(t * 2 + 1)); return [q * dirx - sway * diry, q * diry + sway * dirx, up]; };
+    const TH = 35 * deg, ns = 44, na = 48, dirx = cos(3.2), diry = sin(3.2);
+    const C = (s, k) => { const t = ph(k), b = ss(0.22, 0.95, s), q = b * (2.55 + 0.1 * sin(t)), sway = b * b * 0.3 * sin(t + 0.6), up = R * cos(TH) - 0.12 + 1.75 * sin(min(1, s * 1.75) * PI / 2) - 1.1 * ss(0.5, 1, s) * (1 + 0.2 * sin(t * 2 + 1)); return [q * dirx - sway * diry, q * diry + sway * dirx, up]; };
     const Rr = s => mix(R * sin(TH) + 0.1, 0.2, clamp(s * 1.04) ** 0.86) + 0.12 * sin(PI * clamp(s / 0.5));
     const faces = [], tex = []; for (let i = 0; i <= ns; i++) for (let j = 0; j <= na; j++) tex.push([j / na, i / ns]);
     const at = k => { k %= CNT - 1; const a = new Float32Array((ns + 1) * na * 3); let A = [1, 0, 0]; for (let i = 0; i <= ns; i++) { const s = i / ns, c = C(s, k), T = norm(sub(C(s + 0.01, k), C(max(0, s - 0.01), k))); A = norm(sub(A, [T[0] * (A[0] * T[0] + A[1] * T[1] + A[2] * T[2]), T[1] * (A[0] * T[0] + A[1] * T[1] + A[2] * T[2]), T[2] * (A[0] * T[0] + A[1] * T[1] + A[2] * T[2])])); const B = cross(T, A);

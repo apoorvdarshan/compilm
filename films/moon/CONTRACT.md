@@ -1,6 +1,6 @@
 # The Moon Is Late: contract for all 50 agents
 
-50 s vertical cartoon, 1080x1920, 24 fps, no dialogue. Funny first, then beautiful. The sun has set but the moon never
+52.5 s vertical cartoon, 1080x1920, 24 fps, no dialogue. Funny first, then beautiful. The sun has set but the moon never
 came up: a girl on a scooter finds it asleep in a rice field and tows it back into the sky. Joke at the end: her scooter
 is still tied to it. **Blood** (language) computes motion, sky plates, music and sound. **Baku** (Blender) builds and renders.
 Read `src/story.js` (clock, shots, cues) and `src/kit.js` (helpers) first. Your job is your numbered section in `ROSTER.md`.
@@ -65,6 +65,6 @@ Read `src/story.js` (clock, shots, cues) and `src/kit.js` (helpers) first. Your 
 - Blood: work in your own package `blood/NAME/` (`blood new`), read `~/.config/opencode/skills/blood/SKILL.md` and `blood guide`; `blood run
   --release` must write the file into `../../data` or `../../sound/stems`. It is pre-alpha: write small, test often. If Blood truly
   cannot do something, say so in your report; never quietly swap in Python or JavaScript.
-- Sound: 48 kHz stereo WAV (16 or 24 bit), exactly 50.000 s (2,400,000 samples) per stem, starting at film time 0, peak under -3 dBFS,
+- Sound: 48 kHz stereo WAV (16 or 24 bit), exactly 52.500 s (2,520,000 samples) per stem, starting at film time 0, peak under -3 dBFS,
   hitting `CUES`. You cannot hear it: check with ffmpeg volumedetect/showspectrumpic and say that you only measured it.
 - Finish with at most 8 lines: files made, what works, what is weak, the path of your best picture. No claims you did not check.

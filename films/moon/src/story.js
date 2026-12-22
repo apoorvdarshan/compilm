@@ -1,6 +1,6 @@
 // The Moon Is Late: the one clock. Picture, Blood sims and sound all read these times.
-// 24 fps, 1080x1920, 50 s = frames 1..1200. Second t is frame Math.round(t*24)+1.
-export const FPS = 24, W = 1080, H = 1920, SECONDS = 50, LAST = 1200;
+// 24 fps, 1080x1920, 52.5 s = frames 1..1260. Second t is frame Math.round(t*24)+1.
+export const FPS = 24, W = 1080, H = 1920, SECONDS = 52.5, LAST = 1260;
 export const fr = t => Math.round(t * FPS) + 1;
 // id: [first frame, last frame, set, what we see]
 export const SHOTS = {
@@ -20,7 +20,7 @@ export const SHOTS = {
   s14: [961, 1032, 'hill', 'From behind her: it rises and brightens; a wave of silver runs over the fields below.'],
   s15: [1033, 1104, 'hill', 'Straight up: moon climbing, stars switching on around it, fireflies rising past the lens.'],
   s16: [1105, 1164, 'hill', 'She waves, small. Tilt up the dangling rope: her scooter is still tied to it, swinging, headlight on.'],
-  s17: [1165, 1200, 'hill', 'Wide: she trudges home along the silver road under the moon and the hanging scooter. Title.'],
+  s17: [1165, 1260, 'hill', 'Wide: she trudges home along the silver road under the moon and the hanging scooter. Title. At 50.8 the scooter honks up there: she stops and looks up.'],
 };
 // Beats in seconds that more than one department must hit.
 export const CUES = {
@@ -29,7 +29,7 @@ export const CUES = {
   blanket: 15.4, lamp_flicker: 18.4, knot: 20.4, throttle: 21.2, rope_snap: 22.2, plop: 23.0,
   bounce: [24.8, 25.7, 26.6, 27.4], laundry_grab: 28.9, cat_lands: 30.0, climb: 33.0, rope_tight: 35.2,
   eye1: 37.4, eyes: 37.9, yawn: [38.3, 39.3], lift: 39.5, silver_wave: [40.4, 42.6], stars_on: [42.8, 45.0],
-  wave: 46.2, scooter_seen: 47.6, title: 48.8,
+  wave: 46.2, scooter_seen: 47.6, title: 48.8, last_meep: 50.8,
 };
 // Shared scene properties, 0..1 (shots key them, materials read them): see kit.js globals.
 export const LOOK = { dusk: 'sunset 0 -> moonlit night 1', glow: 'how brightly the moon shines 0..1' };

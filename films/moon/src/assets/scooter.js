@@ -20,10 +20,10 @@ export async function build(K, opts = {}) {
   const sBase = node('sc_steer_base', body, [HX, 0, HZ], [0, -RAKE, 0]), sTurn = node('sc_steer', sBase), sBack = node('sc_steer_back', sTurn, [0, 0, 0], [0, RAKE, 0]), front = node('sc_front', sBack, [-HX, 0, -HZ]);
 
   // ---- materials
-  const teal = K.toon('scooter', { name: 'sc_teal', soft: 0.03, nightTint: 0.38, rim: 0.25, rimColor: '#FFD0A0' }), cream = K.toon('cream', { name: 'sc_cream', soft: 0.03, nightTint: 0.38, rim: 0.2 });
-  const rubber = K.toon('rubber', { name: 'sc_rubber', soft: 0.04, rim: 0.12, rimColor: '#C77BD0' }), metal = K.toon('metal', { name: 'sc_metal', soft: 0.02, nightTint: 0.38, rim: 0.3 });
-  const seatM = K.toon(['#E8804C', '#9E3F5C'], { name: 'sc_seat', soft: 0.04, nightTint: 0.38, rim: 0.2 }), wood = K.toon(['#F0B06A', '#A8605C'], { name: 'sc_wood', soft: 0.03, nightTint: 0.38, rim: 0.1 });
-  const coral = K.toon('helmet', { name: 'sc_coral', soft: 0.03, nightTint: 0.38, rim: 0.25, glow: 0.05 }), brass = K.toon(['#FFD45A', '#D9793F'], { name: 'sc_brass', soft: 0.03, nightTint: 0.38, rim: 0.3 });
+  const teal = K.toon('scooter', { name: 'sc_teal', soft: 0.03, nightTint: 0.24, rim: 0.25, rimColor: '#FFD0A0' }), cream = K.toon('cream', { name: 'sc_cream', soft: 0.03, nightTint: 0.24, rim: 0.2 });
+  const rubber = K.toon('rubber', { name: 'sc_rubber', soft: 0.04, rim: 0.12, rimColor: '#C77BD0' }), metal = K.toon('metal', { name: 'sc_metal', soft: 0.02, nightTint: 0.24, rim: 0.3 });
+  const seatM = K.toon(['#E8804C', '#9E3F5C'], { name: 'sc_seat', soft: 0.04, nightTint: 0.24, rim: 0.2 }), wood = K.toon(['#F0B06A', '#A8605C'], { name: 'sc_wood', soft: 0.03, nightTint: 0.24, rim: 0.1 });
+  const coral = K.toon('helmet', { name: 'sc_coral', soft: 0.03, nightTint: 0.24, rim: 0.25, glow: 0.05 }), brass = K.toon(['#FFD45A', '#D9793F'], { name: 'sc_brass', soft: 0.03, nightTint: 0.24, rim: 0.3 });
   const ropeM = K.toon('rope', { name: 'sc_rope', soft: 0.03, rim: 0.1 }), deep = K.toon(['#2F8FA6', '#235A86'], { name: 'sc_deep', soft: 0.03, rim: 0.1 });
   const amber = K.glowMat('#FFA63C', 1, 'sc_amber'), red = K.glowMat('#FF4A4A', 1.05, 'sc_red'), white = K.glowMat('#FFFFFF', 1, 'sc_white');
   const INK = 0.0095;
@@ -74,8 +74,8 @@ export async function build(K, opts = {}) {
   pipe('sc_piping', [[-0.53, 0, 0.6], [-0.49, 0.118, 0.598], [-0.39, 0.153, 0.6], [-0.26, 0.149, 0.592], [-0.14, 0.11, 0.578], [-0.05, 0, 0.562], [-0.14, -0.11, 0.578], [-0.26, -0.149, 0.592], [-0.39, -0.153, 0.6], [-0.49, -0.118, 0.598], [-0.53, 0, 0.6]], 0.008, cream, body, { seg: 8 });
   // cream cheeks with a crescent moon, and two vents
   for (const s of [1, -1]) {
-    const c = node('sc_cheek', body, [-0.4, s * 0.168, 0.465], [0, 0.14, 0]);
-    I(K.sphere('sc_cowl', 1, cream, c, 36, 18, [0.205, 0.062, 0.112]), 0.008);
+    const c = node('sc_cheek', body, [-0.395, s * 0.174, 0.466], [0, 0.14, s * 0.09]);
+    I(K.sphere('sc_cowl', 1, cream, c, 36, 18, [0.188, 0.06, 0.108]), 0.008);
     const m = [...arc(0, 0, 0.052, 0.75, 2 * PI - 0.75, 26), ...arc(0.026, 0, 0.037, 2 * PI - 1.18, 1.18, 20)];
     const b = badge('sc_moon', s > 0 ? m : m, 0.012, brass, c); b.location = [0.035, s * 0.052, 0.002]; b.rotation_euler = [s > 0 ? 0 : 0, -0.35, 0]; if (s < 0) { b.scale = [1, -1, 1]; }
     for (const i of [0, 1, 2]) { const v = K.sphere('sc_vent', 1, deep, c, 12, 8, [0.009, 0.01, 0.034 - i * 0.006]); v.location = [-0.07 - i * 0.035, s * (0.056 - i * 0.007), 0]; v.rotation_euler = [0, 0.25, 0]; }
@@ -130,7 +130,7 @@ export async function build(K, opts = {}) {
   const eye = node('sc_eye', front, [0.335, 0, 0.905], [0, 0.06, 0]); eye.scale = [1.1, 1.1, 1.1];
   I(K.sphere('sc_nacelle', 1, teal, eye, 40, 20, [0.145, 0.142, 0.14]));
   const spinX = ob => { ob.rotation_euler = [0, 0, -PI / 2]; return ob; };
-  I(spinX(lathe('sc_bezel', [[0.098, 0.125], [0.104, 0.137], [0.118, 0.137], [0.128, 0.122], [0.126, 0.07], [0.11, 0.055]], metal, eye)), 0.007);
+  I(spinX(lathe('sc_bezel', [[0.098, 0.118], [0.103, 0.129], [0.114, 0.129], [0.123, 0.113], [0.122, 0.07], [0.11, 0.055]], metal, eye)), 0.007);
   // lamp values live in object colour, so they animate without touching the shader
   const lampNode = nt => { const o = nt.nodes.new('ShaderNodeObjectInfo'), s = nt.nodes.new('ShaderNodeSeparateColor'); nt.links.new(o.outputs.get('Color'), s.inputs.get('Color')); return s.outputs.get('Red'); };
   const math = (nt, op, a, b) => { const m = nt.nodes.new('ShaderNodeMath'); m.operation = op; [a, b].forEach((v, i) => { if (v === undefined) return; if (v && v.node) nt.links.new(v, m.inputs[i]); else m.inputs[i].default_value = v; }); return m.outputs.get('Value'); };
@@ -138,10 +138,10 @@ export async function build(K, opts = {}) {
   const lens = K.sphere('sc_lens', 1, lampMat('sc_lens', nt => { const v = lampNode(nt), lw = nt.nodes.new('ShaderNodeLayerWeight'); lw.inputs.get('Blend').default_value = 0.5;
     const off = K.mixRGB(nt, 'MIX', lw.outputs.get('Facing'), hex('#EAF6F2'), hex('#8FB7D6')), on = K.mixRGB(nt, 'MIX', lw.outputs.get('Facing'), hex('#FFFDF0'), hex('#FFD66E')); const e = nt.nodes.new('ShaderNodeEmission'), out = nt.nodes.new('ShaderNodeOutputMaterial');
     nt.links.new(K.mixRGB(nt, 'MIX', v, off, on), e.inputs.get('Color')); nt.links.new(math(nt, 'ADD', 1, math(nt, 'MULTIPLY', v, 0.35)), e.inputs.get('Strength')); nt.links.new(e.outputs.get('Emission'), out.inputs.get('Surface')); }), eye, 32, 16, [0.045, 0.107, 0.107]);
-  lens.location = [0.118, 0, 0];
-  const glint = K.sphere('sc_glint', 1, white, eye, 14, 8, [0.006, 0.019, 0.026]); glint.location = [0.154, -0.043, 0.028]; glint.rotation_euler = [0.5, 0, 0];
+  lens.location = [0.111, 0, 0];
+  const glint = K.sphere('sc_glint', 1, white, eye, 14, 8, [0.006, 0.019, 0.026]); glint.location = [0.146, -0.043, 0.02]; glint.rotation_euler = [0.5, 0, 0];
   // the sleepy lid
-  { const R = 0.166, v = [], f = [], A = 22, B = 26, a0 = 0.36, a1 = 2.9; for (let i = 0; i <= A; i++) for (let j = 0; j <= B; j++) { const p = a0 + (a1 - a0) * i / A, t = 0.03 + (PI - 0.06) * j / B; v.push([R * 1.03 * Math.sin(t) * Math.cos(p), R * 0.98 * Math.cos(t), R * Math.sin(t) * Math.sin(p)]); }
+  { const R = 0.172, v = [], f = [], A = 22, B = 26, a0 = 0.36, a1 = 2.9; for (let i = 0; i <= A; i++) for (let j = 0; j <= B; j++) { const p = a0 + (a1 - a0) * i / A, t = 0.03 + (PI - 0.06) * j / B; v.push([R * 1.1 * Math.sin(t) * Math.cos(p), R * 0.95 * Math.cos(t), R * Math.sin(t) * Math.sin(p)]); }
     for (let i = 0; i < A; i++) for (let j = 0; j < B; j++) { const a = i * (B + 1) + j; f.push([a, a + 1, a + B + 2, a + B + 1]); }
     const lid = K.mesh('sc_lid', v, f, teal, eye); const so = lid.modifiers.new('thick', 'SOLIDIFY'); so.thickness = 0.01; so.offset = -1; I(lid, 0.008); }
   I(pipe('sc_bar', [[0.15, -0.3, 0.9], [0.18, -0.24, 0.925], [0.26, -0.13, 0.955], [0.29, 0, 0.955], [0.26, 0.13, 0.955], [0.18, 0.24, 0.925], [0.15, 0.3, 0.9]], 0.017, metal, front), 0.006);
@@ -170,7 +170,7 @@ export async function build(K, opts = {}) {
   const beam = K.mesh('sc_beam', beamV, beamF, lampMat('sc_beam_' + L, (nt, m) => { const tc = nt.nodes.new('ShaderNodeTexCoord'), sx = nt.nodes.new('ShaderNodeSeparateXYZ'); nt.links.new(tc.outputs.get('Object'), sx.inputs.get('Vector'));
     const fade = math(nt, 'POWER', math(nt, 'MAXIMUM', math(nt, 'SUBTRACT', 1, math(nt, 'DIVIDE', sx.outputs.get('X'), L)), 0), 1.4), edge = math(nt, 'POWER', facingOut(nt), 1.3);
     clear(nt, m, math(nt, 'MULTIPLY', math(nt, 'MULTIPLY', fade, edge), math(nt, 'MULTIPLY', lampNode(nt), 0.85)), '#FFE9A0', 1.05); }), lampAt);
-  const halo = K.sphere('sc_halo', 0.34, lampMat('sc_halo', (nt, m) => clear(nt, m, math(nt, 'MULTIPLY', math(nt, 'POWER', facingOut(nt), 3), math(nt, 'MULTIPLY', lampNode(nt), 0.7)), '#FFEDB0', 1.1)), lampAt, 32, 16);
+  const halo = K.sphere('sc_halo', 0.34, lampMat('sc_halo', (nt, m) => clear(nt, m, math(nt, 'MULTIPLY', math(nt, 'POWER', facingOut(nt), 3), math(nt, 'MULTIPLY', lampNode(nt), 0.5)), '#FFEDB0', 1.1)), lampAt, 32, 16);
   const sd = D.lights.new('sc_spot', 'SPOT'); sd.energy = 0; sd.color = hex('#FFE3A0').slice(0, 3); sd.spot_size = 0.75; sd.spot_blend = 0.5; sd.shadow_soft_size = 0.08; const spot = K.link(D.objects.new('sc_spot', sd), lampAt); spot.rotation_euler = [0, -PI / 2 + 0.06, 0]; spot.location = [0.06, 0, 0];
   for (const o of [beam, halo]) { o.visible_shadow = false; o.hide_render = true; o.color = [0, 0, 0, 1]; } lens.color = [0, 0, 0, 1];
 
@@ -194,6 +194,6 @@ export async function build(K, opts = {}) {
   // preview / convenience: opts.on lamp 0..1, opts.putter [f0, f1]
   if (opts.on) light(1, opts.on); if (opts.putter) putter(...opts.putter);
   if (opts.night !== undefined) K.setGlobals({ dusk: opts.night, glow: 0.7 });
-  if (opts.demo) { roll(1, 0.3); tilt(1, 0.12); steer(1, 0.3); } if (opts.hang) root.rotation_euler = [0, 1.35, 0.5];
+  if (opts.demo) { roll(1, 0.3); tilt(1, 0.12); steer(1, 0.3); } if (opts.hang) { root.rotation_euler = [0, 1.35, 0.5]; root.location = [0, 0, 4]; }
   return { root, roll, tilt, light, pitch, steer, bob, honk, putter, sockets };
 }

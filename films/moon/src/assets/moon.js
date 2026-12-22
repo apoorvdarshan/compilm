@@ -37,9 +37,9 @@ function skin(K, lid = false) {
   } });
   // global glow lifts the whole skin towards warm white and makes it emit
   const nt = m.node_tree, em = Array.from(nt.nodes).find(x => x.bl_idname === 'ShaderNodeEmission'), src = em.inputs.get('Color').links[0].from_socket;
-  const g = K.globalNode(nt, 'glow'); const mr = nt.nodes.new('ShaderNodeMapRange'); nt.links.new(g, mr.inputs.get('Value')); mr.inputs.get('From Min').default_value = 0; mr.inputs.get('To Max').default_value = 0.5;
-  const lift = K.mixRGB(nt, 'MIX', mr.outputs.get('Result'), src, hex('#FFF7E2')); nt.links.remove(em.inputs.get('Color').links[0]); nt.links.new(lift, em.inputs.get('Color'));
-  const st = nt.nodes.new('ShaderNodeMapRange'); nt.links.new(g, st.inputs.get('Value')); st.inputs.get('To Min').default_value = 1.02; st.inputs.get('To Max').default_value = 1.16; nt.links.new(st.outputs.get('Result'), em.inputs.get('Strength'));
+  const g = K.globalNode(nt, 'glow'); const mr = nt.nodes.new('ShaderNodeMapRange'); nt.links.new(g, mr.inputs.get('Value')); mr.inputs.get('From Min').default_value = 0; mr.inputs.get('To Max').default_value = 0.24;
+  const lift = K.mixRGB(nt, 'MIX', mr.outputs.get('Result'), src, hex('#FFF4DE')); nt.links.remove(em.inputs.get('Color').links[0]); nt.links.new(lift, em.inputs.get('Color'));
+  const st = nt.nodes.new('ShaderNodeMapRange'); nt.links.new(g, st.inputs.get('Value')); st.inputs.get('To Min').default_value = 1; st.inputs.get('To Max').default_value = 1.03; nt.links.new(st.outputs.get('Result'), em.inputs.get('Strength'));
   return m;
 }
 

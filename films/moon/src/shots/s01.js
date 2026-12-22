@@ -34,6 +34,22 @@ export async function stage(K, a, b, o = {}) {
   if (paddy.water?.contact && (size !== 1 || my !== 9)) for (const f of [a - 6, b + 6]) paddy.water.contact(f, mx, my, wl, 1);
   return { paddy, bed, moon, frog, mirror: (...more) => { try { paddy.water?.mirror?.([moon, frog, ...more]); } catch (e) { K.problems.push('mirror: ' + e.message); } } };
 }
+// The light of s01-s03: sun behind the moon, our side in shade. Values in notes/s03.md. Lamps touch only what they are linked to.
+export const EVENING = { dusk: 0.25, glow: 0.1, key: 0.14, ambient: 0.55 };
+export function lampOn(K, name, loc, energy, color, roots) {
+  const l = K.lamp(name, loc, { energy, color, size: 1 }); l.data.use_shadow = false; l.data.specular_factor = 0;
+  const c = K.D.collections.new(name + '_on'), walk = o => { c.objects.link(o); for (const k of o.children) walk(k); }; roots.forEach(walk); l.light_linking.receiver_collection = c; return l;
+}
+// K.toon switches on brightness and tints by hue only. Blue is nearly black to it, so a deep blue lamp from below left turns the
+// shade from peach to lilac-rose without lighting it. Rims: strong gold lamps almost straight behind, so only a thin edge catches them.
+export function evening(K, st, at = [0, 9, 1.7], size = 1) {
+  K.setGlobals({ dusk: EVENING.dusk, glow: EVENING.glow });
+  const front = st.paddy.sky?.front; if (front) { front.data.driver_remove('energy'); front.data.energy = EVENING.key; }
+  const amb = Array.from(K.scene().world.node_tree.nodes).find(n => n.bl_idname === 'ShaderNodeBackground'); if (amb) amb.inputs.get('Strength').default_value = EVENING.ambient;
+  const q = size / 1.4, on = (name, off, e, color, what) => lampOn(K, name, at.map((v, i) => v + off[i] * q), e * q * q, color, [what.root]);
+  on('ev_form', [8.1, 8.3, 7.1], 13000, '#FFC45A', st.moon); on('ev_gold', [-1.4, 11.3, 6.7], 70000, '#FFA41E', st.moon); on('ev_lilac', [-8.9, -10, -8.1], 12500, '#2000FF', st.moon);
+  on('ev_frog', [3.9, -4.4, 6.3], 1250, '#FFE0A0', st.frog); on('ev_frogEdge', [2, 2, 6.1], 3600, '#FFAE3A', st.frog);
+}
 // Only while sky.js is missing: a gradient dome and a sun, so the framing can be judged.
 export function backupSky(K) {
   const m = K.D.materials.new('backup_sky'); m.use_nodes = true; const nt = m.node_tree; nt.nodes.clear(); const n = t => nt.nodes.new(t);
@@ -46,8 +62,7 @@ export function backupSky(K) {
 }
 export async function build(K) {
   const [a, b] = K.story.SHOTS.s01;
-  K.setGlobals({ dusk: 0.04, glow: 0.35 });
-  const st = await stage(K, a, b);
+  const st = await stage(K, a, b, { frogScale: 1.5 }); evening(K, st);
   const rows = [];
   for (let f = a - 6; f <= b + 6; f += 3) {
     const t = (f - a) / (b - a), e = t < 0 ? t * 0.6 : 0.6 * t + 0.4 * smooth(t);

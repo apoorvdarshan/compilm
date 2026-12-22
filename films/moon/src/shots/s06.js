@@ -10,7 +10,7 @@ export async function build(K) {
   const { fr, CUES } = K.story, A = 307, Z = 414, R0 = fr(CUES.roll_start), R1 = fr(CUES.roll_end), B = fr(CUES.blanket); // 318, 356, 371
   const HEAVE = R0 + 8, TOP = R0 + 20, FLOP = R1 - 8;
   const call = (o, fn, ...a) => { if (o && typeof o[fn] === 'function') { try { o[fn](...a); } catch (e) { K.problems.push(`s06 ${fn}: ${String(e.message || e).slice(0, 160)}`); } } };
-  K.key(K.scene(), '["dusk"]', [[A, 0.19], [Z, 0.25]], 'LINEAR'); K.key(K.scene(), '["glow"]', [[A, 0.35], [Z, 0.38]], 'LINEAR');
+  K.key(K.scene(), '["dusk"]', [[313, 0.25], [408, 0.32]], 'LINEAR'); K.setGlobals({ glow: 0.1 });
   const set = await K.asset('paddy_set', { shot: 's06' });
 
   // ---- moon. rows: frame, x, y, z, tilt back (deg), roll (deg), squash
@@ -47,10 +47,10 @@ export async function build(K) {
   for (const [f, y, p] of [[A, -1.3, 0.05], [R0 + 1, -1.3, 0.05], [R0 + 6, 1.1, 0.25], [R0 + 12, 0.15, 0.4], [TOP + 4, 0.1, 0.5], [FLOP + 2, 0.1, 0.2], [B, 0.05, 0.2], [Z, 0.05, 0.1]]) call(girl, 'look', f, y, p);
 
   // ---- splash: a crown of water that stands up and falls, small fast drops, foam rings where it lands
-  const drop = K.toon(['#EAFAFF', '#6FB4EA'], { name: 's06_drop', at: 0.26, rim: 0.5, rimColor: '#FFFFFF', nightTint: 0.2 }), aqua = K.toon(['#8FDDF2', '#5FA6E8'], { name: 's06_crown', at: 0.26, rim: 0, nightTint: 0.2 }), lip = K.glowMat('#FFFFFF', 1, 's06_lip');
+  const wet = [], drop = K.toon(['#EAFAFF', '#6FB4EA'], { name: 's06_drop', at: 0.26, rim: 0.5, rimColor: '#FFFFFF', nightTint: 0.2 }), aqua = K.toon(['#8FDDF2', '#5FA6E8'], { name: 's06_crown', at: 0.26, rim: 0, nightTint: 0.2 }), lip = K.glowMat('#FFF1E6', 1, 's06_lip');
   const burst = (tag, n, f0, c, vh, vz, s0) => { for (let i = 0; i < n; i++) {
     const a = deg(165 + 210 * (i + 0.5) / n + 16 * (rnd(i + n) - 0.5)), h = vh * (0.4 + 1.0 * rnd(i * 3 + n)), v = vz * (0.45 + 0.8 * rnd(i * 5 + 1)), s = s0 * (0.35 + 1.15 * rnd(i * 7 + 2) ** 2.2);
-    const ob = K.sphere(`s06_${tag}_${i}`, 1, drop, null, 14, 9), t1 = 2 * v / 9.8 * 24, rows = [], size = [], N = 7; K.ink(ob, 0.07);
+    const ob = K.sphere(`s06_${tag}_${i}`, 1, drop, null, 14, 9), t1 = 2 * v / 9.8 * 24, rows = [], size = [], N = 7; K.ink(ob, 0.07); wet.push(ob);
     for (let k = 0; k <= N; k++) { const u = k / N, t = u * t1 / 24, w = s * Math.sin(Math.PI * Math.min(1, 0.12 + u * 0.86)) ** 0.6, st = 1 + 0.6 * Math.abs(1 - 2 * u);
       rows.push([f0 + u * t1, [c[0] + Math.cos(a) * (3 + h * t), c[1] + Math.sin(a) * (3 + h * t), 0.05 + v * t - 4.9 * t * t]]); size.push([f0 + u * t1, [w / st ** 0.5, w / st ** 0.5, w * st]]); }
     K.key(ob, 'location', rows, 'LINEAR'); K.key(ob, 'scale', [[f0 - 1, [0, 0, 0]], ...size, [f0 + t1 + 1, [0, 0, 0]]], 'LINEAR'); } };
@@ -58,7 +58,7 @@ export async function build(K) {
   const crown = (tag, f0, c, H, grow, len, seed) => { const n = 168, lv = 7, v = [], q = [], top = []; for (let j = 0; j < n; j++) { const a = TAU * j / n, t = a + 0.18 * Math.sin(3 * a + seed), s = Math.abs(Math.cos(t * 9.5 + seed)); top.push(0.42 + 0.58 * s ** 0.7 * (0.62 + 0.38 * Math.sin(a * 4 + seed * 2))); }
     for (let k = 0; k <= lv; k++) { const u = k === lv ? 1 : k / lv * 1.0; for (let j = 0; j < n; j++) { const a = TAU * j / n, r = 1 + 0.2 * (u * top[j]) ** 1.6; v.push([Math.cos(a) * r, Math.sin(a) * r, u * top[j]]); } }
     for (let k = 0; k < lv; k++) for (let j = 0; j < n; j++) { const b = (j + 1) % n; q.push([k * n + j, k * n + b, (k + 1) * n + b, (k + 1) * n + j]); }
-    const ob = K.mesh(`s06_crown_${tag}`, v, q, aqua); ob.data.materials.append(lip); ob.data.polygons.foreach_set('material_index', q.map((_, i) => i >= n * (lv - 1) ? 1 : 0)); ob.location = [c[0], c[1], -0.05]; ob.visible_shadow = false;
+    const ob = K.mesh(`s06_crown_${tag}`, v, q, aqua); ob.data.materials.append(lip); wet.push(ob); ob.data.polygons.foreach_set('material_index', q.map((_, i) => i >= n * (lv - 1) ? 1 : 0)); ob.location = [c[0], c[1], -0.05]; ob.visible_shadow = false;
     const S = u => { const r = 2.72 + grow * u ** 0.7; return [r, r, Math.max(0.001, H * Math.sin(Math.PI * u ** 0.62))]; }, rows = [[f0 - 1, [0, 0, 0]]]; for (let k = 0; k <= 10; k++) rows.push([f0 + len * k / 10, S(k / 10)]); rows.push([f0 + len + 1, [0, 0, 0]]); K.key(ob, 'scale', rows, 'LINEAR'); };
   crown('heave', HEAVE - 4, [0.4, 9], 0.55, 0.7, 13, 1.3); crown('flop', FLOP - 2, [-0.4, 9], 1.9, 1.5, 17, 0.4);
   const foam = K.glowMat('#FFF6F0', 1, 's06_foam');
@@ -66,6 +66,17 @@ export async function build(K) {
     for (let j = 0; j < n; j++) { const b = (j + 1) % n; q.push([2 * j, 2 * b, 2 * b + 1, 2 * j + 1]); } const ob = K.mesh(`s06_ring_${i}`, v, q, foam); ob.location = [c[0], c[1], 0.05 + 0.004 * i]; ob.visible_shadow = false;
     const mid = r0 + (r1 - r0) * 0.7; K.key(ob, 'scale', [[f0 - 1, [0, 0, 0]], [f0, [r0, r0, 1]], [f0 + len * 0.45, [mid, mid, 1]], [f0 + len, [r1, r1, 1]], [f0 + len + 1, [0, 0, 0]]], 'LINEAR'); };
   ring(0, HEAVE, [0.4, 9], 2.6, 4.6, 22, 0.02); ring(1, FLOP, [-0.4, 9], 2.7, 6.2, 22, 0.045); ring(2, FLOP + 6, [-0.1, 9], 2.7, 5.6, 18, 0.028);
+
+  // ---- light: the hero's (s03), scaled from its moon (1.4 times bigger, at y 18) to this one at (0, 9, 1.7): distances / 1.4, energies / 1.96.
+  // Sun behind the moon, our side in rose shade, gold on the top edge.
+  const sky = set.sky; if (sky?.front) { sky.front.data.driver_remove('energy'); sky.front.data.energy = 0.14; }
+  const amb = Array.from(K.scene().world.node_tree.nodes).find(n => n.bl_idname === 'ShaderNodeBackground'); if (amb) amb.inputs.get('Strength').default_value = 0.55;
+  const lampAt = (name, loc, energy, color, roots) => { const l = K.lamp(name, loc, { energy, color, size: 1 }); l.data.use_shadow = false; l.data.specular_factor = 0;
+    const c = K.D.collections.new(name + '_on'), walk = o => { c.objects.link(o); for (const k of o.children) walk(k); }; roots.forEach(walk); l.light_linking.receiver_collection = c; return l; };
+  lampAt('s06_form', [5.79, 14.93, 6.77], 6630, '#FFC45A', [m]); lampAt('s06_gold', [-1, 17.07, 6.49], 35700, '#FFA41E', [m]); lampAt('s06_lilac', [-6.36, 1.86, -4.09], 6380, '#2000FF', [m]);
+  lampAt('s06_kick', [2.1, -5.1, 3.05], 300, '#FFD0B0', [g, sc.root]); lampAt('s06_edge', [0.85, 1.9, 2.95], 3200, '#FFAE3A', [g]); lampAt('s06_edgeS', [0.72, 2.85, 2.75], 1500, '#FFAE3A', [sc.root]);
+  lampAt('s06_frog', [3, 4.6, 6.8], 1250, '#FFE0A0', [fg]); lampAt('s06_frogEdge', [1.1, 11, 6.6], 3600, '#FFAE3A', [fg]);
+  lampAt('s06_quilt', [-5, -3, 8], 1700, '#FFE3D0', [bl.root, ...wet]); // only here: keeps the water sheet and the splash glossy once the front key is down
 
   // ---- camera: low over her shoulder while it looms, a jolt on the flop, then a crane up to look down into the bed
   const L = 36;
