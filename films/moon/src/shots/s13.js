@@ -72,6 +72,10 @@ export async function build(K) {
   K.key(girl.root, 'location', [[F0, G], [Y0, G], [Y0 + 5, G], [Y0 + 9, [G[0], G[1] - 0.22, 0.2]], [Y0 + 13, [G[0], G[1] - 0.4, 0]], [Y1 - 5, [G[0], G[1] - 0.4, 0]], [Y1 + 4, [G[0], G[1] - 0.62, 0]], [LF + 6, [G[0], G[1] - 0.2, 0]], [F1, G]]);
   if (girl.pose) for (const f of [F0, F1]) girl.pose(f, 'stand', 1);
   if (girl.look) for (const [f, y, p] of [[F0, 0, 0.35], [E1, 0, 0.35], [Y0, 0.05, 0.3], [Y0 + 10, 0, 0.55], [Y1, 0, 0.2], [LF, 0, 0.35], [F1, 0, 0.65]]) girl.look(f, y, p);
+  // the cat sits beside her (offset in notes/cat_hill.md, copied by s14 and s16); it comes into frame from below as the yawn pushes the camera back
+  const cat = await K.asset('cat', { pose: 'look_up' }, { location: [G[0] + 0.85, G[1] + 0.2, 0], rotation: [0, 0, Math.PI / 2] });
+  if (cat.pose) for (const f of [F0, F1]) cat.pose(f, 'look_up');
+  if (cat.tail) for (let f = F0, i = 0; f <= F1 + 16; f += 16, i++) cat.tail(f, i % 2 ? 0.7 : -0.7);
   await K.asset('rope', { data: 'rope_climb', from: scooter.sockets?.hitch, to: moon.sockets?.tie, moon: moon.root });
 
   // ---- the bubble bursts into droplets
@@ -81,7 +85,7 @@ export async function build(K) {
 
   // ---- camera: creeps in on the eye, is pushed back by the yawn, then lets the moon float up out of it
   const dist = track([[F0, 10.4], [E1 - 2, 10.0], [E2, 9.6], [Y0 - 3, 10.6], [Y0, 10.7], [Y0 + 12, 12.2, 'io'], [Y1 + 2, 11.4], [F1, 12.2]]);
-  const up = track([[F0, 0.5], [E2, 0.55], [Y0, 0.5], [Y0 + 12, 0.35], [LF, 0.35], [F1, 0.75]]);   // aim above the centre
+  const up = track([[F0, 0.5], [E2, 0.55], [Y0, 0.5], [Y0 + 12, 0.05], [LF, 0.1], [B, 0.636], [F1, 0.75]]);   // aim above the centre; lower on the yawn so girl and cat keep their feet in frame
   const low = track([[F0, -0.6], [Y0, -0.7], [Y0 + 12, -1.7], [F1, -2.3]]);                           // camera height from the centre
   const side = track([[F0, 1.0], [Y0, 0.6], [F1, -0.4]]);
   const rows = [];

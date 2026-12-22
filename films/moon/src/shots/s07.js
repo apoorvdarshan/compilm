@@ -78,13 +78,13 @@ function puddle(K) {
   const band = (v, a, b, e) => mul(step(v, a - e, a + e), sub(1, step(v, b - e, b + e))), fade = (v, a, b) => sub(1, step(math('ABSOLUTE', v), a, b));
   const xyz = o => { const x = n('ShaderNodeSeparateXYZ'); L(o, x.inputs[0]); return ['X', 'Y', 'Z'].map(k => x.outputs.get(k)); };
   const tc = n('ShaderNodeTexCoord'), [px, py] = xyz(tc.outputs.get('Object')), t = K.globalNode(nt, 's07_t'), wob = (p, k, v, a) => mul(math('SINE', add(mul(p, k), mul(t, v))), a);
-  let [rx, ry, rz] = xyz(tc.outputs.get('Reflection')); rz = add(rz, add(wob(py, 15, 1, 0.012), wob(px, 8, -1.4, 0.01))); rx = math('MAXIMUM', add(rx, wob(py, 19, 1.3, 0.012)), 0.002); ry = math('MAXIMUM', ry, 0.05);
+  let [rx, ry, rz] = xyz(tc.outputs.get('Reflection')); rz = add(rz, add(wob(py, 15, 1, 0.012), wob(px, 8, -1.4, 0.01))); rx = math('MAXIMUM', add(rx, wob(py, 11, 1.3, 0.005)), 0.002); ry = math('MAXIMUM', ry, 0.05);
   const r = n('ShaderNodeValToRGB'), e = r.color_ramp.elements;
   [[0.06, '#FF9A9C'], [0.17, '#EE7FB2'], [0.178, '#FFC3A8'], [0.225, '#FF9FAE'], [0.233, '#C871CB'], [0.36, '#A664D2'], [0.366, '#FFA9BC'], [0.4, '#F58FC2'], [0.408, '#8A60D6'], [0.7, '#5A58CE']].forEach(([q, c], i) => { const s = i < 2 ? e[i] : e.new(q); s.position = q; s.color = C(c); });
   L(rz, r.inputs.get('Fac'));
   const reach = div(sub(3, px), rx), high = div(mul(rz, reach), 1.7), along = add(py, mul(ry, reach));                 // where the ray meets the house fronts; high 1 = ridge
-  const pane = mul(band(high, 0.3, 0.68, 0.03), band(math('FRACT', div(along, 1.6)), 0.22, 0.86, 0.03));
-  const front = mix(pane, mix(step(high, 0.8, 0.83), C('#A8568C'), C('#4B62B4')), C('#FFD07A'));
+  const pane = mul(band(high, 0.3, 0.68, 0.03), band(math('FRACT', div(along, 4.2)), 0.3, 0.72, 0.03));
+  const front = mix(pane, mix(step(high, 0.8, 0.83), C('#A8568C'), C('#7A64C4')), C('#FFBE86'));
   let c = mix(sub(1, step(high, 0.98, 1.02)), r.outputs.get('Color'), front);
   const dy = sub(POST[1], py), streak = mul(fade(sub(div(rx, ry), div(sub(POST[0] - 0.76, px), dy)), 0.012, 0.05), fade(sub(div(rz, ry), div(1.3, dy)), 0.05, 0.24));
   c = mix(mul(streak, math('MINIMUM', K.globalNode(nt, 's07_lamp'), 1)), c, C('#FFF0B4'));

@@ -25,7 +25,7 @@ export function disc(K, name, color, power, parent, falloff = 2.2, prop0, mode =
 // night glass: a tinted pane on the camera that multiplies the edges of the frame down to deep blue. at = centre (0,0 middle .. 0.5 edge)
 export function nightGlass(K, lens, o = {}) { const cam = K.D.objects.get('CAM'), d = 0.12, H = d * 36 / lens * 1.04, W = H * 9 / 16, m = K.D.materials.new('night_glass'); m.use_nodes = true; m.surface_render_method = 'BLENDED'; const nt = m.node_tree; nt.nodes.clear(); const [cx, cy] = o.at || [0, 0], [r0, r1] = o.r || [0.22, 0.75];
   const g = nt.nodes.new('ShaderNodeTexCoord'), sp = nt.nodes.new('ShaderNodeSeparateXYZ'); nt.links.new(g.outputs.get('Object'), sp.inputs[0]); const x = math(nt, 'SUBTRACT', math(nt, 'DIVIDE', sp.outputs.get('X'), W), cx), y = math(nt, 'SUBTRACT', math(nt, 'DIVIDE', sp.outputs.get('Y'), H), cy);
-  const r = math(nt, 'SQRT', math(nt, 'ADD', math(nt, 'MULTIPLY', math(nt, 'MULTIPLY', x, x), 0.45), math(nt, 'MULTIPLY', y, y))), t = nt.nodes.new('ShaderNodeBsdfTransparent'), out = nt.nodes.new('ShaderNodeOutputMaterial'); nt.links.new(K.mixRGB(nt, 'MIX', smooth(nt, r, r0, r1), K.hex(o.inner || '#FFFFFF'), K.hex(o.tint || '#7C8CE6')), t.inputs.get('Color')); nt.links.new(t.outputs.get('BSDF'), out.inputs.get('Surface'));
+  const r = math(nt, 'SQRT', math(nt, 'ADD', math(nt, 'MULTIPLY', math(nt, 'MULTIPLY', x, x), 0.45), math(nt, 'MULTIPLY', y, y))), t = nt.nodes.new('ShaderNodeBsdfTransparent'), out = nt.nodes.new('ShaderNodeOutputMaterial'); const k = smooth(nt, r, r0, r1); nt.links.new(K.mixRGB(nt, 'MIX', o.prop ? math(nt, 'MULTIPLY', k, K.globalNode(nt, o.prop)) : k, K.hex(o.inner || '#FFFFFF'), K.hex(o.tint || '#7C8CE6')), t.inputs.get('Color')); nt.links.new(t.outputs.get('BSDF'), out.inputs.get('Surface'));
   cam.data.clip_start = 0.05; const q = noShadow(K.mesh('night_glass', [[-W / 2, -H / 2, 0], [W / 2, -H / 2, 0], [W / 2, H / 2, 0], [-W / 2, H / 2, 0]], [[0, 1, 2, 3]], m, cam, false)); q.location = [0, 0, -d]; return q; }
 // moon path + tumble: Blood `rise` when it is there, otherwise a gentle lift. Returns f -> {p, r, sq}
 export function risePath(K) { const b = K.blood('rise'); if (b) return f => { const i = clamp(Math.floor((f - b.first) / (b.step || 1)), 0, b.frames - 1) * b.stride, d = b.f32; return { p: [d[i], d[i + 1], d[i + 2]], r: [d[i + 3], d[i + 4], d[i + 5]], sq: d[i + 6], sc: [d[i + 7], d[i + 8], d[i + 9]], data: true }; };
@@ -42,42 +42,48 @@ export function pulse(K, target, R, f0, f1, parent) { prop(K, 'pulse', [[f0 - 12
     const band = math(nt, 'MULTIPLY', smooth(nt, d, -0.035, 0.0), math(nt, 'SUBTRACT', 1, smooth(nt, d, 0.0, 0.20))); const on = math(nt, 'MULTIPLY', smooth(nt, u, 0.02, 0.2), math(nt, 'SUBTRACT', 1, u)); return [K.hex('#DCE8FF'), math(nt, 'MULTIPLY', math(nt, 'MULTIPLY', band, on), 0.75)]; }, { add: true });
   const o = noShadow(K.mesh('s14_pulse', v, f, m, parent)); o.scale = [R, R, 1]; const a = o.constraints.new('COPY_LOCATION'); a.target = target; const c = o.constraints.new('DAMPED_TRACK'); c.target = K.D.objects.get('CAM'); c.track_axis = 'TRACK_Z'; return o; }
 
-const LX = 1.0; // clear of the bench and lamp on the left, the tree on the right
+// The cut from s13 is a match: same camera, moon, girl, rope, dusk and glow at 960/961. From there one move: the moon gathers itself, lights
+// up, and as its silver runs out over the fields the camera cranes back and up and evening turns into the blue night that s15 opens on.
 export async function build(K) {
-  const A = 955, B = 1038, DEG = Math.PI / 180, LENS = 27, raw = risePath(K), F = range(A, B, 2), s = K.scene();
-  const rise = f => { const q = raw(f); return { ...q, p: [q.p[0] + LX + 0.15, q.p[1], q.p[2]] }; };
-  // the moon switches the night on: last violet dusk, then its light arrives
-  K.setGlobals({ dusk: 0.8, glow: 0.6 }); K.key(s, '["dusk"]', [[A, 0.8], [966, 0.8], [1006, 1], [B, 1]]); K.key(s, '["glow"]', [[A, 0.84], [964, 0.7], [973, 1], [982, 0.92], [B, 1]]);
-  const hill = await K.asset('hill_set', { swing: false, skyOpts: { key: 0.7 } }), sky = hill.standin || !hill.sky ? await K.asset('sky', { set: 'hill' }) : hill.sky, fx = K.empty('s14_fx'); if (sky.standin) nightSky(K, fx);
+  const A = 955, B = 1038, DEG = Math.PI / 180, raw = risePath(K), F = range(A, B, 2), s = K.scene();
+  const rise = f => { const q = raw(f), k = ease((f - 966) / 60); return { ...q, p: [q.p[0] + 0.75 * k, q.p[1], q.p[2] + 1.0] }; };
+  K.setGlobals({ dusk: 0.8, glow: 0.66 }); K.key(s, '["dusk"]', [[A, 0.8], [965, 0.8], [1000, 1], [B, 1]]); K.key(s, '["glow"]', [[A, 0.62], [961, 0.67], [966, 0.64], [974, 1], [984, 0.93], [B, 1]]);
+  prop(K, 's14_night', [[A, 0], [965, 0], [1000, 1], [B, 1]], 'BEZIER');
+  const hill = await K.asset('hill_set', { skyOpts: { key: 0.8 } }), sky = hill.standin || !hill.sky ? await K.asset('sky', { set: 'hill', key: 0.8 }) : hill.sky, fx = K.empty('s14_fx'); if (sky.standin) nightSky(K, fx);
   if (hill.moonAt) for (const f of range(A, B, 6)) hill.moonAt(f, rise(f).p);
   // moon: gathers itself, then swells as it lights up
-  const moon = await K.asset('moon', { bubble: false }), size = f => 1.06 + 0.30 * ease((f - 964) / 10) - 0.06 * ease((f - 974) / 9);
-  K.key(moon.root, 'location', F.map(f => [f, rise(f).p])); K.key(moon.root, 'rotation_euler', F.map(f => [f, rise(f).r])); K.key(moon.root, 'scale', F.map(f => [f, [size(f), size(f), size(f)]]));
-  if (moon.squash) for (const [f, z] of [[A, 0.98], [963, 0.93], [970, 1.07], [977, 0.98], [986, 1.02], [998, 1], [1014, 1.02], [B, 1]]) moon.squash(f, z);
-  if (moon.face) for (const [f, o] of [[A, { lidL: 0.05, lidR: 0.05, mouth: 0.2, smile: 0.8, puff: 0.3, brow: 0.6, blush: 0.8, lookX: 0, lookY: 0.4 }], [963, { lidL: 0.9, lidR: 0.9, mouth: 0, smile: 0.6, puff: 0.8, brow: -0.2 }], [971, { lidL: 0, lidR: 0, mouth: 0.6, smile: 1, puff: 0, brow: 1, lookY: 0 }], [996, { lidL: 0, lidR: 0, mouth: 0.35, smile: 1, puff: 0.1, brow: 0.6, lookY: -0.5 }], [1010, { lidL: 0, lidR: 0, mouth: 0.3, smile: 1, brow: 0.5, lookX: -0.4, lookY: -0.5 }], [B, { lidL: 0.1, lidR: 0.1, mouth: 0.3, smile: 1, puff: 0.1, brow: 0.5, blush: 1, lookX: 0.3, lookY: -0.5 }]]) moon.face(f, o);
-  // the rope still hangs from it, down behind the railing: nobody asks what is on the other end yet
-  const rp = []; for (let i = 0; i <= 30; i++) { const u = i / 30; rp.push([0.5 * u + 0.12 * Math.sin(u * 9), 0, -16 * u]); }
-  const rope = K.tube('s14_rope', rp, 0.05, K.toon('rope', { name: 's14_ropem', nightTint: 0.2, at: 0.15 }), fx); K.key(rope, 'location', F.map(f => { const q = rise(f).p; return [f, [q[0] + 0.5, q[1] + 0.3, q[2] - 2.75 * size(f)]]; })); K.key(rope, 'rotation_euler', F.map(f => [f, [0, 0.05 * Math.sin(f * 0.12), 0]]));
-  // its face warms to full moonlight as it switches on (and matches s15)
-  const fill = K.lamp('s14_fill', [0, 0, 0], { energy: 100, color: '#FFDDA6', size: 2 }, fx); fill.data.use_shadow = false; K.key(fill, 'location', F.map(f => { const q = rise(f).p; return [f, [q[0] - 1.5, q[1] - 7.5, q[2] + 1.5]]; })); K.key(fill.data, 'energy', [[A, 420], [964, 420], [973, 1700], [982, 1350], [B, 1500]]);
+  const moon = await K.asset('moon', { bubble: false }), size = f => 1 + 0.32 * ease((f - 966) / 9) - 0.06 * ease((f - 975) / 9), home = f => 1 - ease((f - 963) / 22);
+  K.key(moon.root, 'location', F.map(f => [f, rise(f).p])); K.key(moon.root, 'rotation_euler', F.map(f => { const q = rise(f).r, k = home(f), e = [-7 * DEG, -1.8 * DEG, -3 * DEG]; return [f, q.map((v, i) => lerp(v, e[i], k))]; })); K.key(moon.root, 'scale', F.map(f => [f, [size(f), size(f), size(f)]]));
+  if (moon.squash) for (const [f, z] of [[A, 1], [961, 1], [966, 0.92], [973, 1.08], [979, 0.98], [988, 1.02], [1000, 1], [1014, 1.02], [B, 1]]) moon.squash(f, z);
+  if (moon.face) for (const [f, o] of [[A, { lidL: 0, lidR: 0, mouth: 0.33, smile: 1, puff: 0.5, brow: 0.85, blush: 1, lookX: 0.17, lookY: 0.63 }], [961, { lidL: 0, lidR: 0, mouth: 0.33, smile: 1, puff: 0.5, brow: 0.85, blush: 1, lookX: 0.17, lookY: 0.63 }], [965, { lidL: 0.9, lidR: 0.9, mouth: 0, smile: 0.7, puff: 0.9, brow: -0.2 }], [968, { lidL: 0.95, lidR: 0.95, mouth: 0, smile: 0.7, puff: 1, brow: -0.3 }], [973, { lidL: 0, lidR: 0, mouth: 0.6, smile: 1, puff: 0, brow: 1, lookX: 0, lookY: 0 }], [996, { lidL: 0, lidR: 0, mouth: 0.35, smile: 1, puff: 0.1, brow: 0.6, lookY: -0.5 }], [1010, { lidL: 0, lidR: 0, mouth: 0.3, smile: 1, brow: 0.5, lookX: -0.4, lookY: -0.5 }], [B, { lidL: 0.1, lidR: 0.1, mouth: 0.25, smile: 0.9, puff: 0.2, brow: 0.4, blush: 1, lookX: 0.1, lookY: -0.5 }]]) moon.face(f, o);
+  // its face warms to the full cream of s15 as it switches on
+  const fill = K.lamp('s14_fill', [0, 0, 0], { energy: 1, color: '#FFDDA6', size: 2 }, fx); fill.data.use_shadow = false; K.key(fill, 'location', F.map(f => { const q = rise(f).p; return [f, [q[0] - 1.5, q[1] - 7.5, q[2] + 1.5]]; })); K.key(fill.data, 'energy', [[A, 1], [965, 1], [974, 1600], [984, 1300], [B, 1500]]);
+  // the rope: from its bow down to the right and out of frame, where the scooter stands; the far end slides away with the edge of the picture
+  const far = K.empty('s14_far', fx); K.key(far, 'location', F.map(f => { const k = ease((f - 961) / 34); return [f, [lerp(2.18, 6.0, k), lerp(1.7, 2.6, k), 0.33 + 0.9 * ease((f - 1000) / 38)]]; }));
+  await K.asset('rope', { data: 'rope_rise', from: far, to: moon.sockets?.tie, moon: moon.root, hitch: false });
   // girl, back to us; a hop on tiptoe when the light hits her, then she follows the wave with her head
-  const gx = LX - 0.35, gy = 2.0, gz = hill.ground ? hill.ground(gx, gy) : 0, girl = await K.asset('girl', { wind: 0.8 }, { rotation: [0, 0, Math.PI / 2] });
-  K.key(girl.root, 'location', [[A, [gx, gy, gz]], [972, [gx, gy, gz]], [976, [gx, gy - 0.12, gz + 0.17]], [980, [gx, gy - 0.22, gz]], [B, [gx, gy - 0.22, gz]]]); K.key(girl.root, 'scale', [[A, [1, 1, 1]], [970, [1.03, 1.03, 0.95]], [975, [0.97, 0.97, 1.07]], [980, [1.05, 1.05, 0.92]], [985, [1, 1, 1]], [B, [1, 1, 1]]]);
-  if (girl.pose) { girl.pose(A, 'stand', 1); girl.pose(B, 'stand', 1); for (const [f, y, p] of [[A, 0, 0.15], [972, 0, 0.3], [990, 0.05, 0.45], [1002, 0.5, -0.05], [1016, -0.5, -0.05], [1028, 0, 0.45], [B, 0, 0.5]]) girl.look(f, y, p); }
-  // camera: at her shoulder with the moon right in front of her, then a crane up that opens the whole valley under it
-  const cam = f => { const u = ease((f - 963) / 40), pre = f < 963 ? (f - 963) * 0.02 : 0, d = (f - 1003) * 0.012 * ease((f - 985) / 18), l = [LX + lerp(0.5, 0.15, u), lerp(-4.7 + pre, -9.6, u) - d, lerp(1.15, 5.5, u) + d], p = lerp(8, -4, ease((f - 963) / 38)) * DEG; return [f, l, [l[0] + lerp(-0.6, 0, u), l[1] + 30, l[2] + 30 * Math.tan(p)], LENS]; };
+  const G = [-0.9, 1.9, 0], girl = await K.asset('girl', {}, { rotation: [0, 0, Math.PI / 2] });
+  K.key(girl.root, 'location', [[A, G], [973, G], [977, [G[0], G[1] - 0.12, 0.17]], [981, [G[0], G[1] - 0.22, 0]], [B, [G[0], G[1] - 0.22, 0]]]); K.key(girl.root, 'scale', [[A, [1, 1, 1]], [967, [1, 1, 1]], [972, [1.03, 1.03, 0.95]], [976, [0.97, 0.97, 1.07]], [981, [1.05, 1.05, 0.92]], [986, [1, 1, 1]], [B, [1, 1, 1]]]);
+  if (girl.pose) { girl.pose(A, 'stand', 1); girl.pose(B, 'stand', 1); for (const [f, y, p] of [[A, 0, 0.6], [961, 0, 0.6], [974, 0, 0.4], [990, 0.05, 0.45], [1002, 0.5, -0.05], [1016, -0.5, -0.05], [1028, 0, 0.45], [B, 0, 0.5]]) girl.look(f, y, p); }
+  // the cat sits beside her (offset from notes/cat_hill.md), back to us, and tips its head back as the moon goes up; slow tail
+  const cat = await K.asset('cat', { pose: 'look_up' }, { location: [G[0] + 0.85, G[1] + 0.2, 0], rotation: [0, 0, Math.PI / 2] });
+  if (cat.pose) { cat.pose(A, 'look_up'); cat.pose(B, 'look_up'); for (const [f, y, p] of [[A, 0, -0.12], [968, 0, -0.12], [982, 0, 0.08], [1010, 0.06, 0.2], [B, 0, 0.32]]) cat.look(f, y, p); for (let f = A, i = 0; f <= B + 16; f += 16, i++) cat.tail(f, i % 2 ? 0.7 : -0.7); }
+  // camera: opens on s13's last set-up (35 mm, low behind her), then cranes back and up to open the whole valley under the moon
+  const cb = K.blood('climb'), at = cb ? (949 - cb.first) * cb.stride + 4 : 0, c = cb ? [cb.f32[at], cb.f32[at + 1], cb.f32[at + 2]] : [0, 7.2, 3.7];
+  const l0 = [c[0] - 0.4, c[1] - 12.07, c[2] - 2.24], l1 = [0.35, -9.6, 5.5], p0 = Math.atan2(2.91, 12.07), y0 = Math.atan2(0.4, 12.07);
+  const cam = f => { const u = ease((f - 963) / 42), d = (f - 1005) * 0.012 * ease((f - 987) / 18), l = l0.map((v, i) => lerp(v, l1[i], u)), p = lerp(p0, -4 * DEG, ease((f - 963) / 40)), y = lerp(y0, 0.4 * DEG, u); l[1] -= d; l[2] += d; return [f, l, [l[0] + 30 * Math.tan(y), l[1] + 30, l[2] + 30 * Math.tan(p)], lerp(35, 27, ease((f - 963) / 30))]; };
   K.cameraMove(range(A, B, 3).map(cam), 'LINEAR');
-  nightGlass(K, LENS, { at: [0, 0.16], r: [0.30, 0.74], inner: '#FFFFFF', tint: '#7080E2' });
-  pulse(K, moon.root, 30, 969, 990, fx);
-  // one wavefront: glints from nightfx, field colour from hill_set, on the same clock
-  const REACH = 312; await K.asset('nightfx', { fx: ['silver'], center: [LX, 8, -25], reach: REACH }); const [t0, t1] = K.story.CUES.silver_wave.map(K.story.fr);
+  nightGlass(K, 27, { at: [0, 0.14], r: [0.28, 0.70], tint: '#5F72DE', prop: 's14_night' });
+  pulse(K, moon.root, 30, 971, 992, fx);
+  // one wavefront: glints from nightfx, field colour from hill_set, crest and dusk pane from sweep(), all on the same clock
+  const REACH = 312; await K.asset('nightfx', { fx: ['silver'], center: [0, 8, -25], reach: REACH }); const [t0, t1] = K.story.CUES.silver_wave.map(K.story.fr);
   if (hill.silver) K.key(s, '["hs_r"]', [[t0 - 1, 0.02], ...range(t0, t1 + 10, 3).map(f => [f, 0.02 + REACH * ((f - t0) / (t1 - t0)) ** (1 / 0.7)])], 'LINEAR');
-  sweep(K, fx);
+  prop(K, 's14_pane', [[A, 0], [963, 0], [982, 1], [B, 1]]); sweep(K, fx);
 }
 // A pane lying over the valley: holds the fields in violet dusk until the wavefront has passed, and carries the bright crest itself.
 function sweep(K, parent) { const m = K.D.materials.new('s14_sweep'); m.use_nodes = true; m.surface_render_method = 'BLENDED'; const nt = m.node_tree; nt.nodes.clear(); const g = nt.nodes.new('ShaderNodeTexCoord'), sp = nt.nodes.new('ShaderNodeSeparateXYZ'); nt.links.new(g.outputs.get('Object'), sp.inputs[0]); const x = sp.outputs.get('X'), y = sp.outputs.get('Y');
   const r = math(nt, 'SQRT', math(nt, 'ADD', math(nt, 'MULTIPLY', x, x), math(nt, 'MULTIPLY', y, y))), wob = math(nt, 'MULTIPLY', math(nt, 'SINE', math(nt, 'MULTIPLY', x, 0.09)), 2.5), d = math(nt, 'SUBTRACT', K.globalNode(nt, 'hs_r'), math(nt, 'ADD', r, wob)); // metres behind the front
   const w = math(nt, 'MULTIPLY', r, 0.10), dn = math(nt, 'DIVIDE', d, w), past = smooth(nt, dn, -0.3, 1.2), crest = math(nt, 'MULTIPLY', smooth(nt, dn, -0.35, 0.05), math(nt, 'SUBTRACT', 1, smooth(nt, dn, 0.15, 2.6))), rim = math(nt, 'MULTIPLY', smooth(nt, r, 46, 70), math(nt, 'SUBTRACT', 1, smooth(nt, r, 270, 300)));
-  const t = nt.nodes.new('ShaderNodeBsdfTransparent'), e = nt.nodes.new('ShaderNodeEmission'), a = nt.nodes.new('ShaderNodeAddShader'), o = nt.nodes.new('ShaderNodeOutputMaterial'); nt.links.new(K.mixRGB(nt, 'MIX', math(nt, 'MULTIPLY', rim, math(nt, 'SUBTRACT', 1, past)), K.hex('#FFFFFF'), K.hex('#8A7FD6')), t.inputs.get('Color'));
+  const t = nt.nodes.new('ShaderNodeBsdfTransparent'), e = nt.nodes.new('ShaderNodeEmission'), a = nt.nodes.new('ShaderNodeAddShader'), o = nt.nodes.new('ShaderNodeOutputMaterial'); nt.links.new(K.mixRGB(nt, 'MIX', math(nt, 'MULTIPLY', math(nt, 'MULTIPLY', rim, K.globalNode(nt, 's14_pane')), math(nt, 'SUBTRACT', 1, past)), K.hex('#FFFFFF'), K.hex('#8A7FD6')), t.inputs.get('Color'));
   e.inputs.get('Color').default_value = K.hex('#DCEBFF'); nt.links.new(math(nt, 'MULTIPLY', math(nt, 'MULTIPLY', crest, rim), 0.62), e.inputs.get('Strength')); nt.links.new(t.outputs.get('BSDF'), a.inputs[0]); nt.links.new(e.outputs.get('Emission'), a.inputs[1]); nt.links.new(a.outputs.get('Shader'), o.inputs.get('Surface'));
   const v = [], f = [], N = 96; for (let j = 0; j < N; j++) { const q = 2 * Math.PI * j / N; for (const R of [45, 302]) v.push([R * Math.cos(q), R * Math.sin(q), 0]); const k = (j + 1) % N; f.push([2 * j, 2 * j + 1, 2 * k + 1, 2 * k]); } const ob = noShadow(K.mesh('s14_sweep', v, f, m, parent, false)); ob.location = [0, 8, -18]; return ob; }

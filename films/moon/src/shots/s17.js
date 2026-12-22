@@ -50,6 +50,14 @@ export async function build(K) {
     if (girl.face) for (const [f, e] of [[A, flat], [MEEP, flat], [MEEP + 3, { mouth: 'o', eyes: 'dot', brow: 1 }], [1236, { mouth: 'o', eyes: 'dot', brow: 1 }], [1241, flat], [1247, flat], [1249, { ...flat, eyes: 'shut' }], [1253, flat], [Z, flat]]) girl.face(f, e);
   }
 
+  // ---- the cat, a small detail: on the fence rail behind her, watching the moon; on the honk its ears and head snap to the scooter
+  { const S = 1.4, h = -1.2, cat = await K.asset('cat', { pose: 'look_up' }, { location: [-1.56, 3.88, 0.93], rotation: [0, 0, h], scale: S });
+    if (cat.tail) for (const [f, v] of [[A, -0.5], [1176, 0.6], [1193, -0.6], [1210, 0.5], [MEEP + 2, 1], [MEEP + 14, -0.5], [MEEP + 30, 0.6], [Z, -0.4]]) cat.tail(f, v);
+    if (cat.look) for (const [f, y, q] of [[A, 0.1, 0.05], [MEEP + 1, 0.1, 0.05], [MEEP + 4, 0.6, -0.2], [MEEP + 22, 0.55, -0.15], [MEEP + 32, 0.2, 0.05], [Z, 0.15, 0.05]]) cat.look(f, y, q);
+    if (cat.squash) for (const [f, v] of [[MEEP, 1], [MEEP + 2, 1.08], [MEEP + 5, 0.97], [MEEP + 8, 1]]) cat.squash(f, v);
+    for (const g of [1, -1]) { const e = K.D.objects.get('cat_earflick' + g), k = -g, up = (f, w) => [[f, [0, 0, 0]], [f + 2, [k * 0.3 * w, -0.12 * w, -k * 0.35 * w]], [f + 4, [-k * 0.06 * w, 0, 0]], [f + 6, [k * 0.18 * w, 0, -k * 0.2 * w]], [f + 9, [0, 0, 0]]];
+      if (e) K.key(e, 'rotation_euler', [...up(1174 + 3 * g, 0.8), ...up(1201 - 4 * g, 0.7), ...up(MEEP + 1, 1.6), ...up(1246 + 3 * g, 0.7)]); } }
+
   // ---- stars and fireflies: Blood's data runs to the end of the film
   const fx = await K.asset('nightfx', { fx: ['stars', 'fireflies'], always: true, count: 700, size: 0.6 }); clearFace(K, fx.flies, rig, F, L);
 

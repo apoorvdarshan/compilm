@@ -99,6 +99,10 @@ export async function build(K) {
   K.bpy.context.view_layer.update(); const hit = K.scene().ray_cast(K.bpy.context.evaluated_depsgraph_get(), K.Vector([0.1, 1.5, 0.8]), K.Vector([0, 0, -1])), z0 = hit[0] ? hit[1].z : 0;
   const shade = K.sphere('s16_shadow', 1, K.glowMat('#6F7FD0', 1, 's16_shadow'), null, 40, 8); shade.scale = [0.33, 0.26, 0.004]; shade.location = [0.12, 1.5, z0 + 0.012];
   const girl = await K.asset('girl', {}, { location: [0.1, 1.5, z0], rotation: [0, 0, 1.2] });
+  // the cat hopped off the moon on the hill and sits beside her, looking up too (placed by the rule in notes/cat_hill.md)
+  { const h = 1.2, x = 0.1 + 0.85 * Math.sin(h) + 0.2 * Math.cos(h), y = 1.5 - 0.85 * Math.cos(h) + 0.2 * Math.sin(h), cat = await K.asset('cat', { pose: 'look_up' }, { location: [x, y, z0], rotation: [0, 0, h] });
+    const cs = K.sphere('s16_shadow_cat', 1, K.glowMat('#6F7FD0', 1, 's16_shadow'), null, 32, 8); cs.scale = [0.25, 0.22, 0.004]; cs.location = [x, y, z0 + 0.012];
+    if (cat.tail) for (const [f, v] of [[F - 6, -0.6], [1114, 0.7], [1130, -0.6], [1146, 0.6], [L + 6, -0.6]]) cat.tail(f, v); }
   if (girl.pose) {
     // a small happy wave that runs out of happiness: the arm slows, stops, drops
     for (let f = F - 6, i = 0; f <= 1121; f += 5, i++) girl.pose(f, 'wave', i % 2);
