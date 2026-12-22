@@ -1,6 +1,6 @@
 namespace mixer
 
-// Mixes the stems in ../../sound/stems into 24-bit, 48 kHz, 50.000 s files. Two versions, because the two
+// Mixes the stems in ../../sound/stems into 24-bit, 48 kHz, 52.500 s files. Two versions, because the two
 // scores are in different keys and the moon hums along:
 //   ./mix          both versions
 //   ./mix a        out/mix_a.wav = music.wav   + moonvoice.wav   (D major)
@@ -9,7 +9,7 @@ namespace mixer
 // Steps: level each stem, shot gains and moves (plan.blood), ducking, limiter to about -14 LUFS.
 
 const STEP: u64 = 48
-const TICKS: u64 = 50000
+const TICKS: u64 = 52500
 
 /// The five stems of a version. The score and the voice always change together: the wrong pair clashes.
 fn names(version: str) -> Vec<str> {
@@ -40,7 +40,7 @@ fn pad(s: str, width: u64) -> str {
 
 fn say(s: str) needs { std.sys.Stdio } fails { std.sys.IoError } { std.sys.Stdio.write_out("$s\n")? }
 
-/// Exactly 50 s: pads with silence or cuts.
+/// Exactly the length of the film: pads with silence or cuts.
 fn fit(mut v: Vec<f32>) {
     v.truncate(LENGTH)
     while v.len() < LENGTH { v.push(0.0) }
@@ -90,7 +90,7 @@ fn load(dir: str, name: str, slot: u64) -> Stem needs { std.sys.Fs, std.sys.Stdi
         narrow(mut a, keep)
         notes.push("  (narrowed to ${(keep * 100.0).to_u64()} %: lost ${d1(0.0 - mono, 0)} dB in mono)")
     }
-    let level = lufs(hops(a, 1.0, []))
+    let level = lufs(hops(a, 1.0, []).view_of()[0..LEVELLED])
     if level < -119.0 {
         say("  ${pad(name, 11)} SILENT$notes")?
         return nothing()
@@ -321,8 +321,18 @@ fn mix(dir: str, version: str, out: str) -> bool needs { std.sys.Fs, std.sys.Std
         let from = (b.0 * 1000.0 + 0.5).to_u64()
         let to = (b.1 * 1000.0 + 0.5).to_u64()
         let row = "  "
-        for s in 0..N { row.push(d1(level_between(pow[s], final_db[s], from, to, drive), 8)) }
-        row.push("   ${b.2} ${d1(b.0, 0)}")
+        let rest: f64 = 0.000000000001
+        let lead: f64 = -120.0
+        for s in 0..N {
+            let v = level_between(pow[s], final_db[s], from, to, drive)
+            row.push(d1(v, 8))
+            if s == b.2 { lead = v } else { rest += lin(v) * lin(v) }
+        }
+        row.push("   ${b.3} ${d1(b.0, 0)}")
+        if b.2 < N && stems[b.2].there {
+            let over = lead - 10.0 * std.f64.log10(rest)
+            row.push(if over < 3.0 { "  ! buried: ${who[b.2]} is ${d1(over, 0)} dB over the rest" } else { "  leads by ${d1(over, 0)} dB" })
+        }
         say(row)?
     }
     let empty = ""

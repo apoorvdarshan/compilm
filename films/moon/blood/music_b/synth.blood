@@ -1,8 +1,8 @@
 namespace music_b
 
-/// Samples per second, and samples in the whole 50 s stem.
+/// Samples per second, and samples in the whole 52.5 s stem.
 pub const SR: f64 = 48000.0
-pub const N: u64 = 2400000
+pub const N: u64 = 2520000
 pub const TAU: f64 = 6.283185307179586
 
 /// Dry stereo bus plus a stereo reverb send.

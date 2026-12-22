@@ -1,9 +1,9 @@
-// The moon's voice, film time 0..50 s: honk-shoo snores with a whistle, grumble, blanket "mmm", yawn, happy hum.
+// The moon's voice, film time 0..52.5 s: honk-shoo snores with a whistle, grumble, blanket "mmm", yawn, happy hum.
 // Glottal pulse + breath noise -> five formants -> mouth low-pass, plus a pure nose whistle. All of it is data: rows of Key.
 namespace moonvoice
 
 const SR: f64 = 48000.0
-const COUNT: u64 = 2400000
+const COUNT: u64 = 2520000
 
 @derive(Copy)
 struct Key { t: f64, f0: f64, av: f64, an: f64, f1: f64, f2: f64, f3: f64, cut: f64, fl: f64, fr: f64, aw: f64, fw: f64 }
@@ -287,6 +287,19 @@ fn blip(mut bus: Bus, how: Say, a: f64, b: f64, len: f64) {
     speak(mut bus, keys, how)
 }
 
+// a tiny innocent "mm?", lips shut: dips a little, then up a minor third and gone, 0.4 s
+fn who_me(mut bus: Bus, how: Say, f: f64) {
+    let keys: Vec<Key> = [
+        v(0.0, f, 0.0, 0.0, 300.0, 1050.0, 2350.0, 900.0),
+        v(0.05, f, 0.6, 0.05, 310.0, 1050.0, 2350.0, 1300.0),
+        v(0.15, f * 0.97, 0.75, 0.05, 320.0, 1050.0, 2350.0, 1500.0),
+        v(0.3, f * 1.189, 0.9, 0.05, 350.0, 1150.0, 2400.0, 1800.0),
+        v(0.35, f * 1.2, 0.45, 0.04, 330.0, 1150.0, 2400.0, 1400.0),
+        v(0.4, f * 1.2, 0.0, 0.0, 300.0, 1150.0, 2400.0, 900.0),
+    ]
+    speak(mut bus, keys, how)
+}
+
 // a rubbery "bwoh!" when it lands on a roof
 fn bump(mut bus: Bus, how: Say, top: f64) {
     let keys: Vec<Key> = [
@@ -482,6 +495,8 @@ fn rise_a(mut bus: Bus) {
     hum(mut bus, Say { sky: 0.4, wet: 0.0, vib: 0.008, ..say(48.8, 0.5, 48) }, [
         Note { t: 0.0, d: 0.75, m: 62.0, open: 0.0, a: 0.8 },
     ])
+    // the scooter honks up there at 50.8 and echoes twice; who, me?
+    who_me(mut bus, Say { sky: 0.22, wet: 0.0, pan: 0.1, ..say(51.6, 0.42, 49) }, hz(66.0))
 }
 
 // under music_b.wav, E major: beats of 0.45 s from 39.5
@@ -512,6 +527,8 @@ fn rise_b(mut bus: Bus) {
     hum(mut bus, Say { sky: 0.4, wet: 0.0, vib: 0.008, ..say(48.8, 0.5, 48) }, [
         Note { t: 0.0, d: 0.75, m: 64.0, open: 0.0, a: 0.8 },
     ])
+    // the scooter honks up there at 50.8 and echoes twice; who, me?
+    who_me(mut bus, Say { sky: 0.22, wet: 0.0, pan: 0.1, ..say(51.6, 0.42, 49) }, hz(68.0))
 }
 
 // the rope takes up: "nnnNNG" squeezed upward until the plop, 0.8 s
@@ -614,8 +631,8 @@ fn db(x: f64) -> i64 {
 }
 
 fn wav(l: Vec<f64>, r: Vec<f64>) -> Vec<u8> {
-    let size: u32 = 14400000
-    let b = std.bytes.Bytes.with_capacity(14400044)
+    let size = (COUNT * 6).to_u32()
+    let b = std.bytes.Bytes.with_capacity(COUNT * 6 + 44)
     b.push_str("RIFF")
     b.push_u32_le(size + 36)
     b.push_str("WAVEfmt ")
@@ -658,9 +675,10 @@ pub fn main() needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } fails { std.sys.I
     let raw = std.f64.max(peak(bus.l, 0, COUNT), peak(bus.r, 0, COUNT))
     // raw levels per second tell which phrase is too loud before the gain is set
     let line = "tuned to ${if with_b { "music_b, E major" } else { "music, D major" }}; raw peak ${db(raw)} dB; per second:"
-    for sec in 0..50 {
+    for sec in 0..53 {
         let from: u64 = sec * 48000
-        line.push(" ${db(std.f64.max(peak(bus.l, from, from + 48000), peak(bus.r, from, from + 48000)))}")
+        let to = std.num.min(from + 48000, COUNT)
+        line.push(" ${db(std.f64.max(peak(bus.l, from, to), peak(bus.r, from, to)))}")
     }
     line.push("\n")
     let gain = LEVEL

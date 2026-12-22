@@ -326,7 +326,8 @@ pub fn waltz(mut b: music.synth.Bus) {
     music.synth.noise(mut b, music.synth.Note { t: 46.5, d: 0.05, m: 0.0, v: 0.2 }, 3500.0, 12000.0, 1.08, 0.4)
 }
 
-/// 47.6-50 the scooter is still up there: full stop. Then the chord the waltz was waiting for.
+/// 47.6-52.5 the scooter is still up there: full stop. Then the chord the waltz was waiting for,
+/// silence while the scooter honks at 50.8, and one small pluck in reply (comic bus, so the fade spares it).
 pub fn ending(mut b: music.synth.Bus, mut x: music.synth.Bus) {
     music.band.chord(mut x, .Pizz, 47.6, 0.12, 0.3, 0.5, 0.0, [46.0, 58.0, 62.0, 68.0])
     music.band.play(mut x, .Tuba, music.synth.Note { t: 47.6, d: 0.1, m: 34.0, v: 0.4 })
@@ -335,9 +336,10 @@ pub fn ending(mut b: music.synth.Bus, mut x: music.synth.Bus) {
     let sway = music.synth.Shape { atk: 0.02, rel: 0.03, vib: 0.05, drop: -0.8, swell: -0.5, breath: 0.2, send: 0.3 }
     music.band.bent(mut x, .Clar, music.synth.Note { t: 47.98, d: 0.16, m: 70.0, v: 0.12, pan: 0.38 }, sway)
     music.band.bent(mut x, .Clar, music.synth.Note { t: 48.26, d: 0.16, m: 69.0, v: 0.11, pan: 0.62 }, sway)
-    music.band.play(mut b, .Bass, music.synth.Note { t: 48.8, d: 1.1, m: 38.0, v: 0.36 })
-    music.band.chord(mut b, .Harp, 48.78, 1.2, 0.18, 0.6, 0.05, [38.0, 45.0, 50.0, 54.0, 57.0, 62.0, 64.0, 66.0, 69.0, 74.0])
-    music.band.chord(mut b, .Pad, 48.75, 0.75, 0.13, 0.5, 0.0, [50.0, 57.0, 62.0, 66.0, 69.0])
-    music.band.play(mut b, .Viol, music.synth.Note { t: 48.8, d: 0.7, m: 86.0, v: 0.1, pan: 0.35 })
-    music.band.run(mut b, .Celesta, 49.0, 49.3, 0.12, 1.0, 0.8, [86.0, 90.0, 93.0])
+    music.band.play(mut b, .Bass, music.synth.Note { t: 48.8, d: 1.9, m: 38.0, v: 0.36 })
+    music.band.chord(mut b, .Harp, 48.78, 2.0, 0.18, 0.6, 0.05, [38.0, 45.0, 50.0, 54.0, 57.0, 62.0, 64.0, 66.0, 69.0, 74.0])
+    music.band.chord(mut b, .Pad, 48.75, 1.7, 0.13, 0.5, 0.0, [50.0, 57.0, 62.0, 66.0, 69.0])
+    music.band.play(mut b, .Viol, music.synth.Note { t: 48.8, d: 1.6, m: 86.0, v: 0.1, pan: 0.35 })
+    music.band.run(mut b, .Celesta, 49.0, 49.3, 0.12, 1.0, 1.6, [86.0, 90.0, 93.0])
+    music.band.chord(mut x, .Pizz, 51.5, 0.5, 0.13, 0.45, 0.0, [62.0, 74.0])
 }

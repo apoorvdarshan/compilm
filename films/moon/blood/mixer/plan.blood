@@ -4,7 +4,10 @@ namespace mixer
 // Column order everywhere: music, moon voice, scooter, ambience, foley.
 
 pub const N: u64 = 5
-pub const LENGTH: u64 = 2400000
+/// 52.5 s, 1260 frames.
+pub const LENGTH: u64 = 2520000
+/// Stems are levelled on what comes before the title (tenths of a second), so work on the ending cannot shift the film.
+const LEVELLED: u64 = 488
 pub const TARGET: f64 = -14.0
 
 /// Loudness each stem is brought to before the shot gains, so no agent's level can spoil the mix.
@@ -54,8 +57,8 @@ const MOVES: [Move; 14] = [
     Move { from: 37.32, to: 37.62, fall: 0.06, back: 0.50, db: [-32.0, 0.0, -12.0, -24.0, 0.0] }, // ...and the silence wakes the moon
     Move { from: 38.3,  to: 39.3,  fall: 0.25, back: 0.35, db: [-6.0, 0.0, -3.0, -4.0, -3.0] },  // the yawn
     Move { from: 47.6,  to: 47.85, fall: 0.10, back: 0.10, db: [0.0, -4.0, 2.0, -3.0, 3.0] },    // the scooter creaks up there
-    Move { from: 47.90, to: 48.20, fall: 0.10, back: 0.25, db: [-7.0, -5.0, 8.0, -6.0, -5.0] },  // one far-off meep
-    Move { from: 48.8,  to: 50.0,  fall: 0.15, back: 0.10, db: [1.5, 0.0, 0.0, 0.0, 0.0] },      // title chord
+    Move { from: 48.8,  to: 52.5,  fall: 0.15, back: 0.10, db: [1.5, 0.0, 0.0, 0.0, 0.0] },      // title chord
+    Move { from: 50.75, to: 51.30, fall: 0.15, back: 0.40, db: [-9.0, -7.0, 8.0, -6.0, -7.0] },  // the scooter honks in the sky: last joke
 ]
 
 /// Side-chain: how many dB the row's stem gives way when the column's stem is loud.
@@ -86,17 +89,17 @@ fn weight(quiet: u64, loud: u64, t: f64) -> f64 {
     }
     // from the lift on the moon hums along with the waltz instead of over it
     if quiet == 0 && loud == 1 && t > 40.2 { return 0.0 }
-    // nothing pushes the last coughs or the meep down
+    // nothing pushes the last coughs, the ticking wheel or the last honk down
     if quiet == 2 && (t > 36.9 && t < 37.4 || t > 47.7) { return 0.0 }
     1.0
 }
 
-/// Beats that must read, printed stem by stem after every mix.
-fn beats() -> Vec<(f64, f64, str)> {
+/// Beats that must read, printed stem by stem after every mix: from, to, the stem that has to lead (N = none), name.
+fn beats() -> Vec<(f64, f64, u64, str)> {
     [
-        (22.2, 22.4, "rope snap"), (23.0, 23.2, "plop"), (24.8, 25.0, "bounce 1"), (25.7, 25.9, "bounce 2"),
-        (26.6, 26.8, "bounce 3"), (27.4, 27.6, "bounce 4"), (35.2, 36.2, "near-stall"),
-        (37.33, 37.4, "the gap"), (47.92, 48.12, "far meep"),
+        (22.2, 22.4, 4, "rope snap"), (23.0, 23.2, 4, "plop"), (24.8, 25.0, 4, "bounce 1"), (25.7, 25.9, 4, "bounce 2"),
+        (26.6, 26.8, 4, "bounce 3"), (27.4, 27.6, 4, "bounce 4"), (35.2, 36.2, N, "near-stall"),
+        (37.33, 37.4, N, "the gap"), (47.46, 47.86, 4, "hinge squeak"), (47.9, 48.5, N, "wheel ticking"), (50.82, 51.02, 2, "last meep"),
     ]
 }
 
@@ -114,7 +117,7 @@ fn cues() -> Vec<(f64, u64, str)> {
         (22.2, 4, "rope_snap"), (23.0, 4, "plop"), (24.8, 4, "bounce"), (25.7, 4, "bounce"),
         (26.6, 4, "bounce"), (27.4, 4, "bounce"), (28.9, 4, "laundry_grab"), (30.0, 4, "cat_lands"),
         (33.0, 2, "climb"), (35.2, 4, "rope_tight"), (38.5, 1, "yawn"), (39.5, 4, "lift"),
-        (40.4, 0, "silver_wave"), (42.8, 3, "stars_on"), (47.6, 0, "scooter_seen"), (48.8, 0, "title"),
+        (40.4, 0, "silver_wave"), (42.8, 3, "stars_on"), (47.6, 0, "scooter_seen"), (48.8, 0, "title"), (50.8, 2, "last_meep"),
     ]
 }
 
@@ -139,5 +142,8 @@ test "shot gains settle inside each shot and stay in order" {
     // the gap before the moon wakes is shut in every stem, and the voice is back in time for the eye
     for s in 0..N { assert planned(s, 37.36) < planned(s, 37.0) - 10.0 }
     assert planned(1, 37.45) > 0.0
+    // the last honk is lifted while everything else steps back
+    assert planned(2, 51.0) > planned(2, 50.0) + 6.0
+    for s in 0..N { assert s == 2 || planned(s, 51.0) < planned(s, 50.0) - 5.0 }
     for i in 1..17 { assert SHOTS[i].from > SHOTS[i - 1].from }
 }

@@ -27,9 +27,14 @@ export async function hangingRig(K, o) {
     let rel = d ? [d[7] - d[0], d[8] - d[1], d[9] - d[2]] : null, rot = d ? [d[10], d[11], d[12]] : null;
     const len = rel ? Math.hypot(...rel) : 0;
     if (!(len > 4 && len < 24)) { const a = 0.32 * Math.sin(t * 2.6); rel = [11 * Math.sin(a), 0.8 * Math.sin(t * 1.7), -11 * Math.cos(a)]; rot = [0.25 * Math.sin(t * 2.1), 1.25 - a, 0.35 * Math.sin(t * 1.3)]; }
+    // Blood's file ends at frame 1200: from 1184 the same swing (90 frames a cycle) is carried on by hand
+    const w = d ? clamp((f - 1184) / 16, 0, 1) : 0; if (w > 0) { const a = (f - 1190) / 90 * 2 * Math.PI, b = (f - 1183) / 90 * 2 * Math.PI, k = w * w * (3 - 2 * w); rel = lerp(rel, [2.4 * Math.sin(a), 0.3 + 2 * Math.cos(b), -11.5], k); rot = lerp(rot, [-0.08 + 0.4 * Math.cos(a), 1.07 - 0.28 * Math.sin(a), -0.28 + 0.22 * Math.cos(a)], k); }
+    // a jolt on the rope (the honk), ringing out
+    const j = o.jolt && f > o.jolt ? f - o.jolt : 0, je = j ? Math.exp(-j / 8) : 0;
+    if (j) { rel = [rel[0], rel[1], rel[2] + 1.5 * je * Math.sin(j * 0.95)]; rot = [rot[0] + 0.16 * je * Math.sin(j * 1.15), rot[1] - 0.4 * je * Math.sin(j * 0.85), rot[2]]; }
     const g = o.swing ?? 1; rel = rotZ([rel[0] * g, rel[1] * g, rel[2]], yaw);
     const drift = d && ref ? [0, 1, 2].map(i => (d[i] - ref[i]) * (o.drift ?? 0.12)) : [0, 0, 0.25 * t];
-    const ml = at0.map((v, i) => v + drift[i] + (i === 2 ? 0.12 * S * Math.sin(t * 2.2) : 0));
+    const ml = at0.map((v, i) => v + drift[i] + (i === 2 ? 0.12 * S * Math.sin(t * 2.2) + (o.lift ? o.lift(f) : 0) + 0.25 * S * je * Math.sin(j * 0.7) : 0));
     const mr = [e0[0] + 0.03 * Math.sin(t * 1.9), e0[1] + 0.05 * Math.sin(t * 2.2 + 0.6), e0[2] + 0.03 * Math.sin(t * 1.4)];
     const sl = ml.map((v, i) => v + rel[i] * S * hang);
     // Blood's angles, turned with the rig about Z (then unwrapped so nothing spins between frames)
@@ -51,7 +56,7 @@ export async function hangingRig(K, o) {
   if (o.hill?.moonAt) for (let f = first; f <= last; f += 6) o.hill.moonAt(f, at[f].moon);
   if (scooter.light) { scooter.light(first, o.light ?? 1); scooter.light(last, o.light ?? 1); }
   if (scooter.roll) { scooter.roll(first, 0); scooter.roll(last, 1.4 * (last - first) / 24); }
-  return { moon, scooter, rope, at, S, sS };
+  return { moon, scooter, rope, at, S, sS, point: (f, p) => world(at[f].scooter, at[f].sr, sS, p) };
 }
 // World point seen at (sx, sy) of the frame (fractions, y from the top), `depth` metres in front of a camera at loc aimed at target.
 export function onScreen(K, loc, target, lens, sx, sy, depth) {
@@ -70,9 +75,11 @@ export async function build(K) {
   const [F, L] = K.story.SHOTS.s16, hill = await night(K);
   const cam = [0.9, -5.4, 0.55];
   // the moon hangs high over the valley, well above the first framing, so the scooter only enters with the tilt
-  const rig = await hangingRig(K, { first: F, last: L, at: [2.2, 8, 30.5], size: 1, hang: 0.78, scooter: 1.7, faceTo: [cam[0], cam[1] - 1, cam[2] + 3], yaw: 0, light: 1, hill });
+  const rig = await hangingRig(K, { first: F, last: L, at: [3, 11.5, 24.2], size: 1, hang: 0.8, scooter: 1.6, lift: f => { const q = clamp((1142 - f) / 16, 0, 1); return 11 * q * q; }, faceTo: [cam[0], cam[1] - 1, cam[2] + 3], yaw: 0, light: 1, hill });
   await K.asset('nightfx', { fx: ['stars', 'fireflies'], always: true, count: 700, size: 0.5 });
-  const girl = await K.asset('girl', {}, { location: [0.1, 1.5, 0.09], rotation: [0, 0, 1.2] });
+  K.bpy.context.view_layer.update(); const hit = K.scene().ray_cast(K.bpy.context.evaluated_depsgraph_get(), K.Vector([0.1, 1.5, 0.8]), K.Vector([0, 0, -1])), z0 = hit[0] ? hit[1].z : 0;
+  const shade = K.sphere('s16_shadow', 1, K.glowMat('#6F7FD0', 1, 's16_shadow'), null, 40, 8); shade.scale = [0.33, 0.26, 0.004]; shade.location = [0.12, 1.5, z0 + 0.012];
+  const girl = await K.asset('girl', {}, { location: [0.1, 1.5, z0], rotation: [0, 0, 1.2] });
   if (girl.pose) {
     // a small happy wave that runs out of happiness: the arm slows, stops, drops
     for (let f = F - 6, i = 0; f <= 1121; f += 5, i++) girl.pose(f, 'wave', i % 2);
@@ -82,8 +89,8 @@ export async function build(K) {
   }
   // beaming, then it follows our look down to the scooter, and then it finds something very interesting to look at over there
   const m = rig.moon; if (m.face) for (const [f, o] of [[F - 6, { lidL: 0.08, lidR: 0.08, mouth: 0.25, smile: 1, blush: 1, lookX: 0, lookY: -0.2, brow: 0.3, puff: 0 }], [1143, {}], [1147, { lookY: -1, mouth: 0.12, smile: 0.4, brow: 0.8 }], [1151, {}], [1155, { lookX: 0.95, lookY: 0.35, mouth: 0.05, smile: -0.1, puff: 0.9, brow: 1 }], [L + 6, {}]]) m.face(f, o);
-  const end = rig.at[1150], mid = lerp(end.scooter, end.moon, 0.44);
+  const end = rig.at[1150], mid = lerp(end.scooter, end.moon, 0.46);
   const g0 = [0.35, 1.5, 2.1];
-  K.cameraMove([[F - 6, cam, g0, 36], [1127, [cam[0], cam[1] + 0.25, cam[2]], [g0[0], g0[1], g0[2] + 0.05], 36], [1143, [cam[0], cam[1] + 0.4, cam[2] + 0.1], mid, 58], [L + 6, [cam[0], cam[1] + 0.5, cam[2] + 0.1], mid, 62]]);
+  K.cameraMove([[F - 6, cam, g0, 36], [1127, [cam[0], cam[1] + 0.25, cam[2]], [g0[0], g0[1], g0[2] + 0.05], 36], [1143, [cam[0], cam[1] + 0.4, cam[2] + 0.1], mid, 51], [L + 6, [cam[0], cam[1] + 0.5, cam[2] + 0.1], mid, 55]]);
   return { rig, girl, hill };
 }

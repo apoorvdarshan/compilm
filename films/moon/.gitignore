@@ -5,3 +5,6 @@ out/
 *.blend1
 sound/stems/*.wav
 data/*.tmp
+
+# baked shader and mesh caches, loaded by src/assets
+!data/*.blend

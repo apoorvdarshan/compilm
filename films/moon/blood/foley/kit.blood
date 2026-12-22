@@ -3,7 +3,7 @@ namespace foley
 // Small synthesis kit: noise, filter, bubbles, strings, creaks. Every voice is a mono Vec<f64>; the Bus pans it into film time.
 
 pub const SR: f64 = 48000.0
-pub const TOTAL: u64 = 2400000
+pub const TOTAL: u64 = 2520000
 
 pub struct Rng { s: u64 }
 

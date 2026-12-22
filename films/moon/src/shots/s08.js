@@ -88,7 +88,7 @@ export async function build(K) {
 
   // ---------------------------------------------------------------- the location
   const set = await K.asset('paddy_set', { shot: 's08' });
-  if (set.water && set.water.contact) for (const [f, a] of [[F0, 0], [SNAP, 0], [F1, 0]]) set.water.contact(f, 0, 9, 2.47, a);
+  if (set.water && set.water.contact) for (const [f, a] of [[F0, 1], [PLOP, 1], [F1, 1]]) set.water.contact(f, 0, 9, 2.47, a);
   const bl = await K.asset('blanket', { frames: [F0, F1] });
   if (bl.pull) for (const [f, v] of [[F0, 1], [SNAP - 1, 1], [SNAP + 3, 0.62], [SNAP + 8, 0], [F1, 0]]) bl.pull(f, v);
 

@@ -1,7 +1,7 @@
 namespace ambience.dsp
 
 pub const SR: f64 = 48000.0
-pub const TOTAL: u64 = 2400000
+pub const TOTAL: u64 = 2520000
 
 @derive(Copy)
 pub struct Rng { pub s: u64 }
@@ -154,6 +154,9 @@ pub fn valley(mut m: Mix, gain: f64) {
     room(m.wr.view_of(), mut m.r, 37, gain)
 }
 
+/// The night holds its breath around the honk from the sky at 50.8 s.
+const HUSH: [f64; 8] = [50.5, 1.0, 50.68, 0.18, 51.3, 0.18, 51.75, 1.0]
+
 /// Rumble cut, gentle knee, fades at both ends. Returns the peak.
 pub fn finish(mut v: Vec<f64>) -> f64 {
     let s = svf_new()
@@ -167,7 +170,7 @@ pub fn finish(mut v: Vec<f64>) -> f64 {
             x = if x < 0.0 { -y } else { y }
         }
         let t = i.to_f64() / SR
-        x = x * std.f64.min(1.0, t / 0.02) * std.f64.min(1.0, (50.0 - t) / 0.35)
+        x = x * std.f64.min(1.0, t / 0.02) * std.f64.min(1.0, (52.5 - t) / 0.35) * env(t, HUSH)
         v[i] = x
         peak = std.f64.max(peak, std.f64.max(x, -x))
     }

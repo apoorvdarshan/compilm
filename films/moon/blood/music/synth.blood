@@ -2,7 +2,7 @@
 namespace music.synth
 
 pub const SR: f64 = 48000.0
-pub const LEN: u64 = 2_400_000
+pub const LEN: u64 = 2_520_000
 const TAU: f64 = 6.283185307179586
 
 /// Dry left/right plus what is sent to the hall.

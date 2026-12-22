@@ -43,10 +43,52 @@ function batch() {
 // y: plots and props built in full; ground: paving; side: only this side of the lane. Beyond y the far end is closed with light houses.
 const ZONES = { s07: { y: [8, 30], ground: [0, 81] }, s09: { y: [30, 60], ground: [24, 81] }, s10: { y: [8, 44], ground: [2, 48], side: -1 }, s11: { y: [0, 22], ground: [-4, 81] } };
 
+const SOURCES = ['src/assets/lane_set.js', 'src/assets/house.js', 'src/assets/shop.js', 'src/assets/props.js', 'src/assets/trees.js', 'src/kit.js'];
+function sourceHash() { let h = 7; for (const p of SOURCES) { let t = ''; try { t = fs.read(p); } catch (e) { t = 'none'; } for (let i = 0; i < t.length; i++) h = (Math.imul(h, 31) + t.charCodeAt(i)) | 0; }
+  try { const b = fs.read_bytes('data/tow.bin'); for (let i = 0; i < b.length; i++) h = (Math.imul(h, 31) + b[i]) | 0; } catch (e) { h ^= 1; } return (h >>> 0).toString(36); }
+const FILE = shot => `data/lane_set_${shot || 'all'}`;
+
+// Making the lane takes a minute of JavaScript, so it is made once per shot zone and kept in data/lane_set_<shot>.blend with everything keyed.
+// data/lane_set_<shot>.json holds the hash of the sources; when they change the lane is made again and saved again, by whichever render comes first.
+// All at once: tools/bk asset lane_set --opts '{"bake":["s07","s09","s10","s11"]}' --views front --pct 5
 export async function build(K, opts = {}) {
-  const { D, toon, hex, empty, key } = K, root = empty('lane'), shot = opts.shot || (typeof params !== 'undefined' && params && /^s\d\d$/.test(params.name || '') ? params.name : ''), Z = ZONES[shot] || { y: [-12, 60], ground: [-14, 81] };
-  const inZone = (x, y, m = 0) => y >= Z.y[0] - m && y <= Z.y[1] + m && (!Z.side || Math.sign(x) === Z.side || Math.abs(x) > 3.3);
+  const { D } = K, t0 = Date.now(), log = [], lap = n => log.push(`${n} ${((Date.now() - t0) / 1000).toFixed(2)}`), scene = K.scene();
+  const shot = ZONES[opts.shot] ? opts.shot : typeof params !== 'undefined' && params && ZONES[params.name] ? params.name : '';
   if (opts.preview) { for (const n of ['sun', 'floor']) { const o = D.objects.get(n); if (o) D.objects.remove(o); } K.setGlobals({ dusk: opts.preview.dusk ?? 0.65, glow: opts.preview.glow ?? 0.7 }); }
+  const hash = sourceHash(); lap('hash');
+  const store = async (sh, c) => { const f = await ba.session.save({ path: FILE(sh) + '.blend', copy: true, compress: true }); fs.write(FILE(sh) + '.json', JSON.stringify({ hash, bytes: f.bytes, objects: c.all_objects.length })); return f.bytes; };
+  if (opts.bake) { for (const sh of opts.bake) { const c = await make(K, sh, log, lap), n = await store(sh, c); lap(`${sh} saved ${Math.round(n / 1024)} KB ${c.all_objects.length} objects`); scene.collection.children.unlink(c); D.collections.remove(c); } K.problems.push('info: ' + log.join(', ')); const r = K.empty('lane_baked'); K.mesh('lane_dot', [[0, 0, 0], [1, 0, 0], [0, 0, 1]], [[0, 1, 2]], null, r); return { root: r }; }
+  let col = null;
+  if (!opts.fresh) try { const head = JSON.parse(fs.read(FILE(shot) + '.json')); if (head.hash === hash) { const got = D.libraries.load(FILE(shot) + '.blend', { collections: ['lane_' + (shot || 'all')] }); col = got.collections[0]; if (!col) throw Error('no collection'); scene.collection.children.link(col); lap('loaded'); } } catch (e) { col = null; if (!/not found|no such|ENOENT|NOT_FOUND/i.test(String(e.message || e))) K.problems.push('lane_set, making it again: ' + String(e.message || e).slice(0, 160)); }
+  if (!col) { col = await make(K, shot, log, lap); if (!opts.fresh) try { await store(shot, col); lap('saved'); } catch (e) { K.problems.push('lane_set not saved: ' + String(e.message || e).slice(0, 160)); } }
+  const objs = Array.from(col.all_objects), root = objs.find(o => o.name.startsWith('lane_root'));
+
+  // puddles mirror through screen tracing; no light probe (see notes/water.md)
+  if (opts.mirror !== false) { const ev = scene.eevee; ev.use_raytracing = true; ev.ray_tracing_method = 'SCREEN'; const q = ev.ray_tracing_options; q.resolution_scale = '1'; q.trace_max_roughness = 0.2; q.use_denoise = false; q.screen_trace_quality = 0.5; }
+  const ctl = controls(K, objs); lap('ready');
+  let sky = null; if (opts.sky !== false) { sky = await K.asset('sky', { set: 'village', yaw: 0 }); lap('sky'); const far = await K.asset('distance', { set: 'village' }); lap('distance'); if (!opts.preview) { sky.root.parent = root; far.root.parent = root; } }
+  const out = { root, sky, ...ctl, lot: { x: [3, 17], y: [18, 30] } }; Object.defineProperty(out, 'lamps', { get: ctl.list, enumerable: false });
+  if (opts.preview) return preview(K, opts.preview, out, objs, log);
+  return out;
+}
+
+// ---- lights by hand: lamps are found again by the note each light-up part carries: "index|y|low|high|pop|watts" ------------------------------
+const put = (K, l, rows) => { l.rows = rows.sort((a, b) => a[0] - b[0]).filter((r, i, a) => !i || r[0] > a[i - 1][0]); for (const o of l.obs) K.key(o, '["lit"]', l.rows, 'LINEAR'); for (const [d, w] of l.lights) K.key(d, 'energy', l.rows.map(([f, v]) => [f, v * w]), 'LINEAR'); };
+const pops = (l, f) => [[f - 1, l.lo], [f + 2, l.hi * l.pop], [f + 6, l.hi * 0.72], [f + 10, l.hi * 1.08], [f + 15, l.hi]];
+function controls(K, objs) {
+  let found = null, last = null, own = false;
+  const list = () => { if (found) return found; const by = new Map(); for (const o of objs) { if (o.type !== 'MESH' && o.type !== 'LIGHT') continue; if (!Array.from(o.keys()).includes('lane_lamp')) continue; const [i, y, lo, hi, pop, w] = String(o['lane_lamp']).split('|').map(Number); if (!by.has(i)) by.set(i, { i, y, lo, hi, pop, obs: [], lights: [], rows: [[1, hi]], done: false }); if (o.type === 'LIGHT') by.get(i).lights.push([o.data, w]); else by.get(i).obs.push(o); }
+    return found = Array.from(by.values()).sort((a, b) => a.i - b.i); };
+  function lampWave(frame, y) { for (const l of list()) { if (!last) { l.done = y < l.y + 0.5; put(K, l, [[frame - 8, l.done ? l.hi : l.lo]]); } else if (!l.done && y < l.y + 0.5) { l.done = true; put(K, l, [...l.rows, ...pops(l, Math.round(last[0] + clamp((last[1] - l.y - 0.5) / ((last[1] - y) || 1), 0, 1) * (frame - last[0])))]); } } last = [frame, y]; }
+  const lampSet = (frame, v) => { for (const l of list()) put(K, l, [...(own ? l.rows : []), [frame, l.lo + (l.hi - l.lo) * v]]); own = true; };
+  // a tired lamp: slow stutter, under 3 Hz
+  const flicker = (frame, i = 0) => { const l = list()[i]; if (l) put(K, l, [...l.rows, ...[[0, 1], [2, 0.12], [9, 0.12], [11, 0.8], [17, 0.75], [19, 0.08], [28, 0.08], [31, 1.4], [38, 1]].map(([d, v]) => [frame + d, v * l.hi])]); return l; };
+  return { list, lampWave, lampSet, flicker };
+}
+
+async function make(K, shot, log, lap) {
+  const { D, toon, hex, empty, key } = K, root = empty('lane_root'), Z = ZONES[shot] || { y: [-12, 60], ground: [-14, 81] };
+  const inZone = (x, y, m = 0) => y >= Z.y[0] - m && y <= Z.y[1] + m && (!Z.side || Math.sign(x) === Z.side || Math.abs(x) > 3.3);
 
   // ---- materials ---------------------------------------------------------------------------------------------------
   const T = (a, b, o) => toon([a, b], { rim: 0, ...o });
@@ -70,7 +112,7 @@ export async function build(K, opts = {}) {
   const setOn = (ob, v) => { ob['lit'] = 0.5; ob['lit'] = v; return ob; };
 
   // ---- loading other agents' assets (each shares its meshes between repeats); my own stand-ins are copied ---------------
-  const protos = new Map(), t0 = Date.now(), marks = [], mark = n => marks.push(`${n} ${Date.now() - t0}ms`);
+  const protos = new Map(), mark = lap;
   function cloneTree(ob, parent) { const c = ob.copy(); K.scene().collection.objects.link(c); c.parent = parent; for (const k of Array.from(ob.children)) cloneTree(k, c); return c; }
   const missing = new Set(), placed = new Set(), keep = new Set(Array.from(D.objects).map(o => o.name)); const tree_ = o => [o, ...Array.from(o.children).flatMap(tree_)];
   async function place(name, o, loc, rz = 0, s = 1, fb) { let r = null; const id = name + (o.kind || ''); if (!missing.has(id)) { const n0 = D.objects.length; r = await K.asset(name, o); if (r.standin) { missing.add(id); r = null; if (D.objects.length > n0 + 1) for (const q of Array.from(D.objects)) if (!q.parent && !keep.has(q.name) && !placed.has(q.name)) for (const w of tree_(q).reverse()) D.objects.remove(w); } }
@@ -106,7 +148,7 @@ export async function build(K, opts = {}) {
   // ---- things that light up: every light-up part of the other assets reads the object property "lit" ----------------------------
   const lamps = [];
   function lit(y, r, o = {}) { const all = Array.isArray(r) ? r : tree_(r.root), l = { y, obs: [], lights: [], lo: o.lo ?? 0.03, hi: o.hi ?? 1, pop: o.pop ?? 1.5, rows: null, done: false };
-    for (const q of all) { if (q.type === 'LIGHT') { q.data.use_shadow = false; l.lights.push([q.data, o.watts ?? q.data.energy]); } else if (Array.from(q.keys()).includes('lit')) l.obs.push(q); } if (l.obs.length || l.lights.length) lamps.push(l); return l; }
+    for (const q of all) { if (q.type === 'LIGHT') { q.data.use_shadow = false; l.lights.push([q.data, o.watts ?? q.data.energy, q]); } else if (Array.from(q.keys()).includes('lit')) l.obs.push(q); } if (l.obs.length || l.lights.length) lamps.push(l); return l; }
 
   // ---- buildings: fixed plots of 7.6 m -------------------------------------------------------------------------------------------
   const P = 7.6, plots = [];
@@ -151,30 +193,20 @@ export async function build(K, opts = {}) {
   for (const [i, [sx, y]] of [[-1, 3.4], [1, 6.4], [-1, 11.6], [1, 17.2], [-1, 19.2], [-1, 26.2], [1, 30.9], [-1, 34.4], [1, 41.4], [-1, 45.2], [1, 49.4], [-1, 56.6], [1, 60.4], [-1, 64], [1, 71.6]].entries()) { if (!inZone(0, y, 4) || (Z.side && sx !== Z.side && y > 18 && y < 30)) continue;
     const r = await place('props', { kind: 'lamp_post', variant: i % 3 === 1 ? 1 : 0, lamp: true, halo: true }, [sx * 2.66, y, 0.08], facing(sx)); if (!r) continue; const d = nd++ ? disc.copy() : disc; if (nd > 1) K.link(d); d.parent = root; d.location = [sx * 1.7, y, 0.026]; d.scale = [2.2, 2.5, 1]; d['lit'] = 0.5; d['lit'] = 1; d.visible_shadow = false; lit(y, [...tree_(r.root), d], { watts: 105 }); }
   // paper lanterns: one light mesh each, no ink; paper and caps in the same object
-  { const paper = (name, core, edge, off) => { const m = D.materials.new(name); m.use_nodes = true; const nt = m.node_tree; nt.nodes.clear(); const lw = node(nt, 'ShaderNodeLayerWeight'), e = node(nt, 'ShaderNodeEmission'), out = node(nt, 'ShaderNodeOutputMaterial'); lw.inputs.get('Blend').default_value = 0.4; nt.links.new(K.mixRGB(nt, 'MIX', onAttr(nt), hex(off), K.mixRGB(nt, 'MIX', lw.outputs.get('Facing'), hex(core), hex(edge))), e.inputs.get('Color')); e.inputs.get('Strength').default_value = 1.08; nt.links.new(e.outputs.get('Emission'), out.inputs.get('Surface')); return m; };
+  { const paper = (name, core, edge, off) => { const had = D.materials.get(name); if (had) return had; const m = D.materials.new(name); m.use_nodes = true; const nt = m.node_tree; nt.nodes.clear(); const lw = node(nt, 'ShaderNodeLayerWeight'), e = node(nt, 'ShaderNodeEmission'), out = node(nt, 'ShaderNodeOutputMaterial'); lw.inputs.get('Blend').default_value = 0.4; nt.links.new(K.mixRGB(nt, 'MIX', onAttr(nt), hex(off), K.mixRGB(nt, 'MIX', lw.outputs.get('Facing'), hex(core), hex(edge))), e.inputs.get('Color')); e.inputs.get('Strength').default_value = 1.08; nt.links.new(e.outputs.get('Emission'), out.inputs.get('Surface')); return m; };
     const kinds = [paper('lane_paper_r', '#FFC65A', '#FF5238', '#B9476A'), paper('lane_paper_y', '#FFF7CC', '#FFB452', '#C7B4DC')].map((m, k) => { const b = batch(), R = k ? 0.17 : 0.2; for (const [z0, z1, a, c] of [[-0.62, -0.5, 0.62, 0.92], [-0.5, -0.38, 0.95, 1], [-0.38, -0.26, 1, 0.95], [-0.26, -0.14, 0.92, 0.62]]) b.cyl([0, 0, z0], R * a, R * c, z1 - z0, m, null, 14); for (const z of [-0.66, -0.15]) b.cyl([0, 0, z], R * 0.62, R * 0.62, 0.05, M.dark, null, 12); b.cyl([0, 0, -0.1], 0.008, 0.008, 0.1, M.dark, null, 4); b.cyl([0, 0, -0.82], 0.03, 0.012, 0.16, k ? M.red : M.yellow, null, 6); return b.done(K, 'lantern_m' + k, root, { smooth: true }); });
     let n = 0; for (const [i, [sx, y, what]] of plots.entries()) if (what[0] === 'h' && inZone(sx, y)) for (let j = 0; j < 3; j++) { const yy = y - 2.2 + j * 2.2, src = kinds[(i + j) % 2], c = src.copy(); K.link(c); c.parent = root; c.location = [sx * 2.74, yy, 2.92]; c['lit'] = 0.5; c['lit'] = 1; key(c, 'rotation_euler', Array.from({ length: 27 }, (_, q) => [402 + q * 15, [0.05 * Math.sin(q * 1.3 + j), 0.1 * Math.sin(q * 1.7 + yy), 0]])); lit(yy, [c]); if (sx > 0 && (Math.abs(y - 14.2) < 1 || Math.abs(y - 33.8) < 1)) wild.push(c); n++; }
     for (const k of kinds) k.hide_render = true;
     if (n) { const b = batch(); for (const [sx, y, what] of plots) if (what[0] === 'h' && inZone(sx, y)) b.box([sx * 2.74, y, 2.95], [0.05, 5.9, 0.05], M.dark); b.done(K, 'lane_rails', root); } }
   mark('lamps');
-  // brackets the lanterns hang from
-  { const b = batch(); for (const [sx, y, what] of plots) if (what[0] === 'h' && y > -3 && y < 66) b.box([sx * 2.74, y, 2.95], [0.05, 5.9, 0.05], M.dark); b.done(K, 'lane_rails', root); }
   for (const o of wild) if (o.type !== 'EMPTY') key(o, 'hide_render', [[1, 0], [673, 1], [745, 0]], 'CONSTANT');
 
-  const put = (l, rows) => { l.rows = rows.sort((a, b) => a[0] - b[0]).filter((r, i, a) => !i || r[0] > a[i - 1][0]); for (const o of l.obs) key(o, '["lit"]', l.rows, 'LINEAR'); for (const [d, w] of l.lights) key(d, 'energy', l.rows.map(([f, v]) => [f, v * w]), 'LINEAR'); };
-  const pops = (l, f) => [[f - 1, l.lo], [f + 2, l.hi * l.pop], [f + 6, l.hi * 0.72], [f + 10, l.hi * 1.08], [f + 15, l.hi]];
-  let last = null;
-  function lampWave(frame, y) { for (const l of lamps) { if (!last) { l.done = y < l.y + 0.5; put(l, [[frame - 8, l.done ? l.hi : l.lo]]); } else if (!l.done && y < l.y + 0.5) { l.done = true; put(l, [...l.rows, ...pops(l, Math.round(last[0] + clamp((last[1] - l.y - 0.5) / ((last[1] - y) || 1), 0, 1) * (frame - last[0])))]); } } last = [frame, y]; }
-  let own = false; const lampSet = (frame, v) => { for (const l of lamps) put(l, [...(own ? l.rows : []), [frame, l.lo + (l.hi - l.lo) * v]]); own = true; };
-  // a tired lamp: slow stutter, under 3 Hz
-  const flicker = (frame, i = 0) => { const l = lamps[i]; put(l, [...l.rows, ...[[0, 1], [2, 0.12], [9, 0.12], [11, 0.8], [17, 0.75], [19, 0.08], [28, 0.08], [31, 1.4], [38, 1]].map(([d, v]) => [frame + d, v * l.hi])]); return l; };
-
   // ---- puddles ---------------------------------------------------------------------------------------------------------------
-  { const m = D.materials.new('lane_puddle'); m.use_nodes = true; const nt = m.node_tree; nt.nodes.clear(); const L = (a, b) => nt.links.new(a, b), gl = node(nt, 'ShaderNodeBsdfGlossy'), e = node(nt, 'ShaderNodeEmission'), mx = node(nt, 'ShaderNodeMixShader'), out = node(nt, 'ShaderNodeOutputMaterial'); gl.inputs.get('Roughness').default_value = 0.02; gl.inputs.get('Color').default_value = [0.92, 0.94, 1, 1];
+  { const m = D.materials.new('lane_puddle'); m.use_nodes = true; /* puddle */ const nt = m.node_tree; nt.nodes.clear(); const L = (a, b) => nt.links.new(a, b), gl = node(nt, 'ShaderNodeBsdfGlossy'), e = node(nt, 'ShaderNodeEmission'), mx = node(nt, 'ShaderNodeMixShader'), out = node(nt, 'ShaderNodeOutputMaterial'); gl.inputs.get('Roughness').default_value = 0.02; gl.inputs.get('Color').default_value = [0.92, 0.94, 1, 1];
     L(K.mixRGB(nt, 'MIX', K.globalNode(nt, 'dusk'), hex('#FFB3A0'), hex('#6F86F0')), e.inputs.get('Color')); mx.inputs[0].default_value = 0.16; L(gl.outputs.get('BSDF'), mx.inputs[1]); L(e.outputs.get('Emission'), mx.inputs[2]); L(mx.outputs.get('Shader'), out.inputs.get('Surface'));
     const v = [], f = [], rimv = [], rimf = []; for (const [i, [x, y, a, b]] of [[-0.75, 1.6, 0.9, 1.1], [0.95, 5.2, 0.8, 1.7], [-1.0, 9.4, 0.75, 1.4], [0.5, 13.4, 1.2, 1.3], [-0.6, 18.4, 1.1, 1.9], [0.8, 24.5, 1.0, 2.0], [-0.9, 30.5, 0.9, 2.0], [0.75, 34.4, 1.0, 1.7], [-0.7, 38.6, 1.2, 1.6], [0.9, 42.6, 0.9, 1.9], [-0.8, 46.8, 1.1, 1.7], [0.5, 51, 1.3, 1.8], [-0.7, 56, 1.1, 2.0], [0.6, 61.5, 1.2, 2.2], [6.4, 23, 1.7, 0.9], [9.3, 25.6, 1.1, 0.7]].entries()) { const n = 40, s = v.length; const ring = k => Array.from({ length: n }, (_, j) => { const t = 2 * Math.PI * j / n, r = (1 + 0.16 * Math.sin(3 * t + i) + 0.1 * Math.sin(5 * t + 2 * i)) * k; return [x + a * r * Math.cos(t), y + b * r * Math.sin(t)]; }); const z = x > 3 ? 0.024 : 0.02; v.push(...ring(1).map(p => [...p, z])); f.push(Array.from({ length: n }, (_, j) => s + j)); const q = rimv.length; rimv.push(...ring(1.0).map(p => [...p, z - 0.002]), ...ring(1.08).map(p => [...p, z - 0.003])); for (let j = 0; j < n; j++) rimf.push([q + j, q + n + j, q + n + (j + 1) % n, q + (j + 1) % n]); }
     K.mesh('lane_puddles', v, f, m, root, false); K.mesh('lane_puddle_rims', rimv, rimf, M.joint, root, false);
-    if (opts.mirror !== false) { const ev = K.scene().eevee; ev.use_raytracing = true; ev.ray_tracing_method = 'SCREEN'; const q = ev.ray_tracing_options; q.resolution_scale = '1'; q.trace_max_roughness = 0.2; q.use_denoise = false; q.screen_trace_quality = 0.5; } }
+  }
   mark('puddles');
   // ---- props ------------------------------------------------------------------------------------------------------------------
   const V = (kind, variant, x, y, rz, s = 1) => [kind, variant, x, y, rz ?? facing(x), s];
@@ -186,39 +218,39 @@ export async function build(K, opts = {}) {
   mark('props');
 
   // ---- lights play by themselves -------------------------------------------------------------------------------------------------
-  for (const l of lamps) { let f = 571; while (f < 792 && moonAt(f)[0] > l.y + 3.5) f++; put(l, [[1, l.hi], [560, l.hi], ...(f <= 572 ? [] : [[561, l.lo], ...pops(l, f)])]); }
+  for (const l of lamps) { let f = 571; while (f < 792 && moonAt(f)[0] > l.y + 3.5) f++; put(K, l, [[1, l.hi], [560, l.hi], ...(f <= 572 ? [] : [[561, l.lo], ...pops(l, f)])]); }
   mark('light keys');
   slim(K, tree_(root), bld); mark('slim');
 
-  // ---- sky and far things --------------------------------------------------------------------------------------------------------
-  let sky = null; if (opts.sky !== false) { sky = await K.asset('sky', { set: 'village', yaw: 0 }); const far = await K.asset('distance', { set: 'village' }); if (!opts.preview) { sky.root.parent = root; far.root.parent = root; } }
-  mark('sky');
-  if (opts.preview) return preview(K, opts.preview, { root, sky, lampWave }, marks, moonAt, tree_);
-  return { root, sky, lampWave, lampSet, flicker, lamps, lot: { x: [3, 17], y: [18, 30] } };
+  // notes for controls(), then everything into one collection of its own
+  lamps.forEach((l, i) => { const t = w => [i, l.y.toFixed(3), l.lo, l.hi, l.pop, w].join('|'); for (const o of l.obs) o['lane_lamp'] = t(0); for (const [, w, o] of l.lights) o['lane_lamp'] = t(w); });
+  const col = D.collections.new('lane_' + (shot || 'all')); K.scene().collection.children.link(col); for (const o of tree_(root)) { for (const c of Array.from(o.users_collection)) c.objects.unlink(o); if (!o.hide_render || o.animation_data) col.objects.link(o); } mark('collected');
+  return col;
 }
 
 // Every outline is a modifier, so every copy would be its own mesh. Bake each (mesh + outline) once and share it; cut away the back halves of the
 // buildings, which the lane never sees (small faces only, so walls stay closed); hairline outlines go.
+const BAKED = new Map();
 function slim(K, obs, bld) {
-  const { D } = K, C = K.bpy.context, groups = new Map(); let g = null;
+  const { D } = K, C = K.bpy.context, groups = new Map(), done = new Set(Array.from(BAKED.values()).map(m => m.name)); let g = null;
   const cutter = () => { if (g) return g; g = D.node_groups.new('lane_cut', 'GeometryNodeTree'); for (const io of ['INPUT', 'OUTPUT']) g.interface.new_socket({ name: 'Geometry', in_out: io, socket_type: 'NodeSocketGeometry' }); g.interface.new_socket({ name: 'Back', in_out: 'INPUT', socket_type: 'NodeSocketFloat' }); const n = t => g.nodes.new(t), L = (a, b) => g.links.new(a, b);
     const i = n('NodeGroupInput'), o = n('NodeGroupOutput'), del = n('GeometryNodeDeleteGeometry'), pos = n('GeometryNodeInputPosition'), sep = n('ShaderNodeSeparateXYZ'), area = n('GeometryNodeInputMeshFaceArea'), far = n('ShaderNodeMath'), small = n('ShaderNodeMath'), both = n('ShaderNodeMath'); del.domain = 'FACE'; far.operation = 'GREATER_THAN'; small.operation = 'LESS_THAN'; both.operation = 'MULTIPLY';
     L(pos.outputs[0], sep.inputs[0]); L(sep.outputs.get('Y'), far.inputs[0]); L(i.outputs.get('Back'), far.inputs[1]); L(area.outputs[0], small.inputs[0]); small.inputs[1].default_value = 0.5; L(far.outputs[0], both.inputs[0]); L(small.outputs[0], both.inputs[1]); L(both.outputs[0], del.inputs.get('Selection')); L(i.outputs.get('Geometry'), del.inputs.get('Geometry')); L(del.outputs[0], o.inputs[0]); return g; };
-  for (const ob of obs) { if (ob.type !== 'MESH' || ob.data.shape_keys) continue; const mods = Array.from(ob.modifiers); for (const m of mods) if (m.type === 'SOLIDIFY' && Math.abs(m.thickness) < 0.0095) ob.modifiers.remove(m);
+  for (const ob of obs) { if (ob.type !== 'MESH' || ob.data.shape_keys || done.has(ob.data.name)) continue; const mods = Array.from(ob.modifiers); for (const m of mods) if (m.type === 'SOLIDIFY' && Math.abs(m.thickness) < 0.0095) ob.modifiers.remove(m);
     const left = Array.from(ob.modifiers), back = bld.get(ob.name); if (left.some(m => !['SOLIDIFY', 'BEVEL'].includes(m.type)) || (!left.length && back === undefined)) continue;
     const id = [ob.data.name, back ?? '', ...left.map(m => m.type + (m.type === 'SOLIDIFY' ? m.thickness : m.width).toFixed(4))].join('|'); if (!groups.has(id)) groups.set(id, []); groups.get(id).push(ob); }
-  for (const [id, list] of groups) { if (list.length < 2 && !bld.has(list[0].name)) { groups.delete(id); continue; } for (const ob of list.slice(1)) ob.modifiers.clear(); const back = bld.get(list[0].name); if (back !== undefined) { const m = list[0].modifiers.new('cut', 'NODES'); m.node_group = cutter(); const sock = Array.from(g.interface.items_tree).find(q => q.name === 'Back'); m.properties.inputs[sock.identifier].value = back; } }
-  C.view_layer.update(); const dg = C.evaluated_depsgraph_get(), baked = []; for (const list of groups.values()) baked.push([list, D.meshes.new_from_object(list[0].evaluated_get(dg), { preserve_all_data_layers: true, depsgraph: dg })]);
-  for (const [list, me] of baked) { list[0].modifiers.clear(); for (const ob of list) ob.data = me; }
+  for (const [id, list] of groups) { const had = BAKED.get(id); if (had) { for (const ob of list) { ob.modifiers.clear(); ob.data = had; } groups.delete(id); continue; } if (list.length < 2 && !bld.has(list[0].name)) { groups.delete(id); continue; } for (const ob of list.slice(1)) ob.modifiers.clear(); const back = bld.get(list[0].name); if (back !== undefined) { const m = list[0].modifiers.new('cut', 'NODES'); m.node_group = cutter(); const sock = Array.from(g.interface.items_tree).find(q => q.name === 'Back'); m.properties.inputs[sock.identifier].value = back; } }
+  C.view_layer.update(); const dg = C.evaluated_depsgraph_get(), baked = []; for (const [id, list] of groups) baked.push([id, list, D.meshes.new_from_object(list[0].evaluated_get(dg), { preserve_all_data_layers: true, depsgraph: dg })]);
+  for (const [id, list, me] of baked) { BAKED.set(id, me); list[0].modifiers.clear(); for (const ob of list) ob.data = me; }
 }
 
 // tools/bk preview only: stand in the lane instead of framing the whole set. opts.preview = {eye:[x,y,z], rise, side:true, dusk, glow}; run with
 // --lens 35 --dist 1 --z -(rise/20). The moon of the tow data is shown at --frame N.
-async function preview(K, p, out, marks, moonAt, tree_) {
+async function preview(K, p, out, objs, log) {
   const [x, y, z] = p.eye || [0, -4, 1.3], d = 40, r = K.empty('lane_probe'), R = d / (35 / 36 * 2.025), c = p.side ? [x - d, y, z + (p.rise ?? 5)] : [x, y + d, z + (p.rise ?? 5)];
   K.mesh('lane_speck', [[c[0], c[1] - R / 2, c[2]], [c[0], c[1] + R / 2, c[2]], [c[0], c[1], c[2] + 1e-3]], [], null, r);
-  if (p.ride !== false) { const m = await K.asset('moon', {}), g = []; for (let f = 577; f <= 792; f += 1) { const [my, mz] = moonAt(f); g.push([f, [0, my, mz]]); } K.key(m.root, 'location', g, 'LINEAR'); }
-  const by = {}; let tot = 0; for (const o of tree_(out.root)) if (o.type === 'MESH' && !o.hide_render) { const n = (o.data.loops.length - 2 * o.data.polygons.length) * (Array.from(o.modifiers).some(m => m.type === 'SOLIDIFY') ? 2 : 1), k = o.name.slice(0, 7); by[k] = (by[k] || 0) + n; tot += n; }
-  K.problems.push(`info: frame ${K.scene().frame_current} tow ${moonAt(600)}; ${Math.round(tot / 1000)}k triangles; ` + Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, 14).map(([k, n]) => `${k} ${Math.round(n / 1000)}k`).join(', '), 'info: ' + marks.join(', '));
+  if (p.ride !== false) { const m = await K.asset('moon', {}), w = K.blood('tow'); if (w) K.key(m.root, 'location', Array.from({ length: 216 }, (_, i) => [577 + i, Array.from(w.f32.subarray(i * w.stride + 4, i * w.stride + 7))]), 'LINEAR'); }
+  const by = {}; let tot = 0; for (const o of objs) if (o.type === 'MESH' && !o.hide_render) { const n = (o.data.loops.length - 2 * o.data.polygons.length) * (Array.from(o.modifiers).some(m => m.type === 'SOLIDIFY') ? 2 : 1), k = o.name.slice(0, 7); by[k] = (by[k] || 0) + n; tot += n; }
+  K.problems.push(`info: ${objs.length} objects, ${new Set(objs.filter(o => o.type === 'MESH').map(o => o.data.name)).size} meshes, ${Math.round(tot / 1000)}k triangles; ` + Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, 14).map(([k, n]) => `${k} ${Math.round(n / 1000)}k`).join(', '), 'info: ' + log.join(', '));
   return { ...out, root: r };
 }

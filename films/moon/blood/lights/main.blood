@@ -1,4 +1,4 @@
-//! The Moon Is Late, section 30: fireflies (frames 1027..1206) and stars.
+//! The Moon Is Late, section 30: fireflies (frames 1027..1266) and stars.
 //! `blood run --release` writes ../../data/{fireflies,stars}.{bin,json}.
 //! `blood run --release -- preview` also draws check sheets into ../../look/lights.
 namespace lights
@@ -9,7 +9,7 @@ const FLIES: u64 = 120;
 const COLUMN: u64 = 60;
 const FIELD: u64 = 90;
 const FLY_FIRST: u64 = 1027;
-const FLY_FRAMES: u64 = 180;
+const FLY_FRAMES: u64 = 240;
 const STARS: u64 = 1500;
 const HEROES: u64 = 24;
 const MEDIUM: u64 = 204;
@@ -103,8 +103,12 @@ fn meander(i: u64, t: f64) -> V3 {
     v3(0.30 * sway(i, 100, t), 0.30 * sway(i, 130, t), 0.17 * sway(i, 160, t))
 }
 
-/// The shared breath the shy ones ignore: it peaks at her wave (46.2 s) and at the title (48.8 s).
-fn choir(f: f64) -> f64 { std.f64.rem_euclid((f - 1110.0) / 62.0 + 0.28, 1.0) }
+/// The shared breath the shy ones ignore: it peaks at her wave (46.2 s), at the title (48.8 s) and just
+/// after the scooter's last meep (50.8 s, frame 1220), then slows down so the film does not end dark.
+fn choir(f: f64) -> f64 {
+    let beats = if f <= 1172.0 { (f - 1110.0) / 62.0 } else if f <= 1224.0 { (f - 1172.0) / 52.0 } else { (f - 1224.0) / 92.0 }
+    std.f64.rem_euclid(beats + 0.28, 1.0)
+}
 
 fn step(fly: Fly, i: u64, f: f64, dt: f64) -> Fly {
     let t = f / 24.0
@@ -261,14 +265,17 @@ pub fn stars(moon: V3) -> Vec<Star> {
         let on = std.f64.clamp(1028.2 + 52.8 * wave(degrees(best, moon)) + jitter, 1028.2, 1081.0)
         all.push(Star { d: best, size: size, hue: hue, on: on, phase: rnd(i, 304), rate: mix(0.35, 1.5, rnd(i, 305)) })
     }
-    // each size tier in switch-on order; the 24 heroes tick on evenly so sound can follow them
+    // heroes and mediums in switch-on order (the 24 heroes tick on evenly so sound can follow them);
+    // small ones stay shuffled, so a shot that takes only the first N still gets an even sky
     let out: Vec<Star> = []
     for tier in 0..3 {
         let lo: u64 = if tier == 0 { 0 } else if tier == 1 { HEROES } else { MEDIUM }
         let hi: u64 = if tier == 0 { HEROES } else if tier == 1 { MEDIUM } else { STARS }
         let part: Vec<Star> = []
         for i in lo..hi { part.push(all[i]) }
-        part.sort_by({ a, b => if a.on < b.on { Ordering.Less } else if a.on > b.on { Ordering.Greater } else { Ordering.Equal } })
+if tier < 2 {
+            part.sort_by({ a, b => if a.on < b.on { Ordering.Less } else if a.on > b.on { Ordering.Greater } else { Ordering.Equal } })
+        }
         for i in 0..part.len() {
             let s = part[i]
             if tier == 0 { s.on = 1029.0 + 50.0 * std.f64.pow(i.to_f64() / 23.0, 0.95) }
@@ -389,7 +396,7 @@ fn save(name: str, rows: Vec<f64>, head: str) needs { std.sys.Fs } fails { std.s
 
 pub fn main() needs { std.sys.Fs, std.sys.Env, std.sys.Stdio } fails { std.sys.IoError } {
     let flies = fireflies()
-    save("fireflies", flies, "{\"first\":$FLY_FIRST,\"frames\":$FLY_FRAMES,\"stride\":480,\"step\":1,\"count\":$FLIES,\"fields\":4,\"groups\":{\"column\":[0,59],\"lookout\":[60,89],\"road\":[90,119]},\"about\":\"120 fireflies x 4 floats per frame: x, y, z (metres, hill set, lookout at origin), glow 0..1. Scale size AND brightness by glow: a fly only respawns while glow is 0. Flies 0-59 rise in a loose spiral round the vertical axis x 0, y -1 for the straight-up s15 (shift the root to your camera's x, y), 60-89 wander over the lookout, 90-119 hug the hill road at u 0.75..0.94 (s17). Breaths gather at frames 1110 (her wave) and 1172 (title). Colour #E9FF8A core, #7BE04E halo. Suggested core radius 0.02 m.\"}\n")?
+    save("fireflies", flies, "{\"first\":$FLY_FIRST,\"frames\":$FLY_FRAMES,\"stride\":480,\"step\":1,\"count\":$FLIES,\"fields\":4,\"groups\":{\"column\":[0,59],\"lookout\":[60,89],\"road\":[90,119]},\"about\":\"120 fireflies x 4 floats per frame: x, y, z (metres, hill set, lookout at origin), glow 0..1. Scale size AND brightness by glow: a fly only respawns while glow is 0. Flies 0-59 rise in a loose spiral round the vertical axis x 0, y -1 for the straight-up s15 (shift the root to your camera's x, y), 60-89 wander over the lookout, 90-119 hug the hill road at u 0.75..0.94 (s17). Breaths gather at frames 1110 (her wave), 1172 (title) and 1224 (just after last_meep). Colour #E9FF8A core, #7BE04E halo. Suggested core radius 0.02 m.\"}\n")?
     let m = moon_dir(floats("../../data/rise.bin"))
     let sky = stars(m)
     let rows: Vec<f64> = []
@@ -404,7 +411,7 @@ pub fn main() needs { std.sys.Fs, std.sys.Env, std.sys.Stdio } fails { std.sys.I
         rows.push(s.phase)
         rows.push(s.rate)
     }
-    save("stars", rows, "{\"first\":1,\"frames\":1,\"stride\":12000,\"step\":1200,\"count\":$STARS,\"fields\":8,\"moon_dir\":[${m.x},${m.y},${m.z}],\"palette\":[\"#FFD98C\",\"#FFF8EC\",\"#A9C4FF\"],\"tiers\":{\"hero\":[0,23],\"medium\":[24,203],\"small\":[204,1499]},\"about\":\"1500 stars x 8 floats, one block for the whole film: dx, dy, dz (unit direction from the camera, world axes), size 0.12..1 (angular radius about size*0.0035 rad), hue 0..1 (0 gold to 1 ice blue: palette; nightfx reads it as 1 - hue), on (global frame it switches on, 1028..1081, spreading out from moon_dir = the moon in rise.bin at frame 1055 seen from 0,0,2), phase 0..1, rate Hz. Brightness once on = 0.82+0.18*sin(2pi*(rate*frame/24+phase)); pop scale 0 to 1.5 to 1 over 7 frames from on. 0-23 are heroes (give them a cross glint; they tick on evenly), 24-203 medium, 204-1499 small. If your moon is elsewhere (s15 looking straight up) rotate the set from moon_dir to it.\"}\n")?
+    save("stars", rows, "{\"first\":1,\"frames\":1,\"stride\":12000,\"step\":100000,\"count\":$STARS,\"fields\":8,\"moon_dir\":[${m.x},${m.y},${m.z}],\"palette\":[\"#FFD98C\",\"#FFF8EC\",\"#A9C4FF\"],\"tiers\":{\"hero\":[0,23],\"medium\":[24,203],\"small\":[204,1499]},\"about\":\"1500 stars x 8 floats, one block for the whole film: dx, dy, dz (unit direction from the camera, world axes), size 0.12..1 (angular radius about size*0.0035 rad), hue 0..1 (0 gold to 1 ice blue: palette; nightfx reads it as 1 - hue), on (global frame it switches on, 1028..1081, spreading out from moon_dir = the moon in rise.bin at frame 1055 seen from 0,0,2), phase 0..1, rate Hz. Brightness once on = 0.82+0.18*sin(2pi*(rate*frame/24+phase)); pop scale 0 to 1.5 to 1 over 7 frames from on. 0-23 are heroes (give them a cross glint; they tick on evenly), 24-203 medium, 204-1499 small in shuffled order, so taking only the first N keeps the sky even. If your moon is elsewhere (s15 looking straight up) rotate the set from moon_dir to it.\"}\n")?
     std.sys.Stdio.write_out("wrote fireflies ${flies.len()} floats, stars ${rows.len()} floats, moon_dir ${m.x} ${m.y} ${m.z}\n")?
     let args = std.os.args()
     if args.len() > 0 && args[0] == "preview" {
@@ -412,7 +419,7 @@ pub fn main() needs { std.sys.Fs, std.sys.Env, std.sys.Stdio } fails { std.sys.I
         sheet(flies, sky, m, "s15", [1033.0, 1045.0, 1057.0, 1069.0, 1085.0, 1104.0], eye, add(eye, m), 28.0)?
         sheet(flies, sky, m, "s16", [1105.0, 1111.0, 1120.0, 1135.0, 1150.0, 1164.0], v3(-1.7, -5.4, 0.55), v3(-0.2, 1.5, 2.9), 30.0)?
         let g = road(0.845)
-        sheet(flies, sky, m, "s17", [1165.0, 1172.0, 1179.0, 1186.0, 1193.0, 1200.0], v3(g.x + 1.0, g.y - 15.0, g.z + 1.5), v3(g.x - 0.5, g.y, g.z + 6.0), 32.0)?
+        sheet(flies, sky, m, "s17", [1172.0, 1196.0, 1212.0, 1224.0, 1242.0, 1260.0], v3(g.x + 1.0, g.y - 15.0, g.z + 1.5), v3(g.x - 0.5, g.y, g.z + 6.0), 32.0)?
     }
 }
 

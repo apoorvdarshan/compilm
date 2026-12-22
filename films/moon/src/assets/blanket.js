@@ -7,9 +7,10 @@ const add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k]
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const norm = a => { const l = hypot(...a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
 
-export async function build(K, o = {}) {
+// Everything about one blanket. `got` = its objects when they came ready-made out of data/blanket_*.blend, else they are built here (slow).
+function core(K, o, got) {
   const { D } = K, C = o.moon || [0, 9, 1.7], R = 3, el = (o.elev ?? 50) * PI / 180, chin = (o.chin ?? 36) * PI / 180, [F0, F1] = o.frames || [301, 420];
-  const root = K.empty('blanket'), F = [0, -cos(el), sin(el)], H = [0, sin(el), cos(el)], TH = 106 * PI / 180, Q = 18, NU = 10, NV = 3.5, NS = NU * Q, NT = NV * Q; // Q grid steps per quilt cell: seams run exactly along triangle edges
+  const root = got ? got.root : K.empty('blanket'), F = [0, -cos(el), sin(el)], H = [0, sin(el), cos(el)], TH = 106 * PI / 180, Q = 18, NU = 10, NV = 3.5, NS = NU * Q, NT = NV * Q; // Q grid steps per quilt cell: seams run exactly along triangle edges
   // ---- the surface: s -1..1 across, t 0 (hem at the chin) .. 1 (melts into the pond), p = pull
   const oval = (th, rx, ry, cy) => { const a = th * 0.93, q = 2 / 2.5, x = sin(a), y = cos(a); return [C[0] + rx * Math.sign(x) * abs(x) ** q, C[1] + cy - ry * Math.sign(y) * abs(y) ** q, -0.09]; };
   const puff = (s, t) => { const U = (s + 1) / 2 * NU, V = t * NV, a = fract(U + V), b = fract(U - V + 8); return (16 * a * (1 - a) * b * (1 - b)) ** 0.5; };
@@ -39,14 +40,14 @@ export async function build(K, o = {}) {
     const n0 = nrm(B), k = sm(p * 2.2); for (let q = 0; q < B.length; q++) B[q] += n0[q] * k * PUFF[floor(q / 3)];
     return { B, N: nrm(B), n0 };
   }
-  const PS = [0, 0.12, 0.25, 0.38, 0.5, 0.62, 0.75, 0.88, 1, 1.15], LASTI = 8, ST = PS.map(stage);
+  const PS = [0, 0.12, 0.25, 0.38, 0.5, 0.62, 0.75, 0.88, 1, 1.15], LASTI = 8; let ST = null; const need = () => ST || (ST = PS.map(stage));
   const wave = (s, t, ph) => 0.035 * sin(PI * clamp(t * 1.1)) * cos(17 * t - 2.2 * abs(s) * 3 - ph), belly = (s, t) => 0.17 * exp(-(((t - 0.27) / 0.22) ** 2) - (s / 0.42) ** 2);
   const at = (G, s, t) => { const x = clamp((s + 1) / 2) * NS, y = clamp(t) * NT, i = min(NS - 1, floor(x)), j = min(NT - 1, floor(y)), u = x - i, v = y - j, a = id(i, j) * 3, b = a + W * 3, wa = (1 - u) * (1 - v), wb = u * (1 - v), wc = (1 - u) * v, wd = u * v;
     return [G[a] * wa + G[b] * wb + G[a + 3] * wc + G[b + 3] * wd, G[a + 1] * wa + G[b + 1] * wb + G[a + 4] * wc + G[b + 4] * wd, G[a + 2] * wa + G[b + 2] * wb + G[a + 5] * wc + G[b + 5] * wd]; };
   // frame on the sheet: position, X along s, Y up towards the hem, Z out. smooth normals (n0) so riders do not jitter over the quilting
   const frameAt = (S, s, t) => { const P = at(S.B, s, t), Z = norm(at(S.n0, s, t)), a = sub(at(S.B, s + 0.02, t), at(S.B, s - 0.02, t)); const Y = norm(cross(Z, a)), X = cross(Y, Z); return { P, X, Y, Z }; };
   // ---- morphing meshes: every point is glued to the sheet at (s,t) with a local offset; one shape key per pull stage plus travelling ripples and breath
-  const morphs = [];
+  const morphs = got ? got.morphs : [];
   function morph(name, pts, faces, mat, inkW) {
     const frames = new Map(), frameOf = (S, a) => { if (S !== ST[LASTI]) return frameAt(S, a[0], a[1]); let f = frames.get(a); if (!f) frames.set(a, f = frameAt(S, a[0], a[1])); return f; };
     const lay = (S, extra) => { const out = new Float32Array(pts.length * 3); let q = 0, last = null, fr = null, h = 0;
@@ -87,6 +88,7 @@ export async function build(K, o = {}) {
     // foam where the sheet leaves the pond
     const g = n('ShaderNodeNewGeometry'), gz = n('ShaderNodeSeparateXYZ'); L(g.outputs.get('Position'), gz.inputs.get('Vector')); c = K.mixRGB(nt, 'MIX', M('SUBTRACT', 1, step(gz.outputs.get('Z'), 0.035, 0.05)), c, K.hex('#F4FBFF'));
     const e = n('ShaderNodeEmission'), out = n('ShaderNodeOutputMaterial'); L(c, e.inputs.get('Color')); L(e.outputs.get('Emission'), out.inputs.get('Surface')); return m; };
+  function geometry() { need();
   // ---- sheet
   const pts = [], faces = []; for (let i = 0; i <= NS; i++) for (let j = 0; j <= NT; j++) pts.push({ grid: id(i, j), s: i / NS * 2 - 1, t: j / NT });
   for (let i = 0; i < NS; i++) for (let j = 0; j < NT; j++) { const a = id(i, j), b = id(i, j + 1), c = id(i + 1, j + 1), d = id(i + 1, j); if ((i + j) % 2) faces.push([a, b, d], [b, c, d]); else faces.push([a, b, c], [a, c, d]); }
@@ -115,16 +117,18 @@ export async function build(K, o = {}) {
     for (const y of [1, -1]) { const e = K.sphere('blanket_fisheye' + k + y, 0.034, K.glowMat('#3A2450', 1), r, 10, 6); e.location = [0.15, 0.07 * y, 0.055]; } return { r, tail, k }; });
   const drop = K.toon(['#D8FBFF', '#58B8EA'], { name: 'blanket_drop', at: 0.2, rim: 0.6, rimColor: '#FFFFFF' }), beadMesh = K.sphere('blanket_bead0', 0.085, drop, root, 14, 9); K.ink(beadMesh, 0.012);
   const beads = [beadMesh]; for (let i = 1; i < 30; i++) { const b = K.link(D.objects.new('blanket_bead' + i, beadMesh.data), root); const s = b.modifiers.new('ink', 'SOLIDIFY'); s.thickness = -0.012; s.offset = -1; s.use_flip_normals = true; s.use_rim = false; s.material_offset = 1; beads.push(b); }
+  return { fishes, beads }; }
+  const { fishes, beads } = got || geometry();
   // ---- animation: everything is baked per frame from the pull curve, so pull() can be called in any order
   const cache = new Map(), n = F1 - F0 + 1; const put = (ob, path, i, vals) => { const k = ob.name + path + i; let fc = cache.get(k); const co = new Float32Array(n * 2); for (let j = 0; j < n; j++) { co[2 * j] = F0 + j; co[2 * j + 1] = vals[j]; }
-    if (!fc) { ob.animation_data_create(); if (!ob.animation_data.action) ob.animation_data.action = D.actions.new(ob.name + '_act'); const act = ob.animation_data.action; fc = i < 0 ? act.fcurve_ensure_for_datablock(ob, path) : act.fcurve_ensure_for_datablock(ob, path, { index: i }); fc.keyframe_points.add(n); cache.set(k, fc); }
+    if (!fc) { ob.animation_data_create(); if (!ob.animation_data.action) ob.animation_data.action = D.actions.new(ob.name + '_act'); const act = ob.animation_data.action; fc = i < 0 ? act.fcurve_ensure_for_datablock(ob, path) : act.fcurve_ensure_for_datablock(ob, path, { index: i }); const have = fc.keyframe_points.length; if (have < n) fc.keyframe_points.add(n - have); cache.set(k, fc); }
     fc.keyframe_points.foreach_set('co', co); fc.update(); };
   const T = K.story.CUES, fr = K.story.fr, B0 = T.blanket;
   const GAG = [[fr(B0 - 0.55), 0], [fr(B0 - 0.3), 0.3], [fr(B0 - 0.12), 0.2], [fr(B0), 0.24], [fr(B0 + 0.42), 1.15], [fr(B0 + 0.62), 1.13], [fr(B0 + 0.85), 0.96], [fr(B0 + 1.02), 1]];
   let rows = o.pull !== undefined ? [[F0, o.pull]] : GAG, own = false;
   const curve = f => { const m = rows.length - 1; if (f <= rows[0][0]) return rows[0][1]; if (f >= rows[m][0]) return rows[m][1]; let i = 0; while (rows[i + 1][0] < f) i++; const sl = j => { if (j <= 0 || j >= m) return 0; const a = (rows[j][1] - rows[j - 1][1]) / (rows[j][0] - rows[j - 1][0]), b = (rows[j + 1][1] - rows[j][1]) / (rows[j + 1][0] - rows[j][0]); return a * b <= 0 ? 0 : 2 * a * b / (a + b); };
     const [x0, y0] = rows[i], [x1, y1] = rows[i + 1], h = x1 - x0, u = (f - x0) / h; return y0 * (1 + 2 * u) * (1 - u) ** 2 + sl(i) * h * u * (1 - u) ** 2 + y1 * u * u * (3 - 2 * u) + sl(i + 1) * h * u * u * (u - 1); };
-  function bake() {
+  function bake() { need();
     const p = [], w = []; for (let j = 0; j < n; j++) { const v = clamp(curve(F0 + j), 0, 1.15); p.push(v); let i = 0; while (i < PS.length - 2 && PS[i + 1] <= v) i++; const u = (v - PS[i]) / (PS[i + 1] - PS[i]), a = PS.map(() => 0); a[i] = 1 - u; a[i + 1] = u; w.push(a); }
     const k1 = p.map(v => sm(v * 1.4)), ph = j => (F0 + j) * 2 * PI / 30, br = j => sin((F0 + j) * 2 * PI / 62) * k1[j];
     // a slap of extra ripple when the sheet lands
@@ -143,10 +147,46 @@ export async function build(K, o = {}) {
         const g0 = live(j0, s, 0.03), g1 = live(j0 - 2, s, 0.03), v0 = add([(h3 - 0.5) * 2.4, -1.6 - 1.4 * h1, 1.2 + 1.8 * h2], sub(g0.P, g1.P), 4); // m/s
         track(b, j => { const t = (j - j0) / 24, P = t < 0 ? g0.P : [g0.P[0] + v0[0] * t, g0.P[1] + v0[1] * t - 0.25, g0.P[2] + v0[2] * t - 4.9 * t * t], a = t < 0 || P[2] < 0.02 ? 0.001 : (0.7 + 1.1 * h3), st = clamp(abs(v0[2] - 9.8 * t) * 0.12, 0, 0.7); return [t < 0 || P[2] < 0.02 ? [P[0], P[1], -0.5] : P, null, [a, a, a * (1 + st)]]; }); } });
   }
-  bake();
-  const pull = (frame, v) => { if (!own) { rows = []; own = true; } rows = rows.filter(r => r[0] !== frame); rows.push([frame, v]); rows.sort((a, b) => a[0] - b[0]); bake(); };
-  const moonPose = { location: C, rotation: [-el, 0, 0] };
-  if (o.demo) { const pond = K.toon(['#7FA9F0', '#B98BE0'], { name: 'blanket_demo_pond', rim: 0.7, rimColor: '#FFB08A' }); K.mesh('blanket_pond', [[-30, -20, 0.004], [30, -20, 0.004], [30, 60, 0.004], [-30, 60, 0.004]], [[0, 1, 2, 3]], pond); const m = await K.asset('moon', {}, { location: C, rotation: moonPose.rotation }); m.root.parent = root;
-    if (m.face) { m.face(F0, { lidL: 1, lidR: 1, mouth: 0.05, smile: 0.8, puff: 0.2, brow: 0, blush: 1 }); } else for (const [x, z] of [[-1, 0.3], [1, 0.3], [0, -1.2]]) { const e = K.sphere('demo_dot' + x, x ? 0.25 : 0.18, K.glowMat('#3A2450', 1), m.root); e.location = [x, -sqrt(9 - x * x - z * z), z]; } }
-  return { root, pull, moonPose, sheet };
+  // pull() only notes the row; all rows of a shot are baked once, as soon as the shot's code next yields
+  let done = got ? got.rows : null, queued = false; const flush = () => { queued = false; const now = JSON.stringify(rows); if (done === now) return; try { bake(); done = now; } catch (e) { K.problems.push('blanket pull: ' + String(e.message || e).slice(0, 200)); } };
+  if (!got) flush();
+  const pull = (frame, v) => { if (!own) { rows = []; own = true; } rows = rows.filter(r => r[0] !== frame); rows.push([frame, v]); rows.sort((a, b) => a[0] - b[0]); if (!queued) { queued = true; Promise.resolve().then(flush); } };
+  return { root, pull, flush, moonPose: { location: C, rotation: [-el, 0, 0] }, sheet: morphs[0], fishes, beads, morphs, rows: () => JSON.stringify(rows) };
+}
+
+// ---- ready-made copies: data/blanket_<key>.blend holds the objects, data/blanket_<key>.json their names and the pull rows they were animated with.
+// The key covers this source, so editing core() falls back to the slow path until it is baked again:
+//   tools/bk asset blanket --opts '{"bake":true}' --views front --frame 404 --lens 38 --dist 0.5 --z 0.75
+const BAKES = [{ o: { frames: [475, 582] }, pulls: K => { const { fr, CUES } = K.story, S = fr(CUES.rope_snap); return [[475, 1], [S - 1, 1], [S + 3, 0.62], [S + 8, 0], [582, 0]]; } }, // s08
+  { o: { moon: [0, 9, 1.7], elev: 42 }, pulls: () => [] }]; // s06
+const hashOf = str => { let h = 7; for (let i = 0; i < str.length; i++) h = (Math.imul(h, 31) + str.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
+const keyOf = (K, o) => hashOf(core.toString() + JSON.stringify([o.moon || [0, 9, 1.7], o.elev ?? 50, o.chin ?? 36, o.frames || [301, 420], o.pull ?? null, K.story.CUES.blanket]));
+function load(K, o) {
+  const f = `data/blanket_${keyOf(K, o)}`, { names, rows } = JSON.parse(fs.read(f + '.json')), list = Array.from(K.D.libraries.load(f + '.blend', { objects: names }).objects), by = {};
+  for (const ob of list) { K.link(ob); by[ob.name.replace(/\.\d{3}$/, '')] = ob; } const miss = names.filter(k => !by[k]); if (miss.length) throw Error('missing ' + miss.slice(0, 3));
+  const pick = p => names.filter(k => new RegExp(`^${p}\\d+$`).test(k)).sort((a, b) => a.slice(p.length) - b.slice(p.length)).map(k => by[k]);
+  return { root: by.blanket, rows, morphs: ['sheet', 'hem', 'pads', 'lotus', 'lotus_c'].map(k => by['blanket_' + k]), beads: pick('blanket_bead'), fishes: pick('blanket_fish').map((r, k) => ({ r, tail: by['blanket_fishtail' + k], k })) };
+}
+function make(K, o) { let got = null; try { got = load(K, o); } catch (e) { K.problems.push('blanket, using slow path: ' + String(e.message || e).slice(0, 160)); } return core(K, o, got); }
+
+async function bakeAll(K) {
+  const D = K.D, say = x => K.problems.push('BAKED ' + x); let t0 = Date.now(), last; const lap = () => { const v = Date.now() - t0; t0 = Date.now(); return v + ' ms'; };
+  const all = r => { const out = []; const walk = ob => { out.push(ob); for (const c of ob.children) walk(c); }; walk(r); return out; };
+  const look = (r, fs_) => fs_.map(f => { K.scene().frame_set(f); const p = ['blanket_sheet', 'blanket_hem'].map(k => Float32Array.from(bulk.mesh_read({ object: k }).positions)), q = [...r.beads, ...r.fishes.map(x => x.r)].flatMap(b => [...b.location.toArray(), b.scale.x, b.rotation_euler.z]); return [...p, q]; });
+  const diff = (a, b) => { let m = 0; a.forEach((x, i) => x.forEach((y, k) => { if (y.length !== b[i][k].length) m = 1e9; else for (let j = 0; j < y.length; j++) m = max(m, abs(y[j] - b[i][k][j])); })); return m.toExponential(1); };
+  for (const { o, pulls } of BAKES) { const [a, b] = o.frames || [301, 420], at = [a + 40, a + 62, a + 75, a + 100], f = `data/blanket_${keyOf(K, o)}`; lap();
+    const r = core(K, o, null); say(`${f} built slowly, ${lap()}`); for (const [x, y] of pulls(K)) r.pull(x, y); r.flush(); say(`pull rows, ${lap()}`);
+    const obs = all(r.root), names = obs.map(x => x.name), want = look(r, at); lap(); const w = await ba.session.save({ path: f + '.blend', copy: true, compress: true });
+    fs.write(f + '.json', JSON.stringify({ names, rows: r.rows(), opts: o, about: 'Ready-made blanket for src/assets/blanket.js: object names in the .blend and the pull rows it is animated with.' })); say(`${w.bytes} bytes, ${lap()}`);
+    const data = obs.map(x => x.data).filter(Boolean); for (const x of obs) D.objects.remove(x, { do_unlink: true }); for (const m of new Set(data)) try { if (!m.users) D.meshes.remove(m); } catch (e) { /* shared mesh already gone */ }
+    const n0 = K.problems.length; lap(); last = make(K, o); for (const [x, y] of pulls(K)) last.pull(x, y); last.flush(); say(`loaded back, ${lap()}${K.problems.length > n0 ? ' BUT SLOW PATH' : ''}, largest difference ${diff(want, look(last, at))} m`);
+    if (b === 582) { lap(); last.pull(b, 1); last.flush(); say(`unbaked pull rows on loaded objects, ${lap()}`); last.pull(b, 0); last.flush(); say(`and back, ${lap()}, largest difference ${diff(want, look(last, at))} m`); for (const x of all(last.root)) D.objects.remove(x, { do_unlink: true }); } }
+  return last;
+}
+
+export async function build(K, o = {}) {
+  const b = o.bake ? await bakeAll(K) : make(K, o);
+  if (o.demo || o.bake) { const pond = K.toon(['#7FA9F0', '#B98BE0'], { name: 'blanket_demo_pond', rim: 0.7, rimColor: '#FFB08A' }); K.mesh('blanket_pond', [[-30, -20, 0.004], [30, -20, 0.004], [30, 60, 0.004], [-30, 60, 0.004]], [[0, 1, 2, 3]], pond);
+    const m = await K.asset('moon', { halo: false }, b.moonPose); m.root.parent = b.root; if (m.face) m.face(301, { lidL: 1, lidR: 1, mouth: 0.05, smile: 0.8, puff: 0.2, brow: 0, blush: 1 }); }
+  return b;
 }

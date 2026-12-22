@@ -456,7 +456,12 @@ fn rise(mut x: Mix) {
     swell(mut x, Note { t: 46.4, m: 0.0, a: 0.14, wet: 0.3, d: 1.2 }, 0.98, 900.0, 9000.0)
 }
 
-/// 47.6-50 s: the tonic never comes. Ba-dum. Then it does.
+/// A music box note damped after `d` seconds, so nothing rings into the honk.
+fn last(mut x: Mix, t: f64, m: f64, a: f64, d: f64) {
+    tine(mut x, Note { t: t, m: m, a: a, pan: (m - 80.0) / 30.0, wet: 0.45, d: d })
+}
+
+/// 47.6-52.5 s: the tonic never comes. Ba-dum. Then it does. The scooter honks; the music box answers.
 fn ending(mut x: Mix) {
     pz(mut x, 47.62, 87.0, 0.30, 0.0)
     pz(mut x, 47.62, 47.0, 0.42, 0.0)
@@ -466,12 +471,15 @@ fn ending(mut x: Mix) {
     pz(mut x, 48.42, 47.0, 0.40, 0.1)
     // title
     let roll: Vec<f64> = [40.0, 47.0, 52.0, 56.0, 59.0, 63.0, 66.0, 68.0, 71.0, 76.0]
-    for i in 0..10 { hp(mut x, 48.80 + 0.034 * i.to_f64(), roll[i], 0.24, 1.2) }
-    pad(mut x, 48.8, 0.55, [52.0, 59.0, 64.0, 66.0, 68.0], 0.062, 0.12, 0.6, 0.35, 0.0)
-    bow(mut x, 48.8, 0.5, [40.0, 52.0, 59.0, 68.0], 0.034, 0.12, 0.6, 1500.0, 0.0)
-    box(mut x, 48.80, 88.0, 0.32)
-    box(mut x, 49.12, 95.0, 0.16)
-    box(mut x, 49.36, 100.0, 0.12)
+    for i in 0..10 { hp(mut x, 48.80 + 0.034 * i.to_f64(), roll[i], 0.24, 1.9 - 0.034 * i.to_f64()) }
+    pad(mut x, 48.8, 0.95, [52.0, 59.0, 64.0, 66.0, 68.0], 0.062, 0.12, 0.95, 0.35, 0.0)
+    bow(mut x, 48.8, 0.9, [40.0, 52.0, 59.0, 68.0], 0.034, 0.12, 0.95, 1500.0, 0.0)
+    last(mut x, 48.80, 88.0, 0.32, 1.92)
+    last(mut x, 49.12, 95.0, 0.16, 1.60)
+    last(mut x, 49.36, 100.0, 0.12, 1.36)
+    // 50.8-51.1 belongs to the horn. Then the theme's first two notes, tiny: good night.
+    last(mut x, 51.46, 83.0, 0.12, 1.0)
+    last(mut x, 51.68, 88.0, 0.15, 0.8)
 }
 
 /// Section fader: sleepy is small, the tow is big, the rise is biggest.
@@ -479,7 +487,7 @@ fn fader(t: f64) -> f64 {
     let p: Vec<(f64, f64)> = [
         (0.0, 0.62), (4.3, 0.62), (4.8, 0.85), (6.9, 0.90), (7.0, 1.0), (8.5, 1.0), (8.7, 0.85), (13.0, 0.85), (13.3, 0.80), (14.8, 0.85), (15.3, 0.58),
         (17.0, 0.58), (20.2, 0.58), (20.4, 0.80), (21.2, 0.85), (22.2, 1.10), (22.95, 1.0), (23.0, 1.35), (36.9, 1.45), (37.3, 0.70), (38.2, 0.70), (39.4, 0.80),
-        (39.5, 0.92), (47.5, 1.15), (47.6, 1.05), (48.7, 1.0), (48.8, 0.80), (50.0, 0.80)
+        (39.5, 0.92), (47.5, 1.15), (47.6, 1.05), (48.7, 1.0), (48.8, 0.80), (50.25, 0.80), (50.76, 0.0), (51.36, 0.0), (51.42, 0.80), (52.5, 0.80)
     ]
     for i in 1..p.len() {
         if t < p[i].0 { return std.f64.lerp(p[i - 1].1, p[i].1, (t - p[i - 1].0) / (p[i].0 - p[i - 1].0)) }
@@ -536,7 +544,8 @@ pub fn master(mut x: Mix) {
         if i % 16 == 0 {
             duck = air(t)
             lift = fader(t)
-            down = choke(t) * std.f64.min(1.0, (50.0 - t) / 0.45) * std.f64.min(1.0, t / 0.01)
+            let tail = std.f64.clamp((52.48 - t) / 0.72, 0.0, 1.0)
+            down = choke(t) * tail * tail * std.f64.min(1.0, t / 0.01)
         }
         let a = (x.l[i] + 0.048 * duck * x.wl[i]) * down * lift
         let b = (x.r[i] + 0.048 * duck * x.wr[i]) * down * lift

@@ -1,4 +1,4 @@
-// The Moon Is Late, original cue. Writes sound/stems/music.wav (48 kHz, 24 bit, 50.000 s).
+// The Moon Is Late, original cue. Writes sound/stems/music.wav (48 kHz, 24 bit, 52.500 s).
 namespace music
 
 /// 1 while the orchestra may sound; dips to rest at the rope snap and at the scooter joke.
@@ -7,6 +7,9 @@ pub fn gate(t: f64) -> f64 {
     let stop = std.f64.smoothstep(47.56, 47.62, t) * (1.0 - std.f64.smoothstep(48.55, 48.78, t))
     1.0 - 0.97 * std.f64.max(snap, stop)
 }
+
+/// The last chord rings and thins out, gone before the scooter honks at 50.8.
+pub fn ring(t: f64) -> f64 { 1.0 - std.f64.smoothstep(49.3, 50.72, t) }
 
 pub fn main() needs { std.sys.Host } fails { std.sys.IoError } {
     let b = music.synth.Bus.new()
@@ -32,12 +35,12 @@ pub fn main() needs { std.sys.Host } fails { std.sys.IoError } {
     let hr: f64 = 0.0
     for i in 0..music.synth.LEN {
         let t = i.to_f64() / music.synth.SR
-        let g = gate(t)
+        let g = gate(t) * ring(t)
         let a = (b.l[i] + wet.0[i] * 0.55) * g + x.l[i] + dry.0[i] * 0.5
         let c = (b.r[i] + wet.1[i] * 0.55) * g + x.r[i] + dry.1[i] * 0.5
         hl += (a - hl) * 0.0035
         hr += (c - hr) * 0.0035
-        let fade = 1.0 - std.f64.smoothstep(49.45, 49.99, t)
+        let fade = 1.0 - std.f64.smoothstep(51.9, 52.45, t)
         l[i] = std.f64.tanh((a - hl) * 1.05) * fade
         r[i] = std.f64.tanh((c - hr) * 1.05) * fade
         peak = std.f64.max(peak, std.f64.max(std.f64.abs(l[i]), std.f64.abs(r[i])))
@@ -51,6 +54,11 @@ pub fn main() needs { std.sys.Host } fails { std.sys.IoError } {
     std.sys.Fs.write("../../sound/stems/music.wav", music.synth.wav(l, r))?
     let rms = std.f64.sqrt(sq / music.synth.LEN.to_f64()) * k
     std.sys.Stdio.write_out("raw peak $peak, rms $rms\n")?
+}
+
+test "the last honk gets silence" {
+    assert ring(48.8) == 1.0
+    assert ring(50.8) == 0.0
 }
 
 test "the joke gets silence" {
