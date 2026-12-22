@@ -8,4 +8,16 @@
   moon reaches it. `lampWave(frame, y)` replaces that with your own wave; `lampSet(frame, v)` keys all; `flicker(frame, i)` stutters `lane.lamps[i]`.
 - The wires across the lane (y 1.2, 8.8, 20.2, 33.8, 52.8, 68) stretch over the towed moon and twang back, frames 570-800.
 - s10: the two +X houses beside the lot (y 10..18, y 30..38) are left out (hidden in 673-744 when no shot is known), so a camera at x 15-18 sees the lane from y 8 to 40.
-- Puddles reflect through EEVEE screen ray tracing (switched on by the set, no light probe). `{mirror: false}` leaves ray tracing alone.
+- Puddles (material `lane_mirror`) mirror what is on screen through EEVEE screen tracing (switched on by the set, no light probe); where the mirrored ray
+  meets nothing they show a painted evening sky. `{mirror: false}` leaves ray tracing alone. s07's own `puddle()` skips itself now, it is not needed.
+
+## Baked files
+- The lane is stored per zone in `data/lane_set_<shot>.blend` (+ `.json`) and loaded: 2-4 s, not 60-100. Nothing to do in a shot.
+- The key covers `lane_set.js`, `kit.js`, `story.js`, `picks.js`, `house.js`, `shop.js`, `props.js`, `trees.js`, `data/tow.json`, `data/tow.bin`, the opts and the
+  zone. Files are found by reading the sources, so an asset or data file that one of these starts to load is covered too. `sky` and `distance` are not baked,
+  they load live. The key is compared at every load, also with the copy inside the .blend. A difference makes that zone again (10-60 s, by how busy the Mac is)
+  and prints `lane_set makes s09 again, changed: ...`.
+- A render that finds a source edited in the last 5 minutes uses its new lane but does not store it. To store right away, once per zone:
+  `tools/bk asset lane_set --opts '{"bake":"s09","sky":false}' --views front --pct 5`
+- Editable after loading: `lane_poles`, `lane_wires_long`, `lane_puddles`, `lane_puddle_rims`, and the lamps through `lampSet`, `lampWave`, `flicker`,
+  `lane.lamps`. All other parts are linked (read-only) and mostly welded: do not look for them by name. The set cannot be moved away from the origin.

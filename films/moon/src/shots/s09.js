@@ -56,6 +56,8 @@ export async function build(K) {
   // ---- the lane -----------------------------------------------------------------------------------------------------
   const lane = await K.asset('lane_set');
   if (lane.standin) blockLane(K);
+  // no power lines in this shot: from this low lens they cut across the moon's face or arch over it like a hoop
+  for (const o of [...K.D.objects]) if (/^lane_(cross|wires_long)/.test(o.name)) { if (o.animation_data) o.animation_data_clear(); o.hide_render = true; }
   if (![...K.D.objects].some(o => /^sky/i.test(o.name))) { const sky = await K.asset('sky', { set: 'village' }); if (sky.standin) K.sun({ energy: 2.6, dir: [0.35, 0.8, -0.5], color: '#C9B8FF' }); }
   if (!tow && lane.lampWave) for (let f = A; f <= B; f += 2) lane.lampWave(f, T[f][5] - 3); // with tow data the lane lights itself
 

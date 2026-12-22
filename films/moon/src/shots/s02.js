@@ -94,7 +94,7 @@ export async function build(K) {
   ]);
   // Opens wide (the cut from s01 must not look like a jump): small moon right of centre, open road on the left. Closes with her ride;
   // from f120 on every value is the move above, untouched.
-  const WIDE = f => ({ location: [-1.5 + 0.03 * (f - 97), -7, 2.6], rotation_euler: [Math.PI / 2 + 0.136, 0, 0], lens: 26 }), rows = { location: [], rotation_euler: [], lens: [] };
+  const WIDE = f => ({ location: [-1.32 + 0.024 * (f - 97), -7, 2.6], rotation_euler: [Math.PI / 2 + 0.136, 0, 0], lens: 26 }), rows = { location: [], rotation_euler: [], lens: [] };
   const fc = (id, path, i) => i === undefined ? id.animation_data.action.fcurve_ensure_for_datablock(id, path) : id.animation_data.action.fcurve_ensure_for_datablock(id, path, { index: i });
   for (let f = A; f <= Z; f++) { const w = 1 - smooth((f - 97) / 23), o = WIDE(f);
     for (const path of ['location', 'rotation_euler']) rows[path].push([f, [0, 1, 2].map(i => lerp(fc(c, path, i).evaluate(f), o[path][i], w))]);

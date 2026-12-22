@@ -87,12 +87,12 @@ export async function build(K) {
   pole.shape_key_add({ name: 'Basis' }); const kb = pole.shape_key_add({ name: 'bow' }); kb.data.foreach_set('co', bow); kb.slider_min = -1; kb.slider_max = 1; K.ink(pole, 0.016);
   const bend = f => { if (f >= CUT) return -0.06; let b = 0.75 * Math.max(0, -gap(f)) - 0.12 - 0.06 * Math.sin(f * 0.9); for (const [at, a] of RELEASE) b += jelly(f, at, -a * 0.45, 0.16, 1.3); return clamp(b, -1, 1); };
   K.key(pole.data.shape_keys, 'key_blocks["bow"].value', frames.map(f => [f, bend(f)]), 'LINEAR');
-  // B: left leaning on the cheek; the second honk is the last straw and it slides off into the water
-  const REST = [-1.95, 0.4, 0.55], fall = f => clamp((f - 303) / 6) ** 2; const restTip = toWorld(CL, 300);
+  // B: left leaning on the cheek; the second honk is the last straw and it slides off and drops across the bank
+  const REST = [-1.95, 0.4, 0.64], fall = f => clamp((f - 303) / 6) ** 2; const restTip = toWorld(CL, 300);
   const locs = [], rots = [];
   for (const f of frames) { let tip, base;
     if (f < CUT) { const g = gap(f), n = toWorld(CL, f), c = toWorld([0, 0, 0], f), d = n.map((v, i) => (v - c[i]) / 3.03), h = HAND[f - F0]; tip = n.map((v, i) => v + d[i] * Math.max(g, -dent(f))); const len = Math.hypot(...tip.map((v, i) => v - h[i])) || 1, u = tip.map((v, i) => (v - h[i]) / len); base = tip.map((v, i) => v - u[i] * L); }
-    else { const t = fall(f), rattle = f < 303 ? 0.03 * Math.sin(f * 2.2) * Math.exp(-Math.max(0, f - 296) * 0.3) * (f >= 296 ? 1 : 0) : 0; base = REST; tip = [lerp(restTip[0] - 0.1, -2.9, Math.sqrt(t)), lerp(restTip[1], 5.8, t), lerp(restTip[2] + 0.1, 0.0, t) + rattle]; }
+    else { const t = fall(f), rattle = f < 303 ? 0.03 * Math.sin(f * 2.2) * Math.exp(-Math.max(0, f - 296) * 0.3) * (f >= 296 ? 1 : 0) : 0; base = REST; tip = [lerp(restTip[0] - 0.1, -2.9, Math.sqrt(t)), lerp(restTip[1], 5.8, t), lerp(restTip[2] + 0.1, 0.45, t) + rattle + (f > 309 ? 0.5 * Math.abs(Math.sin((f - 309) * 0.75)) * Math.exp(-(f - 309) * 0.35) : 0)]; }
     const u = Vector(tip.map((v, i) => v - base[i])), q = u.to_track_quat('X', 'Z'); locs.push([f, base]); rots.push([f, [q.w, q.x, q.y, q.z]]); }
   for (let i = 1; i < rots.length; i++) { const a = rots[i - 1][1], b = rots[i][1]; if (a.reduce((s, v, k) => s + v * b[k], 0) < 0) rots[i][1] = b.map(v => -v); }
   K.key(pole, 'location', locs, 'LINEAR'); K.key(pole, 'rotation_quaternion', rots, 'LINEAR');
@@ -118,13 +118,10 @@ export async function build(K) {
     const rows = [[F0, [0.001, 0.001, 0.001]]]; for (const [f, s] of pops) rows.push([f - 1, [0.001, 0.001, 0.001]], [f + 1, [s, s, s]], [f + 3, [s * 1.18, s * 1.18, s * 1.18]], [f + 5, [0.001, 0.001, 0.001]]); K.key(root, 'scale', rows, 'LINEAR'); return root; };
   strokes('s05_honk', [SEAT[0] + 0.42, SEAT[1] - 0.3, 1.52], [0.8, 0, 0.6], [-0.6, 0, 0.8], 5, 1.7, 0.3, 0.78, 0.062, '#FFFDF2', [[HONK[0], 0.85], [HONK[1], 1.15]]);
 
-  // prods 2 and 3 land: strokes round the dent; the pole hits the pond: a small crown of drops
+  // prods 2 and 3 land: strokes round the dent; kept off the mouth
   const eye = [-0.8, -5.35, 3.98], front = (p, m) => { const d = p.map((v, i) => eye[i] - v), l = Math.hypot(...d); return p.map((v, i) => v + d[i] / l * m); };
   const hit = strokes('s05_hit', [0, 0, 0], [-0.62, 0, 0.78], [0.78, 0, 0.62], 5, 2.2, 0.85, 1.32, 0.06, '#FFFFFF', [[PROD[1], 0.75], [PROD[2] + 1, 1.05]]);
   K.key(hit, 'location', frames.map(f => { const n = toWorld(CL, f), c = toWorld([0, 0, 0], f), g = -dent(f); return [f, front(n.map((v, i) => v + (v - c[i]) / 3.03 * g), 1.3 + dent(f))]; }), 'LINEAR');
-  const wet = K.toon(['#FFFFFF', '#A9C8F5'], { name: 's05_drop', rim: 0 });
-  for (let i = 0; i < 11; i++) { const q = i / 10, d = K.sphere(`s05_drop${i}`, 0.09 + 0.05 * ((i * 7) % 3), wet, null, 12, 8), x0 = lerp(-2.4, -3.1, q), y0 = lerp(3.0, 6.9, q), vz = 0.2 + 0.05 * ((i * 5) % 4), vx = (i % 2 ? 1 : -1) * 0.035;
-    K.key(d, 'location', frames.map(f => { const s = Math.max(0, f - 308.5); return [f, [x0 + vx * s, y0, -0.3 + (s > 0 ? 0.3 : 0) + vz * s - 0.0165 * s * s]]; }), 'LINEAR'); }
 
   // Birds: everything in the valley reacts to the horn except the moon.
   const bm = K.toon(['#FFFFFF', '#E9D3F7'], { name: 's05_bird', rim: 0, glow: 0.05, nightTint: 0 });
