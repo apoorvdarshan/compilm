@@ -67,19 +67,21 @@ export async function build(K) {
   for (const [name, off, e, c, who, path] of [['s02_kick', [2.1, -4.7, 2.55], 300, '#FFD0B0', [girl.root, scooter.root], G], ['s02_edge', [0.8, 2.2, 2.45], 6400, '#FFAE3A', [girl.root], G], ['s02_edgeS', [0.52, 2.55, 2.25], 1500, '#FFAE3A', [scooter.root], S]])
     K.key(lampOn(K, name, [0, 0, 0], e, c, who), 'location', path.map(([f, p]) => [f, [p[0] + off[0], p[1] + off[1], ROAD + off[2]]]), 'LINEAR');
 
-  // ---- dust: exhaust putts behind her, then the brake cloud rolling in from off screen. Each puff is one lumpy little cloud.
-  const dust = K.toon(['#FFF1DA', '#F7C6C4'], { name: 's02_dust', rim: 0, soft: 0.06, at: 0.16, nightTint: 0.2 }); let n = 0;
-  const puff = (f0, life, from, to, r, w = 0.03) => {
-    const id = n++, v = [], f = [], NA = 14, NB = 9; // a big middle lobe and five round it, flat at the bottom
-    for (let q = 0; q < 6; q++) { const a = q * 1.2566 + hash(id * 7 + q), R = q ? 0.42 + 0.2 * hash(id * 11 + q) : 0.68, c = q ? [0.66 * Math.cos(a), 0.3 * Math.sin(a * 2.3), 0.4 * Math.sin(a) + 0.08] : [0, 0, 0.12], o = v.length;
-      for (let i = 0; i <= NB; i++) for (let k = 0; k < NA; k++) { const t = Math.PI * Math.min(NB - 0.02, Math.max(0.02, i)) / NB, b = 2 * Math.PI * k / NA; v.push([c[0] + R * Math.sin(t) * Math.cos(b), c[1] + R * Math.sin(t) * Math.sin(b), Math.max(-0.5, c[2] + R * Math.cos(t))]); }
-      for (let i = 0; i < NB; i++) for (let k = 0; k < NA; k++) f.push([o + i * NA + k, o + (i + 1) * NA + k, o + (i + 1) * NA + (k + 1) % NA, o + i * NA + (k + 1) % NA]); }
-    const ob = K.mesh('s02_puff' + id, v, f, dust), s = [], l = [], rot = []; K.ink(ob, w / r * 0.5, '#C983B8'); ob.visible_shadow = false;
-    for (let k = 0; k <= 10; k++) { const u = k / 10, q = r * Math.max(0.02, u < 0.3 ? 1.12 * smooth(u / 0.3) : 1.12 * (1 - smooth((u - 0.3) / 0.7) ** 1.4)); s.push([f0 + life * u, [q, q, q * 0.9]]); l.push([f0 + life * u, lerp(from, to, 1 - (1 - u) ** 2.2)]); rot.push([f0 + life * u, [0, -0.5 * u, 0]]); }
-    K.key(ob, 'scale', s, 'LINEAR'); K.key(ob, 'location', l, 'LINEAR'); K.key(ob, 'rotation_euler', rot, 'LINEAR'); K.key(ob, 'hide_render', [[f0 - 1, 1], [f0, 0], [f0 + life, 1]], 'CONSTANT');
+  // ---- dust: flat cream puffs, no ink, that overlap, grow and thin out. Object colour alpha = how solid a puff is.
+  const cream = ['#FFF4DE', '#FFE6CC'].map((c, i) => { const m = D.materials.new('s02_dust' + i); m.use_nodes = true; m.surface_render_method = 'BLENDED'; const nt = m.node_tree; nt.nodes.clear();
+    const n = t => nt.nodes.new(t), e = n('ShaderNodeEmission'), t = n('ShaderNodeBsdfTransparent'), x = n('ShaderNodeMixShader'), o = n('ShaderNodeObjectInfo'), out = n('ShaderNodeOutputMaterial'); e.inputs.get('Color').default_value = K.hex(c);
+    nt.links.new(o.outputs.get('Alpha'), x.inputs[0]); nt.links.new(t.outputs.get('BSDF'), x.inputs[1]); nt.links.new(e.outputs.get('Emission'), x.inputs[2]); nt.links.new(x.outputs.get('Shader'), out.inputs.get('Surface')); return m; });
+  let n = 0;
+  const puff = (f0, f1, at) => { // at(f) -> [x, y, z, radius, alpha]; a wobbly disc that faces the camera
+    const id = n++, v = Array.from({ length: 40 }, (_, k) => { const a = k * Math.PI / 20, r = 1 + 0.06 * Math.cos(5 * a + id * 1.7) + 0.03 * Math.cos(3 * a + id); return [r * Math.cos(a), 0, 0.92 * r * Math.sin(a)]; });
+    const ob = K.mesh('s02_puff' + id, v, [v.map((_, k) => k)], cream[id % 2], null, false), L = [], C = [], Q = []; ob.visible_shadow = false;
+    for (let f = f0; f <= f1; f++) { const [x, y, z, r, al] = at(f); L.push([f, [x, y - 0.004 * id, z]]); C.push([f, [r, r, r]]); Q.push([f, [1, 1, 1, al]]); }
+    K.key(ob, 'location', L, 'LINEAR'); K.key(ob, 'scale', C, 'LINEAR'); K.key(ob, 'color', Q, 'LINEAR'); K.key(ob, 'hide_render', [[f0 - 1, 1], [f0, 0], [f1, 1]], 'CONSTANT');
   };
-  for (let f = 102; f <= 130; f += 2) { const x = roadX(f) - 0.98, h = hash(n + 0.5); puff(f, 8 + 3 * h, [x, -0.34, ROAD + 0.2], [x - 0.12 + 0.1 * h, -0.4 - 0.2 * h, ROAD + 0.4 + 0.22 * h], 0.1 + 0.05 * h, 0.014); }
-  for (const [d, life, x, y, z, r] of [[-1, 15, 1.8, 0.35, 0.32, 0.36], [-1, 13, 1.45, -0.35, 0.18, 0.25], [0, 17, 1.95, -0.6, 0.22, 0.38], [0, 13, 1.1, 0.0, 0.14, 0.17], [1, 15, 1.7, -0.1, 0.6, 0.27], [2, 12, 0.85, -0.45, 0.1, 0.11]]) puff(BRAKE + d, life, [2.7, y, ROAD + 0.12], [x, y, ROAD + z], r);
+  for (let i = 0; i < 4; i++) puff(98, 136, f => { // four of them, always overlapping, streaming back from the exhaust
+    const c = (f + i * 3) / 12, u = c - Math.floor(c), h = hash(Math.floor(c) * 4 + i); return [roadX(f) - 0.93 - 0.72 * u, -0.4, ROAD + 0.17 + (0.2 + 0.12 * h) * u, 0.07 + 0.15 * u, 0.95 * (1 - u) ** 0.8]; });
+  for (const [d, life, x, y, z, r] of [[-1, 17, 1.75, 0.3, 0.34, 0.4], [-1, 14, 1.4, -0.35, 0.2, 0.28], [0, 18, 1.95, -0.6, 0.26, 0.42], [0, 13, 1.12, -0.1, 0.15, 0.2], [1, 16, 1.6, -0.2, 0.58, 0.3], [2, 12, 0.92, -0.45, 0.12, 0.14]])
+    puff(BRAKE + d, BRAKE + d + life, f => { const u = (f - BRAKE - d) / life, e = 1 - (1 - u) ** 2.4; return [lerp(2.6, x, e), y, ROAD + lerp(0.1, z, e), r * (0.35 + 0.75 * e), 0.95 * (1 - smooth((u - 0.25) / 0.75))]; });
 
   // ---- camera: tries to follow her, loses her, stays with the moon, then pushes in on the stare while the scooter rolls out left
   const cam = (f, x, y, z, tx, tz, lens) => [f, [x, y, z], [tx, 9, tz], lens];

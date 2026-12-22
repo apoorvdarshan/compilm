@@ -60,14 +60,43 @@ export function backupSky(K) {
   nt.links.new(r.outputs.get('Color'), e.inputs.get('Color')); nt.links.new(e.outputs.get('Emission'), out.inputs.get('Surface'));
   K.sphere('backup_dome', 900, m, null, 48, 24); K.sun({ energy: 3, dir: [-0.5, -0.6, -0.5], color: '#FFC79A' }); K.sun({ energy: 1.6, dir: [0.35, 0.8, -0.5], color: '#FFD9C0' });
 }
+// Soft dark frame of grass and spider lilies at the bottom edge, tallest in the corners. It hangs on the camera, so the push never runs
+// into it; the zoom from `lens` to the end lens spreads it outwards and lets it sink away. Everything leans a little with the snore.
+function foreground(K, cam, a, b, lens) {
+  const H = (i, j = 0) => { const v = Math.sin(i * 127.1 + j * 311.7 + 4.1) * 43758.5453; return v - Math.floor(v); }, T = 18 / lens, PIV = -1.1;
+  const clumps = [0, 1, 2].map(i => { const e = K.empty('s01_fg' + i, cam); e.location = [0, PIV, 0]; return e; });
+  const dark = ['#2A2560', '#3B2F7C', '#1D4468'].map((c, i) => K.glowMat(c, 1, 's01_grass' + i)), reds = ['#C4274E', '#8C1F5E'].map((c, i) => K.glowMat(c, 1, 's01_lily' + i)), stem = K.glowMat('#27406B', 1, 's01_stem');
+  const parts = dark.map(() => ({ v: [], f: [] }));
+  // u -1..1 across the frame, frac = height in the frame (0 bottom, 1 top), d = metres from the lens
+  for (let i = 0; i < 230; i++) {
+    const u = (H(i, 1) * 2 - 1) * 1.25, d = 0.85 + 0.6 * H(i, 2), hh = T * d, x = u * hh * 0.5625, e = Math.min(1, Math.max(0, (Math.abs(u) - 0.3) / 0.75)), frac = 0.055 + 0.19 * e ** 1.5 + 0.06 * H(i, 3);
+    const top = (2 * frac - 1) * hh, h = hh * (0.5 + 2 * frac), w = hh * (0.012 + 0.014 * H(i, 4)), lean = hh * ((H(i, 5) - 0.5) * 0.3 - u * 0.06), { v, f } = parts[i % 3], o = v.length;
+    for (let k = 0; k <= 5; k++) { const t = k / 5, ww = w * (1 - t ** 2.2) + 0.0005, xx = x + lean * t * t, y = top - h + h * t - PIV; v.push([xx - ww, y, -d], [xx + ww, y, -d]); if (k) f.push([o + 2 * k - 2, o + 2 * k - 1, o + 2 * k + 1, o + 2 * k]); }
+  }
+  parts.forEach((p, i) => { const g = K.mesh('s01_blades' + i, p.v, p.f, dark[i], clumps[i], false); g.visible_shadow = false; });
+  // lilies a little farther out, so they stay flowers and not red blurs: seven petals curling back, long fine stamens
+  [[-0.93, 2.2, 0.27, 0], [-0.7, 2.5, 0.185, 1], [-1.02, 2.6, 0.19, 1], [0.95, 2.3, 0.25, 1], [0.76, 2.1, 0.165, 0], [1.03, 2.6, 0.17, 0]].forEach(([u, d, frac, m], i) => {
+    const hh = T * d, c = [u * hh * 0.5625, (2 * frac - 1) * hh - PIV, -d], r = hh * (0.085 + 0.02 * H(i, 9)), p = clumps[i % 3], add = (n, pts, w, mat) => { const t = K.tube(n, pts, w, mat, p); t.visible_shadow = false; };
+    add('s01_stem' + i, [[c[0] - u * 0.05 * hh, c[1] - 0.9 * hh, c[2]], [c[0] - u * 0.015 * hh, c[1] - 0.4 * hh, c[2]], c], 0.006 * hh, stem);
+    for (let k = 0; k < 7; k++) { const q = 2 * Math.PI * k / 7 + i, at = (z, w, mat, turn, P) => add(z + i + '_' + k, P.map(([s, y]) => [c[0] + Math.cos(q + turn) * s * r, c[1] + y * r, c[2] + Math.sin(q + turn) * s * r]), w * hh, mat);
+      at('s01_pet', 0.0085, reds[m], 0, [[0, 0], [0.35, 0.34], [0.75, 0.5], [1.05, 0.34], [1.1, 0.08], [0.98, -0.06]]); at('s01_sta', 0.0028, reds[m], 0.45, [[0, 0], [0.7, 0.5], [1.25, 0.95], [1.6, 1.35]]); }
+  });
+  clumps.forEach((e, i) => { const R = []; for (let f = a - 6; f <= b + 6; f += 2) R.push([f, [0, 0, 0.011 * Math.sin(f * 0.11 + i * 1.4) + 0.005 * Math.sin(f * 0.27 + i) - 0.014 * snore(f).out]]); K.key(e, 'rotation_euler', R); });
+}
 export async function build(K) {
   const [a, b] = K.story.SHOTS.s01;
-  const st = await stage(K, a, b, { frogScale: 1.5 }); evening(K, st);
+  const st = await stage(K, a, b, { frogScale: 1.5, bubble: 'manual' }); evening(K, st);
+  // the drool bubble breathes with the snore but hangs below the mouth: mouth and both eyes must read
+  if (st.moon.bubble) for (let f = a - 6; f <= b + 6; f += 3) st.moon.bubble(f, 0.3 + 0.24 * (1 - snore(f).fill));
+  { const g = K.D.objects.get('moon_bubble_grp'); if (g) g.location.x += 0.26; }
+  // the road sits 0.35 m lower, as in s02 and s03: a thin strip, more mirror, and the same ground across the cut
+  for (const n of ['pd_road', 'pd_marks', 'pd_ground', 'pd_flora', 'pd_pebbles', 'pd_bits', 'waterBank']) { const ob = K.D.objects.get(n); if (ob) ob.location.z -= 0.35; }
   const rows = [];
   for (let f = a - 6; f <= b + 6; f += 3) {
     const t = (f - a) / (b - a), e = t < 0 ? t * 0.6 : 0.6 * t + 0.4 * smooth(t);
-    rows.push([f, lerp([1.3, -4.3, 2.75], [0.2, -2.4, 2.5], e), lerp([0.1, 9, 2.75], [0, 9, 1.95], e), lerp(26, 30, e)]);
+    rows.push([f, lerp([1.3, -4.3, 2.75], [0.2, -2.4, 2.5], e), lerp([0.1, 9, 3.15], [0, 9, 2.3], e), lerp(26, 30, e)]);
   }
-  K.cameraMove(rows);
+  const cam = K.cameraMove(rows); cam.data.dof.use_dof = true; cam.data.dof.focus_distance = 11; cam.data.dof.aperture_fstop = 1.6;
+  foreground(K, cam, a, b, 26);
   st.mirror();
 }

@@ -49,10 +49,15 @@ function leafMat(K, set, shift = 0) {
     const L = (a, b) => nt.links.new(a, b), info = nt.nodes.new('ShaderNodeObjectInfo'), sep = nt.nodes.new('ShaderNodeSeparateColor'); L(info.outputs.get('Color'), sep.inputs.get('Color'));
     const t = nt.nodes.new('ShaderNodeMath'); t.operation = 'ADD'; t.use_clamp = true; L(sep.outputs.get('Red'), t.inputs[0]); t.inputs[1].default_value = shift; const T = t.outputs.get('Value');
     const geo = nt.nodes.new('ShaderNodeNewGeometry'), xyz = nt.nodes.new('ShaderNodeSeparateXYZ'); L(geo.outputs.get('Normal'), xyz.inputs.get('Vector'));
-    const up = nt.nodes.new('ShaderNodeMapRange'); up.interpolation_type = 'SMOOTHSTEP'; L(xyz.outputs.get('Z'), up.inputs.get('Value')); up.inputs.get('From Min').default_value = 0.56 - shift * 0.9; up.inputs.get('From Max').default_value = 0.66 - shift * 0.9;
+    const up = nt.nodes.new('ShaderNodeMapRange'); up.interpolation_type = 'SMOOTHSTEP';
+    // scalloped highlight edge: a gentle sine wobble in the clump's own space
+    const tc = nt.nodes.new('ShaderNodeTexCoord'), vm = op => { const q = nt.nodes.new('ShaderNodeVectorMath'); q.operation = op; return q; }, sc = vm('SCALE'), sn = vm('SINE'), dp = vm('DOT_PRODUCT'), wob = nt.nodes.new('ShaderNodeMath');
+    L(tc.outputs.get('Object'), sc.inputs[0]); sc.inputs.get('Scale').default_value = 11; L(sc.outputs.get('Vector'), sn.inputs[0]); L(sn.outputs.get('Vector'), dp.inputs[0]); dp.inputs[1].default_value = [0.11, 0.11, 0.05];
+    wob.operation = 'ADD'; L(xyz.outputs.get('Z'), wob.inputs[0]); L(dp.outputs.get('Value'), wob.inputs[1]); L(wob.outputs.get('Value'), up.inputs.get('Value')); up.inputs.get('From Min').default_value = 0.56 - shift * 0.9; up.inputs.get('From Max').default_value = 0.66 - shift * 0.9;
     const amt = nt.nodes.new('ShaderNodeMath'); amt.operation = 'MULTIPLY'; L(up.outputs.get('Result'), amt.inputs[0]); L(T, amt.inputs[1]);
-    const hi = K.mixRGB(nt, 'MIX', K.globalNode(nt, 'dusk'), K.hex(c.hi), K.mixRGB(nt, 'MIX', 0.55, K.hex(c.hi), K.hex('#F2F6FF')));
-    const lit = K.mixRGB(nt, 'MIX', amt.outputs.get('Value'), K.mixRGB(nt, 'MIX', T, K.hex(c.deep), K.hex(c.lit)), hi);
+    const hi = K.mixRGB(nt, 'MIX', K.globalNode(nt, 'dusk'), K.hex(c.hi), K.mixRGB(nt, 'MIX', 0.8, K.hex(c.hi), K.hex('#EAF4FF')));
+    const cool = nt.nodes.new('ShaderNodeMath'); cool.operation = 'MULTIPLY'; L(K.globalNode(nt, 'dusk'), cool.inputs[0]); cool.inputs[1].default_value = 0.42; const night = v => K.mixRGB(nt, 'MIX', cool.outputs.get('Value'), v, K.hex(set === 'cherry' ? '#E6C4FF' : '#86C8EC'));
+    const lit = K.mixRGB(nt, 'MIX', amt.outputs.get('Value'), night(K.mixRGB(nt, 'MIX', T, K.hex(c.deep), K.hex(c.lit))), hi);
     const half = nt.nodes.new('ShaderNodeMath'); half.operation = 'MULTIPLY'; L(amt.outputs.get('Value'), half.inputs[0]); half.inputs[1].default_value = 0.55;
     const shade = K.mixRGB(nt, 'MIX', half.outputs.get('Value'), K.mixRGB(nt, 'MIX', T, K.hex(c.shade), K.hex(c.shadeHi)), K.hex(c.lit));
     return [lit, shade];
@@ -181,6 +186,7 @@ export function build(K, opts = {}) {
   } else if (kind === 'hydrangea') {
     height = 1.1; const n = opts.count ?? 11, bm = [K.toon(['#6CCB57', '#1F8478'], { name: 'tree_hyd_leaf', rim: 0.2, at: 0.22 }), ink];
     const lm = cached(K, `tree_hyd_leaves_${seed % 3}`, () => { const B = new Build(), q = rng(seed % 3 + 90); for (let i = 0; i < 54; i++) { const a = i * 2.399963, u = (i + 0.5) / 54, el = lerp(1.25, 0.12, u), rr = lerp(0.12, 0.42, u), d = [Math.cos(a) * Math.cos(el), Math.sin(a) * Math.cos(el), Math.sin(el)]; bigLeaf(B, [Math.cos(a) * rr, Math.sin(a) * rr, lerp(0.72, 0.2, u)], unit(add(d, [0, 0, 0.12])), [0, 0, 1], 0.34 + q() * 0.1, 0.24 + q() * 0.05, 0, 0.007, 1, 0.55); } return B.done(K, `tree_hyd_leaves_${seed % 3}`, bm); });
+    crown('bush', { ...LEAFY, name: 'bushy', leaves: 34, len: 0.33, bumps: 16, ink: 0.034 }, [[0, 0, 0.36, 0.54, 0.25], [0.26, -0.12, 0.22, 0.36, 0.1], [-0.27, -0.1, 0.22, 0.36, 0.15]], { amp: 0.02, shift: 0.005 });
     put(lm, [0, 0, 0], { amp: 0.02, shift: 0 });
     const hm = [0, 1].map(k => puff(K, `tree_hyd_head_${k}`, { seed: 70 + k, style: 'blossom', bumps: 40, h: 0.1, seg: 28, rings: 16, leaves: 70, len: 0.42, belly: 0.8, ink: 0.045, mats: [petalMat(K), petalHi(K), ink, petalMat(K)] })), cols = [['#7FB2FF', '#B79AFF', '#FF9CCB', '#8FD0FF', '#D59BFF'], ['#6FA6FF', '#8FC8FF', '#9A9BFF'], ['#FF8DBB', '#FFB0D0', '#E58CF0']][variant] || ['#7FB2FF'];
     for (let i = 0; i < n; i++) { const u = (i + 0.5) / n, a = i * 2.399963 + seed, el = lerp(1.35, 0.35, Math.sqrt(u)); put(hm[i % 2], [Math.cos(a) * Math.cos(el) * 0.66, Math.sin(a) * Math.cos(el) * 0.6, 0.3 + Math.sin(el) * 0.62], { rot: [rnd(-0.3, 0.3), rnd(-0.3, 0.3), rnd(0, TAU)], scale: Array(3).fill(rnd(0.17, 0.225)), color: K.hex(cols[Math.floor(R() * cols.length)]), amp: 0.07, shift: 0.015 }); }

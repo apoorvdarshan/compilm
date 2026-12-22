@@ -6,7 +6,6 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export async function build(K) {
   const [F, L] = K.story.SHOTS.s17, A = F - 6, Z = L + 6, MEEP = K.story.fr(K.story.CUES.last_meep ?? 50.8), hill = await night(K);
   const road = hill.road || (u => [-40 + 40 * u, -6 + 6 * u, -16 + 16 * u, 0.4]);
-  if (!hill.standin) K.key(K.scene(), '["hs_t"]', [[780, 0.01], [1280, 23.02]], 'LINEAR'); // the valley's own clock stops at 1210
   // metres along the road from u: + is downhill, towards us
   const along = (u, d) => { let p = road(u), left = Math.abs(d); const s = d > 0 ? -0.0004 : 0.0004; while (left > 0) { u += s; const q = road(u); left -= Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]); p = q; } return u; };
 
@@ -34,6 +33,8 @@ export async function build(K) {
   const spot = K.lamp('homelight', [g[0], g[1], g[2] + 4], { energy: 420, color: '#FFE0A0', size: 0.4 }), s0 = rig.at[1198].scooter;
   K.key(spot, 'location', rows.map(([f, p]) => { const s = rig.at[f].scooter; return [f, [p[0] - 0.9 + (s[0] - s0[0]) * 0.5, p[1] - 0.8 + (s[1] - s0[1]) * 0.5, p[2] + 3]]; }), 'LINEAR');
   K.key(spot.data, 'energy', [[A, 420], ...blink.map(([f, v]) => [f, v ? 420 : 40])], 'CONSTANT');
+  // it warms her and the ground only: on the moon's chin the blink would flash
+  try { const c = K.D.collections.new('home_only'), walk = q => { if (q.type === 'MESH' && !/mount|field|mirror|house/.test(q.name)) c.objects.link(q); for (const k of q.children) walk(k); }; walk(girl.root); walk(hill.root); spot.light_linking.receiver_collection = c; } catch (e) { K.problems.push('homelight lights everything: ' + String(e.message || e).slice(0, 120)); }
   { const o = onScreen(K, base, aim, lens, 0.5, 0.5, 1), unit = (x, y) => { const q = onScreen(K, base, aim, lens, x, y, 1), v = q.map((a, i) => a - o[i]), l = Math.hypot(...v); return v.map(a => a / l); }, R = unit(0.6, 0.5), Up = unit(0.5, 0.4), back = dir.map(v => v / D * 0.03);
     const marks = K.empty('meep'), at = f => rig.point(clamp(f, A, Z), [0.3, 0, 1.05]); K.key(marks, 'location', Array.from({ length: 14 }, (_, i) => [MEEP + i, at(MEEP + i)]), 'LINEAR'); K.key(marks, 'scale', [[MEEP, [0.3, 0.3, 0.3]], [MEEP + 3, [1.15, 1.15, 1.15]], [MEEP + 9, [1.3, 1.3, 1.3]]]);
     for (const deg of [8, 44, 80]) for (const [w, c, off] of [[0.042, '#33205A', 1], [0.022, '#FFE27A', 0]]) { const a = deg * Math.PI / 180, P = q => R.map((v, i) => (v * Math.cos(a) + Up[i] * Math.sin(a)) * q + back[i] * off); const t = K.tube(`meep_${deg}_${off}`, [P(0.2), P(0.31), P(0.42)], w, K.glowMat(c, 1, 'meep' + c), marks); t.visible_shadow = false; K.key(t, 'hide_render', [[A - 400, 1], [MEEP + 1, 0], [MEEP + 10, 1]], 'CONSTANT'); } }
@@ -45,14 +46,12 @@ export async function build(K) {
     // all 'stand' poses share the same feet, so from here on only the body acts; the shoulders drop on the jacket sound, 1237-1242
     for (const [f, a] of [[STOP, 0.25], [MEEP, 0.25], [MEEP + 4, 1], [1236, 1], [1242, 0], [1252, 0.12], [Z, 0]]) girl.pose(f, 'stand', a);
     if (girl.look) { const p = rows[MEEP - A][1], h = rot[MEEP - A][1][2] , s = rig.at[MEEP + 8].scooter; let yaw = Math.atan2(s[1] - p[1], s[0] - p[0]) - h; while (yaw > Math.PI) yaw -= 2 * Math.PI; while (yaw < -Math.PI) yaw += 2 * Math.PI; yaw = clamp(yaw, -0.6, 0.6);
-      for (const [f, y, q] of [[A, 0, -0.3], [MEEP, 0, -0.3], [MEEP + 3, 0, -0.1], [MEEP + 9, yaw, 0.85], [1236, yaw, 0.8], [1242, yaw, 0.6], [1252, yaw * 0.9, 0.66], [Z, yaw, 0.6]]) girl.look(f, y, q); }
+      for (const [f, y, q] of [[A, 0, -0.3], [MEEP, 0, -0.3], [MEEP + 3, 0, -0.1], [MEEP + 9, yaw, 0.52], [1236, yaw, 0.48], [1242, yaw, 0.34], [1252, yaw * 0.9, 0.4], [Z, yaw, 0.36]]) girl.look(f, y, q); }
     if (girl.face) for (const [f, e] of [[A, flat], [MEEP, flat], [MEEP + 3, { mouth: 'o', eyes: 'dot', brow: 1 }], [1236, { mouth: 'o', eyes: 'dot', brow: 1 }], [1241, flat], [1247, flat], [1249, { ...flat, eyes: 'shut' }], [1253, flat], [Z, flat]]) girl.face(f, e);
   }
 
-  // ---- fireflies: Blood's file ends at 1206, so each one drifts on from its last place and speed
-  const fx = await K.asset('nightfx', { fx: ['stars', 'fireflies'], always: true, count: 700, size: 0.6 }), fd = K.blood('fireflies');
-  if (fd && fx.flies) { const st = fd.stride / (fd.count || 120), get = (f, i) => { const k = clamp(f - fd.first, 0, fd.frames - 1) * fd.stride + i * st; return Array.from(fd.f32.subarray(k, k + 4)); }, E = 1200;
-    fx.flies.forEach((ob, i) => { const e = get(E, i), b = get(E - 4, i), P = [], C = []; for (let f = A; f <= Z; f += 3) { let q = get(f, i); if (f > E) { const t = f - E, m = 20 * (1 - Math.exp(-t / 20)), wv = 1 - Math.cos(t * 0.07), k = Math.min(1, t / 12); q = [0, 1, 2].map(j => e[j] + (e[j] - b[j]) / 4 * m + 0.16 * wv * Math.sin(i * 2.4 + j * 2)); q.push(e[3] + (0.55 + 0.45 * Math.sin(t * 0.13 + i * 1.7) - e[3]) * k); } P.push([f, q.slice(0, 3)]); C.push([f, [clamp(q[3], 0, 1), 0, 0, 1]]); } K.key(ob, 'location', P); K.key(ob, 'color', C); }); }
+  // ---- stars and fireflies: Blood's data runs to the end of the film
+  await K.asset('nightfx', { fx: ['stars', 'fireflies'], always: true, count: 700, size: 0.6 });
 
   const title = await K.asset('title', {});
   if (title.attach) title.attach(K.D.objects.get('CAM'), { x: 0.5, y: 0.225, width: 0.5, lens }); if (title.show) title.show(K.story.fr(K.story.CUES.title), { hold: Z - 1172 });

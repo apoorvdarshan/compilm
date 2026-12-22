@@ -9,6 +9,9 @@
 - `silver`: the set already recolours its fields, so this adds only a thin crest and glints. `crest` 0.55, `glaze` 0.02.
 - `moonbeams`: without `moon` it follows `rise.bin` and holds that file's last frame after it ends.
 
+- Fireflies run to frame 1266 from `fireflies.bin`. A shot no longer needs to extend them (s17 still does; it is harmless).
+  If you re-key one, its object colour is `[brightness, 0, 0, 1]`.
+
 ## Bake
 
 Materials and the 120 keyed fireflies come from `data/nightfx_<hash>.blend`. The hash covers the material source and the header and

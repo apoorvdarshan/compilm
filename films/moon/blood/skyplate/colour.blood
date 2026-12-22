@@ -82,14 +82,19 @@ fn table() -> image.Image {
     image.Image { w: 256, h: 192, pixels: px }
 }
 
+/// Bilinear lookup inside one band, like the dome shader's texture nodes.
 fn look(lut: image.Image, group: u64, band: u64, x: f64, prox: f64) -> Rgb {
     let u = std.f64.max(0.0, std.f64.min(1.0, x)) * 255.0
+    let v = std.f64.max(0.0, std.f64.min(1.0, prox)) * 31.0
     let i = std.f64.min(254.0, u.floor()).to_u64()
-    let y = (group * 3 + band) * 32 + (prox * 31.0 + 0.5).to_u64()
-    let o = (y * 256 + i) * 4
-    let a = Rgb { r: lin(lut.pixels[o].to_u64()), g: lin(lut.pixels[o + 1].to_u64()), b: lin(lut.pixels[o + 2].to_u64()) }
-    let b = Rgb { r: lin(lut.pixels[o + 4].to_u64()), g: lin(lut.pixels[o + 5].to_u64()), b: lin(lut.pixels[o + 6].to_u64()) }
-    a.mix(b, u - i.to_f64())
+    let j = std.f64.min(30.0, v.floor()).to_u64()
+    let o = (((group * 3 + band) * 32 + j) * 256 + i) * 4
+    let t = u - i.to_f64()
+    texel(lut, o).mix(texel(lut, o + 4), t).mix(texel(lut, o + 1024).mix(texel(lut, o + 1028), t), v - j.to_f64())
+}
+
+fn texel(lut: image.Image, o: u64) -> Rgb {
+    Rgb { r: lin(lut.pixels[o].to_u64()), g: lin(lut.pixels[o + 1].to_u64()), b: lin(lut.pixels[o + 2].to_u64()) }
 }
 
 fn at_dusk(lut: image.Image, group: u64, x: f64, prox: f64, dusk: f64) -> Rgb {
@@ -151,4 +156,91 @@ fn preview(far: image.Image, near: image.Image, lut: image.Image) -> image.Image
         }
     }
     image.Image { w: (pw * n).to_u32(), h: ph.to_u32(), pixels: px }
+}
+
+/// Bilinear, straight-alpha sample of a plate, the way the renderer filters it: tone, rim, tint, coverage.
+fn sample(plate: image.Image, az: f64, el: f64) -> [f64; 4] {
+    let fx = (az + 180.0) / 360.0 * W.to_f64() - 0.5 + W.to_f64()
+    let fy = std.f64.max(0.0, std.f64.min(H.to_f64() - 1.001, (SPAN - el) / SPAN * H.to_f64() - 0.5))
+    let x0 = fx.floor()
+    let y0 = fy.floor()
+    let tx = fx - x0
+    let ty = fy - y0
+    let out: [f64; 4] = [0.0, 0.0, 0.0, 0.0]
+    for j in 0..2 {
+        for i in 0..2 {
+            let w = (if i == 0 { 1.0 - tx } else { tx }) * (if j == 0 { 1.0 - ty } else { ty })
+            let o = ((y0.to_u64() + j) * W + (x0.to_u64() + i) % W) * 4
+            for k in 0..4 { out[k] += w * plate.pixels[o + k].to_f64() / 255.0 }
+        }
+    }
+    out
+}
+
+/// One full-size film view. n = yaw, pitch, lens (mm, 36 mm high sensor), dusk, frame.
+fn view(far: image.Image, near: image.Image, lut: image.Image, n: Vec<f64>) -> image.Image {
+    let (sp, cp) = (n[1] * RAD).sin_cos()
+    let dusk = n[3]
+    let half = 18.0 / n[2]
+    let px: Vec<u8> = Vec.with_capacity(1080 * 1920 * 4)
+    for y in 0..1920 {
+        for x in 0..1080 {
+            let sx = ((x.to_f64() + 0.5) / 540.0 - 1.0) * half * 0.5625
+            let sy = (1.0 - (y.to_f64() + 0.5) / 960.0) * half
+            let fy = cp - sy * sp
+            let fz = sp + sy * cp
+            let el = (fz / (sx * sx + fy * fy + fz * fz).sqrt()).asin() / RAD
+            let az = turn(sx.atan2(fy) / RAD + n[0], 0.0)
+            let p = (1.0 - turn(az, SUN_AZ).abs() / 180.0).pow(2.2)
+            let e = std.f64.max(0.0, el)
+            let c = at_dusk(lut, 0, (e / 90.0).sqrt(), p, dusk)
+            c = c.mix(at_dusk(lut, 1, 1.0, 1.0, dusk), 0.5 * (-((turn(az, SUN_AZ) * 0.6).hypot(e)) / 9.0).exp())
+            if el > 0.0 && el < SPAN {
+                for layer in 0..2 {
+                    let s = if layer == 0 { sample(far, turn(az + n[4] * 0.006, 0.0), el) } else { sample(near, turn(az + n[4] * 0.022, 0.0), el) }
+                    if s[3] <= 0.0 { continue }
+                    let q = std.f64.max(0.0, std.f64.min(1.0, p + (s[2] - 0.5) * 0.3))
+                    let body = at_dusk(lut, 1, s[0] * 0.92, q, dusk).mix(at_dusk(lut, 1, 1.0, q, dusk), s[1])
+                    c = c.mix(body.mix(c, 0.8 * (-el / 3.2).exp()), s[3] * ss(1.2, 5.0, el))
+                }
+            }
+            px.push(byte(srgb(c.r)))
+            px.push(byte(srgb(c.g)))
+            px.push(byte(srgb(c.b)))
+            px.push(255)
+        }
+    }
+    image.Image { w: 1080, h: 1920, pixels: px }
+}
+
+/// Straight steps in the shading: places where tone (or rim) jumps between the same two columns, or the same two rows,
+/// for longer than any round puff's edge does. Returns "vertical/horizontal".
+fn seams(plate: image.Image) -> str {
+    let long: u64 = 26
+    let up: u64 = 0
+    let flat: u64 = 0
+    for x in 0..W - 1 {
+        let run: u64 = 0
+        for y in 0..H {
+            let a = (y * W + x) * 4
+            if step_at(plate, a, a + 4) { run += 1 } else { run = 0 }
+            if run == long { up += 1 }
+        }
+    }
+    for y in 0..H - 1 {
+        let run: u64 = 0
+        for x in 0..W {
+            let a = (y * W + x) * 4
+            if step_at(plate, a, a + W * 4) { run += 1 } else { run = 0 }
+            if run == long { flat += 1 }
+        }
+    }
+    "$up/$flat"
+}
+
+fn step_at(p: image.Image, a: u64, b: u64) -> bool {
+    if p.pixels[a + 3] < 250 || p.pixels[b + 3] < 250 { return false }
+    let tone = (p.pixels[a].to_i64() - p.pixels[b].to_i64()).abs()
+    let rim = (p.pixels[a + 1].to_i64() - p.pixels[b + 1].to_i64()).abs()
+    tone >= 8 || rim >= 60
 }

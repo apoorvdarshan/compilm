@@ -35,6 +35,13 @@ const noShadow = ob => { ob.visible_shadow = false; return ob; };
 
 // levels: objColor(nt) -> [R, G, B, Alpha] of the object's own colour
 function objColor(nt) { const i = nt.nodes.new('ShaderNodeObjectInfo'), c = nt.nodes.new('ShaderNodeSeparateColor'); nt.links.new(i.outputs.get('Color'), c.inputs.get('Color')); return { rgb: i.outputs.get('Color'), r: c.outputs.get('Red'), g: c.outputs.get('Green'), a: i.outputs.get('Alpha') }; }
+// Soft ball that looks the same from everywhere: brightness from the facing angle, with a solid coloured core.
+function ball(K, nt, { m, sat }, tint, level) {
+  const g = nt.nodes.new('ShaderNodeNewGeometry'), d = nt.nodes.new('ShaderNodeVectorMath'); d.operation = 'DOT_PRODUCT'; nt.links.new(g.outputs.get('Normal'), d.inputs[0]); nt.links.new(g.outputs.get('Incoming'), d.inputs[1]);
+  const f = m('ABSOLUTE', d.outputs.get('Value')), hot = sat(f, 0.92, 0.98), soft = m('POWER', f, 4), lum = m('ADD', m('MULTIPLY', soft, 0.55), m('MULTIPLY', hot, 0.5));
+  const cover = m('MULTIPLY', m('MINIMUM', level, 1), m('MAXIMUM', hot, m('MULTIPLY', soft, 0.5)));
+  return [K.mixRGB(nt, 'MIX', m('MULTIPLY', hot, 0.5), tint, K.hex('#FFFFC8')), m('MULTIPLY', lum, level), cover];
+}
 const MATS = {
   // object colour R = brightness
   nfx_spark: (K, nt, { m, sat, at, xyz }) => {
@@ -69,21 +76,18 @@ const MATS = {
     const inv = m('MAXIMUM', m('SUBTRACT', 1, r), 0), halo = m('MULTIPLY', m('POWER', inv, 4), 0.62), shaft = m('MULTIPLY', m('MULTIPLY', rays, m('POWER', inv, 2)), 0.3);
     return [K.mixRGB(nt, 'MIX', inv, K.hex('#8FB0FF'), K.hex('#F3ECFF')), m('MULTIPLY', m('ADD', m('MULTIPLY', hoop, 0.13), m('ADD', halo, shaft)), m('MULTIPLY', low, m('MULTIPLY', K.globalNode(nt, 'glow'), objColor(nt).r)))];
   },
-  // Soft ball that looks the same from everywhere (brightness from the facing angle). Object colour = tint, its alpha = brightness.
-  nfx_orb: (K, nt, { m, sat }) => {
-    const g = nt.nodes.new('ShaderNodeNewGeometry'), d = nt.nodes.new('ShaderNodeVectorMath'), o = objColor(nt); d.operation = 'DOT_PRODUCT'; nt.links.new(g.outputs.get('Normal'), d.inputs[0]); nt.links.new(g.outputs.get('Incoming'), d.inputs[1]);
-    const f = m('ABSOLUTE', d.outputs.get('Value')), hot = sat(f, 0.92, 0.98), lum = m('ADD', m('MULTIPLY', m('POWER', f, 4), 0.55), m('MULTIPLY', hot, 0.5));
-    const glow = m('MINIMUM', o.a, 1), cover = m('MULTIPLY', glow, m('MAXIMUM', hot, m('MULTIPLY', m('POWER', f, 4), 0.5)));
-    return [K.mixRGB(nt, 'MIX', m('MULTIPLY', hot, 0.5), o.rgb, K.hex('#FFFFC8')), m('MULTIPLY', lum, o.a), cover];
-  },
+  // fireflies: object colour R = brightness (shots re-key it as [brightness, 0, 0, 1], keep it that way)
+  nfx_fly: (K, nt, g) => ball(K, nt, g, K.hex('#A6F03C'), objColor(nt).r),
+  // dust: object colour = tint, its alpha = brightness
+  nfx_orb: (K, nt, g) => { const o = objColor(nt); return ball(K, nt, g, o.rgb, o.a); },
 };
-function material(K, name) { const m = lightMat(K, name, (nt, g) => MATS[name](K, nt, g)); if (name === 'nfx_orb') m.use_backface_culling = true; return m; }
+function material(K, name) { const m = lightMat(K, name, (nt, g) => MATS[name](K, nt, g)); if (name === 'nfx_orb' || name === 'nfx_fly') m.use_backface_culling = true; return m; }
 
 // ---- the bake
 function hash(t) { let h = 2166136261; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619); return (h >>> 0).toString(36); }
 // The key covers this source, the firefly header and data. Stars are not baked: stars.bin is read on every build.
 function blendPath(K) { const d = K.blood('fireflies'); let q = 7; if (d) { const w = new Int32Array(d.f32.buffer, d.f32.byteOffset, d.f32.length); for (let i = 0; i < w.length; i += 7) q = Math.imul(q ^ w[i], 16777619); }
-  return `data/nightfx_${hash([lang, lightMat, objColor, material, flock, orbMesh, curve1, ...Object.values(MATS)].map(String).join() + (d ? [d.first, d.frames, d.step, d.count, d.f32.length, q].join('_') : 'none'))}.blend`; }
+  return `data/nightfx_${hash([lang, lightMat, objColor, material, ball, flock, orbMesh, curve1, ...Object.values(MATS)].map(String).join() + (d ? [d.first, d.frames, d.step, d.count, d.f32.length, q].join('_') : 'none'))}.blend`; }
 const NEEDS = { stars: ['nfx_spark'], fireflies: [], silver: ['nfx_silver', 'nfx_spark'], moonbeams: ['nfx_beams'], dust: ['nfx_orb'] };
 function append(K, list) { const materials = [...new Set(list.flatMap(f => NEEDS[f] || []))].filter(n => !K.D.materials.get(n)), collections = list.includes('fireflies') && !K.D.collections.get('nfx_flock') ? ['nfx_flock'] : []; if (!materials.length && !collections.length) return;
   try { K.D.libraries.load(blendPath(K), { ...(materials.length && { materials }), ...(collections.length && { collections }) }); } catch (e) { K.problems.push('nightfx: slow path, bake again: ' + String(e.message || e).slice(0, 140)); } }
@@ -106,18 +110,18 @@ function sparks(K, name, rows, parent, power = 1) {
   for (const k in A) me.attributes.new({ name: k, type: 'FLOAT', domain: 'POINT' }).data.foreach_set('value', new Float32Array(A[k]));
   me.attributes.new({ name: 'q', type: 'FLOAT_VECTOR', domain: 'POINT' }).data.foreach_set('vector', new Float32Array(Q)); ob.color = [power, 0, 0, 1]; return noShadow(ob);
 }
-function orbMesh(K) { const had = K.D.meshes.get('nfx_orb'); if (had) return had; const tmp = K.sphere('nfx_orb', 1, material(K, 'nfx_orb'), null, 24, 14), me = tmp.data; K.D.objects.remove(tmp); return me; }
+function orbMesh(K) { const had = K.D.meshes.get('nfx_orb'); if (had) return had; const tmp = K.sphere('nfx_orb', 1, material(K, 'nfx_fly'), null, 24, 14), me = tmp.data; K.D.objects.remove(tmp); return me; }
 function curve1(K, ob, path, index, rows) { ob.animation_data_create(); if (!ob.animation_data.action) ob.animation_data.action = K.D.actions.new(ob.name + '_act'); const fc = ob.animation_data.action.fcurve_ensure_for_datablock(ob, path, { index }); fc.keyframe_points.add(rows.length); fc.keyframe_points.foreach_set('co', new Float32Array(rows.flat())); fc.update(); }
 // All fireflies as one collection: 4 curves each (x, y, z, brightness), so it can be appended in one go. 
 function flock(K) {
-  const d = K.blood('fireflies'), n = d ? d.count || 120 : 120, me = orbMesh(K), r = rnd(77), col = K.D.collections.new('nfx_flock'), f0 = d ? d.first : 1027, f1 = d ? d.first + d.frames * d.step - 1 : end(K), st = d ? Math.floor(d.stride / n) : 4, tint = K.hex('#A6F03C'); if (!d) K.problems.pop();
+  const d = K.blood('fireflies'), n = d ? d.count || 120 : 120, me = orbMesh(K), r = rnd(77), col = K.D.collections.new('nfx_flock'), f0 = d ? d.first : 1027, f1 = d ? d.first + d.frames * d.step - 1 : end(K), st = d ? Math.floor(d.stride / n) : 4; if (!d) K.problems.pop();
   const root = K.D.objects.new('nfx_flock_root', null); col.objects.link(root);
   for (let i = 0; i < n; i++) { const ob = K.D.objects.new('nfx_fly' + i, me); col.objects.link(ob); ob.parent = root; ob.visible_shadow = false; const h = [r(), r(), r(), r(), r(), r()], a = h[0] * 6.283, rad = 1.2 + 9 * Math.sqrt(h[1]), sz = lerp(0.1, 0.18, h[2]), P = [[], [], [], [[f0 - 6, 0]]];
     for (let f = f0; f <= f1; f += 2) { let v;
       if (d) { const k = clamp(Math.floor((f - d.first) / d.step), 0, d.frames - 1) * d.stride + i * st; v = [d.f32[k], d.f32[k + 1], d.f32[k + 2], d.f32[k + 3]]; }
       else { const t = (f - 1027) / 24; v = [Math.cos(a + t * 0.12) * rad + 0.6 * Math.sin(t * 1.3 + h[2] * 9), Math.sin(a + t * 0.12) * rad + 0.6 * Math.cos(t * 1.1 + h[3] * 9), 0.3 + 5 * h[4] + t * (0.25 + 0.8 * h[5]) + 0.25 * Math.sin(t * 2 + h[2] * 7), 0.55 + 0.45 * Math.sin(t * (1.8 + h[3]) + h[0] * 20)]; }
       v[3] = 1.25 * clamp(v[3], 0, 1); v.forEach((q, j) => P[j].push([f, q])); }
-    ob.color = [tint[0], tint[1], tint[2], 0]; ob.scale = [sz, sz, sz]; for (let j = 0; j < 3; j++) curve1(K, ob, 'location', j, P[j]); curve1(K, ob, 'color', 3, P[3]); }
+    ob.color = [0, 0, 0, 1]; ob.scale = [sz, sz, sz]; for (let j = 0; j < 3; j++) curve1(K, ob, 'location', j, P[j]); curve1(K, ob, 'color', 0, P[3]); }
   return col;
 }
 const end = K => K.story.LAST + 6;                                                                        // film end plus the hold

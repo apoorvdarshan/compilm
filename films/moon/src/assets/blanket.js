@@ -34,18 +34,19 @@ function core(K, o, got) {
   // flat arrays all the way: this runs for every pull stage
   const nrm = G => { const out = new Float32Array(G.length); for (let i = 0; i <= NS; i++) for (let j = 0; j <= NT; j++) { const a = id(min(NS, i + 1), j) * 3, b = id(max(0, i - 1), j) * 3, c = id(i, min(NT, j + 1)) * 3, d = id(i, max(0, j - 1)) * 3;
     const ux = G[a] - G[b], uy = G[a + 1] - G[b + 1], uz = G[a + 2] - G[b + 2], vx = G[c] - G[d], vy = G[c + 1] - G[d + 1], vz = G[c + 2] - G[d + 2], x = vy * uz - vz * uy, y = vz * ux - vx * uz, z = vx * uy - vy * ux, l = sqrt(x * x + y * y + z * z) || 1, q = id(i, j) * 3; out[q] = x / l; out[q + 1] = y / l; out[q + 2] = z / l; } return out; };
-  const PUFF = new Float32Array((NS + 1) * W); for (let i = 0; i <= NS; i++) for (let j = 0; j <= NT; j++) PUFF[id(i, j)] = 0.18 * puff(i / NS * 2 - 1, j / NT) * sm((0.93 - j / NT) * 2.8);
   function stage(p) { // grid positions and normals, quilted
     const B = new Float32Array((NS + 1) * W * 3); for (let i = 0; i <= NS; i++) for (let j = 0; j <= NT; j++) { const P = skin(i / NS * 2 - 1, j / NT, p), q = id(i, j) * 3; B[q] = P[0]; B[q + 1] = P[1]; B[q + 2] = P[2]; }
     const n0 = nrm(B), k = sm(p * 2.2); for (let q = 0; q < B.length; q++) B[q] += n0[q] * k * PUFF[floor(q / 3)];
     return { B, N: nrm(B), n0 };
   }
-  const PS = [0, 0.12, 0.25, 0.38, 0.5, 0.62, 0.75, 0.88, 1, 1.15], LASTI = 8; let ST = null; const need = () => ST || (ST = PS.map(stage));
+  const PS = [0, 0.12, 0.25, 0.38, 0.5, 0.62, 0.75, 0.88, 1, 1.15], LASTI = 8; let ST = null; let PUFF = null; const lump = (s, t) => 0.18 * puff(s, t) * sm((0.93 - t) * 2.8), need = () => { if (ST) return; PUFF = new Float32Array((NS + 1) * W); for (let i = 0; i <= NS; i++) for (let j = 0; j <= NT; j++) PUFF[id(i, j)] = lump(i / NS * 2 - 1, j / NT); ST = PS.map(stage); };
   const wave = (s, t, ph) => 0.035 * sin(PI * clamp(t * 1.1)) * cos(17 * t - 2.2 * abs(s) * 3 - ph), belly = (s, t) => 0.17 * exp(-(((t - 0.27) / 0.22) ** 2) - (s / 0.42) ** 2);
   const at = (G, s, t) => { const x = clamp((s + 1) / 2) * NS, y = clamp(t) * NT, i = min(NS - 1, floor(x)), j = min(NT - 1, floor(y)), u = x - i, v = y - j, a = id(i, j) * 3, b = a + W * 3, wa = (1 - u) * (1 - v), wb = u * (1 - v), wc = (1 - u) * v, wd = u * v;
     return [G[a] * wa + G[b] * wb + G[a + 3] * wc + G[b + 3] * wd, G[a + 1] * wa + G[b + 1] * wb + G[a + 4] * wc + G[b + 4] * wd, G[a + 2] * wa + G[b + 2] * wb + G[a + 5] * wc + G[b + 5] * wd]; };
   // frame on the sheet: position, X along s, Y up towards the hem, Z out. smooth normals (n0) so riders do not jitter over the quilting
   const frameAt = (S, s, t) => { const P = at(S.B, s, t), Z = norm(at(S.n0, s, t)), a = sub(at(S.B, s + 0.02, t), at(S.B, s - 0.02, t)); const Y = norm(cross(Z, a)), X = cross(Y, Z); return { P, X, Y, Z }; };
+  // the same frame straight from skin(), for ready-made blankets: a few points instead of ten whole grids
+  const spot = (p, s, t) => { s = clamp(s, -1, 1); t = clamp(t); const P = skin(s, t, p), a = sub(skin(min(1, s + 0.015), t, p), skin(max(-1, s - 0.015), t, p)), b = sub(skin(s, min(1, t + 0.012), p), skin(s, max(0, t - 0.012), p)), Z = norm(cross(b, a)), Y = norm(cross(Z, a)); return { P: add(P, Z, sm(p * 2.2) * lump(s, t)), X: cross(Y, Z), Y, Z }; };
   // ---- morphing meshes: every point is glued to the sheet at (s,t) with a local offset; one shape key per pull stage plus travelling ripples and breath
   const morphs = got ? got.morphs : [];
   function morph(name, pts, faces, mat, inkW) {
@@ -128,13 +129,13 @@ function core(K, o, got) {
   let rows = o.pull !== undefined ? [[F0, o.pull]] : GAG, own = false;
   const curve = f => { const m = rows.length - 1; if (f <= rows[0][0]) return rows[0][1]; if (f >= rows[m][0]) return rows[m][1]; let i = 0; while (rows[i + 1][0] < f) i++; const sl = j => { if (j <= 0 || j >= m) return 0; const a = (rows[j][1] - rows[j - 1][1]) / (rows[j][0] - rows[j - 1][0]), b = (rows[j + 1][1] - rows[j][1]) / (rows[j + 1][0] - rows[j][0]); return a * b <= 0 ? 0 : 2 * a * b / (a + b); };
     const [x0, y0] = rows[i], [x1, y1] = rows[i + 1], h = x1 - x0, u = (f - x0) / h; return y0 * (1 + 2 * u) * (1 - u) ** 2 + sl(i) * h * u * (1 - u) ** 2 + y1 * u * u * (3 - 2 * u) + sl(i + 1) * h * u * u * (u - 1); };
-  function bake() { need();
+  function bake() {
     const p = [], w = []; for (let j = 0; j < n; j++) { const v = clamp(curve(F0 + j), 0, 1.15); p.push(v); let i = 0; while (i < PS.length - 2 && PS[i + 1] <= v) i++; const u = (v - PS[i]) / (PS[i + 1] - PS[i]), a = PS.map(() => 0); a[i] = 1 - u; a[i + 1] = u; w.push(a); }
     const k1 = p.map(v => sm(v * 1.4)), ph = j => (F0 + j) * 2 * PI / 30, br = j => sin((F0 + j) * 2 * PI / 62) * k1[j];
     // a slap of extra ripple when the sheet lands
     let land = n; for (let j = 1; j < n; j++) if (p[j] >= 0.97 && p[j - 1] < 0.97) { land = j; break; } const amp = j => k1[j] * (0.7 + (j >= land ? 2.2 * exp(-(j - land) / 9) : 0));
     for (const ob of morphs) { const key = ob.data.shape_keys; PS.forEach((_, i) => { if (i !== LASTI) put(key, `key_blocks["p${i}"].value`, -1, w.map(a => a[i])); }); put(key, 'key_blocks["wc"].value', -1, p.map((_, j) => amp(j) * cos(ph(j)))); put(key, 'key_blocks["ws"].value', -1, p.map((_, j) => amp(j) * sin(ph(j)))); put(key, 'key_blocks["br"].value', -1, p.map((_, j) => br(j))); }
-    const live = (j, s, t) => { j = round(clamp(j, 0, n - 1)); let P = [0, 0, 0], X = [0, 0, 0], Y = [0, 0, 0], Z = [0, 0, 0]; w[j].forEach((a, i) => { if (!a) return; const g = frameAt(ST[i], s, t); P = add(P, g.P, a); X = add(X, g.X, a); Y = add(Y, g.Y, a); Z = add(Z, g.Z, a); }); Z = norm(Z); Y = norm(cross(Z, X)); X = cross(Y, Z); return { P: add(P, Z, wave(s, t, ph(j)) * amp(j) + belly(s, t) * br(j)), X, Y, Z }; };
+    const live = (j, s, t) => { j = round(clamp(j, 0, n - 1)); let P = [0, 0, 0], X = [0, 0, 0], Y = [0, 0, 0], Z = [0, 0, 0]; w[j].forEach((a, i) => { if (!a) return; const g = ST ? frameAt(ST[i], s, t) : spot(PS[i], s, t); P = add(P, g.P, a); X = add(X, g.X, a); Y = add(Y, g.Y, a); Z = add(Z, g.Z, a); }); Z = norm(Z); Y = norm(cross(Z, X)); X = cross(Y, Z); return { P: add(P, Z, wave(s, t, ph(j)) * amp(j) + belly(s, t) * br(j)), X, Y, Z }; };
     const track = (ob, f) => { const L = [[], [], []], E = [[], [], []], S = [[], [], []]; for (let j = 0; j < n; j++) { const [P, R3, sc] = f(j); P.forEach((v, i) => L[i].push(v)); sc.forEach((v, i) => S[i].push(v)); if (R3) { const [X, Y, Z] = R3; [atan2(Y[2], Z[2]), asin(clamp(-X[2], -1, 1)), atan2(X[1], X[0])].forEach((v, i) => { const q = E[i], l = q.length ? q[q.length - 1] : v; while (v - l > PI) v -= 2 * PI; while (v - l < -PI) v += 2 * PI; q.push(v); }); } }
       L.forEach((v, i) => put(ob, 'location', i, v)); S.forEach((v, i) => put(ob, 'scale', i, v)); if (E[0].length) E.forEach((v, i) => put(ob, 'rotation_euler', i, v)); };
     for (const { r, tail, k } of fishes) { const dir = k === 1 ? -1 : 1, path = j => { const a = dir * (F0 + j) / 24 * (0.62 + 0.1 * k) + k * 2.3; return [[-0.17, 0.2, 0.0][k] + [0.13, 0.12, 0.33][k] * cos(a), [0.52, 0.42, 0.72][k] + [0.13, 0.1, 0.05][k] * sin(a)]; };
@@ -157,7 +158,7 @@ function core(K, o, got) {
 // ---- ready-made copies: data/blanket_<key>.blend holds the objects, data/blanket_<key>.json their names and the pull rows they were animated with.
 // The key covers this source, so editing core() falls back to the slow path until it is baked again:
 //   tools/bk asset blanket --opts '{"bake":true}' --views front --frame 404 --lens 38 --dist 0.5 --z 0.75
-const BAKES = [{ o: { frames: [475, 582] }, pulls: K => { const { fr, CUES } = K.story, S = fr(CUES.rope_snap); return [[475, 1], [S - 1, 1], [S + 3, 0.62], [S + 8, 0], [582, 0]]; } }, // s08
+const BAKES = [{ o: { frames: [475, 582] }, pulls: K => { const { fr, CUES } = K.story, S = fr(CUES.rope_snap); return [[475, 1], [S - 1, 1], [S + 2, 0.5], [S + 5, 0], [582, 0]]; } }, // s08
   { o: { moon: [0, 9, 1.7], elev: 42 }, pulls: () => [] }]; // s06
 const hashOf = str => { let h = 7; for (let i = 0; i < str.length; i++) h = (Math.imul(h, 31) + str.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
 const keyOf = (K, o) => hashOf(core.toString() + JSON.stringify([o.moon || [0, 9, 1.7], o.elev ?? 50, o.chin ?? 36, o.frames || [301, 420], o.pull ?? null, K.story.CUES.blanket]));

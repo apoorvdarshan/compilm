@@ -51,12 +51,14 @@ export async function hangingRig(K, o) {
   K.key(moon.root, 'location', R.ml, 'LINEAR'); K.key(moon.root, 'rotation_euler', R.mr, 'LINEAR');
   K.key(scooter.root, 'location', R.sl, 'LINEAR'); K.key(scooter.root, 'rotation_euler', R.sr, 'LINEAR');
   const real = scooter.sockets?.hitch && moon.sockets?.tie ? await K.asset('rope', { data: 'rope_rise', from: scooter.sockets.hitch, to: moon.sockets.tie, ...(S === 1 ? { moon: moon.root } : {}), radius: (o.ropeR ?? 0.07) * S, knotRadius: 0.055 }) : null;
-  let rope = real; if (!real || real.standin) { rope = K.tube('hang_rope', R.rope[0][1], (o.ropeR ?? 0.05) * S, K.toon('rope', { name: 'hang_rope', rim: 0.6, rimColor: '#FFF3C9', at: 0.2 }));
+  // on a small rig the asset's ink and bend (both in metres) are too big: keep its knots, draw the line here with the bend scaled down
+  const mine = !real || real.standin || S < 0.8; if (mine && real?.rope) real.rope.hide_render = true;
+  let rope = real; if (mine) { const line = K.tube('hang_rope', R.rope[0][1], 0.09 * S, K.toon(['#FFDFA0', '#E0A06C'], { name: 'hang_rope', rim: 0, at: 0.16, nightTint: 0.15 })); rope = { wiggle: real?.wiggle, data: line.data };
     for (let i = 0; i < N; i++) K.key(rope.data, `splines[0].points[${i}].co`, R.rope.map(([f, p]) => [f, [...p[i], 1]]), 'LINEAR'); }
   // The same warm-white fill as s15 (its place and energy, scaled with the moon), so the skin is the same cream from s15 to the end.
   // It follows the moon and lights only the moon: the scooter, the road and the girl keep their own light.
   const fill = K.lamp('moon_fill', [0, 0, 0], { energy: 2500 * S * S, color: '#FFF4DC', size: 2 * S }); fill.data.use_shadow = false;
-  { const c = K.Vector(o.faceTo.map((v, i) => v - at0[i])).normalized(), side = c.cross(K.Vector([0, 0, 1])).normalized(), up = side.cross(c), off = [0, 1, 2].map(i => S * ([c.x, c.y, c.z][i] * 8.5 + [side.x, side.y, side.z][i] * 3 + [up.x, up.y, up.z][i] * 4));
+  { const c = K.Vector(o.faceTo.map((v, i) => v - at0[i])).normalized(), side = c.cross(K.Vector([0, 0, 1])).normalized(), up = side.cross(c), off = [0, 1, 2].map(i => S * ([c.x, c.y, c.z][i] * 8.5 + [side.x, side.y, side.z][i] * -2.5 + [up.x, up.y, up.z][i] * 2));
     K.key(fill, 'location', R.ml.map(([f, p]) => [f, p.map((v, i) => v + off[i])]), 'LINEAR');
     try { const only = K.D.collections.new('moon_only'), walk = ob => { if (ob.type !== 'EMPTY' && ob.type !== 'LIGHT') only.objects.link(ob); for (const k of ob.children) walk(k); }; walk(moon.root); fill.light_linking.receiver_collection = only; } catch (e) { K.problems.push('moon_fill lights everything: ' + String(e.message || e).slice(0, 120)); } }
   if (o.hill?.moonAt) for (let f = first; f <= last; f += 6) o.hill.moonAt(f, at[f].moon);

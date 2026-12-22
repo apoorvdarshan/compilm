@@ -1,7 +1,10 @@
 // Paddy location: road, banks, dikes, spider lilies, leaning poles, bus stop, shrine island, egret, hills.
 // It loads sky, water, rice, trees (and distance when it exists): shots add none of those.
-// opts: far:false (no hills), egret:false, bus:false, nest:false (mud ring round the moon), preview (test cameras, see bottom).
+// Everything except sky and water is made once and kept in data/paddy_set_<opts>.blend (see READY-MADE below); after an edit here, in kit, story,
+// rice, trees or distance the next render notices, makes it again in JavaScript and saves it.
+// opts: fresh:true = always make it in JavaScript, bake:true = make, save, load back and compare; far:false (no hills), egret:false, bus:false, nest:false (mud ring round the moon), preview (test cameras, see bottom).
 // returns {root, sky, water, riceL.., nest, egret, bus, shrine, poles} so a shot can hide a piece: set.nest.hide_render = true
+import { PICKS } from '../picks.js';
 const H = (i, j = 0) => { let x = (Math.imul(i | 0, 374761393) + Math.imul(j | 0, 668265263)) ^ 0x5bf03635; x = Math.imul(x ^ (x >>> 13), 1274126177); x ^= x >>> 16; return (x >>> 0) / 4294967296; };
 const R = (i, j, a, b) => a + (b - a) * H(i, j);
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -16,7 +19,8 @@ const ballS = (r, sc = [1, 1, 1], n = 12, m = 8) => { const v = [[0, 0, r * sc[2
 const tubeS = (pts, rad, n = 6) => { const v = [], f = []; pts.forEach((p, i) => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)]; let t = b.map((x, k) => x - a[k]); const L = Math.hypot(...t) || 1; t = t.map(x => x / L); const up = Math.abs(t[2]) > 0.9 ? [1, 0, 0] : [0, 0, 1]; let u = [t[1] * up[2] - t[2] * up[1], t[2] * up[0] - t[0] * up[2], t[0] * up[1] - t[1] * up[0]]; const ul = Math.hypot(...u); u = u.map(x => x / ul); const w = [t[1] * u[2] - t[2] * u[1], t[2] * u[0] - t[0] * u[2], t[0] * u[1] - t[1] * u[0]]; const r = typeof rad === 'function' ? rad(i / (pts.length - 1)) : rad;
   for (let j = 0; j < n; j++) { const q = 2 * Math.PI * j / n; v.push(p.map((x, k) => x + r * (Math.cos(q) * u[k] + Math.sin(q) * w[k]))); } if (i) for (let j = 0; j < n; j++) f.push([(i - 1) * n + j, (i - 1) * n + (j + 1) % n, i * n + (j + 1) % n, i * n + j]); }); f.push(Array.from({ length: n }, (_, i) => n - 1 - i)); const o = (pts.length - 1) * n; f.push(Array.from({ length: n }, (_, i) => o + i)); return [v, f]; };
 
-export async function build(K, opts = {}) {
+// The slow part, all JavaScript. Returns {root, parts}. No sky, no water, nothing tied to the scene except what keep() notes down.
+async function make(K, opts) {
   const { D } = K, root = K.empty('paddy_set'), parts = {};
   const load = async (key, name, o, tf) => { const r = await K.asset(name, o, tf); r.root.parent = root; parts[key] = r; return r; };
   // merged mesh: add(solid, material index, transform, colour)
@@ -37,9 +41,6 @@ export async function build(K, opts = {}) {
   const road = K.toon(['#DDB6BC', '#8C76B4'], { name: 'pd_road', rim: 0, soft: 0.1 });
 
   // --- other departments
-  await load('sky', 'sky', { set: 'paddy' });
-  const water = await load('water', 'water', { set: 'paddy' });
-  if (water.standin) { const m = layer('pd_water', ['#FFD3A0', '#8E7BD6'], ['#BFD6FF', '#3E62C8']); const b = batch(); for (let i = 0; i < 30; i++) { const y0 = 2.4 + 90 * (i / 30) ** 2, y1 = 2.4 + 90 * ((i + 1) / 30) ** 2; b.add([[[-90, y0, 0], [90, y0, 0], [90, y1, 0], [-90, y1, 0]], [[0, 1, 2, 3]]], 0, null, (p, k) => g(1 - ((k > 1 ? i + 1 : i) / 30))); } b.make('pd_water', [m], { color: true, smooth: false }); }
   let dist = null; if (opts.distance !== false) { dist = await K.asset('distance', { set: 'paddy' }); dist.root.parent = root; parts.distance = dist; }
   const bare = !dist || dist.standin;
   // rice fields; the gaps between them stay open mirror so the sky keeps coming back
@@ -156,10 +157,85 @@ export async function build(K, opts = {}) {
   // --- far hills: painted layers, warm haze at the foot, a dip in the middle for the last light
   if (opts.far !== false && (bare || opts.far)) { const L = [[128, 9, 3, ['#8FC09A', '#4F9A94'], ['#6FA0E0', '#3F6CBE'], 1], [176, 20, 5, ['#E8A8A8', '#7F77C0'], ['#86AAEE', '#4C72CC'], 2], [260, 38, 0, ['#FFC0A0', '#B98AD0'], ['#A3C0F8', '#6C90E0'], 3], [380, 66, 0, ['#FFD2A8', '#F0A0BC'], ['#C2D6FF', '#92B0F0'], 4]];
     L.forEach(([r, h, scal, day, nite, sd]) => { const b = batch(), v = [], f = [], c = [], n = 260; for (let i = 0; i <= n; i++) { const a = lerp(-1.75, 1.75, i / n), dip = 1 - 0.62 * Math.exp(-((a - 0.1) ** 2) / 0.035); let z = 0; for (let k = 1; k < 5; k++) z += Math.sin(a * (2.3 * k + sd * 1.7) + sd * 2.3 * k) / k; z = h * (0.62 + 0.24 * z) * dip; z = Math.max(z, h * 0.16); if (scal) z += scal * 0.5 * Math.abs(Math.sin(a * r / scal * 0.9 + Math.sin(a * 23) * 0.8)) * (0.6 + 0.4 * Math.sin(a * 31)); v.push([r * Math.sin(a), r * Math.cos(a), -0.5], [r * Math.sin(a), r * Math.cos(a), z]); c.push(g(0), g(Math.min(1, z / h * 1.05))); if (i) f.push([2 * i - 2, 2 * i, 2 * i + 1, 2 * i - 1]); } b.add([v, f], 0, null, (p, i) => c[i]); b.make('pd_hill' + sd, [layer('pd_hillm' + sd, day, nite)], { color: true }); }); }
+  return { root, parts };
+}
+
+export async function build(K, opts = {}) {
+  if (opts.bake) return bake(K, opts);
+  const { D } = K, want = flags(opts), key = hashOf(K, want), info = t => K.problems.push('(info) paddy_set ' + t); let set = null;
+  if (!opts.fresh) try { set = recall(K, want, key); } catch (e) { info('made in JavaScript (slow, once): ' + String(e.message || e).slice(0, 160)); }
+  if (!set) { set = await make(K, want); if (!opts.fresh) try { info('saved, ' + await store(K, want, set, key)); } catch (e) { info('not saved: ' + String(e.message || e).slice(0, 200)); } }
+  const { root, parts } = set; for (const n of ['sky', 'water']) { parts[n] = await K.asset(n, { set: 'paddy' }); parts[n].root.parent = root; }
+  if (parts.water.standin) K.mesh('pd_water', [[-90, 2.4, 0], [90, 2.4, 0], [90, 92, 0], [-90, 92, 0]], [[0, 1, 2, 3]], K.glowMat('#F7A79A', 1, 'pd_water'), root, false);
 
   // --- test cameras: tools/bk asset paddy_set --opts '{"preview":"hero"}' --views front --lens 35. Only this file uses it.
   if (opts.preview) { for (const n of ['floor', 'sun']) { const o = D.objects.get(n); if (o) o.hide_render = true; } const cams = { hero: [[-0.8, 9, 2.3], 15, 35], wide: [[0, 6, 2.6], 22, 35], side: [[-6, 4, 1.8], 10, 35], right: [[7, 6, 2.6], 13, 35], low: [[0, 9, 2], 12, 28] }, [c, d, lens] = Array.isArray(opts.preview) ? opts.preview : cams[opts.preview], s = d / (lens / 36 * 1.5 * 1.35); for (const ch of Array.from(root.children)) ch.parent = null; const q = K.box('pd_frame', s, 0.01, 0.01, null, root, 0); q.location = c; q.hide_render = true; q.hide_render = false; q.scale = [1, 1, 1]; q.data.materials.append(K.glowMat('#FF0000', 0, 'pd_none')); q.visible_camera = false; q.visible_shadow = false;
     await K.asset('moon', { bubble: true }, { location: [0, 9, 1.7], rotation: [0, 75 * Math.PI / 180, 0] }); await K.asset('scooter', {}, { location: [-1.5, 0.1, 0.5] }); const girl = await K.asset('girl', {}, { location: [-1.9, -0.5, 0.5] }); if (girl.pose) girl.pose(1, 'stand', 1); K.setGlobals({ dusk: opts.dusk ?? 0.1, glow: 0.35 });
     let own = 0, all = 0; const dg = K.bpy.context.evaluated_depsgraph_get(); for (const o of Array.from(D.objects)) { if (o.type !== 'MESH') continue; const me = o.evaluated_get(dg).data; const n = me.loops.length - 2 * me.polygons.length; all += n; if (o.name.startsWith('pd_')) own += n; } K.problems.push(`(info) triangles: this file ${own}, whole scene ${all}`); }
   return { root, ...parts };
+}
+
+// ---- READY-MADE: one collection per set of opts, named after a hash of everything that shapes it. A file with another hash simply does not hold
+// the collection we ask for, so it is made again. The root carries a note (pd_note) saying which object is which part.
+const flags = o => ({ bus: o.bus !== false, egret: o.egret !== false, nest: o.nest !== false, distance: o.distance !== false, far: o.far ?? null });
+const fileOf = w => `data/paddy_set_${['bus', 'egret', 'nest', 'distance'].filter(k => !w[k]).map(k => 'no' + k).concat(w.far === null ? [] : [w.far ? 'far' : 'nofar']).join('_') || 'std'}.blend`;
+const BAKED = () => ['rice', 'trees', 'distance'].map(n => `src/assets/${PICKS[n] || n}.js`); // whose work is inside the file
+function hashOf(K, w) {
+  let h = 2166136261; const eat = t => { for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619); };
+  eat([make, H, R, xf, chain, lerp, boxS, cylS, ballS, tubeS].map(String).join() + JSON.stringify(w)); eat(Object.values(K).filter(v => typeof v === 'function').map(String).join()); // the code running now
+  for (const f of [`src/assets/${PICKS.paddy_set || 'paddy_set'}.js`, 'src/kit.js', 'src/story.js', 'src/picks.js', 'data/wind.json', ...BAKED()]) { eat(f); try { eat(fs.read(f)); } catch (e) { eat('none'); } }
+  try { const b = fs.read_bytes('data/wind.bin'), q = new Int32Array(b.buffer.slice(b.byteOffset, b.byteOffset + (b.byteLength & ~3))); h ^= b.byteLength; for (let i = 0; i < q.length; i++) h = Math.imul(h ^ q[i], 16777619); } catch (e) { eat('no wind'); }
+  return (h >>> 0).toString(36);
+}
+const family = o => [o, ...Array.from(o.children).flatMap(family)];
+const curves = ob => { const a = ob.animation_data, q = a.action, slot = a.action_slot || q.slots[0]; return Array.from(q.layers[0].strips[0].channelbag(slot).fcurves); };
+const points = fc => { const n = fc.keyframe_points.length, a = new Float32Array(n * 2); fc.keyframe_points.foreach_get('co', a); return Array.from({ length: n }, (_, i) => [a[2 * i], a[2 * i + 1]]); };
+
+async function store(K, w, { root, parts }, key) {
+  const { D } = K, S = K.scene(), bad = Object.keys(parts).filter(k => parts[k].standin); if (bad.length) throw Error('stand-ins in it: ' + bad);
+  if (hashOf(K, w) !== key) throw Error('a source file changed while it was being made'); // else new files would be credited with an old picture
+  const note = { parts: {}, scene: {} }; for (const [k, v] of Object.entries(parts)) note.parts[k] = v.root ? { root: v.root.name, count: v.count, height: v.height } : v.name;
+  if (S.get('rice_t') != null) { const fc = curves(S).find(f => f.data_path === '["rice_t"]'); note.scene.rice_t = { rows: points(fc), how: fc.keyframe_points[0].interpolation }; } else throw Error('rice has no clock');
+  root['pd_note'] = JSON.stringify(note);
+  const col = D.collections.new('paddy_' + key); S.collection.children.link(col); for (const o of family(root)) { for (const c of Array.from(o.users_collection)) c.objects.unlink(o); col.objects.link(o); }
+  const f = await ba.session.save({ path: fileOf(w), copy: true, compress: true }); return `${fileOf(w)} ${Math.round(f.bytes / 1024)} KB`;
+}
+
+function recall(K, w, key, lap = () => {}) {
+  const { D } = K, S = K.scene(), f = fileOf(w), id = 'paddy_' + key; if (!fs.exists(f)) throw Error('no ' + f);
+  const known = new Set(Array.from(D.materials).map(m => m.name)); let col = null; try { col = D.libraries.load(f, { collections: [id] }).collections[0]; } catch (e) { throw Error(`${f} is not ${id}: ${String(e.message || e).slice(0, 90)}`); } if (!col) throw Error(`${f} is not ${id}`);
+  lap('read'); S.collection.children.link(col); const all = Array.from(col.all_objects), names = new Map(all.map(o => [o.name, o])), get = n => { const o = names.get(n) || all.find(q => q.name.startsWith(n + '.')); if (!o) throw Error('lost ' + n); return o; };
+  lap('linked'); const root = all.find(o => o.get('pd_note')), note = JSON.parse(root['pd_note']), parts = {};
+  // a shot that made its actors first already has the kit's shared paints: use those, not second copies
+  for (const m of Array.from(D.materials)) { const t = /^(.*)\.\d{3}$/.exec(m.name); if (t && !known.has(m.name) && known.has(t[1])) try { m.user_remap(D.materials.get(t[1])); D.materials.remove(m); } catch (e) { /* the copy is just as good */ } }
+  lap('note, paints'); for (const [k, v] of Object.entries(note.scene)) if (S.get(k) == null) { S[k] = 0.5; S[k] = v.rows[0][1]; K.key(S, `["${k}"]`, v.rows, v.how); }
+  for (const [k, v] of Object.entries(note.parts)) parts[k] = typeof v === 'string' ? get(v) : { root: get(v.root), ...(v.count !== undefined && { count: v.count }), ...(v.height !== undefined && { height: v.height }) };
+  lap('clock, parts');
+  // the same handles rice, trees and distance give out
+  for (const p of Object.values(parts)) if (p.count !== undefined) { const waves = []; p.silver = (frame, r) => { if (S.get('silver') == null) { S['silver'] = 0.5; S['silver'] = r; } waves.push([frame, r]); waves.sort((a, b) => a[0] - b[0]); K.key(S, '["silver"]', waves, 'LINEAR'); }; }
+  if (parts.tree) { const G = family(parts.tree.root).find(o => /_gust(\.\d{3})?$/.test(o.name)), rows = []; parts.tree.gust = (frame, amount, yaw = 0) => { const v = [-Math.sin(yaw) * amount * 0.3, Math.cos(yaw) * amount * 0.3, 0], i = rows.findIndex(r => r[0] === frame); if (i >= 0) rows[i][1] = v; else rows.push([frame, v]); rows.sort((a, b) => a[0] - b[0]); K.key(G, 'rotation_euler', rows); }; }
+  if (parts.distance) { const d = parts.distance, tr = get('dist_train'), flock = get('dist_flock');
+    d.train = (f0, f1, x0, x1) => { const at = i => Math.min(...points(curves(tr).find(c => c.data_path === 'location' && c.array_index === i)).map(q => q[1])), y = at(1), z = at(2); K.key(tr, 'location', [[f0, [x0, y, z]], [f1, [x1, y, z]]], 'LINEAR'); return d; };
+    d.birds = (f0, f1, A, B) => { flock.animation_data_clear(); flock.rotation_euler = [0, 0, Math.atan2(B[1] - A[1], B[0] - A[0])]; K.key(flock, 'location', [[f0, A], [f1, B]], 'LINEAR'); return d; }; }
+  return { root, parts };
+}
+
+// tools/bk asset paddy_set --opts '{"bake":true}' --views front --pct 5 : makes and saves it, loads it back, compares every object, five moments of
+// motion and the handles, and leaves two pairs of stills in look/paddy_set (bake_<tag>_made_*.png, bake_<tag>_loaded_*.png).
+async function bake(K, opts) {
+  const { D } = K, S = K.scene(), say = x => K.problems.push('BAKED ' + x), want = flags(opts), tag = opts.tag || 0; let t0 = Date.now(); const lap = () => { const v = ((Date.now() - t0) / 1000).toFixed(2); t0 = Date.now(); return v + ' s'; };
+  for (const n of ['floor', 'sun']) { const o = D.objects.get(n); if (o) D.objects.remove(o); } K.setGlobals({ dusk: 0.1, glow: 0.35 });
+  const key = hashOf(K, want); say('hash ' + lap()); const old = await make(K, want); say('made in JavaScript ' + lap()); say('saved ' + await store(K, want, old, key) + ' ' + lap());
+  await K.asset('sky', { set: 'paddy' }); say('sky ' + lap()); const water = await K.asset('water', { set: 'paddy' }); say('water ' + lap()); const moon = await K.asset('moon', { asleep: true }, { location: [0, 9, 1.7], rotation: [0, 75 * Math.PI / 180, 0] }); water.mirror?.([moon]);
+  const sign = r => family(r).map(o => [o.name, o.type, o.parent?.name, o.data?.vertices?.length, Array.from(o.data?.materials || []).map(m => m?.name), Array.from(o.modifiers || []).map(m => [m.name, m.type]), o.instance_type, o.hide_render, o.visible_shadow, o.show_instancer_for_render, o.animation_data?.action?.name, o.type === 'LIGHT' ? o.data.energy : 0].join('|')).sort();
+  const where = (r, frames) => frames.flatMap(f => { S.frame_set(f); const v = family(r).sort((a, b) => a.name < b.name ? -1 : 1).flatMap(o => [0, 1, 2].flatMap(i => [0, 1, 2, 3].map(j => o.matrix_world[i][j]))); return [Float32Array.from(v), Float32Array.from(bulk.mesh_read({ object: 'pd_flora' }).positions)]; });
+  const gap = (a, b) => { let m = 0; a.forEach((x, i) => { if (x.length !== b[i].length) m = Infinity; else for (let k = 0; k < x.length; k++) m = Math.max(m, Math.abs(x[k] - b[i][k])); }); return m.toExponential(1); };
+  const still = async (r, name) => { for (const [cam, f, l, t, lens] of [['side', 150, [-6, -7.5, 1.9], [-6, 4, 1.9], 24], ['hero', 190, [0.5, -7.2, 2.4], [0.2, 9, 1.9], 30]]) { K.camera(l, t, lens); S.frame_set(f); await ba.render.frame({ path: `look/paddy_set/bake_${tag}_${name}_${cam}.png`, percentage: opts.pct || 45, samples: 16, frame: f }); } };
+  const hands = r => { r.parts.distance?.train(100, 200, -20, 20); r.parts.distance?.birds(100, 200, [-9, 90, 30], [9, 92, 34]); r.parts.tree.gust(100, 0); r.parts.tree.gust(110, 1, 0.5); r.parts.tree.gust(130, 0); return where(r.root, [110, 150]); };
+  const handles = Object.entries(old.parts).map(([k, v]) => [k, v.root ? Object.keys(v) : []]); const T = [1, 97, 250, 431, 560], a = sign(old.root), b = where(old.root, T); say(`${a.length} objects, measured ${lap()}`); await still(old, 'made'); const c = hands(old); lap();
+  const cols = Array.from(D.collections).filter(q => q.name.startsWith('paddy_')); for (const o of family(old.root).reverse()) D.objects.remove(o, { do_unlink: true }); for (const q of cols) D.collections.remove(q); try { D.orphans_purge({ do_local_ids: true, do_linked_ids: true, do_recursive: true }); } catch (e) { say('purge: ' + e.message); } delete S['rice_t']; lap();
+  const neu = recall(K, want, key, x => say('  ' + x + ' ' + lap())); say('LOADED ' + lap()); const a2 = sign(neu.root), odd = a.map((x, i) => [x, a2[i]]).filter(([x, y]) => x !== y); say(`${a2.length} objects, ${odd.length} differ ${JSON.stringify(odd.slice(0, 2)).slice(0, 500)}`);
+  const lost = handles.flatMap(([k, v]) => neu.parts[k] ? v.filter(q => neu.parts[k][q] === undefined).map(q => k + '.' + q) : [k]); say(`${handles.length} parts, missing: ${lost.join() || 'none'}`);
+  say(`largest difference in place or motion ${gap(b, where(neu.root, T))}`); await still(neu, 'loaded'); say(`largest difference after train, birds, gust ${gap(c, hands(neu))}`); say('rice clock ' + JSON.stringify(points(curves(S).find(f => f.data_path === '["rice_t"]'))));
+  const root = K.empty('pd_bake'); K.mesh('pd_mark', [[-1, 0, 0], [1, 0, 0]], [], null, root, false); return { root };
 }

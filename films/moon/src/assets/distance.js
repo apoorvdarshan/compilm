@@ -16,15 +16,15 @@ const SETS = {
   village: { c: [0, 28], z: 0, span: [-180, 180], tall: 1.9, near: 74, trackY: 175, gap: 0, flock: 1 },
   hill: { c: [0, 0], z: -25, span: [-125, 125], tall: 1.5, near: 110, trackY: 165, gap: 1, flock: 1 },
 };
-// far to near: [shade, lit, rim, mist] by day, then by night
+// far to near: [shade, lit, rim, mist] by day, by night, and at dusk 0.4..0.7, where every layer back is paler and the last is nearly the sky
 const LAYERS = [
-  { R: 410, H: 66, n: 9, kind: 'mount', w: 1.5, day: ['#EE8FB2', '#FBAFA6', '#FFF2C4', '#FFD3A6'], night: ['#86A5F2', '#A5BFFA', '#F0F6FF', '#C3D6FF'] },
-  { R: 345, H: 47, n: 13, kind: 'mount', w: 1.35, day: ['#C274BC', '#E592BA', '#FFDCA0', '#FFBCA8'], night: ['#6486E2', '#83A3F2', '#DDE9FF', '#ABC4FA'] },
-  { R: 285, H: 35, n: 17, kind: 'mount', w: 1.25, day: ['#9A67BE', '#C481C2', '#FFBE8E', '#F6A2B2'], night: ['#4768CE', '#6386E4', '#C6DAFF', '#8FADF4'] },
-  { R: 235, H: 15, n: 0, kind: 'forest', day: ['#6460B4', '#7F7CC6', '#FFB28C', '#D58FC0'], night: ['#3757BC', '#4C74D2', '#B4D0FF', '#7596EA'] },
-  { R: 205, H: 9, n: 0, kind: 'forest', day: ['#41689F', '#4F92A8', '#FFC07C', '#A884C4'], night: ['#2C4CAE', '#3E70C8', '#A4CCFF', '#6386E0'] },
+  { R: 410, H: 66, n: 9, kind: 'mount', w: 1.5, day: ['#EE8FB2', '#FBAFA6', '#FFF2C4', '#FFD3A6'], night: ['#86A5F2', '#A5BFFA', '#F0F6FF', '#C3D6FF'], mid: ['#E29ABF', '#EDA9C2', '#FFDCD6', '#EFA4BC'] },
+  { R: 345, H: 47, n: 13, kind: 'mount', w: 1.35, day: ['#C274BC', '#E592BA', '#FFDCA0', '#FFBCA8'], night: ['#6486E2', '#83A3F2', '#DDE9FF', '#ABC4FA'], mid: ['#C996D0', '#D9A6D0', '#FFD4DA', '#E8A4C4'] },
+  { R: 285, H: 35, n: 17, kind: 'mount', w: 1.25, day: ['#9A67BE', '#C481C2', '#FFBE8E', '#F6A2B2'], night: ['#4768CE', '#6386E4', '#C6DAFF', '#8FADF4'], mid: ['#B490D6', '#C6A0D8', '#F9CCDF', '#DCA3CC'] },
+  { R: 235, H: 15, n: 0, kind: 'forest', day: ['#6460B4', '#7F7CC6', '#FFB28C', '#D58FC0'], night: ['#3757BC', '#4C74D2', '#B4D0FF', '#7596EA'], mid: ['#9F87D2', '#AF97D8', '#F0C2E0', '#CB9DD2'] },
+  { R: 205, H: 9, n: 0, kind: 'forest', day: ['#41689F', '#4F92A8', '#FFC07C', '#A884C4'], night: ['#2C4CAE', '#3E70C8', '#A4CCFF', '#6386E0'], mid: ['#8D80CC', '#9A92D4', '#E4BAE0', '#B897D2'] },
 ];
-const HAZE = ['#FFBFAE', '#93AFF6'], NIGHT = '#8DA4FF';
+const HAZE = ['#FFBFAE', '#93AFF6', '#DBA2CA'], NIGHT = '#8DA4FF';
 const SCHED = { // shot: { train: [centre x, direction], birds: [x, y, z at mid shot] }
   paddy: { s01: { birds: [2, 84, 32] }, s02: { train: [22, 1], birds: [0, 96, 28] }, s03: { birds: [3, 130, 30] }, s04: { birds: [-6, 120, 32] }, s05: { train: [-15, -1] }, s06: { birds: [3, 96, 29] }, s08: { train: [6, 1], birds: [6, 110, 30] } },
   village: { s07: {}, s09: { birds: [-4, 130, 46] }, s10: {}, s11: { birds: [6, 120, 44] } },
@@ -38,27 +38,32 @@ export async function build(K, o = {}) {
   const root = K.empty('distance_' + set), [cx, cy] = S.c;
   const lerp3 = (a, b, t) => [0, 1, 2].map(i => mix(a[i], b[i], t)), hd = hex(HAZE[0]), hn = hex(HAZE[1]), nt3 = hex(NIGHT);
   // ---- materials
-  // warm day mixed with blue night turns grey half way: push the colour back up around dusk 0.5
-  const vivid = (nt, c) => { const q = (op, a, b) => { const x = nt.nodes.new('ShaderNodeMath'); x.operation = op; [a, b].forEach((v, i) => { if (v && v.node) nt.links.new(v, x.inputs[i]); else x.inputs[i].default_value = v; }); return x.outputs.get('Value'); }, d = K.globalNode(nt, 'dusk');
-    const h = nt.nodes.new('ShaderNodeHueSaturation'); nt.links.new(q('ADD', 1, q('MULTIPLY', 2.0, q('MULTIPLY', d, q('SUBTRACT', 1, d)))), h.inputs.get('Saturation')); nt.links.new(c, h.inputs.get('Color')); return h.outputs.get('Color'); };
+  // Warm day mixed with blue night turns grey, and pushing saturation there made hills heavy. So dusk 0.4..0.7 has its own painted colours:
+  // weight `mid` is exactly 0 up to 0.25 (s01-s06) and from 0.8 on; the gentle saturation push only lives outside it.
+  const calc = nt => (op, a, b) => { const x = nt.nodes.new('ShaderNodeMath'); x.operation = op; [a, b].forEach((v, i) => { if (v && v.node) nt.links.new(v, x.inputs[i]); else x.inputs[i].default_value = v; }); return x.outputs.get('Value'); };
+  const midW = nt => { const st = (lo, hi) => { const r = nt.nodes.new('ShaderNodeMapRange'); r.interpolation_type = 'SMOOTHSTEP'; nt.links.new(K.globalNode(nt, 'dusk'), r.inputs.get('Value')); r.inputs.get('From Min').default_value = lo; r.inputs.get('From Max').default_value = hi; return r.outputs.get('Result'); }, q = calc(nt); return q('MULTIPLY', st(0.25, 0.4), q('SUBTRACT', 1, st(0.7, 0.8))); };
+  const vivid = (nt, c, w) => { const q = calc(nt), d = K.globalNode(nt, 'dusk'), push = q('MULTIPLY', 2.0, q('MULTIPLY', d, q('SUBTRACT', 1, d)));
+    const h = nt.nodes.new('ShaderNodeHueSaturation'); nt.links.new(q('ADD', 1, q('MULTIPLY', push, q('SUBTRACT', 1, w))), h.inputs.get('Saturation')); nt.links.new(c, h.inputs.get('Color')); return h.outputs.get('Color'); };
   const flat = D.materials.get('dist_flat') || (() => { const m = D.materials.new('dist_flat'); m.use_nodes = true; const nt = m.node_tree; nt.nodes.clear();
     const at = n => { const a = nt.nodes.new('ShaderNodeAttribute'); a.attribute_type = 'GEOMETRY'; a.attribute_name = n; return a.outputs.get('Color'); };
-    const e = nt.nodes.new('ShaderNodeEmission'), out = nt.nodes.new('ShaderNodeOutputMaterial'); nt.links.new(vivid(nt, K.mixRGB(nt, 'MIX', K.globalNode(nt, 'dusk'), at('cd'), at('cn'))), e.inputs.get('Color'));
+    const e = nt.nodes.new('ShaderNodeEmission'), out = nt.nodes.new('ShaderNodeOutputMaterial'); const w = midW(nt); nt.links.new(vivid(nt, K.mixRGB(nt, 'MIX', w, K.mixRGB(nt, 'MIX', K.globalNode(nt, 'dusk'), at('cd'), at('cn')), at('cm')), w), e.inputs.get('Color'));
     nt.links.new(e.outputs.get('Emission'), out.inputs.get('Surface')); return m; })();
   const ridgeMat = (L, i) => { const m = D.materials.new(`dist_ridge${i}`); m.use_nodes = true; const nt = m.node_tree; nt.nodes.clear(); const n = t => nt.nodes.new(t), dusk = K.globalNode(nt, 'dusk');
     const a = n('ShaderNodeAttribute'); a.attribute_type = 'GEOMETRY'; a.attribute_name = 'm'; const sep = n('ShaderNodeSeparateXYZ'); nt.links.new(a.outputs.get('Vector'), sep.inputs[0]);
     const step = (s, lo, hi, to = 1) => { const r = n('ShaderNodeMapRange'); r.interpolation_type = 'SMOOTHSTEP'; nt.links.new(s, r.inputs.get('Value')); r.inputs.get('From Min').default_value = lo; r.inputs.get('From Max').default_value = hi; r.inputs.get('To Max').default_value = to; return r.outputs.get('Result'); };
-    const [shade, lit, rim, mist] = L.day.map((c, k) => K.mixRGB(nt, 'MIX', dusk, hex(c), hex(L.night[k])));
+    const mw = midW(nt), [shade, lit, rim, mist] = L.day.map((c, k) => K.mixRGB(nt, 'MIX', mw, K.mixRGB(nt, 'MIX', dusk, hex(c), hex(L.night[k])), hex(L.mid[k])));
     let c = K.mixRGB(nt, 'MIX', step(sep.outputs.get('Y'), -0.02, 0.02), shade, lit); const w = L.R * 0.0021;
     c = K.mixRGB(nt, 'MIX', step(sep.outputs.get('X'), 0.04, 0.8), mist, c);
     const inv = n('ShaderNodeMath'); inv.operation = 'SUBTRACT'; inv.inputs[0].default_value = 0.85; nt.links.new(step(sep.outputs.get('Z'), w * 0.55, w, 0.85), inv.inputs[1]);
     c = K.mixRGB(nt, 'MIX', inv.outputs.get('Value'), c, rim);
-    const e = n('ShaderNodeEmission'), out = n('ShaderNodeOutputMaterial'); nt.links.new(vivid(nt, c), e.inputs.get('Color')); nt.links.new(e.outputs.get('Emission'), out.inputs.get('Surface')); return m; };
+    const e = n('ShaderNodeEmission'), out = n('ShaderNodeOutputMaterial'); nt.links.new(vivid(nt, c, mw), e.inputs.get('Color')); nt.links.new(e.outputs.get('Emission'), out.inputs.get('Surface')); return m; };
   // ---- painter: quads and fans with baked day and night colour
-  const brush = () => ({ v: [], f: [], cd: [], cn: [] });
-  const tone = (c, haze = 0, lamp = 0) => { const h = hex(c); return lamp ? [lerp3(h, [1, 1, 1], 0.12), [0, 1, 2].map(i => h[i] * (1 + lamp))] : [lerp3(h, hd, haze), lerp3([0, 1, 2].map(i => h[i] * nt3[i] * 1.05), hn, haze * 0.8 + 0.06)]; };
-  const face = (p, pts, t, t2) => { const b = p.v.length; pts.forEach((q, i) => { p.v.push(q); const u = t2 && i >= pts.length / 2 ? t2 : t; p.cd.push(...u[0], 1); p.cn.push(...u[1], 1); }); p.f.push(pts.map((_, i) => b + i)); };
-  const paint = (p, name, parent) => { const ob = K.mesh(name, p.v, p.f, flat, parent, false); for (const k of ['cd', 'cn']) { const a = ob.data.attributes.new({ name: k, type: 'FLOAT_COLOR', domain: 'POINT' }); a.data.foreach_set('color', new Float32Array(p[k])); } ob.visible_shadow = false; return ob; };
+  const brush = () => ({ v: [], f: [], cd: [], cn: [], cm: [] }), hm = hex(HAZE[2]);
+  const between = (d, n, haze = 0) => { const c = lerp3(d, n, 0.5), l = 0.21 * c[0] + 0.72 * c[1] + 0.07 * c[2]; return lerp3(c.map(x => Math.max(0, l + (x - l) * 1.2)), hm, haze); };
+  const tone = (c, haze = 0, lamp = 0) => { const t = tone2(c, haze, lamp); t.push(lamp ? lerp3(t[0], t[1], 0.55) : between(t[0], t[1], Math.min(0.75, 0.05 + haze * 1.1))); return t; };
+  const tone2 = (c, haze, lamp) => { const h = hex(c); return lamp ? [lerp3(h, [1, 1, 1], 0.12), [0, 1, 2].map(i => h[i] * (1 + lamp))] : [lerp3(h, hd, haze), lerp3([0, 1, 2].map(i => h[i] * nt3[i] * 1.05), hn, haze * 0.8 + 0.06)]; };
+  const face = (p, pts, t, t2) => { const b = p.v.length; pts.forEach((q, i) => { p.v.push(q); const u = t2 && i >= pts.length / 2 ? t2 : t; p.cd.push(...u[0], 1); p.cn.push(...u[1], 1); p.cm.push(...(u[2] || between(u[0], u[1])), 1); }); p.f.push(pts.map((_, i) => b + i)); };
+  const paint = (p, name, parent) => { const ob = K.mesh(name, p.v, p.f, flat, parent, false); for (const k of ['cd', 'cn', 'cm']) { const a = ob.data.attributes.new({ name: k, type: 'FLOAT_COLOR', domain: 'POINT' }); a.data.foreach_set('color', new Float32Array(p[k])); } ob.visible_shadow = false; return ob; };
   // local frame standing at angle a, radius R: x along the horizon, y away from the viewer, z up
   const at = (a, R, z0 = 0) => (x, y, z) => [cx + (R + y) * sin(a) + x * cos(a), cy + (R + y) * cos(a) - x * sin(a), S.z + z0 + z];
   const plain = (X, Y, z0 = 0) => (x, y, z) => [X + x, Y + y, S.z + z0 + z];
@@ -92,7 +97,7 @@ export async function build(K, o = {}) {
         const W = rows.length; for (let j = 0; j < N; j++) for (let r = 0; r < W - 1; r++) f.push([b + j * W + r, b + (j + 1) * W + r, b + (j + 1) * W + r + 1, b + j * W + r + 1]); } }
     const ob = K.mesh('dist_ridge' + li, v, f, ridgeMat(L, `${li}_${set}`), root, false); const at2 = ob.data.attributes.new({ name: 'm', type: 'FLOAT_VECTOR', domain: 'POINT' }); at2.data.foreach_set('vector', new Float32Array(m)); ob.visible_shadow = false;
     // flat scroll-painting mist lying between the ridges, drifting sideways
-    if (L.kind === 'mount') { const p = brush(), pv = K.empty('dist_mist_pivot' + li, root); pv.location = [cx, cy, 0]; const t = [lerp3(hex(L.day[3]), [1, 1, 1], 0.12), lerp3(hex(L.night[3]), [1, 1, 1], 0.1)], g = Math.round(5 * (a1 - a0) / 2.8), R = L.R - 9;
+    if (L.kind === 'mount') { const p = brush(), pv = K.empty('dist_mist_pivot' + li, root); pv.location = [cx, cy, 0]; const t = [lerp3(hex(L.day[3]), [1, 1, 1], 0.12), lerp3(hex(L.night[3]), [1, 1, 1], 0.1), lerp3(hex(L.mid[3]), [1, 1, 1], 0.12)], g = Math.round(5 * (a1 - a0) / 2.8), R = L.R - 9;
       for (let i = 0; i < g; i++) { const ac = a0 + (a1 - a0) * (i + 0.2 + 0.6 * hash(li * 50 + i)) / g, z0 = H * mix(0.16, 0.3, hash(li * 60 + i)); let xo = 0;
         for (let k = 0; k < 3; k++) { const hh = Math.min(2.1, H * mix(0.03, 0.05, hash(i * 7 + k + li))), len = L.R * mix(0.16, 0.34, hash(i * 11 + k * 3 + li)) * (1 - k * 0.22), z = z0 + k * hh * 1.92, pts = []; xo += (hash(i * 5 + k) - 0.5) * len * 0.7;
           for (const [sx, s0] of [[1, -PI / 2], [-1, PI / 2]]) for (let e = 0; e <= 8; e++) { const q = s0 + PI * e / 8; pts.push([xo + sx * len / 2 + hh * cos(q), z + hh * sin(q)]); }
@@ -105,7 +110,7 @@ export async function build(K, o = {}) {
     // [roof, roof in shade]; a house either shows its long tiled slope or its gable end
     const house = (T, s, hz) => { const w = mix(6, 9, hash(s)), two = hash(s + 1) > 0.5, h = two ? 5.1 : 2.9, k = Math.floor(hash(s + 2) * 5), rc = tone(roofs[k], hz), rd = tone(dark[k], hz), wc = tone(walls[Math.floor(hash(s + 3) * 4)], hz), wood = tone('#8D62A0', hz), cap = tone('#FFE0AE', hz * 0.4), gable = hash(s + 8) < 0.42, rh = gable ? w * 0.36 : mix(2.3, 3.1, hash(s + 4));
       rect(p, T, -w / 2, w / 2, -1, h, -3, wc); rect(p, T, -w / 2, w / 2, -1, 0.55, -3.1, wood); rect(p, T, -w / 2, w / 2, h - 0.55, h, -3.1, wood);
-      const slope = (x, z0, r, y0, inset) => { const n = 4, X = t => x + 0.9 - inset * t, Z = t => z0 - 0.35 + r * Math.pow(t, 1.3); for (let i = 0; i < n; i++) { const a = i / n, b = (i + 1) / n, c = u => [0, 1].map(q => lerp3(rd[q], rc[q], u)); face(p, [T(-X(a), y0 + a * 2, Z(a)), T(X(a), y0 + a * 2, Z(a)), T(X(b), y0 + b * 2, Z(b)), T(-X(b), y0 + b * 2, Z(b))], c(a), c(b)); }
+      const slope = (x, z0, r, y0, inset) => { const n = 4, X = t => x + 0.9 - inset * t, Z = t => z0 - 0.35 + r * Math.pow(t, 1.3); for (let i = 0; i < n; i++) { const a = i / n, b = (i + 1) / n, c = u => [0, 1, 2].map(q => lerp3(rd[q], rc[q], u)); face(p, [T(-X(a), y0 + a * 2, Z(a)), T(X(a), y0 + a * 2, Z(a)), T(X(b), y0 + b * 2, Z(b)), T(-X(b), y0 + b * 2, Z(b))], c(a), c(b)); }
         for (let q = -x + 0.4; q < x; q += 1.05) bar(p, T, q * X(0) / x, Z(0), q * X(1) / x, Z(1), y0 - 0.12, 0.13, rd); bar(p, T, -X(0), Z(0), X(0), Z(0), y0 - 0.2, 0.26, cap); };
       if (gable) { face(p, [T(-w / 2, -3, h), T(w / 2, -3, h), T(0, -3, h + rh)], wc); disc(p, T, 0, -3.1, h + rh * 0.42, 0.42, wood, 10); for (const d of [-1, 1]) { bar(p, T, d * (w / 2 + 0.95), h - 0.6, 0, h + rh + 0.3, -3.6, 0.62, rc); bar(p, T, d * (w / 2 + 0.95), h - 0.24, 0, h + rh + 0.68, -3.65, 0.16, cap); } }
       else { slope(w / 2, h, rh, -4, 1.5); bar(p, T, -w / 2 + 0.5, h + rh - 0.2, w / 2 - 0.5, h + rh - 0.2, -2.2, 0.5, rd); bar(p, T, -w / 2 + 0.4, h + rh + 0.1, w / 2 - 0.4, h + rh + 0.1, -2.3, 0.18, cap); for (const d of [-1, 1]) disc(p, T, d * (w / 2 - 0.5), -2.4, h + rh - 0.05, 0.42, rd, 8); }

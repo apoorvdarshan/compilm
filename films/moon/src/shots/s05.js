@@ -24,7 +24,7 @@ export async function build(K) {
 
   // ---- moon -------------------------------------------------------------------------------------------------------
   const M = [0, 9, 1.7], TILT = 75 * Math.PI / 180;
-  const moon = await K.asset('moon', { asleep: true, bubble: true }, { location: M, rotation: [0, TILT, 0] });
+  const moon = await K.asset('moon', { asleep: true, bubble: 'manual', breathe: true }, { location: M, rotation: [0, TILT, 0] });
   const nudge = f => 0.06 * dent(f) + 0.10 * wide(f), rock = f => 0.05 * fill(f) - 0.035 * wide(f) - 0.012 * dent(f), breath = f => 0.16 * fill(f);
   K.key(moon.root, 'location', frames.map(f => [f, [M[0], M[1] + nudge(f), M[2] + breath(f)]]), 'LINEAR');
   K.key(moon.root, 'rotation_euler', frames.map(f => [f, [0, TILT + rock(f), 0]]), 'LINEAR');
@@ -43,7 +43,9 @@ export async function build(K) {
     const mods = Array.from(ob.modifiers), hug = mods.findIndex(x => x.type === 'SHRINKWRAP'), shell = mods.findIndex(x => x.type === 'SOLIDIFY'), stop = hug >= 0 ? hug : shell; let slot = stop;
     for (const w of warps) { const m = ob.modifiers.new('s05_' + w.name, 'WARP'); m.object_from = w.a; m.object_to = w.b; m.falloff_type = 'SMOOTH'; m.falloff_radius = w.rad / k; m.strength = 1;
       if (slot >= 0) ob.modifiers.move(ob.modifiers.length - 1, slot++); } }
-  for (const f of frames) if ((f - F0) % 2 === 0) { const d = dent(f), w = f < CUT && gap(f) < 0 ? clamp(d) : 0; call(moon, 'face', f, { lidL: 1, lidR: 1, mouth: clamp(0.1 + 0.34 * fill(f) + 0.45 * w + 0.12 * Math.max(0, -d), 0, 0.9), smile: 0.15 - 0.5 * w, puff: 0.15, brow: -0.25 * w, blush: 0.8 }); }
+  for (const f of frames) if ((f - F0) % 2 === 0) { const d = dent(f), w = f < CUT && gap(f) < 0 ? clamp(d) : 0; call(moon, 'face', f, { lidL: 1, lidR: 1, mouth: clamp(0.1 + 0.34 * fill(f) + 0.45 * w + 0.12 * Math.max(0, -d), 0, 0.9), smile: 0.15 - 0.5 * w, puff: 0.15, brow: -0.25 * w, blush: 0.8 });
+    call(moon, 'bubble', f, (0.3 + 0.24 * (1 - fill(f))) * (1 - 0.45 * w)); }
+  { const g = D.objects.get('moon_bubble_grp'); if (g) g.location.x += 0.26; }   // as in s01-s03: hangs below the mouth, never over it
 
   // the drawn part of the dent: a soft shadow and an ink crescent that hug the pushed-in skin
   if (moon.body) { const qn = Vector(NL).to_track_quat('Z', 'Y').to_euler(), hug = (ob, lift, k) => { ob.location = CL.map((v, i) => v + NL[i] * 1.6); ob.rotation_euler = qn; const s = ob.modifiers.new('hug', 'SHRINKWRAP'); s.target = moon.body; s.wrap_method = 'PROJECT'; s.wrap_mode = 'ABOVE_SURFACE'; s.use_project_x = false; s.use_project_y = false; s.use_project_z = true; s.use_negative_direction = true; s.use_positive_direction = false; s.offset = lift;
@@ -101,7 +103,7 @@ export async function build(K) {
   for (const h of HONK) call(scooter, 'honk', h); call(scooter, 'light', F0, 0.4); call(scooter, 'roll', F0, 0);
   const frog = await K.asset('frog');
   K.key(frog.root, 'location', frames.map(f => [f, [M[0] + 0.75 + 2.86 * rock(f), M[1] + nudge(f) - 0.55, M[2] + 2.86 + breath(f) + 0.1 * wide(f - 1) + PROD.reduce((s, a, i) => { const t = (f - a - 2) / (5 + i); return s + (t > 0 && t < 1 ? (0.12 + 0.13 * i) * 4 * t * (1 - t) : 0); }, 0)]]), 'LINEAR');
-  frog.root.rotation_euler = [0.08, 0.12, -38 * Math.PI / 180]; call(frog, 'blink', 306);
+  frog.root.rotation_euler = [0.08, 0.12, -38 * Math.PI / 180]; frog.root.scale = [1.5, 1.5, 1.5]; call(frog, 'blink', 306);
   const set = await K.asset('paddy_set', { shot: 's05' });
   if (set.standin) await field(K);
   await light(K, set, { moon, girl, scooter, frog, pole, frames, CUT, M, girlAt: [BASE, HORN], seat: SEAT });
@@ -150,7 +152,7 @@ async function light(K, set, o) {
   const big = ([x, y, z]) => { const a = [(x + 0.1) / S, (y - 18) / S, (z - 3.1) / S], c = Math.cos(TIP), s = Math.sin(TIP); return [M[0] + a[0], M[1] + a[1] * c - a[2] * s, M[2] + a[1] * s + a[2] * c]; }, E = e => e / (S * S);
   const mo = [o.moon.root], her = [o.girl.root, o.scooter.root, o.pole], fr = [o.frog.root], add = (p, d) => p.map((v, i) => v + d[i]), mid = (a, b) => a.map((v, i) => (v + b[i]) / 2);
   lampAt('s05_form', big([8, 26.3, 10.2]), E(13000), '#FFC45A', mo); lampAt('s05_gold', big([-1.5, 29.3, 9.8]), E(70000), '#FFA41E', mo); lampAt('s05_lilac', big([-9, 8, -5]), E(12500), '#2000FF', mo);
-  lampAt('s05_kick', o.girlAt.map(g => add(mid(g, o.seat), [3.16, -4.4, 2.55])), 300, '#FFD0B0', her); lampAt('s05_edge', o.girlAt.map(g => add(g, [0.8, 2.2, 2.45])), 3200, '#FFAE3A', [o.girl.root, o.pole]); lampAt('s05_edgeS', add(o.seat, [0.52, 2.55, 2.25]), 1500, '#FFAE3A', [o.scooter.root]);
+  lampAt('s05_kick', o.girlAt.map(g => add(mid(g, o.seat), [3.16, -4.4, 2.55])), 300, '#FFD0B0', her); lampAt('s05_edge', o.girlAt.map(g => add(g, [0.8, 2.2, 2.45])), 6400, '#FFAE3A', [o.girl.root]); lampAt('s05_edgeS', add(o.seat, [0.52, 2.55, 2.25]), 1500, '#FFAE3A', [o.scooter.root]);
   const F = add(M, [0.75, -0.55, 2.86]); lampAt('s05_frog', add(F, [2.85, -3.6, 2.3]), 1250, '#FFE0A0', fr); lampAt('s05_frogEdge', add(F, [0.95, 2.8, 2.1]), 3600, '#FFAE3A', fr);
 }
 function bpyUpdate(K) { K.bpy.context.view_layer.update(); }

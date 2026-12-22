@@ -62,7 +62,7 @@ function paintMat(K, name = 'hill_paint', shadeMul = '#58AEB4', shadeAdd = '#3C7
   c = s.mixc(s.step(0.52, 0.42, nl), c, s.mixc(0.24, s.mixc(1, c, shadeMul, 'MULTIPLY'), shadeAdd));
   const bw = s.nt.nodes.new('ShaderNodeRGBToBW'); s.nt.links.new(c, bw.inputs.get('Color')); const map = s.ramp(bw.outputs.get('Val'), [[0.02, '#2146B8'], [0.95, '#CBEBFF'], [0.16, '#2A74CC'], [0.4, '#43A2DC'], [0.66, '#7CCBEE']]);
   const night = s.mixc(0.3, map, s.mixc(1, c, '#A9C4FF', 'MULTIPLY')); c = s.mixc(s.night(), s.mixc(1, c, '#FFEBCB', 'MULTIPLY'), night);
-  const [sm, ring] = s.silver(); c = s.mixc(s.mul(sm, 0.4), c, s.mixc(1, c, '#5C86D8', 'SCREEN')); c = s.mixc(s.mul(ring, 0.8), c, '#F2F8FF');
+  const [sm, ring] = s.silver(); c = s.mixc(s.mul(sm, 0.4), c, s.mixc(1, c, '#5C86D8', 'SCREEN')); c = s.mixc(s.mul(ring, s.add(0.35, s.mul(wnd, 0.45))), c, '#F2F8FF');
   const lane = s.mul(s.mul(s.step(1.6, 0, s.path(9)), wnd), s.mul(s.g('glow'), 0.3)); c = s.mixc(s.mul(lane, s.night()), c, '#DCE8FF'); s.out(s.haze(c, 120, 430, 0.6)); return m; }
 // Mirror paddies and river: sky gradient by reflected height, ripple strokes, the moon's path.
 function waterMat(K) { const m = newMat(K.D, 'hill_mirror'), s = sh(K, m.node_tree); const e = s.sep(s.geo('Incoming'))[2], [x, y] = s.sep(s.geo('Position')), t = s.g('hs_t');
@@ -77,7 +77,8 @@ function sprite(K, name, color) { const m = newMat(K.D, name), nt = m.node_tree,
   nt.links.new(s.mul(a, s.add(0.72, s.mul(s.sin(s.add(ph, s.mul(s.g('hs_t'), 5))), 0.14))), mx.inputs[0]); nt.links.new(tr.outputs[0], mx.inputs[1]); nt.links.new(e.outputs[0], mx.inputs[2]); nt.links.new(mx.outputs[0], o.inputs.get('Surface')); return m; }
 function mountMat(K, name, d0, d1, d2, n0, n1, n2, cap) { const m = newMat(K.D, name), s = sh(K, m.node_tree); const [p, h, q] = s.sep(s.attr('Aux')), dn = s.sub(1, h); const pp = (x, w) => s.math('PINGPONG', x, w);
   const z1 = s.add(s.mul(dn, 0.35), s.mul(s.sub(pp(s.mul(dn, 1.9), 0.5), 0.25), 0.9)), z2 = s.add(s.mul(dn, -0.3), s.mul(s.sub(pp(s.add(s.mul(dn, 2.7), 0.3), 0.5), 0.25), 1.1)); const f = s.add(s.mul(s.step(0.035, -0.035, s.sub(p, z1)), 0.66), s.mul(s.step(0.07, -0.07, s.sub(q, z2)), 0.34));
-  let day = s.mixc(f, d1, d0), nit = s.mixc(f, n1, n0); if (cap) { const c = s.mul(s.step(0.0, 0.03, s.sub(h, s.add(cap, s.mul(pp(s.add(s.mul(s.sep(s.geo('Position'))[0], 0.045), s.mul(s.sep(s.geo('Position'))[1], 0.045)), 0.5), 0.3)))), s.add(0.45, s.mul(f, 0.5))); day = s.mixc(c, day, '#FFF0D2'); nit = s.mixc(c, nit, '#F4F9FF'); }
+  const snow = () => { const [x, y] = s.sep(s.geo('Position')), a = s.add(x, s.mul(y, 0.8)); return s.add(s.add(s.mul(s.sin(s.mul(a, 0.043)), 0.08), s.mul(s.sin(s.add(s.mul(a, 0.117), 1.3)), 0.06)), s.mul(s.sin(s.add(s.mul(a, 0.29), s.mul(s.sin(s.mul(a, 0.07)), 2))), 0.035)); };
+  let day = s.mixc(f, d1, d0), nit = s.mixc(f, n1, n0); if (cap) { const c = s.mul(s.step(0.0, 0.03, s.sub(h, s.add(cap, snow()))), s.add(0.45, s.mul(f, 0.5))); day = s.mixc(c, day, '#FFF0D2'); nit = s.mixc(c, nit, '#F4F9FF'); }
   const k = s.step(0.7, 0, h, 0.95); s.out(s.mixc(k, s.mixc(s.night(), day, nit), s.mixc(s.night(), d2, n2))); return m; }
 // Near ground: cel grass with painted patches; also answers to the silver wave.
 const nearCol = (K, lit, shade, patch, k = 0.42) => nt => { const s = sh(K, nt); const [x, y] = s.sep(s.geo('Position')); const w = s.add(s.sin(s.add(s.mul(x, 0.55), s.mul(s.sin(s.mul(y, 0.5)), 1.7))), s.sin(s.add(s.mul(y, 0.8), s.mul(s.sin(s.mul(x, 0.37)), 2)))); const p = s.step(0.55, 0.7, w);
@@ -85,8 +86,7 @@ const nearCol = (K, lit, shade, patch, k = 0.42) => nt => { const s = sh(K, nt);
 const FIELD = ['#A6E85C', '#86DB55', '#C9EE5E', '#5FCB6B', '#FFD65A', '#FFC24E', '#7FE08A'];
 
 export async function build(K, opts = {}) {
-  const { D } = K, sc = K.scene(), root = await baked(K, opts.bake);
-  if (opts.swing === false) for (const n of ['hill_swing_mesh', 'hill_swing']) { const o = D.objects.get(n); if (o) D.objects.remove(o); }
+  const sc = K.scene(), root = await baked(K, opts);
   for (const [k, v] of [['hs_r', 0.02], ['hs_t', 0.02], ['hs_mx', 0.02], ['hs_my', 60.02], ['hs_mz', 30.02]]) { sc[k] = 0.5; sc[k] = v; }
   const wave = K.story.CUES.silver_wave.map(K.story.fr), silver = (f, r) => { sc['hs_r'] = r; sc.keyframe_insert('["hs_r"]', { frame: f }); };
   K.key(sc, '["hs_r"]', [[wave[0] - 1, 0.02], [wave[0] + 14, 45], [wave[0] + 32, 150], [wave[1], 480]]); K.key(sc, '["hs_t"]', [[780, 0.01], [1300, 23.94]], 'LINEAR');
@@ -97,15 +97,18 @@ export async function build(K, opts = {}) {
   const hill = { root, road, ground, silver, moonAt, valleyZ: VALLEY, sky }; if (opts.preview) await preview(K, hill, opts); return hill;
 }
 // ---- the static hill: everything but sky, clock and moon path. Built from JavaScript it costs 10-30 s, so it is kept in
-// data/hill_set_<hash of this source and the kit>.blend (not in git). A missing or stale file is rebuilt and saved on first use.
-const hashOf = t => { let h = 7; for (let i = 0; i < t.length; i++) h = (Math.imul(h, 31) + t.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
-const bakeFile = K => `data/hill_set_${hashOf(fs.read('src/assets/hill_set.js') + [K.toon, K.ink, K.mesh, K.sphere, K.lamp, K.glowMat, K.mixRGB, K.globalNode, K.empty, K.key].map(String).join('') + JSON.stringify(K.PAL))}.blend`;
-async function baked(K, force) { const { D } = K, sc = K.scene(), file = bakeFile(K);
-  if (!force && fs.exists(file)) try { const col = D.libraries.load(file, { collections: ['hill_static'] }).collections[0], root = Array.from(col.objects).find(o => !o.parent); if (!root) throw Error('no root'); sc.collection.children.link(col); return root; } catch (e) { K.problems.push('hill_set bake unreadable, building it: ' + String(e.message || e).slice(0, 160)); }
-  const root = K.empty('hill_set'); staticHill(K, root); const col = D.collections.new('hill_static'), all = [root]; for (let i = 0; i < all.length; i++) all.push(...Array.from(all[i].children)); for (const o of all) { col.objects.link(o); sc.collection.objects.unlink(o); } sc.collection.children.link(col);
+// data/hill_set_<key>.blend (not in git). A missing file is built and saved on first use; a changed key never matches an old file.
+// The key covers this file, kit.js and every opt except the live-only ones below. No other asset and no data file is baked:
+// staticHill gets a kit whose asset() and blood() throw, so that stays true. sky, climb.bin and rise.bin are read live every time.
+const LIVE = ['sky', 'skyOpts', 'preview', 'ppct', 'tag', 'bake', 'shot'];
+const hashOf = t => { let h = 7, g = 11; for (let i = 0; i < t.length; i++) { const c = t.charCodeAt(i); h = (Math.imul(h, 31) + c) | 0; g = Math.imul(g ^ c, 16777619); } return (h >>> 0).toString(36) + (g >>> 0).toString(36); };
+export const bakeFile = opts => `data/hill_set_${hashOf(['src/assets/hill_set.js', 'src/kit.js'].map(f => fs.read(f)).join('\0') + JSON.stringify(Object.keys(opts).filter(k => !LIVE.includes(k)).sort().map(k => [k, opts[k]])))}.blend`;
+async function baked(K, opts) { const { D } = K, sc = K.scene(), file = bakeFile(opts), no = n => () => { throw Error(`hill_set: ${n}() is not allowed in the baked half`); };
+  if (!opts.bake && fs.exists(file)) try { const col = D.libraries.load(file, { collections: ['hill_static'] }).collections[0], root = Array.from(col.objects).find(o => !o.parent); if (!root) throw Error('no root'); sc.collection.children.link(col); return root; } catch (e) { K.problems.push('hill_set bake unreadable, building it: ' + String(e.message || e).slice(0, 160)); }
+  const root = K.empty('hill_set'); staticHill({ ...K, asset: no('asset'), blood: no('blood') }, root, opts); const col = D.collections.new('hill_static'), all = [root]; for (let i = 0; i < all.length; i++) all.push(...Array.from(all[i].children)); for (const o of all) { col.objects.link(o); sc.collection.objects.unlink(o); } sc.collection.children.link(col);
   try { const w = await ba.session.save({ path: file, copy: true, compress: true }); K.problems.push(`hill_set note: baked ${all.length} objects, ${w.bytes} bytes into ${file}`); } catch (e) { K.problems.push('hill_set could not save its bake: ' + String(e.message || e).slice(0, 160)); }
   return root; }
-function staticHill(K, root) {
+function staticHill(K, root, opts) {
   const { D, hex } = K, R = rng(20), lin = h => hex(h).slice(0, 3), tone = (h, k) => lin(h).map(v => v * k);
   const paint = paintMat(K), paintB = paintMat(K, 'hill_paint_b', '#A79BE0', '#8C7BD8'), mirror = waterMat(K);
 
@@ -155,7 +158,7 @@ function staticHill(K, root) {
     const mats = [['#6FCB52', '#1F7F78'], ['#8BDB55', '#2A8F7C'], ['#A8E65E', '#37A07C']].map((p, i) => K.toon(p, { name: 'hill_leaf' + i, soft: 0.05, rim: 0.3, rimColor: '#FFD27A' })), G = [soup(), soup()];
     puffs.forEach(([x, y, z, r, t], i) => { const Q = G[i % 2], n = 19; ball(Q, [x, y, z], [r * 0.95, r * 0.95, r * 0.7], undefined, 26, 12, undefined, t); for (let k = 0; k < n; k++) { const a = 2.39996 * k + i, h = 1 - 1.55 * (k + 0.5) / n, q = Math.sqrt(Math.max(0, 1 - h * h)), w = r * (0.27 + 0.13 * R()); ball(Q, [x + r * 0.88 * q * cos(a), y + r * 0.88 * q * sin(a), z + r * 0.66 * h], [w, w, w * 0.88], undefined, 13, 7, undefined, t); } });
     G.forEach((Q, i) => { const o = emit(K, 'hill_canopy' + i, Q, mats, T); K.ink(o, 0.03, '#1B4A66'); K.key(o, 'rotation_euler', Array.from({ length: 45 }, (_, k) => [780 + 12 * k, [0.006 * sin(k * 0.9 + i), 0.013 * sin(k * 0.7 + i * 1.3), 0]])); });
-    { const W = soup(), P = K.empty('hill_swing', T); P.location = [-2.45, -0.18, 4.25]; for (const x of [-0.24, 0.24]) limb(W, [[x, 0, 0], [x, 0, -3.35]], [0.022, 0.022], 6, undefined, 0); put(W, [[-0.36, -0.13, -3.4], [0.36, -0.13, -3.4], [0.36, 0.13, -3.4], [-0.36, 0.13, -3.4], [-0.36, -0.13, -3.33], [0.36, -0.13, -3.33], [0.36, 0.13, -3.33], [-0.36, 0.13, -3.33]], [[3, 2, 1, 0], [4, 5, 6, 7], [0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7]], undefined, undefined, 1); K.ink(emit(K, 'hill_swing_mesh', W, [K.toon('rope'), redw], P, false), 0.012); K.key(P, 'rotation_euler', Array.from({ length: 45 }, (_, k) => [780 + 12 * k, [0.13 * sin(k * 1.55), 0.02 * sin(k), 0.05 * sin(k * 0.6)]])); } }
+    if (opts.swing !== false) { const W = soup(), P = K.empty('hill_swing', T); P.location = [-2.45, -0.18, 4.25]; for (const x of [-0.24, 0.24]) limb(W, [[x, 0, 0], [x, 0, -3.35]], [0.022, 0.022], 6, undefined, 0); put(W, [[-0.36, -0.13, -3.4], [0.36, -0.13, -3.4], [0.36, 0.13, -3.4], [-0.36, 0.13, -3.4], [-0.36, -0.13, -3.33], [0.36, -0.13, -3.33], [0.36, 0.13, -3.33], [-0.36, 0.13, -3.33]], [[3, 2, 1, 0], [4, 5, 6, 7], [0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7]], undefined, undefined, 1); K.ink(emit(K, 'hill_swing_mesh', W, [K.toon('rope'), redw], P, false), 0.012); K.key(P, 'rotation_euler', Array.from({ length: 45 }, (_, k) => [780 + 12 * k, [0.13 * sin(k * 1.55), 0.02 * sin(k), 0.05 * sin(k * 0.6)]])); } }
   // bushes tucked below the rim, so they never cover the view
   { const S = soup(); const add = (x, y, r, c) => { const z = ground(x, y); for (let k = 0; k < 6; k++) { const a = 2.4 * k; ball(S, [x + r * 0.62 * cos(a) * (k ? 1 : 0), y + r * 0.62 * sin(a) * (k ? 1 : 0), z + r * (k ? 0.32 : 0.6)], [r * (k ? 0.55 : 0.8), r * (k ? 0.55 : 0.8), r * (k ? 0.5 : 0.7)], undefined, 10, 5, undefined, c); } };
     for (let i = 0; i < 48; i++) { const u = -0.45 + 1.4 * R(), [x, y, , h] = road(u), w = 6 + 9 * R(); add(x - sin(h) * w, y + cos(h) * w, 0.9 + 0.8 * R(), i % 3); } for (let i = 0; i < 18; i++) { const u = -0.4 + 1.5 * R(), [x, y] = road(Math.min(u, 1)); add(x + (u > 1 ? 80 * (u - 1) : 0), y - 27 - 14 * R(), 1 + 0.9 * R(), i % 3); } for (let i = 0; i < 11; i++) { const a = -0.5 + 1.9 * R(), r = 9 + 6 * R(); add(9 + r * cos(a), r * sin(a) + 2, 0.9 + 0.7 * R(), i % 3); }
