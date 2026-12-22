@@ -50,7 +50,7 @@ export async function build(K) {
   if (girl.face) { girl.face(A, { mouth: 'flat', eyes: 'dot', brow: -0.6 }); for (const h of HITS) { girl.face(h + 2, { mouth: 'o', eyes: 'dot', brow: 1 }); girl.face(h + 12, { mouth: 'flat', eyes: 'dot', brow: -0.8 }); } }
 
   // ---- rope ----------------------------------------------------------------------------------------------------------
-  const line = scooter.standin || moon.standin ? null : await K.asset('rope', { data: 'rope_tow', from: scooter.sockets.hitch, to: moon.sockets.tie, moon: moon.root, belt: true, radius: 0.06 });
+  const line = scooter.standin || moon.standin ? null : await K.asset('rope', { data: 'rope_tow', from: scooter.sockets.hitch, to: moon.sockets.tie, moon: moon.root });
   if (!line || line.standin) ownRope(K, { frames, scooter, moon, since });
 
   // ---- the lane -----------------------------------------------------------------------------------------------------

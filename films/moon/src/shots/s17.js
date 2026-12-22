@@ -1,6 +1,6 @@
 // s17 (1165-1260): she trudges home down the silver road under the moon and her own scooter. Title. At 50.8 s the scooter honks up there:
 // she stops dead, looks up at it, her shoulders drop. The moon has found something very interesting to look at over there.
-import { hangingRig, night, onScreen } from './s16.js';
+import { hangingRig, night, onScreen, clearFace } from './s16.js';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 export async function build(K) {
@@ -51,7 +51,7 @@ export async function build(K) {
   }
 
   // ---- stars and fireflies: Blood's data runs to the end of the film
-  await K.asset('nightfx', { fx: ['stars', 'fireflies'], always: true, count: 700, size: 0.6 });
+  const fx = await K.asset('nightfx', { fx: ['stars', 'fireflies'], always: true, count: 700, size: 0.6 }); clearFace(K, fx.flies, rig, F, L);
 
   const title = await K.asset('title', {});
   if (title.attach) title.attach(K.D.objects.get('CAM'), { x: 0.5, y: 0.225, width: 0.5, lens }); if (title.show) title.show(K.story.fr(K.story.CUES.title), { hold: Z - 1172 });

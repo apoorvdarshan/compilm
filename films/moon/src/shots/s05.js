@@ -49,7 +49,7 @@ export async function build(K) {
 
   // the drawn part of the dent: a soft shadow and an ink crescent that hug the pushed-in skin
   if (moon.body) { const qn = Vector(NL).to_track_quat('Z', 'Y').to_euler(), hug = (ob, lift, k) => { ob.location = CL.map((v, i) => v + NL[i] * 1.6); ob.rotation_euler = qn; const s = ob.modifiers.new('hug', 'SHRINKWRAP'); s.target = moon.body; s.wrap_method = 'PROJECT'; s.wrap_mode = 'ABOVE_SURFACE'; s.use_project_x = false; s.use_project_y = false; s.use_project_z = true; s.use_negative_direction = true; s.use_positive_direction = false; s.offset = lift;
-      K.key(ob, 'scale', frames.map(f => { const a = Math.max(0.001, clamp(dent(f) * 0.95) ** 0.6 * k); return [f, [a, a, 1]]; }), 'LINEAR'); ob.visible_shadow = false; };
+      K.key(ob, 'scale', frames.map(f => { const a = Math.max(0.001, clamp(Math.max(0, dent(f) - 0.12) * 1.05) ** 0.6 * k * (f < CUT + 3 ? 1 : 0)); return [f, [a, a, 1]]; }), 'LINEAR'); ob.visible_shadow = false; };
     const S = 40, disc = [[0, 0, 0]], df = []; for (let q = 1; q <= 6; q++) for (let j = 0; j < S; j++) { const a = 2 * Math.PI * j / S; disc.push([q / 6 * Math.cos(a), q / 6 * Math.sin(a), 0]); }
     for (let j = 0; j < S; j++) { const k = (j + 1) % S; df.push([0, 1 + j, 1 + k]); for (let q = 0; q < 5; q++) df.push([1 + q * S + j, 1 + (q + 1) * S + j, 1 + (q + 1) * S + k, 1 + q * S + k]); }
     hug(K.mesh('s05_dimple', disc, df, K.glowMat('#F39A84', 1, 's05_dimple'), moon.root), 0.024, 0.62);
@@ -83,7 +83,7 @@ export async function build(K) {
   // three leaves nobody bothered to cut off, near the tip
   for (const [x, s, dz] of [[5.6, 1, 0.5], [5.62, -1, 0.35], [6.35, 1, 0.42]]) { const o = vs.length, w = 0.075, b = 0.62 * Math.sin(Math.PI * (x - grip) / (L - grip));
     const lf = [[x, 0, 0], [x - 0.22, s * 0.16 - w * 0, dz * 0.55 + w], [x - 0.62, s * 0.3, dz * 0.62], [x - 0.3, s * 0.18, dz * 0.4 - w]]; for (const p of lf) { vs.push(p); bow.push(p[0], p[1], p[2] + b); } fs_.push([o, o + 1, o + 2, o + 3]); }
-  const pole = K.mesh('s05_pole', vs, fs_, K.toon(['#C6E04E', '#5F9A4C'], { name: 's05_bamboo', rim: 0.2 })); pole.rotation_mode = 'QUATERNION';
+  const pole = K.mesh('s05_pole', vs, fs_, K.toon(['#DDF260', '#8DBF3C'], { name: 's05_bamboo', rim: 0.2, nightTint: 0.2 })); pole.rotation_mode = 'QUATERNION';
   pole.shape_key_add({ name: 'Basis' }); const kb = pole.shape_key_add({ name: 'bow' }); kb.data.foreach_set('co', bow); kb.slider_min = -1; kb.slider_max = 1; K.ink(pole, 0.016);
   const bend = f => { if (f >= CUT) return -0.06; let b = 0.75 * Math.max(0, -gap(f)) - 0.12 - 0.06 * Math.sin(f * 0.9); for (const [at, a] of RELEASE) b += jelly(f, at, -a * 0.45, 0.16, 1.3); return clamp(b, -1, 1); };
   K.key(pole.data.shape_keys, 'key_blocks["bow"].value', frames.map(f => [f, bend(f)]), 'LINEAR');
@@ -92,7 +92,7 @@ export async function build(K) {
   const locs = [], rots = [];
   for (const f of frames) { let tip, base;
     if (f < CUT) { const g = gap(f), n = toWorld(CL, f), c = toWorld([0, 0, 0], f), d = n.map((v, i) => (v - c[i]) / 3.03), h = HAND[f - F0]; tip = n.map((v, i) => v + d[i] * Math.max(g, -dent(f))); const len = Math.hypot(...tip.map((v, i) => v - h[i])) || 1, u = tip.map((v, i) => (v - h[i]) / len); base = tip.map((v, i) => v - u[i] * L); }
-    else { const t = fall(f), rattle = f < 303 ? 0.03 * Math.sin(f * 2.2) * Math.exp(-Math.max(0, f - 296) * 0.3) * (f >= 296 ? 1 : 0) : 0; base = REST; tip = [lerp(restTip[0] - 0.1, -4.6, Math.sqrt(t)), lerp(restTip[1], 6.4, t), lerp(restTip[2] + 0.1, 0.0, t) + rattle]; }
+    else { const t = fall(f), rattle = f < 303 ? 0.03 * Math.sin(f * 2.2) * Math.exp(-Math.max(0, f - 296) * 0.3) * (f >= 296 ? 1 : 0) : 0; base = REST; tip = [lerp(restTip[0] - 0.1, -2.9, Math.sqrt(t)), lerp(restTip[1], 5.8, t), lerp(restTip[2] + 0.1, 0.0, t) + rattle]; }
     const u = Vector(tip.map((v, i) => v - base[i])), q = u.to_track_quat('X', 'Z'); locs.push([f, base]); rots.push([f, [q.w, q.x, q.y, q.z]]); }
   for (let i = 1; i < rots.length; i++) { const a = rots[i - 1][1], b = rots[i][1]; if (a.reduce((s, v, k) => s + v * b[k], 0) < 0) rots[i][1] = b.map(v => -v); }
   K.key(pole, 'location', locs, 'LINEAR'); K.key(pole, 'rotation_quaternion', rots, 'LINEAR');
@@ -120,10 +120,10 @@ export async function build(K) {
 
   // prods 2 and 3 land: strokes round the dent; the pole hits the pond: a small crown of drops
   const eye = [-0.8, -5.35, 3.98], front = (p, m) => { const d = p.map((v, i) => eye[i] - v), l = Math.hypot(...d); return p.map((v, i) => v + d[i] / l * m); };
-  const hit = strokes('s05_hit', [0, 0, 0], [-0.8, 0, 0.6], [0.6, 0, 0.8], 5, 2.7, 0.85, 1.32, 0.06, '#FFFFFF', [[PROD[1], 0.75], [PROD[2] + 1, 1.05]]);
+  const hit = strokes('s05_hit', [0, 0, 0], [-0.62, 0, 0.78], [0.78, 0, 0.62], 5, 2.2, 0.85, 1.32, 0.06, '#FFFFFF', [[PROD[1], 0.75], [PROD[2] + 1, 1.05]]);
   K.key(hit, 'location', frames.map(f => { const n = toWorld(CL, f), c = toWorld([0, 0, 0], f), g = -dent(f); return [f, front(n.map((v, i) => v + (v - c[i]) / 3.03 * g), 1.3 + dent(f))]; }), 'LINEAR');
   const wet = K.toon(['#FFFFFF', '#A9C8F5'], { name: 's05_drop', rim: 0 });
-  for (let i = 0; i < 11; i++) { const q = i / 10, d = K.sphere(`s05_drop${i}`, 0.09 + 0.05 * ((i * 7) % 3), wet, null, 12, 8), x0 = lerp(-2.4, -4.6, q), y0 = lerp(2.9, 6.2, q), vz = 0.2 + 0.05 * ((i * 5) % 4), vx = (i % 2 ? 1 : -1) * 0.035;
+  for (let i = 0; i < 11; i++) { const q = i / 10, d = K.sphere(`s05_drop${i}`, 0.09 + 0.05 * ((i * 7) % 3), wet, null, 12, 8), x0 = lerp(-2.4, -3.1, q), y0 = lerp(3.0, 6.9, q), vz = 0.2 + 0.05 * ((i * 5) % 4), vx = (i % 2 ? 1 : -1) * 0.035;
     K.key(d, 'location', frames.map(f => { const s = Math.max(0, f - 308.5); return [f, [x0 + vx * s, y0, -0.3 + (s > 0 ? 0.3 : 0) + vz * s - 0.0165 * s * s]]; }), 'LINEAR'); }
 
   // Birds: everything in the valley reacts to the horn except the moon.
@@ -131,7 +131,7 @@ export async function build(K) {
   for (let i = 0; i < 7; i++) { const h = k => { const x = Math.sin((i + 1) * 127.1 + k * 311.7) * 43758.5453; return x - Math.floor(x); }, side = i % 2 ? 1 : -1, r = K.empty(`s05_bird${i}`), S = 0.8 + 0.3 * h(1);
     K.sphere(`s05_birdb${i}`, 0.2, bm, r, 12, 8, [1.7, 0.75, 0.75]); const wings = [1, -1].map(s => { const w = K.mesh(`s05_birdw${i}${s}`, [[0.18, 0, 0], [-0.16, 0, 0], [-0.2, s * 0.5, 0.05], [-0.02, s * 0.85, 0], [0.16, s * 0.42, 0.05]], [[0, 1, 2, 3, 4]], bm, r, false); return [w, s]; });
     for (const [w, s] of wings) K.key(w, 'rotation_euler', frames.map(f => [f, [s * (0.25 + 0.95 * Math.sin((f + i * 1.7) * 1.55)), 0, 0]]), 'LINEAR');
-    const go = 296 + Math.floor(h(2) * 3), x0 = side * (3.3 + 1.6 * h(3)), y0 = 11 + 5 * h(4), vx = side * (0.08 + 0.09 * h(5)), vz = 0.4 + 0.16 * h(6);
+    const go = 296 + Math.floor(h(2) * 3), x0 = side * (3.0 + 1.3 * h(3)), y0 = 11 + 5 * h(4), vx = side * (0.03 + 0.06 * h(5)), vz = 0.4 + 0.16 * h(6);
     K.key(r, 'location', frames.map(f => { const t = Math.max(0, f - go); return [f, [x0 + vx * t, y0 + 0.05 * t, -0.9 + vz * t + 0.07 * Math.sin(f * 1.55 + i)]]; }), 'LINEAR'); r.rotation_euler = [0, -0.5, side > 0 ? 0.3 : Math.PI - 0.3]; r.scale = [S, S, S]; }
 
   // ---- camera, baked per frame so the cut stays a cut ---------------------------------------------------------------------

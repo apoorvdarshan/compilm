@@ -43,33 +43,45 @@ function batch() {
 // y: plots and props built in full; ground: paving; side: only this side of the lane. Beyond y the far end is closed with light houses.
 const ZONES = { s07: { y: [8, 30], ground: [0, 81] }, s09: { y: [30, 60], ground: [24, 81] }, s10: { y: [8, 44], ground: [2, 48], side: -1 }, s11: { y: [0, 22], ground: [-4, 81] } };
 
-const SOURCES = ['src/assets/house.js', 'src/assets/shop.js', 'src/assets/props.js', 'src/assets/trees.js', 'src/kit.js'];
-function sourceHash() { let h = 7; for (const p of ['', ...SOURCES]) { let t = ''; try { t = p ? fs.read(p) : [make, slim, batch, puddleMat, put, pops].map(String).join() + JSON.stringify(ZONES); } catch (e) { t = 'none'; } for (let i = 0; i < t.length; i++) h = (Math.imul(h, 31) + t.charCodeAt(i)) | 0; }
-  try { const b = fs.read_bytes('data/tow.bin'); for (let i = 0; i < b.length; i++) h = (Math.imul(h, 31) + b[i]) | 0; } catch (e) { h ^= 1; } return (h >>> 0).toString(36); }
-const FILE = 'data/lane_set';
+// ---- bake -------------------------------------------------------------------------------------------------------------------------------------
+// Making the lane takes a minute of JavaScript, so it is made once per shot zone and kept in data/lane_set_<shot>.blend: `_still` (welded, never
+// moves, linked) and `_live` (keyed, driven or used by name, appended). The key covers every file whose content ends up in the bake: this file,
+// kit.js, story.js, picks.js, each asset loaded here (house, shop, props, trees), whatever those load in turn, every data file any of them names, and
+// the opts. It is worked out afresh at each load and compared with the key stored inside the .blend; any difference makes the lane again.
+// By hand: tools/bk asset lane_set --opts '{"bake":"s07"}' --views front --pct 5   (one zone per call, so nothing foreign is saved with it)
+const BAKES = ['house', 'shop', 'props', 'trees'], FILE = tag => `data/lane_set_${tag}.blend`, RUNTIME = ['shot', 'bake', 'preview', 'sky', 'mirror'];
+function sources(PICKS) {
+  const files = {}, add = (path, data) => { if (path in files) return; let h = 7, t; try { if (data) { const b = fs.read_bytes(path); for (let i = 0; i < b.length; i++) h = (Math.imul(h, 31) + b[i]) | 0; files[path] = (h >>> 0).toString(36); return; } t = fs.read(path); } catch (e) { files[path] = 'none'; return; }
+    for (let i = 0; i < t.length; i++) h = (Math.imul(h, 31) + t.charCodeAt(i)) | 0; const own = path === self; files[own ? 'lane_set.js' : path] = (h >>> 0).toString(36); if (own) files[path] = '-';
+    for (const m of t.matchAll(/\bdata\/[\w.-]+\.(?!blend)\w+/g)) add(m[0], true); for (const m of t.matchAll(/\bblood\(\s*['"`](\w+)/g)) { add(`data/${m[1]}.json`, true); add(`data/${m[1]}.bin`, true); }
+    if (!own) { for (const m of t.matchAll(/\basset\(\s*['"`](\w+)/g)) add(asset(m[1])); for (const m of t.matchAll(/(?:from|import\()\s*['"`]\.\.?\/(?:assets\/)?(\w+)\.js/g)) { const q = path.includes('/assets/') && fs.exists(`src/assets/${m[1]}.js`) ? `src/assets/${m[1]}.js` : `src/${m[1]}.js`; add(q); } } };
+  const asset = n => `src/assets/${PICKS[n] || n}.js`, self = asset('lane_set'); add(self); for (const n of BAKES) add(asset(n)); for (const n of ['kit', 'story', 'picks']) add(`src/${n}.js`); delete files[self]; return files;
+}
+const keyOf = (files, tag, opts) => { const o = Object.fromEntries(Object.entries(opts).filter(([k]) => !RUNTIME.includes(k)).sort()); const t = JSON.stringify([Object.entries(files).sort(), tag, o]); let a = 7, b = 11; for (let i = 0; i < t.length; i++) { a = (Math.imul(a, 31) + t.charCodeAt(i)) | 0; b = (Math.imul(b, 37) + t.charCodeAt(i)) | 0; } return (a >>> 0).toString(36) + (b >>> 0).toString(36); };
 
-// Making the lane takes a minute of JavaScript, so it is made once and kept in data/lane_set.blend: one collection per shot zone, everything
-// keyed, meshes shared. data/lane_set.json holds the hash of the sources; when they change, the first render that notices makes and saves it again.
-// By hand: tools/bk asset lane_set --opts '{"bake":true}' --views front --pct 5
 export async function build(K, opts = {}) {
-  const { D } = K, t0 = Date.now(), log = [], lap = n => log.push(`${n} ${((Date.now() - t0) / 1000).toFixed(2)}`), scene = K.scene();
-  const shot = ZONES[opts.shot] ? opts.shot : typeof params !== 'undefined' && params && ZONES[params.name] ? params.name : '';
+  const { D } = K, t0 = Date.now(), log = [], lap = n => log.push(`${n} ${((Date.now() - t0) / 1000).toFixed(2)}`), scene = K.scene(), { PICKS } = await import('../picks.js');
+  if (typeof opts.bake === 'string') opts = { ...opts, shot: opts.bake };
+  const shot = ZONES[opts.shot] ? opts.shot : typeof params !== 'undefined' && params && ZONES[params.name] ? params.name : '', tag = shot || 'all', path = FILE(tag), names = ['lane_' + tag + '_live', 'lane_' + tag + '_still'];
   if (opts.preview) { for (const n of ['sun', 'floor']) { const o = D.objects.get(n); if (o) D.objects.remove(o); } K.setGlobals({ dusk: opts.preview.dusk ?? 0.65, glow: opts.preview.glow ?? 0.7 }); }
-  const hash = sourceHash(); lap('hash');
-  const tag = shot || 'all', bakeAll = async () => { let mine = null; const cols = []; for (const sh of new Set([...Object.keys(ZONES), ...(shot ? [] : ['all'])])) { const c = await make(K, sh === 'all' ? '' : sh, log, lap); for (const o of c.all_objects) if (o.name.startsWith('lane_')) o.name = `${sh}~${o.name}`; cols.push(c); if (sh === tag) mine = c; else for (const o of c.all_objects) o.hide_viewport = false; }
-    const f = await ba.session.save({ path: FILE + '.blend', copy: true, compress: true }); fs.write(FILE + '.json', JSON.stringify({ hash, zones: cols.map(c => c.name), bytes: f.bytes })); lap(`saved ${Math.round(f.bytes / 1024)} KB`); for (const c of cols) if (c !== mine) scene.collection.children.unlink(c); return mine; };
-  let col = null;
-  if (!opts.bake && fs.exists(FILE + '.json')) try { const head = JSON.parse(fs.read(FILE + '.json')); if (head.hash !== hash) K.problems.push('info: lane_set sources changed, making it again (slow, once)'); else if (head.zones.includes('lane_' + tag)) { lap('head'); const got = D.libraries.load(FILE + '.blend', { collections: ['lane_' + tag] }); lap('load'); col = got.collections[0]; if (!col) throw Error('no collection'); scene.collection.children.link(col); lap('linked'); } } catch (e) { col = null; K.problems.push('lane_set, making it again: ' + String(e.message || e).slice(0, 160)); }
-  if (!col) col = await bakeAll();
-  if (opts.bake) K.problems.push('info: ' + log.join(', '));
-  const objs = Array.from(col.all_objects); lap('listed'); let root = null; for (const o of objs) { const nm = o.name, k = nm.indexOf('~'); if (k > 0) { const q = nm.slice(k + 1).replace(/\.\d+$/, ''); o.name = q; if (q === 'lane_root') root = o; } } lap('named');
+  const files = sources(PICKS), key = keyOf(files, tag, opts), side = path.replace('.blend', '.json'); lap('key');
+  let live = null, still = null;
+  if (!opts.bake && fs.exists(side) && fs.exists(path)) try { const head = JSON.parse(fs.read(side));
+    if (head.key !== key) K.problems.push(`info: lane_set makes ${tag} again (slow, once), changed: ` + ([...new Set([...Object.keys(files), ...Object.keys(head.files)])].filter(f => files[f] !== head.files[f]).join(', ') || 'opts'));
+    else { live = D.libraries.load(path, { collections: [names[0]] }).collections[0]; lap('live'); still = D.libraries.load(path, { collections: [names[1]], link: true }).collections[0]; lap('still'); for (const c of [live, still]) if (!c || c['lane_key'] !== key) throw Error('the .blend holds another version'); } } catch (e) { if (live) for (const o of Array.from(live.all_objects)) D.objects.remove(o); live = still = null; K.problems.push('info: lane_set, making it again: ' + String(e.message || e).slice(0, 160)); }
+  if (!live) { [live, still] = await make(K, shot, log, lap, names); for (const c of [live, still]) { c['lane_key'] = key; c.use_fake_user = true; }
+    // never store a mix: not if a source changed while this ran, or so recently that an older version of it may already have been loaded
+    const now = sources(PICKS), late = Object.keys(files).filter(f => { try { return now[f] !== files[f] || Date.now() / 1000 - fs.stat(f === 'lane_set.js' ? `src/assets/${PICKS.lane_set || 'lane_set'}.js` : f).modified_at < (Date.now() - t0) / 1000 + (opts.bake ? 10 : 300); } catch (e) { return files[f] !== 'none'; } });
+    if (late.length) K.problems.push('info: lane_set not saved, edited just now: ' + late.join(', ')); else try { const f = await ba.session.save({ path, copy: true, compress: true }); fs.write(side, JSON.stringify({ key, bytes: f.bytes, files })); lap(`saved ${Math.round(f.bytes / 1024)} KB`); } catch (e) { K.problems.push('lane_set not saved: ' + String(e.message || e).slice(0, 160)); } }
+  scene.collection.children.link(live); const objs = Array.from(live.all_objects), root = objs.find(o => o.name.startsWith('lane_root')), hold = K.empty('lane_still', root); hold.instance_type = 'COLLECTION'; hold.instance_collection = still; lap('placed');
+  if (opts.bake) K.problems.push('info: ' + log.join(', '), 'info: key covers ' + Object.keys(files).join(', ')); (await import('../kit.js')).timings.push(['lane:', log.filter(l => /^(key|live|still|placed)/.test(l)).join(' ')]);
 
   // puddles mirror through screen tracing; no light probe (see notes/water.md)
   if (opts.mirror !== false) { const ev = scene.eevee; ev.use_raytracing = true; ev.ray_tracing_method = 'SCREEN'; const q = ev.ray_tracing_options; q.resolution_scale = '1'; q.trace_max_roughness = 0.2; q.use_denoise = false; q.screen_trace_quality = 0.5; }
   const ctl = controls(K, objs); lap('ready');
   let sky = null; if (opts.sky !== false) { sky = await K.asset('sky', { set: 'village', yaw: 0 }); lap('sky'); const far = await K.asset('distance', { set: 'village' }); lap('distance'); if (!opts.preview) { sky.root.parent = root; far.root.parent = root; } }
   const out = { root, sky, ...ctl, lot: { x: [3, 17], y: [18, 30] } }; Object.defineProperty(out, 'lamps', { get: ctl.list, enumerable: false });
-  if (opts.preview) return preview(K, opts.preview, out, objs, log);
+  if (opts.preview) return preview(K, opts.preview, out, [...objs, ...Array.from(still.all_objects)], log);
   return out;
 }
 
@@ -87,7 +99,7 @@ function controls(K, objs) {
   return { list, lampWave, lampSet, flicker };
 }
 
-async function make(K, shot, log, lap) {
+async function make(K, shot, log, lap, names) {
   const { D, toon, hex, empty, key } = K, root = empty('lane_root'), Z = ZONES[shot] || { y: [-12, 60], ground: [-14, 81] };
   const inZone = (x, y, m = 0) => y >= Z.y[0] - m && y <= Z.y[1] + m && (!Z.side || Math.sign(x) === Z.side || Math.abs(x) > 3.3);
 
@@ -200,7 +212,6 @@ async function make(K, shot, log, lap) {
     for (const k of kinds) k.hide_render = true;
     if (n) { const b = batch(); for (const [sx, y, what] of plots) if (what[0] === 'h' && inZone(sx, y)) b.box([sx * 2.74, y, 2.95], [0.05, 5.9, 0.05], M.dark); b.done(K, 'lane_rails', root); } }
   mark('lamps');
-  for (const o of wild) if (o.type !== 'EMPTY') key(o, 'hide_render', [[1, 0], [673, 1], [745, 0]], 'CONSTANT');
 
   // ---- puddles ---------------------------------------------------------------------------------------------------------------
   { const m = D.materials.get('lane_mirror') || puddleMat(K);
@@ -217,19 +228,28 @@ async function make(K, shot, log, lap) {
   if (Y1 > 60) for (const [x, k] of [[-4.4, 1.6], [-1.7, 1.3], [1.5, 1.4], [4.5, 1.7]]) { if (!protos.has('hedge')) { const h = shrub(3)(); protos.set('hedge', h); for (const o of tree_(h)) o.hide_render = true; } const h = cloneTree(protos.get('hedge'), root); for (const o of tree_(h)) o.hide_render = false; h.location = [x, 80, 0]; h.scale = [k, k, k]; h.rotation_euler = [0, 0, x]; }
   mark('props');
 
+  // ---- slim, weld, then the keys that switch parts off ------------------------------------------------------------------------
+  slim(K, tree_(root), bld); mark('slim');
+  const gone = weld(K, root, tree_(root), lamps, new Set(wild.map(o => o.name))); mark('weld');
+  for (const o of gone) key(o, 'hide_render', [[1, 0], [673, 1], [745, 0]], 'CONSTANT');
+
   // ---- lights play by themselves -------------------------------------------------------------------------------------------------
   for (const l of lamps) { let f = 571; while (f < 792 && moonAt(f)[0] > l.y + 3.5) f++; put(K, l, [[1, l.hi], [560, l.hi], ...(f <= 572 ? [] : [[561, l.lo], ...pops(l, f)])]); }
   mark('light keys');
-  slim(K, tree_(root), bld); mark('slim');
 
   // notes for controls(), then everything into one collection of its own
   lamps.forEach((l, i) => { const t = w => [i, l.y.toFixed(3), l.lo, l.hi, l.pop, w].join('|'); for (const o of l.obs) o['lane_lamp'] = t(0); for (const [, w, o] of l.lights) o['lane_lamp'] = t(w); });
-  const col = D.collections.new('lane_' + (shot || 'all')); K.scene().collection.children.link(col); for (const o of tree_(root)) { for (const c of Array.from(o.users_collection)) c.objects.unlink(o); if (!o.hide_render || o.animation_data) col.objects.link(o); } mark('collected');
-  return col;
+  const [live, still] = names.map(n => D.collections.new(n)); const moves = o => { for (let q = o; q; q = q.parent) if (busy(q)) return true; return false; };
+  const all = tree_(root), solid = all.filter(o => o.type === 'MESH' && !o.hide_render && !moves(o) && !o.children.length && !/^(lane_(?!weld)|tree_)/.test(o.name) && !Array.from(o.keys()).includes('lane_lamp'));
+  const mw = solid.map(o => o.matrix_world.copy()); solid.forEach((o, i) => { o.parent = null; o.matrix_world = mw[i]; }); const isStill = new Set(solid.map(o => o.name));
+  // empties that carry nothing are left behind
+  const need = new Set(['lane_root', root.name]); for (const o of all) if (o.type !== 'EMPTY' && !isStill.has(o.name) && (!o.hide_render || moves(o))) for (let q = o; q; q = q.parent) need.add(q.name);
+  for (const o of all) { for (const c of Array.from(o.users_collection)) c.objects.unlink(o); if (isStill.has(o.name)) still.objects.link(o); else if (need.has(o.name)) live.objects.link(o); } mark(`collected, live ${live.all_objects.length} still ${still.all_objects.length}`);
+  return [live, still];
 }
 
-// Puddle: a true mirror by screen tracing. That only finds what is on screen, so where the mirrored ray leaves the top of the picture (worked out from
-// the pixel's own window position, so it fits any lens and tilt) it continues as a painted evening sky with soft clouds. Slow ripples bend both.
+// Puddle: a true mirror by screen tracing. That only finds what is on screen, so where the mirrored ray meets nothing (Raycast node) and leaves the
+// top of the picture (from the pixel's own window position, so it fits any lens and tilt) it goes on as a painted evening sky with soft clouds. Slow ripples bend both.
 function puddleMat(K) {
   const { D, hex } = K, m = D.materials.new('lane_mirror'); m.use_nodes = true; const nt = m.node_tree; nt.nodes.clear(); const n = t => nt.nodes.new(t), L = (a, b) => nt.links.new(a, b);
   const math = (op, a, b, c) => { const x = n('ShaderNodeMath'); x.operation = op; [a, b, c].forEach((v, i) => { if (v === undefined) return; if (v.node) L(v, x.inputs[i]); else x.inputs[i].default_value = v; }); return x.outputs.get('Value'); };
@@ -240,12 +260,30 @@ function puddleMat(K) {
   const inc = n('ShaderNodeVectorMath'); inc.operation = 'SCALE'; L(geo.outputs.get('Incoming'), inc.inputs[0]); inc.inputs.get('Scale').default_value = -1; const rf = n('ShaderNodeVectorMath'); rf.operation = 'REFLECT'; L(inc.outputs.get('Vector'), rf.inputs[0]); L(N, rf.inputs[1]); const R = rf.outputs.get('Vector'), [rx, ry, rz] = xyz(R);
   // screen height of the mirrored ray, 1 = top edge
   const vt = n('ShaderNodeVectorTransform'); vt.vector_type = 'VECTOR'; vt.convert_from = 'WORLD'; vt.convert_to = 'CAMERA'; L(R, vt.inputs[0]); const [, cy, cz] = xyz(vt.outputs[0]), [, qy, qz] = xyz(tc.outputs.get('Camera')), [, wy] = xyz(tc.outputs.get('Window'));
-  const here = math('DIVIDE', math('ABSOLUTE', qy), math('ABSOLUTE', qz)), half = math('DIVIDE', here, math('MAXIMUM', math('ABSOLUTE', math('SUBTRACT', math('MULTIPLY', wy, 2), 1)), 0.05)), up = math('DIVIDE', math('DIVIDE', cy, math('MAXIMUM', math('ABSOLUTE', cz), 0.05)), half), off = smooth(up, 0.8, 0.98);
+  const here = math('DIVIDE', math('ABSOLUTE', qy), math('ABSOLUTE', qz)), half = math('DIVIDE', here, math('MAXIMUM', math('ABSOLUTE', math('SUBTRACT', math('MULTIPLY', wy, 2), 1)), 0.05)), up = math('DIVIDE', math('DIVIDE', cy, math('MAXIMUM', math('ABSOLUTE', cz), 0.05)), half), ray = n('ShaderNodeRaycast'); L(geo.outputs.get('Position'), ray.inputs.get('Position')); L(R, ray.inputs.get('Direction')); ray.inputs.get('Length').default_value = 45; const off = math('MULTIPLY', smooth(up, 0.8, 0.98), math('SUBTRACT', 1, ray.outputs.get('Is Hit')));
   const ramp = n('ShaderNodeValToRGB'), e = ramp.color_ramp.elements; [[0.15, '#F58CB4'], [0.8, '#4A50C8'], [0.32, '#C56FCB'], [0.5, '#8A5FD2']].forEach(([q, c], i) => { const k = i < 2 ? e[i] : e.new(q); k.position = q; k.color = hex(c); }); L(rz, ramp.inputs.get('Fac'));
   const hz = math('MAXIMUM', rz, 0.12), u = math('DIVIDE', rx, hz), v = math('DIVIDE', ry, hz), S = (a, b, c) => math('SINE', math('ADD', math('ADD', math('MULTIPLY', u, a), math('MULTIPLY', v, b)), c));
   const puff = math('ADD', math('ADD', math('MULTIPLY', S(2.1, 1.3, 0.4), S(-1.1, 3.1, 1.9)), math('MULTIPLY', S(5.2, 2.4, 2.2), 0.28)), math('MULTIPLY', S(-3.7, 6.8, 0.6), 0.2)), cloud = K.mixRGB(nt, 'MIX', smooth(puff, 0.22, 0.32), ramp.outputs.get('Color'), K.mixRGB(nt, 'MIX', smooth(puff, 0.45, 0.6), hex('#D98AD6'), hex('#FFC1CC')));
   const paint = n('ShaderNodeEmission'); L(cloud, paint.inputs.get('Color')); const gl = n('ShaderNodeBsdfGlossy'); gl.inputs.get('Roughness').default_value = 0.02; gl.inputs.get('Color').default_value = [0.94, 0.95, 1, 1]; L(N, gl.inputs.get('Normal'));
   const tint = n('ShaderNodeEmission'); L(K.mixRGB(nt, 'MIX', K.globalNode(nt, 'dusk'), hex('#FFB3A0'), hex('#6F86F0')), tint.inputs.get('Color')); const a = n('ShaderNodeMixShader'), b = n('ShaderNodeMixShader'), out = n('ShaderNodeOutputMaterial'); L(off, a.inputs[0]); L(gl.outputs.get('BSDF'), a.inputs[1]); L(paint.outputs.get('Emission'), a.inputs[2]); b.inputs[0].default_value = 0.1; L(a.outputs.get('Shader'), b.inputs[1]); L(tint.outputs.get('Emission'), b.inputs[2]); L(b.outputs.get('Shader'), out.inputs.get('Surface')); return m;
+}
+
+// Weld all plain meshes that never move into a few big ones; loading time goes with the number of separate things, not with their size. Parts of
+// one lamp that share its "lit" become one part. Left alone: anything keyed or driven, my own lane_ parts (shots use them by name), bushes, and
+// materials that look at their object's own coordinates.
+const busy = o => { const a = o.animation_data; return !!(a && (a.action || a.drivers.length)) || !!(o.data && o.type === 'MESH' && o.data.shape_keys); };
+function weld(K, root, all, lamps, wild) {
+  const { D, bpy } = K, C = bpy.context, seen = new Map(), groups = new Map(), gone = [], lampOf = new Map(); lamps.forEach((l, i) => l.obs.forEach(o => lampOf.set(o.name, i))); C.view_layer.update();
+  const own = nt => Array.from(nt.nodes).some(q => q.bl_idname === 'ShaderNodeObjectInfo' || (q.bl_idname === 'ShaderNodeTexCoord' && ['Object', 'Generated', 'UV'].some(k => q.outputs.get(k).is_linked)) || (q.bl_idname === 'ShaderNodeGroup' && q.node_tree && own(q.node_tree)));
+  const plain = m => { if (!m || !m.node_tree) return true; if (!seen.has(m.name)) seen.set(m.name, !own(m.node_tree)); return seen.get(m.name); };
+  const props = o => Array.from(o.keys()).filter(k => k !== 'lit');
+  for (const o of all) { if (o.type !== 'MESH') continue; const hidden = o.hide_render, w = wild.has(o.name); let moving = false; for (let q = o; q; q = q.parent) if (busy(q)) moving = true;
+    if (hidden || moving || o.children.length || o.modifiers.length || o.constraints.length || /^(lane_|tree_)/.test(o.name) || !Array.from(o.data.materials).every(plain) || o.matrix_world.determinant() < 0) { if (w && !hidden) gone.push(o); continue; }
+    const li = lampOf.get(o.name), lv = li === undefined && Array.from(o.keys()).includes('lit') ? o['lit'].toFixed(2) : '', id = [w ? 'wild' : '', li ?? '', lv, o.visible_shadow, li === undefined && !lv ? Math.floor(o.matrix_world.translation.y / 20) : ''].join('|'); if (!groups.has(id)) groups.set(id, { w, li, list: [] }); groups.get(id).list.push(o); }
+  let n = 0; for (const { w, li, list } of groups.values()) { const t = D.objects.new('lane_weld' + n, D.meshes.new('lane_weld' + n)); n++; K.link(t, root); t.visible_shadow = list[0].visible_shadow; if (Array.from(list[0].keys()).includes('lit')) { const v = list[0]['lit']; t['lit'] = 0.5; t['lit'] = v; }
+    if (li !== undefined) { const names = new Set(list.map(o => o.name)); lamps[li].obs = [...lamps[li].obs.filter(o => !names.has(o.name)), t]; }
+    C.view_layer.update(); bpy.ops.object.join({}, { active_object: t, object: t, selected_objects: [t, ...list], selected_editable_objects: [t, ...list] }); if (w) gone.push(t); }
+  K.problems.push(`info: welded into ${n}; own-coordinate materials ${Array.from(seen).filter(q => !q[1]).map(q => q[0]).join(' ')}`); return gone;
 }
 
 // Every outline is a modifier, so every copy would be its own mesh. Bake each (mesh + outline) once and share it; cut away the back halves of the
@@ -257,9 +295,9 @@ function slim(K, obs, bld) {
     const i = n('NodeGroupInput'), o = n('NodeGroupOutput'), del = n('GeometryNodeDeleteGeometry'), pos = n('GeometryNodeInputPosition'), sep = n('ShaderNodeSeparateXYZ'), area = n('GeometryNodeInputMeshFaceArea'), far = n('ShaderNodeMath'), small = n('ShaderNodeMath'), both = n('ShaderNodeMath'); del.domain = 'FACE'; far.operation = 'GREATER_THAN'; small.operation = 'LESS_THAN'; both.operation = 'MULTIPLY';
     L(pos.outputs[0], sep.inputs[0]); L(sep.outputs.get('Y'), far.inputs[0]); L(i.outputs.get('Back'), far.inputs[1]); L(area.outputs[0], small.inputs[0]); small.inputs[1].default_value = 0.5; L(far.outputs[0], both.inputs[0]); L(small.outputs[0], both.inputs[1]); L(both.outputs[0], del.inputs.get('Selection')); L(i.outputs.get('Geometry'), del.inputs.get('Geometry')); L(del.outputs[0], o.inputs[0]); return g; };
   for (const ob of obs) { if (ob.type !== 'MESH' || ob.data.shape_keys || done.has(ob.data.name)) continue; const mods = Array.from(ob.modifiers); for (const m of mods) if (m.type === 'SOLIDIFY' && Math.abs(m.thickness) < 0.0095) ob.modifiers.remove(m);
-    const left = Array.from(ob.modifiers), back = bld.get(ob.name); if (left.some(m => !['SOLIDIFY', 'BEVEL'].includes(m.type)) || (!left.length && back === undefined)) continue;
+    const left = Array.from(ob.modifiers), back = bld.get(ob.name); if (busy(ob) || /^(lane_|tree_)/.test(ob.name) || left.some(m => !['SOLIDIFY', 'BEVEL', 'SUBSURF', 'WEIGHTED_NORMAL', 'ARRAY', 'MIRROR'].includes(m.type)) || (!left.length && back === undefined)) continue;
     const id = [ob.data.name, back ?? '', ...left.map(m => m.type + (m.type === 'SOLIDIFY' ? m.thickness : m.width).toFixed(4))].join('|'); if (!groups.has(id)) groups.set(id, []); groups.get(id).push(ob); }
-  for (const [id, list] of groups) { const had = BAKED.get(id); if (had) { for (const ob of list) { ob.modifiers.clear(); ob.data = had; } groups.delete(id); continue; } if (list.length < 2 && !bld.has(list[0].name)) { groups.delete(id); continue; } for (const ob of list.slice(1)) ob.modifiers.clear(); const back = bld.get(list[0].name); if (back !== undefined) { const m = list[0].modifiers.new('cut', 'NODES'); m.node_group = cutter(); const sock = Array.from(g.interface.items_tree).find(q => q.name === 'Back'); m.properties.inputs[sock.identifier].value = back; } }
+  for (const [id, list] of groups) { const had = BAKED.get(id); if (had) { for (const ob of list) { ob.modifiers.clear(); ob.data = had; } groups.delete(id); continue; } for (const ob of list.slice(1)) ob.modifiers.clear(); const back = bld.get(list[0].name); if (back !== undefined) { const m = list[0].modifiers.new('cut', 'NODES'); m.node_group = cutter(); const sock = Array.from(g.interface.items_tree).find(q => q.name === 'Back'); m.properties.inputs[sock.identifier].value = back; } }
   C.view_layer.update(); const dg = C.evaluated_depsgraph_get(), baked = []; for (const [id, list] of groups) baked.push([id, list, D.meshes.new_from_object(list[0].evaluated_get(dg), { preserve_all_data_layers: true, depsgraph: dg })]);
   for (const [id, list, me] of baked) { BAKED.set(id, me); list[0].modifiers.clear(); for (const ob of list) ob.data = me; }
 }

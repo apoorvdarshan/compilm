@@ -328,7 +328,7 @@ fn paint_strip(s: Scene, first_row: u64, mut out: [u8]) {
                             break
                         }
                     }
-                    if open { rim += a * ss(0.18, 0.4, l) }
+                    if open { rim += a * ss(0.28, 0.46, l) }
                     tone += t * a
                     tint += c.tint * a
                     cov += a

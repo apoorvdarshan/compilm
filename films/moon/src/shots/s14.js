@@ -47,8 +47,8 @@ export async function build(K) {
   const A = 955, B = 1038, DEG = Math.PI / 180, LENS = 27, raw = risePath(K), F = range(A, B, 2), s = K.scene();
   const rise = f => { const q = raw(f); return { ...q, p: [q.p[0] + LX + 0.15, q.p[1], q.p[2]] }; };
   // the moon switches the night on: last violet dusk, then its light arrives
-  K.setGlobals({ dusk: 0.8, glow: 0.6 }); K.key(s, '["dusk"]', [[A, 0.8], [966, 0.8], [1006, 1], [B, 1]]); K.key(s, '["glow"]', [[A, 0.5], [964, 0.5], [973, 0.95], [982, 0.72], [B, 0.8]]);
-  const hill = await K.asset('hill_set', { swing: false }), sky = hill.standin || !hill.sky ? await K.asset('sky', { set: 'hill' }) : hill.sky, fx = K.empty('s14_fx'); if (sky.standin) nightSky(K, fx);
+  K.setGlobals({ dusk: 0.8, glow: 0.6 }); K.key(s, '["dusk"]', [[A, 0.8], [966, 0.8], [1006, 1], [B, 1]]); K.key(s, '["glow"]', [[A, 0.84], [964, 0.7], [973, 1], [982, 0.92], [B, 1]]);
+  const hill = await K.asset('hill_set', { swing: false, skyOpts: { key: 0.7 } }), sky = hill.standin || !hill.sky ? await K.asset('sky', { set: 'hill' }) : hill.sky, fx = K.empty('s14_fx'); if (sky.standin) nightSky(K, fx);
   if (hill.moonAt) for (const f of range(A, B, 6)) hill.moonAt(f, rise(f).p);
   // moon: gathers itself, then swells as it lights up
   const moon = await K.asset('moon', { bubble: false }), size = f => 1.06 + 0.30 * ease((f - 964) / 10) - 0.06 * ease((f - 974) / 9);
@@ -59,7 +59,7 @@ export async function build(K) {
   const rp = []; for (let i = 0; i <= 30; i++) { const u = i / 30; rp.push([0.5 * u + 0.12 * Math.sin(u * 9), 0, -16 * u]); }
   const rope = K.tube('s14_rope', rp, 0.05, K.toon('rope', { name: 's14_ropem', nightTint: 0.2, at: 0.15 }), fx); K.key(rope, 'location', F.map(f => { const q = rise(f).p; return [f, [q[0] + 0.5, q[1] + 0.3, q[2] - 2.75 * size(f)]]; })); K.key(rope, 'rotation_euler', F.map(f => [f, [0, 0.05 * Math.sin(f * 0.12), 0]]));
   // its face warms to full moonlight as it switches on (and matches s15)
-  const fill = K.lamp('s14_fill', [0, 0, 0], { energy: 100, color: '#FFF4DC', size: 2 }, fx); fill.data.use_shadow = false; K.key(fill, 'location', F.map(f => { const q = rise(f).p; return [f, [q[0] - 1.5, q[1] - 7.5, q[2] + 1.5]]; })); K.key(fill.data, 'energy', [[A, 100], [964, 100], [973, 2400], [982, 1700], [B, 1900]]);
+  const fill = K.lamp('s14_fill', [0, 0, 0], { energy: 100, color: '#FFDDA6', size: 2 }, fx); fill.data.use_shadow = false; K.key(fill, 'location', F.map(f => { const q = rise(f).p; return [f, [q[0] - 1.5, q[1] - 7.5, q[2] + 1.5]]; })); K.key(fill.data, 'energy', [[A, 420], [964, 420], [973, 1700], [982, 1350], [B, 1500]]);
   // girl, back to us; a hop on tiptoe when the light hits her, then she follows the wave with her head
   const gx = LX - 0.35, gy = 2.0, gz = hill.ground ? hill.ground(gx, gy) : 0, girl = await K.asset('girl', { wind: 0.8 }, { rotation: [0, 0, Math.PI / 2] });
   K.key(girl.root, 'location', [[A, [gx, gy, gz]], [972, [gx, gy, gz]], [976, [gx, gy - 0.12, gz + 0.17]], [980, [gx, gy - 0.22, gz]], [B, [gx, gy - 0.22, gz]]]); K.key(girl.root, 'scale', [[A, [1, 1, 1]], [970, [1.03, 1.03, 0.95]], [975, [0.97, 0.97, 1.07]], [980, [1.05, 1.05, 0.92]], [985, [1, 1, 1]], [B, [1, 1, 1]]]);
@@ -67,7 +67,7 @@ export async function build(K) {
   // camera: at her shoulder with the moon right in front of her, then a crane up that opens the whole valley under it
   const cam = f => { const u = ease((f - 963) / 40), pre = f < 963 ? (f - 963) * 0.02 : 0, d = (f - 1003) * 0.012 * ease((f - 985) / 18), l = [LX + lerp(0.5, 0.15, u), lerp(-4.7 + pre, -9.6, u) - d, lerp(1.15, 5.5, u) + d], p = lerp(8, -4, ease((f - 963) / 38)) * DEG; return [f, l, [l[0] + lerp(-0.6, 0, u), l[1] + 30, l[2] + 30 * Math.tan(p)], LENS]; };
   K.cameraMove(range(A, B, 3).map(cam), 'LINEAR');
-  nightGlass(K, LENS, { at: [0, 0.10], r: [0.20, 0.62], inner: '#F2F4FF', tint: '#7486E4' });
+  nightGlass(K, LENS, { at: [0, 0.16], r: [0.30, 0.74], inner: '#FFFFFF', tint: '#7080E2' });
   pulse(K, moon.root, 30, 969, 990, fx);
   // one wavefront: glints from nightfx, field colour from hill_set, on the same clock
   const REACH = 312; await K.asset('nightfx', { fx: ['silver'], center: [LX, 8, -25], reach: REACH }); const [t0, t1] = K.story.CUES.silver_wave.map(K.story.fr);

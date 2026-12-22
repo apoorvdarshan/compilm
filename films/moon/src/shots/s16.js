@@ -71,6 +71,16 @@ export function onScreen(K, loc, target, lens, sx, sy, depth) {
   const f = K.Vector(target.map((v, i) => v - loc[i])).normalized(), r = f.cross(K.Vector([0, 0, 1])).normalized(), u = r.cross(f), h = depth * 36 / lens, w = h * 9 / 16;
   const a = (sx - 0.5) * w, b = (0.5 - sy) * h; return [0, 1, 2].map(i => loc[i] + [f.x, f.y, f.z][i] * depth + [r.x, r.y, r.z][i] * a + [u.x, u.y, u.z][i] * b);
 }
+// Hide every firefly that passes between the camera and the moon's face in frames f0..f1 (one on a pupil looks like an eye fault);
+// the ones around the moon stay. Call it after the camera is keyed. Whole-shot hide, so nothing pops.
+export function clearFace(K, flies, rig, f0, f1) {
+  const d = K.blood('fireflies'); if (!d || !flies) return; const act = K.D.objects.get('CAM').animation_data.action, bag = act.layers.get(0).strips.get(0).channelbag(act.slots.get(0));
+  const loc = Array.from(bag.fcurves).filter(c => c.data_path === 'location').sort((a, b) => a.array_index - b.array_index), st = Math.floor(d.stride / (d.count || 120));
+  const eye = []; for (let f = f0; f <= f1; f++) eye.push(loc.map(c => c.evaluate(f)));
+  for (const ob of flies) { const i = Number((ob.name.match(/nfx_fly(\d+)/) || [])[1]); if (!(i >= 0)) continue;
+    for (let f = f0; f <= f1; f++) { const k = clamp(Math.floor((f - d.first) / (d.step || 1)), 0, d.frames - 1) * d.stride + i * st, c = eye[f - f0], a = [0, 1, 2].map(j => d.f32[k + j] - c[j]), m = rig.at[f].moon.map((v, j) => v - c[j]), la = Math.hypot(...a), lm = Math.hypot(...m);
+      if (la > lm + 3 * rig.S) continue; const ang = Math.acos(clamp(a.reduce((q, v, j) => q + v * m[j], 0) / (la * lm), -1, 1)); if (ang < Math.asin(3 * rig.S / lm) * 1.06 + 0.1 / Math.max(la, 0.3)) { ob.hide_render = true; ob.hide_viewport = true; break; } } }
+}
 // Night dressing shared by both shots.
 export async function night(K) {
   K.setGlobals({ dusk: 1, glow: 1 });
@@ -84,7 +94,7 @@ export async function build(K) {
   const cam = [0.9, -5.4, 0.55];
   // the moon hangs high over the valley, well above the first framing, so the scooter only enters with the tilt
   const rig = await hangingRig(K, { first: F, last: L, at: [3, 11.5, 24.2], size: 1, hang: 0.8, scooter: 1.6, lift: f => { const q = clamp((1142 - f) / 16, 0, 1); return 11 * q * q; }, faceTo: [cam[0], cam[1] - 1, cam[2] + 3], yaw: 0, light: 1, hill });
-  await K.asset('nightfx', { fx: ['stars', 'fireflies'], always: true, count: 700, size: 0.5 });
+  const fx = await K.asset('nightfx', { fx: ['stars', 'fireflies'], always: true, count: 700, size: 0.5 });
   await K.asset('nightfx', { fx: ['moonbeams'], moon: rig.moon.root, radius: 17, power: 0.45 }); // same rays as s15
   K.bpy.context.view_layer.update(); const hit = K.scene().ray_cast(K.bpy.context.evaluated_depsgraph_get(), K.Vector([0.1, 1.5, 0.8]), K.Vector([0, 0, -1])), z0 = hit[0] ? hit[1].z : 0;
   const shade = K.sphere('s16_shadow', 1, K.glowMat('#6F7FD0', 1, 's16_shadow'), null, 40, 8); shade.scale = [0.33, 0.26, 0.004]; shade.location = [0.12, 1.5, z0 + 0.012];
@@ -101,5 +111,6 @@ export async function build(K) {
   const end = rig.at[1150], mid = lerp(end.scooter, end.moon, 0.46);
   const g0 = [0.35, 1.5, 2.1];
   K.cameraMove([[F - 6, cam, g0, 36], [1127, [cam[0], cam[1] + 0.25, cam[2]], [g0[0], g0[1], g0[2] + 0.05], 36], [1143, [cam[0], cam[1] + 0.4, cam[2] + 0.1], mid, 51], [L + 6, [cam[0], cam[1] + 0.5, cam[2] + 0.1], mid, 55]]);
+  clearFace(K, fx.flies, rig, 1128, L + 6);
   return { rig, girl, hill };
 }

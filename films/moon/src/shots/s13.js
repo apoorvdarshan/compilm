@@ -20,7 +20,7 @@ export async function build(K) {
   const tree = K.D.objects.get('hill_tree'); if (tree) tree.location.x = Math.max(tree.location.x, 7.7);
   if (hill.standin) { const sky = await K.asset('sky', { set: 'hill', yaw: 0 }); if (sky.standin) K.sun({ energy: 3, dir: [0.4, 0.75, -0.5], color: '#C9D4FF' }); }
   K.key(s, '["dusk"]', [[F0, 0.8], [F1, 0.8]]);
-  const glow = track([[F0, 0.35], [E1, 0.35], [E2 + 4, 0.45], [Y0 + 10, 0.4], [Y1 + 2, 0.5], [F1, 0.7]]); // s14 opens near 0.5 and owns the big flare
+  const glow = track([[F0, 0.35], [E1, 0.35], [E2 + 4, 0.45], [Y0 + 10, 0.4], [Y1 + 2, 0.5], [F1, 0.7]]); // LOCKED by the director: s14 starts from frame 960's dusk, glow and moon colour (sky key 0.8)
   K.key(s, '["glow"]', Array.from({ length: F1 - F0 + 1 }, (_, i) => [F0 + i, glow(F0 + i)]));
 
   // ---- where the moon hangs (Blood `climb`), smoothed for the camera
@@ -80,7 +80,7 @@ export async function build(K) {
       const e = at(1.35 + 0.2 * (i % 3)); K.key(o, 'location', [[E1 - 1, at(0.72)], [E1 + 2, at(1.15 + 0.15 * (i % 3))], [E1 + 6, [e[0], e[1], e[2] - 0.35]]]); K.key(o, 'scale', [[E1 - 2, 0], [E1 - 1, 0.6], [E1 + 1, 1.2], [E1 + 6, 0]].map(([f, v]) => [f, [v, v, v]])); } }
 
   // ---- camera: creeps in on the eye, is pushed back by the yawn, then lets the moon float up out of it
-  const dist = track([[F0, 10.4], [E1 - 2, 10.0], [E2, 9.5], [Y0, 9.3], [Y0 + 12, 12.2, 'io'], [Y1 + 2, 11.4], [F1, 12.2]]);
+  const dist = track([[F0, 10.4], [E1 - 2, 10.0], [E2, 9.6], [Y0 - 3, 10.6], [Y0, 10.7], [Y0 + 12, 12.2, 'io'], [Y1 + 2, 11.4], [F1, 12.2]]);
   const up = track([[F0, 0.5], [E2, 0.55], [Y0, 0.5], [Y0 + 12, 0.35], [LF, 0.35], [F1, 0.75]]);   // aim above the centre
   const low = track([[F0, -0.6], [Y0, -0.7], [Y0 + 12, -1.7], [F1, -2.3]]);                           // camera height from the centre
   const side = track([[F0, 1.0], [Y0, 0.6], [F1, -0.4]]);
