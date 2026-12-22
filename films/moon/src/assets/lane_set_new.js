@@ -46,22 +46,24 @@ const ZONES = { s07: { y: [8, 30], ground: [0, 81] }, s09: { y: [30, 60], ground
 const SOURCES = ['src/assets/house.js', 'src/assets/shop.js', 'src/assets/props.js', 'src/assets/trees.js', 'src/kit.js'];
 function sourceHash() { let h = 7; for (const p of ['', ...SOURCES]) { let t = ''; try { t = p ? fs.read(p) : [make, slim, batch, put, pops].map(String).join() + JSON.stringify(ZONES); } catch (e) { t = 'none'; } for (let i = 0; i < t.length; i++) h = (Math.imul(h, 31) + t.charCodeAt(i)) | 0; }
   try { const b = fs.read_bytes('data/tow.bin'); for (let i = 0; i < b.length; i++) h = (Math.imul(h, 31) + b[i]) | 0; } catch (e) { h ^= 1; } return (h >>> 0).toString(36); }
-const FILE = shot => `data/lane_set_${shot || 'all'}`;
+const FILE = 'data/lane_set';
 
-// Making the lane takes a minute of JavaScript, so it is made once per shot zone and kept in data/lane_set_<shot>.blend with everything keyed.
-// data/lane_set_<shot>.json holds the hash of the sources; when they change the lane is made again and saved again, by whichever render comes first.
-// All at once: tools/bk asset lane_set --opts '{"bake":["s07","s09","s10","s11"]}' --views front --pct 5
+// Making the lane takes a minute of JavaScript, so it is made once and kept in data/lane_set.blend: one collection per shot zone, everything
+// keyed, meshes shared. data/lane_set.json holds the hash of the sources; when they change, the first render that notices makes and saves it again.
+// By hand: tools/bk asset lane_set --opts '{"bake":true}' --views front --pct 5
 export async function build(K, opts = {}) {
   const { D } = K, t0 = Date.now(), log = [], lap = n => log.push(`${n} ${((Date.now() - t0) / 1000).toFixed(2)}`), scene = K.scene();
   const shot = ZONES[opts.shot] ? opts.shot : typeof params !== 'undefined' && params && ZONES[params.name] ? params.name : '';
   if (opts.preview) { for (const n of ['sun', 'floor']) { const o = D.objects.get(n); if (o) D.objects.remove(o); } K.setGlobals({ dusk: opts.preview.dusk ?? 0.65, glow: opts.preview.glow ?? 0.7 }); }
   const hash = sourceHash(); lap('hash');
-  const store = async (sh, c) => { const f = await ba.session.save({ path: FILE(sh) + '.blend', copy: true, compress: true }); fs.write(FILE(sh) + '.json', JSON.stringify({ hash, bytes: f.bytes, objects: c.all_objects.length })); return f.bytes; };
-  if (opts.bake) { for (const sh of opts.bake) { const c = await make(K, sh, log, lap), n = await store(sh, c); lap(`${sh} saved ${Math.round(n / 1024)} KB ${c.all_objects.length} objects`); for (const o of Array.from(c.all_objects)) if (o.name.startsWith('lane_')) o.name = 'old_' + o.name; scene.collection.children.unlink(c); D.collections.remove(c); } K.problems.push('info: ' + log.join(', ')); const r = K.empty('lane_baked'); K.mesh('lane_dot', [[0, 0, 0], [1, 0, 0], [0, 0, 1]], [[0, 1, 2]], null, r); return { root: r }; }
+  const tag = shot || 'all', bakeAll = async () => { let mine = null; const cols = []; for (const sh of new Set([...Object.keys(ZONES), ...(shot ? [] : ['all'])])) { const c = await make(K, sh === 'all' ? '' : sh, log, lap); for (const o of c.all_objects) if (o.name.startsWith('lane_')) o.name = `${sh}~${o.name}`; cols.push(c); if (sh === tag) mine = c; else for (const o of c.all_objects) o.hide_viewport = false; }
+    const f = await ba.session.save({ path: FILE + '.blend', copy: true, compress: true }); fs.write(FILE + '.json', JSON.stringify({ hash, zones: cols.map(c => c.name), bytes: f.bytes })); lap(`saved ${Math.round(f.bytes / 1024)} KB`); for (const c of cols) if (c !== mine) scene.collection.children.unlink(c); return mine; };
   let col = null;
-  if (!opts.fresh && fs.exists(FILE(shot) + '.json')) try { const head = JSON.parse(fs.read(FILE(shot) + '.json')); if (head.hash === hash) { const got = D.libraries.load(FILE(shot) + '.blend', { collections: ['lane_' + (shot || 'all')] }); col = got.collections[0]; if (!col) throw Error('no collection'); scene.collection.children.link(col); lap('loaded'); } else K.problems.push('info: lane_set sources changed, making it again (slow, once)'); } catch (e) { col = null; K.problems.push('lane_set, making it again: ' + String(e.message || e).slice(0, 160)); }
-  if (!col) { col = await make(K, shot, log, lap); if (!opts.fresh) try { await store(shot, col); lap('saved'); } catch (e) { K.problems.push('lane_set not saved: ' + String(e.message || e).slice(0, 160)); } }
-  const objs = Array.from(col.all_objects), root = objs.find(o => o.name.startsWith('lane_root'));
+  if (!opts.bake && fs.exists(FILE + '.json')) try { const head = JSON.parse(fs.read(FILE + '.json')); if (head.hash !== hash) K.problems.push('info: lane_set sources changed, making it again (slow, once)'); else if (head.zones.includes('lane_' + tag)) { col = D.libraries.load(FILE + '.blend', { collections: ['lane_' + tag] }).collections[0]; if (!col) throw Error('no collection'); scene.collection.children.link(col); lap('loaded'); } } catch (e) { col = null; K.problems.push('lane_set, making it again: ' + String(e.message || e).slice(0, 160)); }
+  if (!col) col = await bakeAll();
+  if (opts.bake) K.problems.push('info: ' + log.join(', '));
+  for (const o of col.all_objects) { const k = o.name.indexOf('~'); if (k > 0) o.name = o.name.slice(k + 1); }
+  const objs = Array.from(col.all_objects), root = objs.find(o => o.name.includes('lane_root'));
 
   // puddles mirror through screen tracing; no light probe (see notes/water.md)
   if (opts.mirror !== false) { const ev = scene.eevee; ev.use_raytracing = true; ev.ray_tracing_method = 'SCREEN'; const q = ev.ray_tracing_options; q.resolution_scale = '1'; q.trace_max_roughness = 0.2; q.use_denoise = false; q.screen_trace_quality = 0.5; }
@@ -202,7 +204,7 @@ async function make(K, shot, log, lap) {
   for (const o of wild) if (o.type !== 'EMPTY') key(o, 'hide_render', [[1, 0], [673, 1], [745, 0]], 'CONSTANT');
 
   // ---- puddles ---------------------------------------------------------------------------------------------------------------
-  { const old = D.materials.get('lane_puddle'); if (old) old.name = 'old_puddle'; const m = D.materials.new('lane_puddle'); m.use_nodes = true; const nt = m.node_tree; nt.nodes.clear(); const L = (a, b) => nt.links.new(a, b), gl = node(nt, 'ShaderNodeBsdfGlossy'), e = node(nt, 'ShaderNodeEmission'), mx = node(nt, 'ShaderNodeMixShader'), out = node(nt, 'ShaderNodeOutputMaterial'); gl.inputs.get('Roughness').default_value = 0.02; gl.inputs.get('Color').default_value = [0.92, 0.94, 1, 1];
+  { const old = D.materials.get('lane_puddle'), m = old || D.materials.new('lane_puddle'); m.use_nodes = true; const nt = m.node_tree; nt.nodes.clear(); const L = (a, b) => nt.links.new(a, b), gl = node(nt, 'ShaderNodeBsdfGlossy'), e = node(nt, 'ShaderNodeEmission'), mx = node(nt, 'ShaderNodeMixShader'), out = node(nt, 'ShaderNodeOutputMaterial'); gl.inputs.get('Roughness').default_value = 0.02; gl.inputs.get('Color').default_value = [0.92, 0.94, 1, 1];
     L(K.mixRGB(nt, 'MIX', K.globalNode(nt, 'dusk'), hex('#FFB3A0'), hex('#6F86F0')), e.inputs.get('Color')); mx.inputs[0].default_value = 0.16; L(gl.outputs.get('BSDF'), mx.inputs[1]); L(e.outputs.get('Emission'), mx.inputs[2]); L(mx.outputs.get('Shader'), out.inputs.get('Surface'));
     const v = [], f = [], rimv = [], rimf = []; for (const [i, [x, y, a, b]] of [[-0.75, 1.6, 0.9, 1.1], [0.95, 5.2, 0.8, 1.7], [-1.0, 9.4, 0.75, 1.4], [0.5, 13.4, 1.2, 1.3], [-0.6, 18.4, 1.1, 1.9], [0.8, 24.5, 1.0, 2.0], [-0.9, 30.5, 0.9, 2.0], [0.75, 34.4, 1.0, 1.7], [-0.7, 38.6, 1.2, 1.6], [0.9, 42.6, 0.9, 1.9], [-0.8, 46.8, 1.1, 1.7], [0.5, 51, 1.3, 1.8], [-0.7, 56, 1.1, 2.0], [0.6, 61.5, 1.2, 2.2], [6.4, 23, 1.7, 0.9], [9.3, 25.6, 1.1, 0.7]].entries()) { const n = 40, s = v.length; const ring = k => Array.from({ length: n }, (_, j) => { const t = 2 * Math.PI * j / n, r = (1 + 0.16 * Math.sin(3 * t + i) + 0.1 * Math.sin(5 * t + 2 * i)) * k; return [x + a * r * Math.cos(t), y + b * r * Math.sin(t)]; }); const z = x > 3 ? 0.024 : 0.02; v.push(...ring(1).map(p => [...p, z])); f.push(Array.from({ length: n }, (_, j) => s + j)); const q = rimv.length; rimv.push(...ring(1.0).map(p => [...p, z - 0.002]), ...ring(1.08).map(p => [...p, z - 0.003])); for (let j = 0; j < n; j++) rimf.push([q + j, q + n + j, q + n + (j + 1) % n, q + (j + 1) % n]); }
     K.mesh('lane_puddles', v, f, m, root, false); K.mesh('lane_puddle_rims', rimv, rimf, M.joint, root, false);
@@ -250,6 +252,7 @@ async function preview(K, p, out, objs, log) {
   const [x, y, z] = p.eye || [0, -4, 1.3], d = 40, r = K.empty('lane_probe'), R = d / (35 / 36 * 2.025), c = p.side ? [x - d, y, z + (p.rise ?? 5)] : [x, y + d, z + (p.rise ?? 5)];
   K.mesh('lane_speck', [[c[0], c[1] - R / 2, c[2]], [c[0], c[1] + R / 2, c[2]], [c[0], c[1], c[2] + 1e-3]], [], null, r);
   if (p.ride !== false) { const m = await K.asset('moon', {}), w = K.blood('tow'); if (w) K.key(m.root, 'location', Array.from({ length: 216 }, (_, i) => [577 + i, Array.from(w.f32.subarray(i * w.stride + 4, i * w.stride + 7))]), 'LINEAR'); }
+  K.scene().frame_set(p.at || 612); K.bpy.context.view_layer.update(); { const l = out.list(), show = l.slice(0, 40).filter((q, i) => i % 3 === 0).map(q => `y${q.y.toFixed(0)}:${q.obs.length ? q.obs[0]['lit'].toFixed(2) : '-'}/${q.lights.length ? q.lights[0][0].energy.toFixed(0) : '-'}`); K.problems.push('info: lit at ' + (p.at || 612) + ' ' + show.join(' ')); }
   const by = {}; let tot = 0; for (const o of objs) if (o.type === 'MESH' && !o.hide_render) { const n = (o.data.loops.length - 2 * o.data.polygons.length) * (Array.from(o.modifiers).some(m => m.type === 'SOLIDIFY') ? 2 : 1), k = o.name.slice(0, 7); by[k] = (by[k] || 0) + n; tot += n; }
   K.problems.push(`info: ${objs.length} objects, ${new Set(objs.filter(o => o.type === 'MESH').map(o => o.data.name)).size} meshes, ${Math.round(tot / 1000)}k triangles; ` + Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, 14).map(([k, n]) => `${k} ${Math.round(n / 1000)}k`).join(', '), 'info: ' + log.join(', '));
   return { ...out, root: r };

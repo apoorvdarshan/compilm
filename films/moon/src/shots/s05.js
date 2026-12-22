@@ -52,7 +52,8 @@ export async function build(K) {
     for (let j = 0; j < S; j++) { const k = (j + 1) % S; df.push([0, 1 + j, 1 + k]); for (let q = 0; q < 5; q++) df.push([1 + q * S + j, 1 + (q + 1) * S + j, 1 + (q + 1) * S + k, 1 + q * S + k]); }
     hug(K.mesh('s05_dimple', disc, df, K.glowMat('#F39A84', 1, 's05_dimple'), moon.root), 0.024, 0.62);
     hug(K.mesh('s05_dimple2', disc, df, K.glowMat('#DE7A7C', 1, 's05_dimple2'), moon.root), 0.032, 0.34);
-    for (const [i, a0, span] of [[0, 0.2, 2.6], [1, 3.6, 1.7]]) { const v = [], q = []; for (let j = 0; j <= 30; j++) { const u = j / 30, a = a0 + span * u, w = 0.075 * Math.sin(Math.PI * u) ** 0.7 + 0.004; for (const d of [-w, w]) v.push([(1 + d) * Math.cos(a), (1 + d) * Math.sin(a), 0]); if (j) q.push([2 * j - 2, 2 * j - 1, 2 * j + 1, 2 * j]); }
+    const qm = Vector(NL).to_track_quat('Z', 'Y').to_matrix(), w0 = [-0.85, 0, 0.35], c0 = Math.cos(TILT), s0 = Math.sin(TILT), lw = [w0[0] * c0 - w0[2] * s0, 0, w0[0] * s0 + w0[2] * c0], on = k => lw.reduce((s, v, i) => s + v * qm[i][k], 0), mid = Math.atan2(on(1), on(0));
+    for (const [i, span, R, thick] of [[0, 2.5, 1, 0.095], [1, 1.35, 1.32, 0.06]]) { const a0 = mid - span / 2; const v = [], q = []; for (let j = 0; j <= 30; j++) { const u = j / 30, a = a0 + span * u, w = thick * Math.sin(Math.PI * u) ** 0.7 + 0.004; for (const d of [-w, w]) v.push([(R + d) * Math.cos(a), (R + d) * Math.sin(a), 0]); if (j) q.push([2 * j - 2, 2 * j - 1, 2 * j + 1, 2 * j]); }
       hug(K.mesh('s05_crease' + i, v, q, K.glowMat('#8A4470', 1, 's05_crease'), moon.root), 0.04, 0.78); } }
 
   // ---- girl, first pass alone so her hands can be sampled cheaply ------------------------------------------------------
@@ -60,15 +61,14 @@ export async function build(K) {
   const BASE = [-1.7, 0.6, 0.5], tip0 = toWorld(CL, 241), yaw = Math.atan2(tip0[1] - BASE[1], tip0[0] - BASE[0]);
   const push = f => clamp((0.6 - gap(f)) / 1.75);            // 0 pulled back .. 1 leaning in with everything she has
   const step = curve([[235, -0.1], [249, -0.2], [255, 0.12], [258, 0.18], [264, -0.12], [267, -0.14], [272, 0.34], [274, 0.32], [280, -0.3], [286, 0.62], [289, 0.68], [292, -0.35]]);
-  const SEAT = [0.2, 0.3, 0.5], HORN = [SEAT[0] - 0.11, SEAT[1] - 0.45, 0.5], TURN = curve([[293, 1], [305, 1], [309, 0], [318, 0]]);  // scooter; where she stands to reach its horn
+  const SEAT = [0.2, 0.3, 0.5], HORN = [SEAT[0] - 0.22, SEAT[1] - 0.45, 0.5], TURN = curve([[293, 1], [304, 1], [307, 0], [318, 0]]);  // scooter; where she stands to reach its horn
   const gp = f => f < CUT ? [BASE[0] + Math.cos(yaw) * step(f), BASE[1] + Math.sin(yaw) * step(f), BASE[2] + 0.05 * Math.abs(Math.sin((f - 280) * 0.6)) * (f > 280 && f < 286 ? 1 : 0)] : HORN;
   K.key(girl.root, 'location', frames.map(f => [f, gp(f)]), 'LINEAR');
-  K.key(girl.root, 'rotation_euler', frames.map(f => [f, [0, 0, f < CUT ? yaw : lerp(-0.15, 0.99, TURN(f))]]), 'LINEAR');
+  K.key(girl.root, 'rotation_euler', frames.map(f => [f, [0, 0, f < CUT ? yaw : lerp(-0.25, 0.28, TURN(f))]]), 'LINEAR');
   for (let f = F0; f < CUT; f += 3) call(girl, 'pose', f, 'prod', push(f));
   call(girl, 'pose', CUT - 1, 'prod', push(CUT - 1));
-  for (const [f, a] of [[CUT, 0], [295, 0.05], [297, 1], [300, 0.5], [302, 0.05], [304, 1]]) call(girl, 'pose', f, 'honk', a);
-  for (const f of [309, 318]) call(girl, 'pose', f, 'stand', f === 309 ? 0.5 : 0.35);
-  for (const [f, y, p] of [[235, 0, 0.15], [284, 0, 0.1], [292, 0, 0.1], [293, 0.35, 0.3], [304, 0.35, 0.3], [309, -1.25, 0.05], [318, -1.3, 0.05]]) call(girl, 'look', f, y, p);
+  for (const [f, a] of [[CUT, 0], [295, 0.05], [297, 1], [300, 0.5], [302, 0.05], [304, 1], [307, 0.3], [312, 0.12], [318, 0.12]]) call(girl, 'pose', f, 'honk', a);
+  for (const [f, y, p] of [[235, 0, 0.15], [284, 0, 0.1], [292, 0, 0.1], [293, 0.75, 0.3], [304, 0.7, 0.3], [307, -1.2, 0], [318, -1.28, -0.03]]) call(girl, 'look', f, y, p);
 
   // ---- bamboo pole ----------------------------------------------------------------------------------------------------
   const L = 6.9, HAND = []; const sock = girl.sockets && girl.sockets.handR;
@@ -104,35 +104,37 @@ export async function build(K) {
   frog.root.rotation_euler = [0.08, 0.12, -38 * Math.PI / 180]; call(frog, 'blink', 306);
   const set = await K.asset('paddy_set', { shot: 's05' });
   if (set.standin) await field(K);
-  await light(K, set, { moon, girl, scooter, frog, frames, CUT, M, girlAt: [BASE, HORN], seat: SEAT });
+  await light(K, set, { moon, girl, scooter, frog, pole, frames, CUT, M, girlAt: [BASE, HORN], seat: SEAT });
 
   // ---- comic marks ------------------------------------------------------------------------------------------------------
-  const strokes = (name, at, dir, up, n, spread, r0, r1, w, color, pops) => { // flat tapered strokes fanned around dir in the plane (dir, up)
-    const root = K.empty(name); root.location = at; const v = [], fa = [], d = Vector(dir).normalized(), u = Vector(up).normalized();
-    for (let i = 0; i < n; i++) { const a = n > 1 ? (i / (n - 1) - 0.5) * spread : 0, e = d.mul(Math.cos(a)).add(u.mul(Math.sin(a))), s = d.mul(-Math.sin(a)).add(u.mul(Math.cos(a))), o = v.length, long = i % 2 ? 0.82 : 1;
-      for (const [r, k] of [[r0, 0.35], [lerp(r0, r1 * long, 0.75), 1], [r1 * long, 0.55]]) for (const g of [1, -1]) v.push(e.mul(r).add(s.mul(g * k * w)).toArray()); fa.push([o, o + 1, o + 3, o + 2], [o + 2, o + 3, o + 5, o + 4]); }
-    const m = K.mesh(name + '_m', v, fa, K.glowMat(color, 1.0, name + '_c'), root, false); K.ink(m, 0.02);
+  const strokes = (name, at, dir, up, n, spread, r0, r1, w, color, pops) => { // flat tapered strokes fanned around dir, with a plum outline just behind
+    const root = K.empty(name); root.location = at; const d = Vector(dir).normalized(), u = Vector(up).normalized();
+    for (const [tag, fat, back, mat] of [['', 0, 0, K.glowMat(color, 1.0, name + '_c')], ['_o', 0.024, 0.03, K.glowMat('#5A2F5E', 1, 'moon_line')]]) { const v = [], fa = [];
+      for (let i = 0; i < n; i++) { const a = n > 1 ? (i / (n - 1) - 0.5) * spread : 0, e = d.mul(Math.cos(a)).add(u.mul(Math.sin(a))), s = d.mul(-Math.sin(a)).add(u.mul(Math.cos(a))), o = v.length, top = r1 * (i % 2 ? 0.82 : 1);
+        for (const [q, k] of [[r0 - fat, 0.35], [lerp(r0, top, 0.75), 1], [top + fat, 0.55]]) for (const g of [1, -1]) { const p = e.mul(q).add(s.mul(g * (k * w + fat))).toArray(); v.push([p[0], p[1] + back, p[2]]); } fa.push([o, o + 1, o + 3, o + 2], [o + 2, o + 3, o + 5, o + 4]); }
+      K.mesh(name + '_m' + tag, v, fa, mat, root, false).visible_shadow = false; }
     const rows = [[F0, [0.001, 0.001, 0.001]]]; for (const [f, s] of pops) rows.push([f - 1, [0.001, 0.001, 0.001]], [f + 1, [s, s, s]], [f + 3, [s * 1.18, s * 1.18, s * 1.18]], [f + 5, [0.001, 0.001, 0.001]]); K.key(root, 'scale', rows, 'LINEAR'); return root; };
-  strokes('s05_honk', [SEAT[0] + 0.42, SEAT[1] - 0.3, 1.52], [0.8, 0, 0.6], [-0.6, 0, 0.8], 5, 1.5, 0.28, 0.8, 0.06, '#FFF6C8', [[HONK[0], 1], [HONK[1], 1.35]]);
+  strokes('s05_honk', [SEAT[0] + 0.42, SEAT[1] - 0.3, 1.52], [0.8, 0, 0.6], [-0.6, 0, 0.8], 5, 1.7, 0.3, 0.78, 0.062, '#FFFDF2', [[HONK[0], 0.85], [HONK[1], 1.15]]);
 
   // prods 2 and 3 land: strokes round the dent; the pole hits the pond: a small crown of drops
-  const hitAt = toWorld(CL.map((v, i) => v + NL[i] * 0.35), 270);
-  strokes('s05_hit', hitAt, [0, 0, 1], [1, 0, 0], 7, 5.2, 0.62, 1.12, 0.055, '#FFFFFF', [[PROD[1], 0.8], [PROD[2], 1.25]]);
+  const eye = [-0.8, -5.35, 3.98], front = (p, m) => { const d = p.map((v, i) => eye[i] - v), l = Math.hypot(...d); return p.map((v, i) => v + d[i] / l * m); };
+  const hit = strokes('s05_hit', [0, 0, 0], [-0.8, 0, 0.6], [0.6, 0, 0.8], 5, 2.7, 0.85, 1.32, 0.06, '#FFFFFF', [[PROD[1], 0.75], [PROD[2] + 1, 1.05]]);
+  K.key(hit, 'location', frames.map(f => { const n = toWorld(CL, f), c = toWorld([0, 0, 0], f), g = -dent(f); return [f, front(n.map((v, i) => v + (v - c[i]) / 3.03 * g), 1.3 + dent(f))]; }), 'LINEAR');
   const wet = K.toon(['#FFFFFF', '#A9C8F5'], { name: 's05_drop', rim: 0 });
   for (let i = 0; i < 11; i++) { const q = i / 10, d = K.sphere(`s05_drop${i}`, 0.09 + 0.05 * ((i * 7) % 3), wet, null, 12, 8), x0 = lerp(-2.4, -4.6, q), y0 = lerp(2.9, 6.2, q), vz = 0.2 + 0.05 * ((i * 5) % 4), vx = (i % 2 ? 1 : -1) * 0.035;
     K.key(d, 'location', frames.map(f => { const s = Math.max(0, f - 308.5); return [f, [x0 + vx * s, y0, -0.3 + (s > 0 ? 0.3 : 0) + vz * s - 0.0165 * s * s]]; }), 'LINEAR'); }
 
   // Birds: everything in the valley reacts to the horn except the moon.
-  const bm = K.toon(['#FFF4EA', '#9A83C8'], { name: 's05_bird', rim: 0 });
-  for (let i = 0; i < 7; i++) { const h = k => { const x = Math.sin((i + 1) * 127.1 + k * 311.7) * 43758.5453; return x - Math.floor(x); }, side = i % 2 ? 1 : -1, r = K.empty(`s05_bird${i}`), S = 0.55 + 0.25 * h(1);
+  const bm = K.toon(['#FFFFFF', '#E9D3F7'], { name: 's05_bird', rim: 0, glow: 0.05, nightTint: 0 });
+  for (let i = 0; i < 7; i++) { const h = k => { const x = Math.sin((i + 1) * 127.1 + k * 311.7) * 43758.5453; return x - Math.floor(x); }, side = i % 2 ? 1 : -1, r = K.empty(`s05_bird${i}`), S = 0.8 + 0.3 * h(1);
     K.sphere(`s05_birdb${i}`, 0.2, bm, r, 12, 8, [1.7, 0.75, 0.75]); const wings = [1, -1].map(s => { const w = K.mesh(`s05_birdw${i}${s}`, [[0.18, 0, 0], [-0.16, 0, 0], [-0.2, s * 0.5, 0.05], [-0.02, s * 0.85, 0], [0.16, s * 0.42, 0.05]], [[0, 1, 2, 3, 4]], bm, r, false); return [w, s]; });
     for (const [w, s] of wings) K.key(w, 'rotation_euler', frames.map(f => [f, [s * (0.25 + 0.95 * Math.sin((f + i * 1.7) * 1.55)), 0, 0]]), 'LINEAR');
-    const go = 297 + Math.floor(h(2) * 4), x0 = side * (3.3 + 1.6 * h(3)), y0 = 11 + 5 * h(4), vx = side * (0.08 + 0.09 * h(5)), vz = 0.3 + 0.14 * h(6);
-    K.key(r, 'location', frames.map(f => { const t = Math.max(0, f - go); return [f, [x0 + vx * t, y0 + 0.05 * t, -0.6 + vz * t + 0.07 * Math.sin(f * 1.55 + i)]]; }), 'LINEAR'); r.rotation_euler = [0, -0.5, side > 0 ? 0.3 : Math.PI - 0.3]; r.scale = [S, S, S]; }
+    const go = 296 + Math.floor(h(2) * 3), x0 = side * (3.3 + 1.6 * h(3)), y0 = 11 + 5 * h(4), vx = side * (0.08 + 0.09 * h(5)), vz = 0.4 + 0.16 * h(6);
+    K.key(r, 'location', frames.map(f => { const t = Math.max(0, f - go); return [f, [x0 + vx * t, y0 + 0.05 * t, -0.9 + vz * t + 0.07 * Math.sin(f * 1.55 + i)]]; }), 'LINEAR'); r.rotation_euler = [0, -0.5, side > 0 ? 0.3 : Math.PI - 0.3]; r.scale = [S, S, S]; }
 
   // ---- camera, baked per frame so the cut stays a cut ---------------------------------------------------------------------
   const rows = frames.map(f => { if (f < CUT) { const t = ease((f - 238) / 58), hit = PROD.reduce((s, a, i) => s + jelly(f, a + 1, 0.02 + 0.022 * i, 0.4, 2.1), 0); return [f, [lerp(-0.75, -0.85, t), lerp(-5.6, -5.1, t), lerp(4.1, 3.85, t)], [lerp(-0.5, -0.55, t), 6, lerp(1.35, 1.4, t) + hit * 3], lerp(31, 32, t)]; }
-    const t = (f - CUT) / 25; return [f, [0.15, -12 + 0.5 * t, 5.2 - 0.12 * t], [0.0, 5, 1.45], 47]; });
+    const t = (f - CUT) / 25; return [f, [0.15, -12 + 0.6 * t, 5.2 - 0.12 * t], [0.0, 5, 1.85], 48]; });
   K.cameraMove(rows, 'LINEAR');
   if (set.water?.mirror) { try { set.water.mirror([moon, frog]); } catch (e) { K.problems.push('mirror: ' + e.message); } }
 }
@@ -146,9 +148,9 @@ async function light(K, set, o) {
     if (Array.isArray(loc[0])) K.key(l, 'location', o.frames.map(f => [f, loc[f < o.CUT ? 0 : 1]]), 'LINEAR');
     const c = D.collections.new(name + '_on'), walk = q => { c.objects.link(q); for (const k of q.children) walk(k); }; roots.forEach(walk); l.light_linking.receiver_collection = c; return l; };
   const big = ([x, y, z]) => { const a = [(x + 0.1) / S, (y - 18) / S, (z - 3.1) / S], c = Math.cos(TIP), s = Math.sin(TIP); return [M[0] + a[0], M[1] + a[1] * c - a[2] * s, M[2] + a[1] * s + a[2] * c]; }, E = e => e / (S * S);
-  const mo = [o.moon.root], her = [o.girl.root, o.scooter.root], fr = [o.frog.root], add = (p, d) => p.map((v, i) => v + d[i]), mid = (a, b) => a.map((v, i) => (v + b[i]) / 2);
+  const mo = [o.moon.root], her = [o.girl.root, o.scooter.root, o.pole], fr = [o.frog.root], add = (p, d) => p.map((v, i) => v + d[i]), mid = (a, b) => a.map((v, i) => (v + b[i]) / 2);
   lampAt('s05_form', big([8, 26.3, 10.2]), E(13000), '#FFC45A', mo); lampAt('s05_gold', big([-1.5, 29.3, 9.8]), E(70000), '#FFA41E', mo); lampAt('s05_lilac', big([-9, 8, -5]), E(12500), '#2000FF', mo);
-  lampAt('s05_kick', o.girlAt.map(g => add(mid(g, o.seat), [3.16, -4.4, 2.55])), 300, '#FFD0B0', her); lampAt('s05_edge', o.girlAt.map(g => add(g, [0.8, 2.2, 2.45])), 3200, '#FFAE3A', [o.girl.root]); lampAt('s05_edgeS', add(o.seat, [0.52, 2.55, 2.25]), 1500, '#FFAE3A', [o.scooter.root]);
+  lampAt('s05_kick', o.girlAt.map(g => add(mid(g, o.seat), [3.16, -4.4, 2.55])), 300, '#FFD0B0', her); lampAt('s05_edge', o.girlAt.map(g => add(g, [0.8, 2.2, 2.45])), 3200, '#FFAE3A', [o.girl.root, o.pole]); lampAt('s05_edgeS', add(o.seat, [0.52, 2.55, 2.25]), 1500, '#FFAE3A', [o.scooter.root]);
   const F = add(M, [0.75, -0.55, 2.86]); lampAt('s05_frog', add(F, [2.85, -3.6, 2.3]), 1250, '#FFE0A0', fr); lampAt('s05_frogEdge', add(F, [0.95, 2.8, 2.1]), 3600, '#FFAE3A', fr);
 }
 function bpyUpdate(K) { K.bpy.context.view_layer.update(); }

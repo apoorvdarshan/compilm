@@ -498,7 +498,7 @@ pub fn effects(mut b: Bus) {
     squeal(mut b, 36.30, 0.15, 660.0, 850.0, 900.0, 0.22, 0.25, 0.03, 0.12, 44)
     squeal(mut b, 36.80, 0.17, 2100.0, 2600.0, 2050.0, 0.16, 0.12, 0.0, 0.18, 45)
     // s16: far above, a wheel still turning, and one small meep
-    ticking(mut b, 47.1, 1.55, 15.0, 4.0, 0.10, -0.12, 0.12, 0.5)
+    ticking(mut b, 47.1, 1.55, 15.0, 4.0, 0.316, -0.12, 0.12, 0.5)
     // s17, last_meep: the s05 meep again, but tiny and high in the sky, bouncing off the hills
     horn(mut b, 50.8, 0.15, 523.25, 0.0, 0.17, 0.08, 0.30, 3000.0)
     horn(mut b, 51.09, 0.15, 523.25, 0.0, 0.055, -0.45, 0.45, 1900.0)

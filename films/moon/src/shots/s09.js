@@ -63,9 +63,9 @@ export async function build(K) {
   const puff = K.toon(['#FFF6E6', '#F3C9E4'], { name: 's09_puff', soft: 0.12, at: 0.2, nightTint: 0.2 }), tile = K.toon('tile');
   // touchdown is a couple of frames after the cue; the third one lands square across the lane and hits both sides
   HITS.flatMap(h => { const m = T[h + 2], sx = Math.sign(m[4]) || 1; return Math.abs(m[4]) < 0.9 ? [[h + 1, 1], [h + 1, -1]] : [[h + 1, sx]]; }).forEach(([h, sx], k) => {
-    const m = T[h + 1], cx = sx * 3.1, cy = m[5] - 0.8, cz = 5.7;
+    const m = T[h + 1], cx = sx * 2.7, cy = m[5] - 2.6, cz = 5.5; // on the lane side of the eave, where the lens sees it
     // puffs squirt outwards along the eaves, never across the moon's face
-    for (let i = 0; i < 9; i++) { const u = i / 8 - 0.5, r0 = 0.24 + 0.26 * rnd(i + k * 20), p = K.sphere(`s09_puff${k}_${i}`, r0, puff, null, 20, 12), out = sx * (0.5 + 0.9 * rnd(i * 3 + k)), dy = 1.4 + 4.6 * u, up = 0.25 * rnd(i + 7); K.ink(p, 0.018); p.visible_shadow = false;
+    for (let i = 0; i < 9; i++) { const u = i / 8 - 0.5, r0 = 0.24 + 0.26 * rnd(i + k * 20), p = K.sphere(`s09_puff${k}_${i}`, r0, puff, null, 20, 12), out = sx * (0.7 * rnd(i * 3 + k) - 0.35), dy = 1.4 + 4.6 * u, up = 0.25 * rnd(i + 7); K.ink(p, 0.018); p.visible_shadow = false;
       K.key(p, 'location', [[h, [cx, cy + 1.4, cz]], [h + 5, [cx + out * 0.7, cy + dy, cz + 0.1 + up]], [h + 14, [cx + out * 1.2, cy + dy * 1.3, cz + 0.5 + up * 2]]]);
       K.key(p, 'scale', [[h - 1, [0, 0, 0]], [h + 3, [1.3, 1.3, 1.1]], [h + 7, [1, 1, 1]], [h + 14, [0, 0, 0]]]); K.key(p, 'hide_render', [[A - 1, 1], [h - 1, 0], [h + 14, 1]], 'CONSTANT'); }
     for (let i = 0; i < 12; i++) { const q = K.box(`s09_tile${k}_${i}`, 0.34, 0.42, 0.07, tile, null, 0.02), s = i + k * 40, vx = -sx * (0.02 + 0.11 * rnd(s)) , vy = -0.03 - 0.12 * rnd(s + 9), vz = 0.2 + 0.18 * rnd(s + 5), L = [], R = [];

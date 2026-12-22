@@ -15,8 +15,8 @@ export async function build(K) {
 
   // ---- moon. rows: frame, x, y, z, tilt back (deg), roll (deg), squash
   const moon = await K.asset('moon', { bubble: 'manual', breathe: true }), m = moon.root, z0 = f => 1.7 + 0.05 * (2.4 * fill(f) - 1.2);
-  const M = [[A, 0, 9, z0(A), 0, 75, 1], [313, 0, 9, z0(313), 0, 75, 1], [R0, 0, 9, z0(R0), 0, 75, 1], [HEAVE, 0.42, 9.05, 1.42, 7, 90, 0.85], [TOP, -0.25, 9, 2.5, -8, 36, 1.1], [TOP + 4, -0.5, 8.95, 2.42, -22, 14, 1.07],
-    [FLOP, -0.5, 8.9, 1.4, -44, -15, 0.8], [FLOP + 5, -0.12, 9, 1.95, -36, 7, 1.08], [R1 + 3, 0.05, 9, 1.62, -43, -4, 0.96], [R1 + 8, 0, 9, 1.72, -42, 1, 1.01],
+  const M = [[A, 0, 9, z0(A), 0, 75, 1], [313, 0, 9, z0(313), 0, 75, 1], [R0, 0, 9, z0(R0), 0, 75, 1], [HEAVE, 0.42, 9.05, 1.42, 7, 90, 0.85], [TOP, 0.05, 9, 2.5, -8, 36, 1.1], [TOP + 4, -0.05, 8.95, 2.42, -22, 14, 1.07],
+    [FLOP, -0.12, 8.9, 1.4, -44, -15, 0.8], [FLOP + 5, 0.08, 9, 1.95, -36, 7, 1.08], [R1 + 3, 0.05, 9, 1.62, -43, -4, 0.96], [R1 + 8, 0, 9, 1.72, -42, 1, 1.01],
     [B - 7, 0, 9, 1.7, -41, 3, 1], [B - 1, 0, 9, 1.74, -39, 0, 1.03], [B + 6, 0, 9, 1.64, -44, -4, 0.95], [B + 12, 0, 9, 1.72, -41, 4, 1.02], [B + 19, 0, 9, 1.67, -42, -4, 0.98], [B + 26, 0, 9, 1.71, -42, 3, 1.01], [B + 34, 0, 9, 1.68, -42, 0, 0.99], [Z, 0, 9, 1.71, -42, 1, 1.01]];
   K.key(m, 'location', M.map(r => [r[0], [r[1], r[2], r[3]]])); K.key(m, 'rotation_euler', M.map(r => [r[0], [deg(r[4]), deg(r[5]), 0]])); for (const r of M) call(moon, 'squash', r[0], r[6], deg(r[5]));
   const F = (f, v) => call(moon, 'face', f, { lidL: 1, lidR: 1, mouth: 0.05, smile: 0, puff: 0.15, brow: 0, blush: 0.8, ...v });
@@ -24,8 +24,8 @@ export async function build(K) {
   F(FLOP, { mouth: 0.6, brow: 0.7, smile: -0.2 }); F(FLOP + 5, { mouth: 0, brow: -1, smile: -1, puff: 1 }); F(R1 + 1, { mouth: 0.25, brow: -1, smile: -1, puff: 0.5 }); F(R1 + 4, { mouth: 0, brow: -1, smile: -1, puff: 1 }); // grumble grumble
   F(R1 + 7, { mouth: 0.22, brow: -1, smile: -1, puff: 0.5 }); F(B - 5, { mouth: 0, brow: -1, smile: -1, puff: 0.9 }); F(B, { mouth: 0, brow: -0.8, smile: -0.6, puff: 0.8 });
   F(B + 10, { mouth: 0, brow: 0.3, smile: 0.6, puff: 0.5, blush: 1 }); F(B + 17, { mouth: 0, brow: 0.6, smile: 1, puff: 0.6, blush: 1 }); F(B + 27, { mouth: 0.12, brow: 0.3, smile: 0.9, puff: 0.25, blush: 1 }); F(Z, { mouth: 0.03, brow: 0.3, smile: 1, puff: 0.5, blush: 1 });
-  for (const [f, v] of [[A, 0.8], [R0, 0.86], [HEAVE - 2, 1.2], [HEAVE - 1, 0.001], [B + 24, 0.001], [Z - 6, 0.5], [Z, 0.45]]) call(moon, 'bubble', f, v);
-  if (set.water) for (const [f, x, a] of [[A, 0, 1], [R0, 0, 1], [HEAVE, 0.42, 1], [FLOP, -0.5, 1], [B - 8, 0, 1], [B + 2, 0, 0], [Z, 0, 0]]) call(set.water, 'contact', f, x, 9, 2.47, a);
+  for (const [f, v] of [[A, 0.8], [R0, 0.86], [HEAVE - 2, 1.2], [HEAVE - 1, 0.001], [Z, 0.001]]) call(moon, 'bubble', f, v);
+  if (set.water) for (const [f, x, a] of [[A, 0, 1], [R0, 0, 1], [HEAVE, 0.42, 1], [FLOP, -0.12, 1], [B - 8, 0, 1], [B + 2, 0, 0], [Z, 0, 0]]) call(set.water, 'contact', f, x, 9, 2.47, a);
 
   // ---- blanket: agent 25's own gag plays on CUES.blanket (failed tug 14.9, yank 15.4, over the mouth 15.8, settles 16.4).
   // Its hem stands proud of the water while it waits, so it stays sunk until the first tug.
@@ -34,7 +34,7 @@ export async function build(K) {
 
   // ---- frog: stays on top the whole way, hangs in the air for a beat when the moon drops away, lands without comment
   const frog = await K.asset('frog'), fg = frog.root; fg.rotation_euler = [0.1, 0, 0.1];
-  K.key(fg, 'location', [[A, [0, 8.55, z0(A) + 2.93]], [R0, [0, 8.55, z0(R0) + 2.93]], [HEAVE, [0.3, 8.6, 4.0]], [TOP, [-0.2, 8.75, 5.72]], [TOP + 5, [-0.25, 8.85, 6.25]], [FLOP + 1, [-0.2, 8.95, 5.95]], [FLOP + 6, [-0.1, 9, 5.02]], [R1 + 3, [0, 8.8, 4.4]], [R1 + 8, [0, 8.62, 4.6]], [B - 1, [0, 8.62, 4.68]], [B + 6, [0, 8.62, 4.38]], [B + 12, [0, 8.62, 4.64]], [B + 19, [0, 8.62, 4.48]], [B + 26, [0, 8.62, 4.6]], [Z, [0, 8.62, 4.58]]]);
+  K.key(fg, 'location', [[A, [0, 8.55, z0(A) + 2.93]], [R0, [0, 8.55, z0(R0) + 2.93]], [HEAVE, [0.3, 8.6, 4.0]], [TOP, [0.08, 8.75, 5.72]], [TOP + 5, [0.05, 8.85, 6.25]], [FLOP + 1, [0.05, 8.95, 5.95]], [FLOP + 6, [0.05, 8.9, 5.02]], [R1 + 3, [0, 8.8, 4.4]], [R1 + 8, [0, 8.62, 4.6]], [B - 1, [0, 8.62, 4.68]], [B + 6, [0, 8.62, 4.38]], [B + 12, [0, 8.62, 4.64]], [B + 19, [0, 8.62, 4.48]], [B + 26, [0, 8.62, 4.6]], [Z, [0, 8.62, 4.58]]]);
   for (const [f, s] of [[A, 1], [HEAVE, 0.85], [TOP + 3, 1.2], [FLOP + 5, 1.15], [FLOP + 8, 0.72], [R1 + 5, 1.06], [R1 + 9, 1]]) call(frog, 'squash', f, s);
   call(frog, 'blink', R1 + 12); call(frog, 'blink', B + 24);
 
@@ -47,36 +47,36 @@ export async function build(K) {
   for (const [f, y, p] of [[A, -1.3, 0.05], [R0 + 1, -1.3, 0.05], [R0 + 6, 1.1, 0.25], [R0 + 12, 0.15, 0.4], [TOP + 4, 0.1, 0.5], [FLOP + 2, 0.1, 0.2], [B, 0.05, 0.2], [Z, 0.05, 0.1]]) call(girl, 'look', f, y, p);
 
   // ---- splash: a crown of water that stands up and falls, small fast drops, foam rings where it lands
-  const wet = [], drop = K.toon(['#EAFAFF', '#6FB4EA'], { name: 's06_drop', at: 0.26, rim: 0.5, rimColor: '#FFFFFF', nightTint: 0.2 }), aqua = K.toon(['#8FDDF2', '#5FA6E8'], { name: 's06_crown', at: 0.26, rim: 0, nightTint: 0.2 }), lip = K.glowMat('#FFF1E6', 1, 's06_lip');
+  const wet = [], drop = K.toon(['#EAFAFF', '#6FB4EA'], { name: 's06_drop', at: 0.26, rim: 0.5, rimColor: '#FFFFFF', nightTint: 0.2 }), foot = K.toon(['#D9F6FA', '#A9D6F5'], { name: 's06_crownfoot', at: 0.26, rim: 0, nightTint: 0.2 }), aqua = K.toon(['#8FDDF2', '#6FB6EE'], { name: 's06_crown', at: 0.26, rim: 0, nightTint: 0.2 }), lip = K.glowMat('#FFF1E6', 1, 's06_lip');
   const burst = (tag, n, f0, c, vh, vz, s0) => { for (let i = 0; i < n; i++) {
     const a = deg(165 + 210 * (i + 0.5) / n + 16 * (rnd(i + n) - 0.5)), h = vh * (0.4 + 1.0 * rnd(i * 3 + n)), v = vz * (0.45 + 0.8 * rnd(i * 5 + 1)), s = s0 * (0.35 + 1.15 * rnd(i * 7 + 2) ** 2.2);
     const ob = K.sphere(`s06_${tag}_${i}`, 1, drop, null, 14, 9), t1 = 2 * v / 9.8 * 24, rows = [], size = [], N = 7; K.ink(ob, 0.07); wet.push(ob);
     for (let k = 0; k <= N; k++) { const u = k / N, t = u * t1 / 24, w = s * Math.sin(Math.PI * Math.min(1, 0.12 + u * 0.86)) ** 0.6, st = 1 + 0.6 * Math.abs(1 - 2 * u);
       rows.push([f0 + u * t1, [c[0] + Math.cos(a) * (3 + h * t), c[1] + Math.sin(a) * (3 + h * t), 0.05 + v * t - 4.9 * t * t]]); size.push([f0 + u * t1, [w / st ** 0.5, w / st ** 0.5, w * st]]); }
     K.key(ob, 'location', rows, 'LINEAR'); K.key(ob, 'scale', [[f0 - 1, [0, 0, 0]], ...size, [f0 + t1 + 1, [0, 0, 0]]], 'LINEAR'); } };
-  burst('heave', 12, HEAVE - 2, [0.4, 9, 0], 1.4, 4.4, 0.12); burst('flop', 40, FLOP, [-0.4, 9, 0], 2.6, 8.2, 0.2);
+  burst('heave', 12, HEAVE - 2, [0.4, 9, 0], 1.4, 4.4, 0.12); burst('flop', 40, FLOP, [-0.1, 9, 0], 2.6, 8.2, 0.2);
   const crown = (tag, f0, c, H, grow, len, seed) => { const n = 168, lv = 7, v = [], q = [], top = []; for (let j = 0; j < n; j++) { const a = TAU * j / n, t = a + 0.18 * Math.sin(3 * a + seed), s = Math.abs(Math.cos(t * 9.5 + seed)); top.push(0.42 + 0.58 * s ** 0.7 * (0.62 + 0.38 * Math.sin(a * 4 + seed * 2))); }
     for (let k = 0; k <= lv; k++) { const u = k === lv ? 1 : k / lv * 1.0; for (let j = 0; j < n; j++) { const a = TAU * j / n, r = 1 + 0.2 * (u * top[j]) ** 1.6; v.push([Math.cos(a) * r, Math.sin(a) * r, u * top[j]]); } }
     for (let k = 0; k < lv; k++) for (let j = 0; j < n; j++) { const b = (j + 1) % n; q.push([k * n + j, k * n + b, (k + 1) * n + b, (k + 1) * n + j]); }
-    const ob = K.mesh(`s06_crown_${tag}`, v, q, aqua); ob.data.materials.append(lip); wet.push(ob); ob.data.polygons.foreach_set('material_index', q.map((_, i) => i >= n * (lv - 1) ? 1 : 0)); ob.location = [c[0], c[1], -0.05]; ob.visible_shadow = false;
+    const ob = K.mesh(`s06_crown_${tag}`, v, q, aqua); ob.data.materials.append(lip); ob.data.materials.append(foot); wet.push(ob); ob.data.polygons.foreach_set('material_index', q.map((_, i) => i >= n * (lv - 1) ? 1 : Math.floor(i / n) < 1 + 2.2 * Math.abs(Math.sin((i % n) * TAU / n * 6 + seed)) ? 2 : 0)); ob.location = [c[0], c[1], -0.05]; ob.visible_shadow = false;
     const S = u => { const r = 2.72 + grow * u ** 0.7; return [r, r, Math.max(0.001, H * Math.sin(Math.PI * u ** 0.62))]; }, rows = [[f0 - 1, [0, 0, 0]]]; for (let k = 0; k <= 10; k++) rows.push([f0 + len * k / 10, S(k / 10)]); rows.push([f0 + len + 1, [0, 0, 0]]); K.key(ob, 'scale', rows, 'LINEAR'); };
-  crown('heave', HEAVE - 4, [0.4, 9], 0.55, 0.7, 13, 1.3); crown('flop', FLOP - 2, [-0.4, 9], 1.9, 1.5, 17, 0.4);
+  crown('heave', HEAVE - 4, [0.4, 9], 0.55, 0.7, 13, 1.3); crown('flop', FLOP - 2, [-0.1, 9], 1.9, 1.5, 17, 0.4);
   const foam = K.glowMat('#FFF6F0', 1, 's06_foam');
   const ring = (i, f0, c, r0, r1, len, w) => { const v = [], q = [], n = 96; for (let j = 0; j < n; j++) { const a = TAU * j / n, k = 1 + 0.02 * Math.sin(a * 5 + i * 2), th = w * (0.6 + 0.4 * Math.sin(a * 3 + i)); v.push([Math.cos(a) * k, Math.sin(a) * k, 0], [Math.cos(a) * (k - th), Math.sin(a) * (k - th), 0]); }
     for (let j = 0; j < n; j++) { const b = (j + 1) % n; q.push([2 * j, 2 * b, 2 * b + 1, 2 * j + 1]); } const ob = K.mesh(`s06_ring_${i}`, v, q, foam); ob.location = [c[0], c[1], 0.05 + 0.004 * i]; ob.visible_shadow = false;
     const mid = r0 + (r1 - r0) * 0.7; K.key(ob, 'scale', [[f0 - 1, [0, 0, 0]], [f0, [r0, r0, 1]], [f0 + len * 0.45, [mid, mid, 1]], [f0 + len, [r1, r1, 1]], [f0 + len + 1, [0, 0, 0]]], 'LINEAR'); };
-  ring(0, HEAVE, [0.4, 9], 2.6, 4.6, 22, 0.02); ring(1, FLOP, [-0.4, 9], 2.7, 6.2, 22, 0.045); ring(2, FLOP + 6, [-0.1, 9], 2.7, 5.6, 18, 0.028);
+  ring(0, HEAVE, [0.4, 9], 2.6, 4.6, 22, 0.02); ring(1, FLOP, [-0.1, 9], 2.7, 6.2, 22, 0.045); ring(2, FLOP + 6, [-0.1, 9], 2.7, 5.6, 18, 0.028);
 
   // ---- light: the hero's (s03), scaled from its moon (1.4 times bigger, at y 18) to this one at (0, 9, 1.7): distances / 1.4, energies / 1.96.
   // Sun behind the moon, our side in rose shade, gold on the top edge.
   const sky = set.sky; if (sky?.front) { sky.front.data.driver_remove('energy'); sky.front.data.energy = 0.14; }
-  const amb = Array.from(K.scene().world.node_tree.nodes).find(n => n.bl_idname === 'ShaderNodeBackground'); if (amb) amb.inputs.get('Strength').default_value = 0.55;
+  const amb = Array.from(K.scene().world.node_tree.nodes).find(n => n.bl_idname === 'ShaderNodeBackground'); if (amb) amb.inputs.get('Strength').default_value = 0.5;
   const lampAt = (name, loc, energy, color, roots) => { const l = K.lamp(name, loc, { energy, color, size: 1 }); l.data.use_shadow = false; l.data.specular_factor = 0;
     const c = K.D.collections.new(name + '_on'), walk = o => { c.objects.link(o); for (const k of o.children) walk(k); }; roots.forEach(walk); l.light_linking.receiver_collection = c; return l; };
-  lampAt('s06_form', [5.79, 14.93, 6.77], 6630, '#FFC45A', [m]); lampAt('s06_gold', [-1, 17.07, 6.49], 35700, '#FFA41E', [m]); lampAt('s06_lilac', [-6.36, 1.86, -4.09], 6380, '#2000FF', [m]);
+  lampAt('s06_form', [5.79, 14.93, 6.77], 4600, '#FFC45A', [m]); lampAt('s06_gold', [-1, 17.07, 6.49], 35700, '#FFA41E', [m]); lampAt('s06_lilac', [-6.36, 1.86, -4.09], 6380, '#2000FF', [m]);
   lampAt('s06_kick', [2.1, -5.1, 3.05], 300, '#FFD0B0', [g, sc.root]); lampAt('s06_edge', [0.85, 1.9, 2.95], 3200, '#FFAE3A', [g]); lampAt('s06_edgeS', [0.72, 2.85, 2.75], 1500, '#FFAE3A', [sc.root]);
   lampAt('s06_frog', [3, 4.6, 6.8], 1250, '#FFE0A0', [fg]); lampAt('s06_frogEdge', [1.1, 11, 6.6], 3600, '#FFAE3A', [fg]);
-  lampAt('s06_quilt', [-5, -3, 8], 1700, '#FFE3D0', [bl.root, ...wet]); // only here: keeps the water sheet and the splash glossy once the front key is down
+  lampAt('s06_quilt', [-5, -3, 8], 1050, '#FFE3D0', [bl.root, ...wet]); // only here: keeps the water sheet and the splash glossy once the front key is down
 
   // ---- camera: low over her shoulder while it looms, a jolt on the flop, then a crane up to look down into the bed
   const L = 36;

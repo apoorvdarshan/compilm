@@ -59,6 +59,9 @@ export async function build(K) {
   const { T, moon, girl, mp, mr } = await towRig(K, A, B, { turn: f => 0.92 + 0.1 * Math.sin((f - A) * 0.09), squash: oof });
   await K.asset('lane_set'); clearView(K);
   wearIt(await K.asset('laundry', { mode: 'dragged', first: FIRST, last: B, moon: moon.root })); // hangs until 695, then trails
+  // the worn heart shorts wait until the loose washing has slid off the back, then the cat's landing slaps them on
+  const shorts = K.D.objects.get('laundry_dragged_earC'); if (shorts) { for (const q of ['hide_render', 'hide_viewport']) K.key(shorts, q, [[A - 1, 1], [LAND, 0]], 'CONSTANT');
+    K.key(shorts, 'scale', [[LAND, [1.22, 1.22, 1.22]], [LAND + 4, [0.99, 0.99, 0.99]], [LAND + 7, [1.05, 1.05, 1.05]], [LAND + 11, [1, 1, 1]]]); }
 
   // --- the two poles of the line. The near one is a bamboo with the cat dozing on its cap; it bends, then whips
   const cl = K.blood('cloth'), [far, near] = cl?.poles || [[-3.6, 22.45, 9.4], [4.92, 30.11, 8.9]], H = near[2] + 0.12;
@@ -75,11 +78,11 @@ export async function build(K) {
 
   // --- pegs and a stray sock burst off as it goes
   for (let i = 0; i < 18; i++) { const col = [['#FF7A6B', '#B8456B'], ['#FFD45A', '#E08A4A'], ['#6FD6E8', '#3B7EC0']][i % 3], p = K.box('s10_peg' + i, 0.09, 0.07, 0.3, K.toon(col), null, 0.02); K.ink(p, 0.014);
-    const t0 = GRAB + Math.floor(rnd(i) * 4), u = 0.2 + 0.6 * rnd(i + 90), s = [mix(far[0], near[0], u) + 0.6, mix(far[1], near[1], u), 8.4 + rnd(i + 7)], v = [2 + 3 * rnd(i + 20), -9 + 7 * rnd(i + 40), 3 + 5 * rnd(i + 60)], G = span(t0, t0 + 36, 2);
-    K.key(p, 'location', G.map(f => { const t = (f - t0) / 24; return [f, [s[0] + v[0] * t, s[1] + v[1] * t, s[2] + v[2] * t - 5.5 * t * t]]; }), 'LINEAR'); K.key(p, 'rotation_euler', G.map(f => [f, [(f - t0) * (0.25 + 0.3 * rnd(i)), (f - t0) * 0.2, i]]), 'LINEAR'); showBetween(K, p, t0, t0 + 34); }
+    const t0 = GRAB + Math.floor(rnd(i) * 4), u = 0.2 + 0.6 * rnd(i + 90), s = [mix(far[0], near[0], u) + 0.6, mix(far[1], near[1], u), 8.4 + rnd(i + 7)], v = [2 + 3 * rnd(i + 20), -9 + 7 * rnd(i + 40), 3 + 5 * rnd(i + 60)], G = span(t0, t0 + 26, 2);
+    K.key(p, 'location', G.map(f => { const t = (f - t0) / 24; return [f, [s[0] + v[0] * t, s[1] + v[1] * t, s[2] + v[2] * t - 9 * t * t]]; }), 'LINEAR'); K.key(p, 'rotation_euler', G.map(f => [f, [(f - t0) * (0.25 + 0.3 * rnd(i)), (f - t0) * 0.2, i]]), 'LINEAR'); showBetween(K, p, t0, t0 + 24); }
 
   // --- the cat: naps on the pole, is flung up in one full cartwheel, lands sitting on the moon, does not care
-  const cat = await K.asset('cat', { pose: 'sit' }), S = 2.25, mid = 0.3 * S, seat = f => onMoon(mp(f), T(f).r, [1.5, -0.3, 2.62 * T(f).sq * oof(f)]);
+  const cat = await K.asset('cat', { pose: 'sit' }), S = 2.4, mid = 0.3 * S, seat = f => onMoon(mp(f), T(f).r, [1.5, -0.3, 2.62 * T(f).sq * oof(f)]);
   const air = f => clamp((f - FLING) / (LAND - FLING)), CF = span(A, B);
   const at = f => { const t = air(f); if (t <= 0) return [tip(f)[0], tip(f)[1], tip(f)[2] + 0.12]; if (t >= 1) return seat(f); const p = tip(FLING), q = seat(LAND), e = 1 - (1 - t) ** 1.15; return [mix(p[0], q[0], e), mix(p[1], q[1], e), mix(p[2] + 0.12, q[2], t) + 4 * 2.7 * t * (1 - t)]; };
   K.key(cat.root, 'location', CF.map(f => { const p = at(f), a = 2 * Math.PI * ss(0.05, 0.92, air(f)); return [f, [p[0], p[1] + mid * Math.sin(a), p[2] + mid * (1 - Math.cos(a))]]; }), 'LINEAR');
@@ -100,8 +103,9 @@ export async function build(K) {
   // --- foreground whips past the lens
   for (let i = 0; i < 7; i++) await K.asset('trees', { kind: 'hydrangea', variant: 1 + i % 2, seed: i % 3 }, { location: [10.2 + 0.7 * rnd(i), 34.6 - i * 2.9 + rnd(i + 5), 0], scale: 0.9 + 0.25 * rnd(i + 9) });
 
-  // --- camera: rides beside them, hangs back for the snag, drifts from the scooter to the moon, thumps on landing
-  const cy = curve([[A, 33.4], [FIRST, 31.9], [GRAB, 27.2], [710, 25.2], [LAND, 23.9], [B - 6, 21.2], [B, 20.1]]), cz = curve([[A, 5], [GRAB, 5], [709, 6.4], [LAND, 7.3], [LAND + 12, 7.6], [B, 7.4]]);
-  K.cameraMove(span(A, B).map(f => { const th = f >= LAND ? 0.2 * Math.exp(-(f - LAND) / 4) * Math.cos((f - LAND) * 1.6) : f >= GRAB && f < 712 ? 0.1 * Math.exp(-(f - GRAB) / 4) * Math.cos((f - GRAB) * 1.7) : 0, p = ss(LAND - 14, B, f), y = cy(f);
-    return [f, [mix(17.8, 14.8, p), y - 0.5 + 0.9 * p, mix(3.6, 6.6, p)], [0, y, cz(f) + th], mix(30.5, 35, p)]; }), 'LINEAR');
+  // --- camera: rides beside them, hangs back for the snag, thumps on the landing, then lets the moon slide by and widens for the whole tail
+  const cy = curve([[A, 33.4], [FIRST, 31.9], [GRAB, 27.2], [710, 25.3], [LAND, 24.2], [728, 24.1], [736, 23.6], [LAST, 22.8], [B, 21.9]]), cz = curve([[A, 5], [GRAB, 5], [709, 6.4], [LAND, 7.3], [728, 7.1], [LAST, 6.3], [B, 6.2]]);
+  const cx = curve([[A, 17.8], [705, 17.8], [LAND, 16.2], [728, 16.6], [736, 17.4], [LAST, 17.8], [B, 17.9]]), lens = curve([[A, 30.5], [705, 30.5], [LAND, 33], [728, 32.5], [736, 31.8], [LAST, 31.5], [B, 31.4]]), h = curve([[A, 3.6], [705, 3.9], [LAND, 5.8], [B, 6.4]]);
+  K.cameraMove(span(A, B).map(f => { const th = f >= LAND ? 0.2 * Math.exp(-(f - LAND) / 4) * Math.cos((f - LAND) * 1.6) : f >= GRAB && f < 712 ? 0.1 * Math.exp(-(f - GRAB) / 4) * Math.cos((f - GRAB) * 1.7) : 0, y = cy(f);
+    return [f, [cx(f), y - 0.4 + 0.5 * ss(705, B, f), h(f)], [0, y, cz(f) + th], lens(f)]; }), 'LINEAR');
 }

@@ -2,13 +2,14 @@
 // const rope = await K.asset('rope', { data: 'rope_tow', from: scooter.sockets.hitch, to: moon.sockets.tie });
 //   data   rope_s08 | rope_tow | rope_climb | rope_rise (default rope_s08); without the file a sagging line between from and to
 //   from, to  empties the ends are glued to, LIVE (geometry nodes): move or re-key them whenever you like, the bend stays Blood's
-//   demo true: both knots close up, 'tow': with moon and scooter      moon   optional moon root: the rope is kept outside its 3 m ball      radius 0.055      bow, hitch: false leaves that knot out
+//   demo true: both knots close up, 'tow': with moon and scooter      moon   optional moon root: the rope is kept outside its 3 m ball      radius 0.062      bow, hitch: false leaves that knot out
+//   bowSize 1.5 (1 when knotRadius is given)
 //   belt   true also ties the moon up like a parcel (rope round it, behind the face)      twist  metres per strand turn
 // returns { root, rope, bow, hitch, belt, data, wiggle(frame, x) }  wiggle keys an extra kick of the bow, x about -1..1
 const TAU = Math.PI * 2, lerp = (a, b, t) => a + (b - a) * t, clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 const add = (a, b) => a.map((v, i) => v + b[i]), sub = (a, b) => a.map((v, i) => v - b[i]), mul = (a, k) => a.map(v => v * k), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], len = a => Math.hypot(...a), unit = a => mul(a, 1 / (len(a) || 1));
-const INK = 'ink#3A2450', SEG = 30;
+const INK = 'ink#3A2450', SEG = 30, SPLAY = 0.5; // SPLAY: loops swept towards the face, so the bow reads from the side too
 // three round strands side by side: radius (1 = outside) and how deep in the groove (0..1) at angle a
 const lobe = a => { const p = ((a % (TAU / 3)) + TAU / 3) % (TAU / 3) - TAU / 6, c = 0.43, r = c * Math.cos(p) + Math.sqrt(Math.max(0, 0.57 * 0.57 - (c * Math.sin(p)) ** 2)); return [r, clamp((0.86 - r) / 0.16)]; };
 
@@ -39,7 +40,7 @@ function fray(K, name, at, dir, r, parent) { const e = K.empty(name, parent); e.
 function makeBow(K, r, parent) {
   const root = K.empty('rope_bow', parent), R = r * 1.25, parts = {};
   for (const [tag, s] of [['L', 1], ['R', -1]]) {
-    const lp = parts['loop' + tag] = K.empty('rope_loop' + tag, root); lp.location = [0, 0, R * 1.5];
+    const lp = parts['loop' + tag] = K.empty('rope_loop' + tag, root); lp.location = [0, 0, R * 1.5]; lp.rotation_euler = [0, 0, -s * SPLAY];
     piece(K, 'rope_loop_m' + tag, path(44, t => { const a = t * TAU, w = Math.sin(a / 2) ** 1.5; return [s * 0.66 * w * (0.5 - 0.5 * Math.cos(a)) ** 0.35, s * 0.05 * Math.sin(a), 0.2 * Math.sin(a) * w + 0.17 * w]; }), R, lp, { taper: t => 0.8 + 0.2 * Math.sin(Math.PI * t) });
     const tl = parts['tail' + tag] = K.empty('rope_tail' + tag, root); tl.location = [0, 0, R * 1.5]; const q = t => [s * (0.05 + 0.3 * t + 0.1 * Math.sin(t * 3)), -0.06 - 0.05 * t, 0.12 * t + 0.42 * t * t];
     piece(K, 'rope_tail_m' + tag, path(24, q), R * 0.92, tl); fray(K, 'rope_fray' + tag, q(1), sub(q(1), q(0.93)), R * 0.92, tl);
@@ -54,7 +55,7 @@ function makeHitch(K, r, parent) { const root = K.empty('rope_hitch', parent), R
   const tail = K.empty('rope_htail', root), q = t => [-R * 1.6 - 0.07 * t, R * 1.4 + 0.13 * t, -0.03 * t - 0.2 * t * t]; piece(K, 'rope_htail_m', path(16, q), R * 0.9, tail); fray(K, 'rope_hfray', q(1), sub(q(1), q(0.92)), R * 0.9, tail); return { root, tail }; }
 
 export async function build(K, opts = {}) {
-  const D = K.D, root = K.empty('rope_root'), r = opts.radius ?? 0.055, name = opts.data || 'rope_s08'; let d = K.blood(name);
+  const D = K.D, root = K.empty('rope_root'), r = opts.radius ?? 0.062, name = opts.data || 'rope_s08'; let d = K.blood(name);
   // no data: a plain sag of 40 points, one frame, still glued to its ends
   if (!d) d = { first: 1, frames: 1, stride: 120, step: 1, tension: [0], missing: true, f32: Float32Array.from(path(40, t => [2 - 2 * t, 6 * t, 0.9 - 3 * t * (1 - t)]).flat()) };
   // preview only: the real moon and scooter driven by the same Blood frames, rope glued between them
@@ -107,14 +108,14 @@ export async function build(K, opts = {}) {
   const last = d.first + (F - 1) * step, frames = Array.from({ length: F }, (_, k) => d.first + k * step), res = { root, rope, data: d };
   const stand = (e, out, side) => { const z = unit(out), x = unit(sub(side, mul(z, dot(side, z)))), y = cross(z, x); e.rotation_mode = 'QUATERNION'; e.rotation_quaternion = quat(x, y, z); };
   if (opts.bow !== false) {
-    const bow = res.bow = makeBow(K, opts.knotRadius ?? r, opts.to || root);
+    const bow = res.bow = makeBow(K, opts.knotRadius ?? r, opts.to || root), bs = opts.bowSize ?? (opts.knotRadius ? 1 : 1.5); bow.root.scale = [bs, bs, bs];
     if (opts.to) { const l = opts.to.location.toArray(); stand(bow.root, len(l) > 0.5 ? l : [0, -0.25, -1], [1, 0, 0]); }
     else { stand(bow.root, opts.demo ? [0.35, -0.25, -1] : sub(P(d.first, 34), P(d.first, 39)), [1, 0, 0]); K.key(bow.root, 'location', frames.map(f => [f, P(f, 39)]), 'LINEAR'); }
     // loops and tails lag behind the tie point: a light spring, driven by how the knot is thrown about
     let a = 0, w = 0, b = 0, wb = 0; const rows = { a: [], b: [] }, acc = f => { const q = sub(add(P(f + 1, 39), P(f - 1, 39)), mul(P(f, 39), 2)); return [q[0], q[2] + q[1] * 0.5]; };
     for (const f of frames) { const [ax1, az1] = acc(f), snap = d.snap && f >= d.snap ? Math.exp(-(f - d.snap) / 5) * Math.cos((f - d.snap) * 1.5) * 0.5 : 0; w += (-a * 0.42 - clamp(ax1 * 5, -0.35, 0.35)) - w * 0.24; a = clamp(a + w, -0.9, 0.9); wb += (-b * 0.5 + clamp(az1 * 5, -0.35, 0.35)) - wb * 0.22; b = clamp(b + wb, -0.7, 0.7);
       rows.a.push([f, a + 0.05 * Math.sin(f * 0.31)]); rows.b.push([f, clamp(b + snap + 0.05 * Math.sin(f * 0.23 + 1), -0.8, 0.8)]); }
-    if (F > 1) for (const [tag, s] of [['L', 1], ['R', -1]]) { K.key(bow.parts['loop' + tag], 'rotation_euler', rows.a.map(([f, x], k) => [f, [0, x * 0.35 - s * rows.b[k][1] * 0.6, 0]]), 'LINEAR'); K.key(bow.parts['tail' + tag], 'rotation_euler', rows.a.map(([f, x], k) => [f, [rows.b[k][1] * 0.4, x * 0.8 - s * rows.b[k][1], 0]]), 'LINEAR'); }
+    if (F > 1) for (const [tag, s] of [['L', 1], ['R', -1]]) { K.key(bow.parts['loop' + tag], 'rotation_euler', rows.a.map(([f, x], k) => [f, [0, x * 0.35 - s * rows.b[k][1] * 0.6, -s * SPLAY]]), 'LINEAR'); K.key(bow.parts['tail' + tag], 'rotation_euler', rows.a.map(([f, x], k) => [f, [rows.b[k][1] * 0.4, x * 0.8 - s * rows.b[k][1], 0]]), 'LINEAR'); }
     res.wiggle = (frame, x) => { for (const [tag, s] of [['L', 1], ['R', -1]]) { const e = bow.parts['loop' + tag]; e.delta_rotation_euler = [0, -s * 0.5 * x, 0]; e.keyframe_insert('delta_rotation_euler', { frame }); const q = bow.parts['tail' + tag]; q.delta_rotation_euler = [0, -s * 0.8 * x, 0]; q.keyframe_insert('delta_rotation_euler', { frame }); } };
     if (opts.belt) { const q = opts.to ? opts.to.location.toArray() : [0, -0.7, -2.9], o = unit(q), par = opts.to ? opts.to.parent : root, sz = 0.965; res.belt = piece(K, 'rope_belt', path(181, x => x).slice(0, 180).map(x => { const a = x * TAU; return [Math.sin(a) * (3 + r * 0.6), o[1] * Math.cos(a) * (3 + r * 0.6), o[2] * Math.cos(a) * (3 * sz + r * 0.6)]; }), r, par, { cyclic: true, twist: r * 8 }); }
   }

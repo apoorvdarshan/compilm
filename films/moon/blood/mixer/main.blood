@@ -193,6 +193,18 @@ fn asking(pow: [f64], gain: [f64]) -> Vec<f64> {
     out
 }
 
+/// Highest sample of a stem between two milliseconds, with its gains.
+fn peak_between(a: Stereo, gain: [f64], from: u64, to: u64) -> f64 {
+    let top: f64 = 0.0
+    for k in from..to {
+        let g = lin(gain[k])
+        for i in k * STEP..(k + 1) * STEP {
+            top = std.f64.max(top, g * std.f64.max(std.f64.abs(a.l[i].to_f64()), std.f64.abs(a.r[i].to_f64())))
+        }
+    }
+    top
+}
+
 /// RMS dBFS of a stem in the finished mix between two milliseconds (before the limiter); -120 when silent.
 fn level_between(pow: [f64], gain: [f64], from: u64, to: u64, drive: f64) -> f64 {
     if pow.len() == 0 { return -120.0 }
@@ -328,8 +340,13 @@ fn mix(dir: str, version: str, out: str) -> bool needs { std.sys.Fs, std.sys.Std
             row.push(d1(v, 8))
             if s == b.2 { lead = v } else { rest += lin(v) * lin(v) }
         }
-        row.push("   ${b.3} ${d1(b.0, 0)}")
-        if b.2 < N && stems[b.2].there {
+        row.push("   ${b.4} ${d1(b.0, 0)}")
+        if b.3 && stems[b.2].there {
+            let top = peak_between(stems[b.2].audio, final_db[b.2], from, to) * push
+            let held: f64 = 1.0
+            for i in from * STEP..to * STEP { held = std.f64.min(held, gain[i].to_f64()) }
+            row.push("  ${who[b.2]} peaks at ${d1(db(top), 0)} dBFS, limiter ${d1(0.0 - db(held), 0)} dB")
+        } else if b.2 < N && stems[b.2].there {
             let over = lead - 10.0 * std.f64.log10(rest)
             row.push(if over < 0.0 { "  ! buried: ${who[b.2]} is ${d1(over, 0)} dB over the rest" } else { "  leads by ${d1(over, 0)} dB" })
         }

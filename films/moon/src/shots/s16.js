@@ -53,6 +53,12 @@ export async function hangingRig(K, o) {
   const real = scooter.sockets?.hitch && moon.sockets?.tie ? await K.asset('rope', { data: 'rope_rise', from: scooter.sockets.hitch, to: moon.sockets.tie, ...(S === 1 ? { moon: moon.root } : {}), radius: (o.ropeR ?? 0.07) * S, knotRadius: 0.055 }) : null;
   let rope = real; if (!real || real.standin) { rope = K.tube('hang_rope', R.rope[0][1], (o.ropeR ?? 0.05) * S, K.toon('rope', { name: 'hang_rope', rim: 0.6, rimColor: '#FFF3C9', at: 0.2 }));
     for (let i = 0; i < N; i++) K.key(rope.data, `splines[0].points[${i}].co`, R.rope.map(([f, p]) => [f, [...p[i], 1]]), 'LINEAR'); }
+  // The same warm-white fill as s15 (its place and energy, scaled with the moon), so the skin is the same cream from s15 to the end.
+  // It follows the moon and lights only the moon: the scooter, the road and the girl keep their own light.
+  const fill = K.lamp('moon_fill', [0, 0, 0], { energy: 2500 * S * S, color: '#FFF4DC', size: 2 * S }); fill.data.use_shadow = false;
+  { const c = K.Vector(o.faceTo.map((v, i) => v - at0[i])).normalized(), side = c.cross(K.Vector([0, 0, 1])).normalized(), up = side.cross(c), off = [0, 1, 2].map(i => S * ([c.x, c.y, c.z][i] * 8.5 + [side.x, side.y, side.z][i] * 3 + [up.x, up.y, up.z][i] * 4));
+    K.key(fill, 'location', R.ml.map(([f, p]) => [f, p.map((v, i) => v + off[i])]), 'LINEAR');
+    try { const only = K.D.collections.new('moon_only'), walk = ob => { if (ob.type !== 'EMPTY' && ob.type !== 'LIGHT') only.objects.link(ob); for (const k of ob.children) walk(k); }; walk(moon.root); fill.light_linking.receiver_collection = only; } catch (e) { K.problems.push('moon_fill lights everything: ' + String(e.message || e).slice(0, 120)); } }
   if (o.hill?.moonAt) for (let f = first; f <= last; f += 6) o.hill.moonAt(f, at[f].moon);
   if (scooter.light) { scooter.light(first, o.light ?? 1); scooter.light(last, o.light ?? 1); }
   if (scooter.roll) { scooter.roll(first, 0); scooter.roll(last, 1.4 * (last - first) / 24); }
@@ -77,6 +83,7 @@ export async function build(K) {
   // the moon hangs high over the valley, well above the first framing, so the scooter only enters with the tilt
   const rig = await hangingRig(K, { first: F, last: L, at: [3, 11.5, 24.2], size: 1, hang: 0.8, scooter: 1.6, lift: f => { const q = clamp((1142 - f) / 16, 0, 1); return 11 * q * q; }, faceTo: [cam[0], cam[1] - 1, cam[2] + 3], yaw: 0, light: 1, hill });
   await K.asset('nightfx', { fx: ['stars', 'fireflies'], always: true, count: 700, size: 0.5 });
+  await K.asset('nightfx', { fx: ['moonbeams'], moon: rig.moon.root, radius: 17, power: 0.45 }); // same rays as s15
   K.bpy.context.view_layer.update(); const hit = K.scene().ray_cast(K.bpy.context.evaluated_depsgraph_get(), K.Vector([0.1, 1.5, 0.8]), K.Vector([0, 0, -1])), z0 = hit[0] ? hit[1].z : 0;
   const shade = K.sphere('s16_shadow', 1, K.glowMat('#6F7FD0', 1, 's16_shadow'), null, 40, 8); shade.scale = [0.33, 0.26, 0.004]; shade.location = [0.12, 1.5, z0 + 0.012];
   const girl = await K.asset('girl', {}, { location: [0.1, 1.5, z0], rotation: [0, 0, 1.2] });
