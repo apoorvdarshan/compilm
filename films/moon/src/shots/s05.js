@@ -19,18 +19,18 @@ const wide = f => { let d = 0.25 * Math.max(0, -gap(f - 2)); for (const [at, a] 
 export async function build(K) {
   const { D, Vector } = K, sc = K.scene();
   const call = (o, fn, ...a) => { if (o && typeof o[fn] === 'function') { try { o[fn](...a); } catch (e) { K.problems.push(`s05 ${fn}: ${String(e.message || e).slice(0, 160)}`); } } };
-  K.setGlobals({ dusk: 0.18, glow: 0.35 });
+  K.setGlobals({ dusk: 0.25, glow: 0.1 }); // the hero frame's light, see s03
   const frames = []; for (let f = F0; f <= F1; f++) frames.push(f);
 
   // ---- moon -------------------------------------------------------------------------------------------------------
   const M = [0, 9, 1.7], TILT = 75 * Math.PI / 180;
   const moon = await K.asset('moon', { asleep: true, bubble: true }, { location: M, rotation: [0, TILT, 0] });
-  const nudge = f => 0.06 * dent(f) + 0.10 * wide(f), rock = f => -0.035 * wide(f) - 0.012 * dent(f), breath = f => 2.4 * fill(f) - 1.2;
-  K.key(moon.root, 'location', frames.map(f => [f, [M[0], M[1] + nudge(f), M[2] + 0.05 * breath(f)]]), 'LINEAR');
+  const nudge = f => 0.06 * dent(f) + 0.10 * wide(f), rock = f => 0.05 * fill(f) - 0.035 * wide(f) - 0.012 * dent(f), breath = f => 0.16 * fill(f);
+  K.key(moon.root, 'location', frames.map(f => [f, [M[0], M[1] + nudge(f), M[2] + breath(f)]]), 'LINEAR');
   K.key(moon.root, 'rotation_euler', frames.map(f => [f, [0, TILT + rock(f), 0]]), 'LINEAR');
   // contact: the upper cheek, in the moon's own axes (its up is world +X, its left cheek is on top)
   const cl = [-1.62, -2.32, -0.92], cn = Math.hypot(...cl), CL = cl.map(v => v / cn * 3.03), NL = cl.map(v => v / cn);
-  const toWorld = (p, f) => { const a = TILT + rock(f), c = Math.cos(a), s = Math.sin(a); return [M[0] + p[0] * c + p[2] * s, M[1] + nudge(f) + p[1], M[2] + 0.05 * breath(f) - p[0] * s + p[2] * c]; };
+  const toWorld = (p, f) => { const a = TILT + rock(f), c = Math.cos(a), s = Math.sin(a); return [M[0] + p[0] * c + p[2] * s, M[1] + nudge(f) + p[1], M[2] + breath(f) - p[0] * s + p[2] * c]; };
   // The jelly: two Warp modifiers on every piece of the moon (body, blush, lids move together), one sharp, one broad and late.
   const warp = (name, rad, amt, CL_ = CL, NL_ = NL) => { const CL = CL_, NL = NL_; const a = K.empty(name + '_from', moon.root), b = K.empty(name + '_to', moon.root); a.location = CL; b.location = CL;
     K.key(b, 'location', frames.map(f => [f, CL.map((v, i) => v - NL[i] * amt(f))]), 'LINEAR'); return { name, rad, a, b }; };
@@ -100,10 +100,11 @@ export async function build(K) {
   for (const f of frames) if (f % 2 === 0) { const h = HONK.reduce((s, a) => s + (f >= a ? Math.exp(-(f - a) * 0.4) * Math.sin((f - a) * 1.6) : 0), 0); call(scooter, 'tilt', f, 0.05 * h); }
   for (const h of HONK) call(scooter, 'honk', h); call(scooter, 'light', F0, 0.4); call(scooter, 'roll', F0, 0);
   const frog = await K.asset('frog');
-  K.key(frog.root, 'location', frames.map(f => [f, [M[0], M[1] + nudge(f) - 0.45, M[2] + 2.93 + 0.05 * breath(f) + 0.1 * wide(f - 1) + PROD.reduce((s, a, i) => { const t = (f - a - 2) / (5 + i); return s + (t > 0 && t < 1 ? (0.12 + 0.13 * i) * 4 * t * (1 - t) : 0); }, 0)]]), 'LINEAR');
-  frog.root.rotation_euler = [0.1, 0, 0.1]; call(frog, 'blink', 306);
+  K.key(frog.root, 'location', frames.map(f => [f, [M[0] + 0.75 + 2.86 * rock(f), M[1] + nudge(f) - 0.55, M[2] + 2.86 + breath(f) + 0.1 * wide(f - 1) + PROD.reduce((s, a, i) => { const t = (f - a - 2) / (5 + i); return s + (t > 0 && t < 1 ? (0.12 + 0.13 * i) * 4 * t * (1 - t) : 0); }, 0)]]), 'LINEAR');
+  frog.root.rotation_euler = [0.08, 0.12, -38 * Math.PI / 180]; call(frog, 'blink', 306);
   const set = await K.asset('paddy_set', { shot: 's05' });
   if (set.standin) await field(K);
+  await light(K, set, { moon, girl, scooter, frog, frames, CUT, M, girlAt: [BASE, HORN], seat: SEAT });
 
   // ---- comic marks ------------------------------------------------------------------------------------------------------
   const strokes = (name, at, dir, up, n, spread, r0, r1, w, color, pops) => { // flat tapered strokes fanned around dir in the plane (dir, up)
@@ -133,6 +134,22 @@ export async function build(K) {
   const rows = frames.map(f => { if (f < CUT) { const t = ease((f - 238) / 58), hit = PROD.reduce((s, a, i) => s + jelly(f, a + 1, 0.02 + 0.022 * i, 0.4, 2.1), 0); return [f, [lerp(-0.75, -0.85, t), lerp(-5.6, -5.1, t), lerp(4.1, 3.85, t)], [lerp(-0.5, -0.55, t), 6, lerp(1.35, 1.4, t) + hit * 3], lerp(31, 32, t)]; }
     const t = (f - CUT) / 25; return [f, [0.15, -12 + 0.5 * t, 5.2 - 0.12 * t], [0.0, 5, 1.45], 47]; });
   K.cameraMove(rows, 'LINEAR');
+  if (set.water?.mirror) { try { set.water.mirror([moon, frog]); } catch (e) { K.problems.push('mirror: ' + e.message); } }
+}
+// The hero frame's light (s03), carried over: sky key and ambient low, so the side facing us falls into peach and rose; gold rim lamps
+// behind the moon. Offsets are s03's, shrunk by its 1.4 moon and tipped by this shot's steeper camera, so the rim lands the same way.
+async function light(K, set, o) {
+  const { D } = K, sky = set.sky, S = 1.4, TIP = -0.165, M = o.M;
+  if (sky?.front) { sky.front.data.driver_remove('energy'); sky.front.data.energy = 0.14; }
+  const amb = Array.from(K.scene().world.node_tree.nodes).find(n => n.bl_idname === 'ShaderNodeBackground'); if (amb) amb.inputs.get('Strength').default_value = 0.55;
+  const lampAt = (name, loc, energy, color, roots) => { const l = K.lamp(name, Array.isArray(loc[0]) ? loc[0] : loc, { energy, color, size: 1 }); l.data.use_shadow = false; l.data.specular_factor = 0;
+    if (Array.isArray(loc[0])) K.key(l, 'location', o.frames.map(f => [f, loc[f < o.CUT ? 0 : 1]]), 'LINEAR');
+    const c = D.collections.new(name + '_on'), walk = q => { c.objects.link(q); for (const k of q.children) walk(k); }; roots.forEach(walk); l.light_linking.receiver_collection = c; return l; };
+  const big = ([x, y, z]) => { const a = [(x + 0.1) / S, (y - 18) / S, (z - 3.1) / S], c = Math.cos(TIP), s = Math.sin(TIP); return [M[0] + a[0], M[1] + a[1] * c - a[2] * s, M[2] + a[1] * s + a[2] * c]; }, E = e => e / (S * S);
+  const mo = [o.moon.root], her = [o.girl.root, o.scooter.root], fr = [o.frog.root], add = (p, d) => p.map((v, i) => v + d[i]), mid = (a, b) => a.map((v, i) => (v + b[i]) / 2);
+  lampAt('s05_form', big([8, 26.3, 10.2]), E(13000), '#FFC45A', mo); lampAt('s05_gold', big([-1.5, 29.3, 9.8]), E(70000), '#FFA41E', mo); lampAt('s05_lilac', big([-9, 8, -5]), E(12500), '#2000FF', mo);
+  lampAt('s05_kick', o.girlAt.map(g => add(mid(g, o.seat), [3.16, -4.4, 2.55])), 300, '#FFD0B0', her); lampAt('s05_edge', o.girlAt.map(g => add(g, [0.8, 2.2, 2.45])), 3200, '#FFAE3A', [o.girl.root]); lampAt('s05_edgeS', add(o.seat, [0.52, 2.55, 2.25]), 1500, '#FFAE3A', [o.scooter.root]);
+  const F = add(M, [0.75, -0.55, 2.86]); lampAt('s05_frog', add(F, [2.85, -3.6, 2.3]), 1250, '#FFE0A0', fr); lampAt('s05_frogEdge', add(F, [0.95, 2.8, 2.1]), 3600, '#FFAE3A', fr);
 }
 function bpyUpdate(K) { K.bpy.context.view_layer.update(); }
 // Only while paddy_set is missing: road, water, sky so the blocking can be judged.

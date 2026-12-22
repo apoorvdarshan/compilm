@@ -26,9 +26,9 @@ const LAYERS = [
 ];
 const HAZE = ['#FFBFAE', '#93AFF6'], NIGHT = '#8DA4FF';
 const SCHED = { // shot: { train: [centre x, direction], birds: [x, y, z at mid shot] }
-  paddy: { s01: { birds: [9, 84, 34] }, s02: { train: [15, 1], birds: [-13, 96, 31] }, s03: { birds: [11, 88, 33] }, s05: { train: [-15, -1] }, s06: { birds: [8, 96, 36] }, s08: { train: [6, 1], birds: [12, 96, 33] } },
+  paddy: { s01: { birds: [2, 84, 32] }, s02: { train: [22, 1], birds: [0, 96, 28] }, s03: { birds: [3, 130, 30] }, s04: { birds: [-6, 120, 32] }, s05: { train: [-15, -1] }, s06: { birds: [3, 96, 29] }, s08: { train: [6, 1], birds: [6, 110, 30] } },
   village: { s07: {}, s09: { birds: [-4, 130, 46] }, s10: {}, s11: { birds: [6, 120, 44] } },
-  hill: { s12: { train: [-18, 1], birds: [-6, 80, 14] }, s13: { birds: [-12, 90, 22] }, s14: { train: [-10, 1], birds: [14, 95, 12] }, s16: { train: [10, -1] }, s17: { train: [168, -1], birds: [78, 84, 24] } },
+  hill: { s12: { train: [-18, 1], birds: [-6, 80, 14] }, s13: { birds: [-12, 90, 22] }, s14: { train: [-10, 1], birds: [14, 95, 12] }, s15: {}, s16: { train: [10, -1] }, s17: { train: [168, -1], birds: [78, 84, 24] } },
 };
 
 const built = {}; // a set and a shot may both ask for the same distance: the second one gets the first one back

@@ -10,7 +10,7 @@ const CAT = [1.2, 7.15];
 
 export async function build(K) {
   const { key } = K;
-  K.setGlobals({ dusk: 0.55, glow: 0.35 });
+  K.setGlobals({ dusk: 0.48, glow: 0.35 });
   const set = await K.asset('lane_set', { shot: 's07' });
   if (!set.sky) await K.asset('sky', { set: 'village' });
   await lamps(K, set); wind(K); puddle(K);

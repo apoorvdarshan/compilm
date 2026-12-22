@@ -54,17 +54,14 @@ function rippleAtlas(K) {
   return { im, count, first, step, T, cols, W, Hh };
 }
 
-function material(K, set, o, mode) {
-  const name = `water_${set}_${mode}`; const had = K.D.materials.get(name); if (had) return had;
-  // traced mirror: start from a copy of the real sky material, so the reflection is the same painting looked up in the bounced direction
-  const src = mode === 'trace' ? K.D.materials.get('sky_dome') : null, mat = src ? src.copy() : K.D.materials.new(name); mat.name = name; mat.use_nodes = true; const nt = mat.node_tree; let sky = null;
-  if (src) { const all = Array.from(nt.nodes), em0 = all.find(q => q.bl_idname === 'ShaderNodeEmission'), l0 = em0.inputs.get('Color').links[0]; sky = { em: em0.name, node: l0.from_node.name, out: Array.from(l0.from_node.outputs).findIndex(q => q.identifier === l0.from_socket.identifier), dirs: [] };
-    for (const l of Array.from(nt.links)) if (l.from_node.bl_idname === 'ShaderNodeTexCoord') sky.dirs.push([l.to_node.name, Array.from(l.to_node.inputs).findIndex(q => q.identifier === l.to_socket.identifier)]); }
-  else nt.nodes.clear();
-  const E = nodes(K, nt), { n, m, add, mul, sub, sin, cos, step, xyz, sep, vec, mix, g } = E; const H = K.hex;
-  const geo = n('ShaderNodeNewGeometry'), P = geo.outputs.get('Position'), I = geo.outputs.get('Incoming'); const [x, y] = sep(P);
-  const t = m('DIVIDE', g('w_frame'), 24), dusk = g('dusk'), dist = n('ShaderNodeCameraData').outputs.get('View Distance');
-  const big = set === 'hill' ? 6 : 1, near = m('DIVIDE', (set === 'hill' ? 90 : 13) , m('MAXIMUM', dist, 1), undefined, true);
+// The shader is two node groups: A = ripples and the bounced direction, B = everything seen in that direction plus the drawn light.
+const base = E => { const geo = E.n('ShaderNodeNewGeometry'), P = geo.outputs.get('Position'), I = geo.outputs.get('Incoming'), [x, y] = E.sep(P); return { P, I, x, y, t: E.m('DIVIDE', E.g('w_frame'), 24), dusk: E.g('dusk'), dist: E.n('ShaderNodeCameraData').outputs.get('View Distance') }; };
+const scaled = (E, nt, v, k) => { const o = E.n('ShaderNodeVectorMath'); o.operation = 'SCALE'; nt.links.new(v, o.inputs[0]); E.put(o.inputs.get('Scale'), k); return o.outputs.get('Vector'); };
+const socketsA = [['Dir', 'NodeSocketVector'], ['N', 'NodeSocketVector'], ['Sy', 'NodeSocketFloat'], ['Amp', 'NodeSocketFloat'], ['Crest', 'NodeSocketFloat']];
+function groupA(K, set, o, A) {
+  const nt = K.D.node_groups.new('water_A_' + set, 'ShaderNodeTree'); for (const [name, socket_type] of socketsA) nt.interface.new_socket({ name, in_out: 'OUTPUT', socket_type });
+  const E = nodes(K, nt), { n, m, add, mul, sub, sin, cos, step, xyz, sep, vec, mix, g } = E, { I, x, y, t, dist } = base(E);
+  const big = set === 'hill' ? 6 : 1, near = m('DIVIDE', (set === 'hill' ? 90 : 13), m('MAXIMUM', dist, 1), undefined, true);
   // 1. swell: a few bent sine trains; glassy pools and ruffled patches drift over each other
   const warp = mul(1.7, sin(add(mul(x, .31 / big), mul(y, .17 / big), mul(t, .13)))), warp2 = mul(1.4, sin(add(mul(x, -.23 / big), mul(y, .29 / big), mul(t, .09))));
   const patch = add(.35, mul(.65, step(-.5, .9, add(sin(add(mul(y, .55 / big), warp, mul(t, -.35))), mul(.6, sin(add(mul(x, .4 / big), warp2)))))));
@@ -74,60 +71,82 @@ function material(K, set, o, mode) {
   const amp = mul(patch, near); sx = mul(sx, amp); sy = mul(sy, amp);
   let crest = null;
   // 2. simulated rings
-  if (set === 'paddy') { const A = rippleAtlas(K); const rec = m('MINIMUM', m('MAXIMUM', m('DIVIDE', sub(g('w_frame'), A.first), A.step), 0), A.count - 1.001), k0 = m('FLOOR', rec), fr = sub(rec, k0);
+  if (set === 'paddy') { const rec = m('MINIMUM', m('MAXIMUM', m('DIVIDE', sub(g('w_frame'), A.first), A.step), 0), A.count - 1.001), k0 = m('FLOOR', rec), fr = sub(rec, k0);
     const gx = m('DIVIDE', sub(x, RIP.x0), RIP.x1 - RIP.x0, undefined, true), gy = m('DIVIDE', sub(y, RIP.y0), RIP.y1 - RIP.y0, undefined, true);
     const tap = k => { const col = m('FLOORED_MODULO', k, A.cols), row = m('FLOOR', m('DIVIDE', add(k, .01), A.cols)); const u = m('DIVIDE', add(mul(col, A.T), RIP.pad, mul(gx, RIP.n)), A.W), v = m('DIVIDE', add(mul(row, A.T), RIP.pad, mul(gy, RIP.n)), A.Hh);
-      const tx = n('ShaderNodeTexImage', { interpolation: 'Cubic', extension: 'EXTEND' }); tx.image = A.im; nt.links.new(xyz(u, v, 0), tx.inputs.get('Vector')); return tx.outputs.get('Color'); };
+      const tx = n('ShaderNodeTexImage', { interpolation: 'Cubic', extension: 'EXTEND' }); nt.links.new(xyz(u, v, 0), tx.inputs.get('Vector')); return tx.outputs.get('Color'); };
     const s = mix(fr, tap(k0), tap(add(k0, 1))), [rx, ry] = sep(s);
     const fade = mul(step(9, 7.5, m('ABSOLUTE', x)), step(24, 22.5, y), step(2.6, 3.1, y), g('w_rings'));
     // big splashes are squeezed so the mirror still reads
     const soft = v => m('DIVIDE', v, add(1, mul(m('ABSOLUTE', v), 3))), lift = mul(fade, .9); sx = add(sx, mul(soft(rx), lift)); sy = add(sy, mul(soft(ry), lift));
     crest = mul(fade, step(.045, .062, ry)); }
   const N = vec('NORMALIZE', xyz(mul(sx, -1), mul(sy, -1), 1));
-  // 3. mirror, a touch darker and cooler than the sky so land and water separate
+  const [ax, ay, az] = sep(vec('REFLECT', scaled(E, nt, I, -1), N)), R = vec('NORMALIZE', xyz(ax, ay, m('MAXIMUM', az, .012)));
+  const out = n('NodeGroupOutput').inputs; [R, N, sy, amp, crest ?? 0].forEach((v, i) => E.put(out[i], v)); return nt;
+}
+function groupB(K, set, o) {
+  const nt = K.D.node_groups.new('water_B_' + set, 'ShaderNodeTree'); for (const [name, socket_type] of [['Sky', 'NodeSocketColor'], ...socketsA]) nt.interface.new_socket({ name, in_out: 'INPUT', socket_type }); nt.interface.new_socket({ name: 'Color', in_out: 'OUTPUT', socket_type: 'NodeSocketColor' });
+  const E = nodes(K, nt), { n, m, add, mul, sub, sin, step, xyz, sep, vec, mix, g } = E, H = K.hex, { P, I, x, y, t, dusk, dist } = base(E), big = set === 'hill' ? 6 : 1;
+  const gi = n('NodeGroupInput').outputs, [sky, R, N, sy, amp, crest] = [0, 1, 2, 3, 4, 5].map(i => gi[i]);
+  // 3. mirror: the sunset almost untouched, violet only when looking down into the water
   const cosv = m('ABSOLUTE', vec('DOT_PRODUCT', N, I)), graze = step(.62, .10, cosv);
   const tint = mix(dusk, mix(graze, H('#B79BE6'), H('#FBEDF4')), mix(graze, H('#7C98E6'), H('#D3E4FF')));
-  let gl = null, seen = null;
-  if (mode === 'trace') seen = traced(K, E, { nt, P, I, N, x, y, t, dusk, set, sky });
-  else { gl = n('ShaderNodeBsdfAnisotropic', { distribution: 'GGX' }); gl.inputs.get('Roughness').default_value = 0.0; E.put(gl.inputs.get('Color'), tint); nt.links.new(N, gl.inputs.get('Normal')); }
+  const seen = traced(K, E, { nt, P, R, x, y, t, dusk, set, sky });
   // 4. own colour of the water, seen when looking down into it
-  let body = mix(dusk, mix(graze, H('#4A3F98'), H('#0C0614')), mix(graze, H('#2850AE'), H('#081024')));
-  let em = seen ? mix(1, mix(1, seen, tint, 'MULTIPLY'), body, 'ADD') : body;
+  const body = mix(dusk, mix(graze, H('#4A3F98'), H('#0C0614')), mix(graze, H('#2850AE'), H('#081024')));
+  let em = mix(1, mix(1, seen, tint, 'MULTIPLY'), body, 'ADD');
   const line = mix(dusk, H('#FFE3AE'), H('#D2E4FF'));
   const plus = (c, f, k) => mix(mul(f, k), c, line);
   // long lazy light bands on the ruffled patches: flat drawn shapes, not noise
   const band = mul(step(.018, .03, sy), amp, .30); em = plus(em, band, 1);
-  if (crest) { em = plus(em, crest, .5); }
+  if (set === 'paddy') em = plus(em, crest, .5);
   // 5. where the moon meets the water: bright rim, thin violet edge under it, soft shade beyond; widths are as seen by the camera,
   //    so the line stays clear from a low angle. The waterline comes from the (bound) moon itself and breathes with it.
-  if (set === 'paddy') { const cx = m('DIVIDE', sub(x, g('w_mx')), .97), cy = sub(y, g('w_my')), r = m('MAXIMUM', m('SQRT', add(mul(cx, cx), mul(cy, cy))), .01), mr = g('w_mr'), mz = g('w_mz'), wl = m('SQRT', m('MAXIMUM', sub(mul(mr, mr), mul(mz, mz)), .0001)), size = m('DIVIDE', mr, 3);
+  if (set === 'paddy') { const cx = m('DIVIDE', sub(x, g('w_mx')), .93), cy = sub(y, g('w_my')), r = m('MAXIMUM', m('SQRT', add(mul(cx, cx), mul(cy, cy))), .01), mr = mul(g('w_mr'), 1.034), mz = g('w_mz'), wl = m('SQRT', m('MAXIMUM', sub(mul(mr, mr), mul(mz, mz)), .0001)), size = m('DIVIDE', mr, 3);
     const wob = mul(.05, sin(add(mul(m('ARCTAN2', cy, cx), 7), mul(t, 1.3)))), d = sub(r, wl), [ix, iy, iz] = sep(I), flat = m('SQRT', m('MAXIMUM', sub(1, mul(iz, iz)), .001)), a = m('DIVIDE', add(mul(cx, ix), mul(cy, iy)), mul(r, flat)), seenAs = m('SQRT', m('MAXIMUM', sub(1, mul(a, a, flat, flat)), .0004)), ds = m('DIVIDE', mul(d, seenAs), size);
-    const on = mul(g('w_contact'), m('GREATER_THAN', mr, m('ABSOLUTE', mz))), edge = mix(dusk, H('#8A55A6'), H('#3C55B6')), rimC = mix(dusk, H('#FFF3D2'), H('#E6F0FF'));
-    em = mix(mul(step(.42, .05, ds), on, .38), em, mix(dusk, H('#C57DAE'), H('#5F7FD8'))); em = mix(mul(step(.105, .080, ds), on, .8), em, edge); em = mix(mul(step(.066, .040, ds), on, .96), em, rimC);
-    const out = mul(m('ABSOLUTE', sub(add(d, wob), add(.62, mul(.10, sin(mul(t, TAU / 2.6)))))), seenAs); em = plus(em, mul(step(.020, .010, out), on), .55);
+    const on = mul(g('w_contact'), m('GREATER_THAN', mr, m('ABSOLUTE', mz))), edge = mix(dusk, H('#8A55A6'), H('#3C55B6')), rimC = mix(dusk, H('#FFF6DE'), H('#E6F0FF'));
+    em = mix(mul(step(.70, .12, ds), on, .50), em, mix(dusk, H('#C57DAE'), H('#5F7FD8'))); em = mix(mul(step(.165, .135, ds), on, .85), em, edge); em = mix(mul(step(.115, .070, ds), on, .97), em, rimC);
+    const out = mul(m('ABSOLUTE', sub(add(d, wob), add(.62, mul(.10, sin(mul(t, TAU / 2.6)))))), seenAs); em = plus(em, mul(step(.026, .012, out), on), .6);
     // shallow, muddy foot of the road bank with a lapping light edge
     const sh0 = add(sub(y, 2.78), mul(.09, sin(add(mul(x, 1.7), mul(t, .5)))), mul(.05, sin(add(mul(x, 4.1), mul(t, -.8)))), mul(.04, sin(mul(t, 1.7)))); const sh = step(.75, .0, sh0); em = mix(mul(sh, .55), em, mix(dusk, H('#8A5270'), H('#34407E'))); em = plus(em, mul(step(.0, .03, sh0), step(.10, .06, sh0)), .7); }
   // 6. glitter: twinkling dashes on the path between the eye and the light
   const sd = o.sun || [0, .985, .17];
-  const neg = n('ShaderNodeVectorMath'); neg.operation = 'SCALE'; nt.links.new(I, neg.inputs[0]); neg.inputs.get('Scale').default_value = -1; const refl = vec('REFLECT', neg.outputs.get('Vector'), xyz(0, 0, 1));
+  const refl = vec('REFLECT', scaled(E, nt, I, -1), xyz(0, 0, 1));
   const [rx, ry] = sep(refl), side = m('ABSOLUTE', sub(m('DIVIDE', rx, m('MAXIMUM', ry, .05)), sd[0] / sd[1])), path = step(.30, .02, side);
   const spark = (sc, sp, r0, seed) => { const vo = n('ShaderNodeTexVoronoi', { voronoi_dimensions: '2D', feature: 'F1' }); nt.links.new(xyz(add(mul(x, sc), seed, mul(t, .05)), mul(y, sc * .55), 0), vo.inputs.get('Vector')); vo.inputs.get('Scale').default_value = 1; const [a, b] = sep(vo.outputs.get('Color'));
     const pulse = step(.55, 1, sin(add(mul(t, sp), mul(a, TAU)))), keep = step(.70, .74, b); return mul(step(r0, r0 * .55, m('DIVIDE', vo.outputs.get('Distance'), m('MAXIMUM', pulse, .05))), pulse, keep); };
   const far = step(70 * big, 25 * big, dist); em = plus(em, mul(spark(.85 / big, 2.4, .17, 3.3), path, far), .9);
-  if (seen) em = mix(1, em, H('#FFF2DA'), 'DARKEN');
-  if (sky) { const e0 = nt.nodes.get(sky.em); nt.links.new(em, e0.inputs.get('Color')); return mat; }
-  const e = n('ShaderNodeEmission'); nt.links.new(em, e.inputs.get('Color'));
-  if (seen) { const out = n('ShaderNodeOutputMaterial'); nt.links.new(e.outputs.get('Emission'), out.inputs.get('Surface')); return mat; }
-  const sum = n('ShaderNodeAddShader'); nt.links.new(gl.outputs.get('BSDF'), sum.inputs[0]); nt.links.new(e.outputs.get('Emission'), sum.inputs[1]);
-  const out = n('ShaderNodeOutputMaterial'); nt.links.new(sum.outputs[0], out.inputs.get('Surface')); return mat;
+  em = mix(1, em, H('#FFF8E6'), 'DARKEN'); // nothing reaches pure white
+  E.put(n('NodeGroupOutput').inputs[0], em); return nt;
+}
+
+// Both groups, appended from data/water_nodes.blend when it was baked from exactly this source, else built here (slow: hundreds of nodes).
+const hash = str => { let h = 7; for (let i = 0; i < str.length; i++) h = (Math.imul(h, 31) + str.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
+const source = A => hash([base, scaled, nodes, groupA, groupB, traced].map(String).join() + JSON.stringify([RIP, A.count, A.first, A.step, A.T, A.cols, A.W, A.Hh]));
+function groups(K, set, o) {
+  const A = rippleAtlas(K), D = K.D, names = ['water_A_' + set, 'water_B_' + set], had = names.map(k => D.node_groups.get(k)); let g = had.every(Boolean) ? had : null;
+  if (!g && !K.renode && o.calm === undefined && !o.sun) try { if (JSON.parse(fs.read('data/water_nodes.json')).source !== source(A)) throw Error('shader changed, bake again'); D.libraries.load('data/water_nodes.blend', { node_groups: names }); g = names.map(k => D.node_groups.get(k)); if (!g.every(Boolean)) throw Error('groups missing'); } catch (e) { g = null; K.problems.push('water nodes, using slow path: ' + String(e.message || e).slice(0, 160)); }
+  if (!g) g = [groupA(K, set, o, A), groupB(K, set, o)];
+  for (const q of Array.from(g[0].nodes)) if (q.bl_idname === 'ShaderNodeTexImage') q.image = A.im; return g;
+}
+
+function material(K, set, o, mode) {
+  const name = `water_${set}_${mode}`; const had = K.D.materials.get(name); if (had) return had;
+  const [gA, gB] = groups(K, set, o), src = mode === 'trace' ? K.D.materials.get('sky_dome') : null; const mat = src ? src.copy() : K.D.materials.new(name); mat.name = name; mat.use_nodes = true; const nt = mat.node_tree, L = (a, b) => nt.links.new(a, b);
+  const use = g => { const q = nt.nodes.new('ShaderNodeGroup'); q.node_tree = g; return q; };
+  // the reflection is the real sky material, looked up in the bounced direction
+  if (src) { const all = Array.from(nt.nodes), em = all.find(q => q.bl_idname === 'ShaderNodeEmission'), l0 = em.inputs.get('Color').links[0], from = l0.from_node.name, at = Array.from(l0.from_node.outputs).findIndex(q => q.identifier === l0.from_socket.identifier), dirs = [];
+    for (const l of Array.from(nt.links)) if (l.from_node.bl_idname === 'ShaderNodeTexCoord') dirs.push([l.to_node.name, Array.from(l.to_node.inputs).findIndex(q => q.identifier === l.to_socket.identifier)]);
+    const a = use(gA), b = use(gB); for (const [q, i] of dirs) L(a.outputs.get('Dir'), nt.nodes.get(q).inputs[i]); L(nt.nodes.get(from).outputs[at], b.inputs.get('Sky')); for (const [k] of socketsA) L(a.outputs.get(k), b.inputs.get(k)); L(b.outputs.get('Color'), nt.nodes.get(em.name).inputs.get('Color')); return mat; }
+  nt.nodes.clear(); const E = nodes(K, nt), { n, step, sep, mix, g } = E, H = K.hex, a = use(gA), out = n('ShaderNodeOutputMaterial');
+  if (mode === 'ssr') { const gl = n('ShaderNodeBsdfAnisotropic', { distribution: 'GGX' }); gl.inputs.get('Roughness').default_value = 0; gl.inputs.get('Color').default_value = H('#F2E0F2'); L(a.outputs.get('N'), gl.inputs.get('Normal')); L(gl.outputs.get('BSDF'), out.inputs.get('Surface')); return mat; }
+  const rz = sep(a.outputs.get('Dir'))[2], ramp = rows => { let q = H(rows[0][1]); for (let i = 1; i < rows.length; i++) q = mix(step(rows[i - 1][0], rows[i][0], rz), q, H(rows[i][1])); return q; }; // no sky loaded yet
+  const b = use(gB), e = n('ShaderNodeEmission'); L(mix(g('dusk'), ramp([[0, '#FFD27A'], [.12, '#FFB06B'], [.3, '#FF8E86'], [.52, '#E07CC0'], [.8, '#5F6FE0']]), ramp([[0, '#A9D3FF'], [.12, '#7FB2F7'], [.35, '#5486E6'], [.7, '#3158C4']])), b.inputs.get('Sky')); for (const [k] of socketsA) L(a.outputs.get(k), b.inputs.get(k)); L(b.outputs.get('Color'), e.inputs.get('Color')); L(e.outputs.get('Emission'), out.inputs.get('Surface')); return mat;
 }
 
 // What a ray bounced off the water hits: the sky painting, far land, rice walls, the sleeping moon (with its face).
-function traced(K, E, { nt, P, I, N, x, y, t, dusk, set, sky }) {
-  const { n, m, add, mul, sub, sin, step, xyz, sep, vec, mix, g } = E, H = K.hex, scale = (v, k) => { const o = n('ShaderNodeVectorMath'); o.operation = 'SCALE'; nt.links.new(v, o.inputs[0]); E.put(o.inputs.get('Scale'), k); return o.outputs.get('Vector'); };
-  const [ax, ay, az] = sep(vec('REFLECT', scale(I, -1), N)), R = vec('NORMALIZE', xyz(ax, ay, m('MAXIMUM', az, .012))), [Rx, Ry, rz] = sep(R);
-  let c; if (sky) { for (const [a, i] of sky.dirs) nt.links.new(R, nt.nodes.get(a).inputs[i]); c = nt.nodes.get(sky.node).outputs[sky.out]; }
-  else { const ramp = rows => { let q = H(rows[0][1]); for (let i = 1; i < rows.length; i++) q = mix(step(rows[i - 1][0], rows[i][0], rz), q, H(rows[i][1])); return q; }; c = mix(dusk, ramp([[0, '#FFD27A'], [.12, '#FFB06B'], [.3, '#FF8E86'], [.52, '#E07CC0'], [.8, '#5F6FE0']]), ramp([[0, '#A9D3FF'], [.12, '#7FB2F7'], [.35, '#5486E6'], [.7, '#3158C4']])); }
+function traced(K, E, { nt, P, R, x, y, t, dusk, set, sky }) {
+  const { n, m, add, mul, sub, sin, step, xyz, sep, vec, mix, g } = E, H = K.hex, scale = (v, k) => scaled(E, nt, v, k), [Rx, Ry, rz] = sep(R); let c = sky;
   if (set === 'paddy') { // hills on the horizon, then rice fields (same places as paddy_set) as upright painted walls
     const azm = m('ARCTAN2', Rx, Ry), hill = add(.050, mul(.022, sin(add(mul(azm, 7), .6))), mul(.012, sin(add(mul(azm, 17), 2)))); c = mix(mul(step(.004, -.004, sub(rz, hill)), .85), c, mix(dusk, mix(step(0, .07, rz), H('#F2A2A4'), H('#CB92CC')), H('#5E7FD6')));
     const wall = (tt, ok, along) => { const h = mul(rz, tt), top = add(.56, mul(.10, sin(mul(along, 5.3))), mul(.08, sin(add(mul(along, 11.7), mul(t, 1.5))))); const f = mul(.72, step(.03, -.03, sub(h, top)), ok, m('GREATER_THAN', tt, 0)); const v = m('DIVIDE', h, .85, undefined, true);
@@ -143,14 +162,14 @@ function traced(K, E, { nt, P, I, N, x, y, t, dusk, set, sky }) {
   let mo = mix(step(-.90, -.45, qz), H('#FFC09A'), H('#FFE7B6')); for (const [a, e, w] of [[27, 50, 12], [-6, 62, 6.5], [-46, 38, 8.5], [62, 14, 7], [-24, -56, 7], [95, -35, 10]]) mo = mix(mul(spot(a, e, w, .6), .8), mo, H('#FFDCA6'));
   mo = mix(mul(m('MAXIMUM', spot(43, -22, 9.5, 4), spot(-43, -22, 9.5, 4)), .85), mo, H('#FF9C90'));
   for (const s of [27, -27]) mo = mix(mul(spot(s, 1, 14.5, .4), sub(1, spot(s, 5, 15.2, .4))), mo, H('#5A2F5E')); mo = mix(spot(0, -21, 4.2, .4), mo, H('#7E2550'));
-  mo = mix(step(.972, .984, d), mo, H('#7C4470')); mo = mix(mul(dusk, .25), mo, H('#DCE6FF'));
+  mo = mix(.14, mo, H('#E58FA8')); mo = mix(step(.972, .984, d), mo, H('#7C4470')); mo = mix(mul(dusk, .25), mo, H('#DCE6FF'));
   c = mix(mul(step(1.55, .97, d), front, .30), c, mix(dusk, H('#FFE0A8'), H('#D6E4FF')));
   return mix(hit, c, mo);
 }
 
 export async function build(K, opts = {}) {
   if (opts.shot) return inShot(K, opts);
-  if (opts.bake) return bake(K);
+  if (opts.bake) return bake(K, opts.bake);
   if (opts.full) return full(K, opts);
   const set = opts.set || 'paddy', S = K.scene(), root = K.empty('water');
   const z = opts.z ?? (set === 'hill' ? -25 : set === 'village' ? 0.012 : 0);
@@ -189,11 +208,11 @@ function bank(K, root) {
 
 // Drifting rounds of duckweed and fallen petals near the bank: scale and foreground colour.
 function weed(K, root) {
-  const disc = (name, m, r, notch) => { const v = [[0, 0, 0]], f = [], q = 14; for (let i = 0; i <= q; i++) { const a = notch + (TAU - 2 * notch) * i / q; v.push([r * Math.cos(a), r * Math.sin(a), 0]); } for (let i = 1; i <= q; i++) f.push([0, i, i + 1]); const ob = K.mesh(name, v, f, m, null, false); const me = ob.data; K.D.objects.remove(ob); return me; };
-  const A = [disc('padA', K.toon('leaf', { name: 'padLeaf', at: .2 }), .15, .25), disc('padB', K.toon('rice', { name: 'padRice', at: .2 }), .11, .2), disc('petal', K.toon(['#FFC4D0', '#F28FB4'], { name: 'padPetal', at: .2 }), .06, .5)];
-  const groups = [0, 1, 2, 3].map(i => { const e = K.empty('waterDrift' + i, root); K.key(e, 'location', [[1, [0, 0, .012]], [300, [.5 * (i % 2 ? -1 : 1), .12 * (i - 1.5), .012]], [600, [0, 0, .012]]]); return e; });
+  const mats = [K.toon('leaf', { name: 'padLeaf', at: .2 }), K.toon('rice', { name: 'padRice', at: .2 }), K.toon(['#FFC4D0', '#F28FB4'], { name: 'padPetal', at: .2 })], kinds = [[.15, .25], [.11, .2], [.06, .5]], bins = [0, 1, 2, 3].map(() => ({ v: [], f: [], m: [] }));
   const spots = [[-5.4, 3.5], [-3.7, 3.2], [3.6, 3.4], [5.2, 4.1], [6.9, 5.8], [-6.8, 6.2], [2.2, 3.1], [-7.6, 9.5], [7.7, 11]]; let q = 0;
-  spots.forEach(([cx, cy], s) => { const k = 5 + Math.floor(rnd(s, 1) * 7); for (let i = 0; i < k; i++, q++) { const a = rnd(q, 2) * TAU, r = Math.sqrt(rnd(q, 3)) * .85; const ob = K.link(K.D.objects.new('waterPad' + q, A[rnd(q, 4) < .5 ? 0 : rnd(q, 4) < .85 ? 1 : 2]), groups[s % 4]); ob.location = [cx + r * Math.cos(a) * 1.4, Math.max(3.0, cy + r * Math.sin(a) * .7), 0]; ob.rotation_euler = [0, 0, rnd(q, 5) * TAU]; const sc = .7 + rnd(q, 6) * .8; ob.scale = [sc, sc, 1]; } });
+  spots.forEach(([cx, cy], s) => { const k = 5 + Math.floor(rnd(s, 1) * 7); for (let i = 0; i < k; i++, q++) { const a = rnd(q, 2) * TAU, r = Math.sqrt(rnd(q, 3)) * .85, kind = rnd(q, 4) < .5 ? 0 : rnd(q, 4) < .85 ? 1 : 2, [rad, notch] = kinds[kind], sc = rad * (.7 + rnd(q, 6) * .8), turn = rnd(q, 5) * TAU, X = cx + r * Math.cos(a) * 1.4, Y = Math.max(3.0, cy + r * Math.sin(a) * .7), b = bins[s % 4], o = b.v.length;
+    b.v.push([X, Y, 0]); for (let e = 0; e <= 14; e++) { const u = turn + notch + (TAU - 2 * notch) * e / 14; b.v.push([X + sc * Math.cos(u), Y + sc * Math.sin(u), 0]); } for (let e = 1; e <= 14; e++) { b.f.push([o, o + e, o + e + 1]); b.m.push(kind); } } });
+  bins.forEach((b, i) => { const ob = K.mesh('waterPads' + i, b.v, b.f, mats[0], root, false); ob.data.materials.append(mats[1]); ob.data.materials.append(mats[2]); ob.data.polygons.foreach_set('material_index', new Int32Array(b.m)); ob.data.update(); K.key(ob, 'location', [[1, [0, 0, .012]], [300, [.5 * (i % 2 ? -1 : 1), .12 * (i - 1.5), .012]], [600, [0, 0, .012]]]); });
 }
 
 // A handful of four-point sparkles that pop on the glitter path.
@@ -226,17 +245,22 @@ async function full(K, o) {
   for (const [tag, cam, f, dusk, mode] of o.full) { try { K.setGlobals({ dusk, glow: dusk > .5 ? .7 : .35 }); W.data.materials[0] = mode ? material(K, 'paddy', {}, mode) : own; S.eevee.use_raytracing = mode === 'ssr'; K.camera(...cams[cam]); S.frame_set(f); const r = await ba.render.frame({ path: `look/water/f_${o.tag || 0}_${tag}.png`, percentage: o.pct || 35, samples: 12, frame: f }); say(`${tag} ${Math.round(r.render_ms)}ms luma ${Math.round((r.stats?.mean_luma ?? 0) * 100) / 100} m=${['w_mx', 'w_my', 'w_mz', 'w_mr', 'w_mb'].map(k => S[k].toFixed(2))}`); } catch (e) { say(tag + ' ' + e.message + (e.stack || '').slice(0, 300)); } }
   K.mesh('pvFrame', [[-1, 6, 2], [1, 6, 2]], [], null, root, false); return { root };
 }
-// BAKE (after ripples.bin changes): tools/bk asset water --opts '{"bake":1}' --views front --pct 5
-async function bake(K) {
-  const t0 = Date.now(); K.rebake = true; let A; try { A = rippleAtlas(K); } finally { delete K.rebake; } const t1 = Date.now(), head = JSON.parse(fs.read('data/ripples.json'));
-  const r = await ba.image.save({ image: A.im.name, path: 'data/ripples_atlas.exr', bit_depth: 16, raw: true }); const { im, ...meta } = A; fs.write('data/ripples_atlas.json', JSON.stringify({ ...meta, key: `${head.count}_${head.peak}_${head.frames}`, about: 'Atlas of ripples.bin for src/assets/water.js: R,G = slope along x,y in steps of 1/2048. 68 px tiles (2 px border), `cols` per row, tile 0 bottom left.' }));
-  const a = new Float32Array(im.pixels.length); im.pixels.foreach_get(a); im.name = 'old'; const t2 = Date.now(), B = rippleAtlas(K), b = new Float32Array(B.im.pixels.length); B.im.pixels.foreach_get(b); let err = 0, top = 0; for (let i = 0; i < a.length; i += 4) { err = Math.max(err, Math.abs(a[i] - b[i]), Math.abs(a[i + 1] - b[i + 1])); top = Math.max(top, Math.abs(a[i])); }
-  K.problems.push(`BAKED ${r.path} ${r.bytes} bytes; js ${t1 - t0} ms, load+read ${Date.now() - t2} ms; ${a.length} vs ${b.length} values, max slope ${top.toFixed(3)}, max error ${err.toExponential(2)}`);
+// BAKE, after editing the shader functions above (nodes) or when ripples.bin changes (atlas):
+//   tools/bk asset water --opts '{"bake":["atlas","nodes"]}' --views front --pct 5
+async function bake(K, what) {
+  const D = K.D, say = x => K.problems.push('BAKED ' + x); let t0 = Date.now(); const lap = () => { const v = Date.now() - t0; t0 = Date.now(); return v + ' ms'; };
+  if (what.includes('atlas')) { K.rebake = true; let A; try { A = rippleAtlas(K); } finally { delete K.rebake; } const head = JSON.parse(fs.read('data/ripples.json')), r = await ba.image.save({ image: A.im.name, path: 'data/ripples_atlas.exr', bit_depth: 16, raw: true }); const { im, ...meta } = A;
+    fs.write('data/ripples_atlas.json', JSON.stringify({ ...meta, key: `${head.count}_${head.peak}_${head.frames}`, about: 'Atlas of ripples.bin for src/assets/water.js: R,G = slope along x,y in steps of 1/2048. 68 px tiles (2 px border), `cols` per row, tile 0 bottom left.' })); D.images.remove(im); say(`atlas ${r.bytes} bytes, ${lap()}`); }
+  if (what.includes('nodes')) { const A = rippleAtlas(K); say('atlas load ' + lap()); K.renode = true; const all = []; try { for (const set of ['paddy', 'hill', 'village']) { const g = groups(K, set, {}); all.push(...g); say(`${set}: ${g.map(q => q.nodes.length)} nodes, ${lap()}`); } } finally { delete K.renode; }
+    for (const g of all) { g.use_fake_user = true; for (const q of Array.from(g.nodes)) if (q.bl_idname === 'ShaderNodeTexImage') q.image = null; }
+    const r = await ba.session.save({ path: 'data/water_nodes.blend', copy: true, compress: true }); fs.write('data/water_nodes.json', JSON.stringify({ source: source(A), about: 'Node groups of src/assets/water.js, baked by it; see BAKE there.' })); say(`nodes ${r.bytes} bytes, ${lap()}`);
+    for (const g of all) D.node_groups.remove(g); lap(); const g = groups(K, 'paddy', {}); say(`append back: ${g.map(q => q.name + ' ' + q.nodes.length)}, ${lap()}`); }
   const root = K.empty('water_bake'); K.mesh('bakeMark', [[-1, 0, 0], [1, 0, 0]], [], null, root, false); return { root };
 }
 
 import { PICKS } from '../picks.js';
 async function inShot(K, o) {
+  if (o.bake) await bake(K, o.bake);
   for (const k of ['floor', 'sun']) { const q = K.D.objects.get(k); if (q) K.D.objects.remove(q); }
   const had = PICKS.water; PICKS.water = 'water_dev'; try { const m = await import(`../shots/${o.shot}.js`); await m.build(K); if (o.bind) { const mo = K.D.objects.get('moon'); K.problems.push('bind ' + o.bind + ' ' + !!mo); } } finally { if (had === undefined) delete PICKS.water; else PICKS.water = had; }
   const S = K.scene(), f = o.frame; S.frame_set(f); const cam = K.D.objects.get('CAM'), hold = K.empty('camHold'); hold.matrix_world = cam.matrix_world.copy(); cam.animation_data_clear(); const c = cam.constraints.new('COPY_TRANSFORMS'); c.target = hold;

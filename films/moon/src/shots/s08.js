@@ -19,8 +19,8 @@ export async function build(K) {
   const F0 = 475, F1 = 582, KNOT = fr(CUES.knot), THR = fr(CUES.throttle), SNAP = fr(CUES.rope_snap), PLOP = fr(CUES.plop); // 491 510 534 553
   const CB = 505, CC = 532; // first frames of set-ups B and C
   const frames = Array.from({ length: F1 - F0 + 1 }, (_, i) => F0 + i), bake = fn => frames.map(f => [f, fn(f)]);
-  K.key(K.scene(), '["dusk"]', [[F0, 0.48], [F1, 0.52]], 'LINEAR');
-  K.key(K.scene(), '["glow"]', [[F0, 0.35], [PLOP, 0.36], [PLOP + 8, 0.42], [F1, 0.42]]);
+  // time only moves forward: s07 0.48, s08 0.48 -> 0.54, s09 0.65
+  K.key(K.scene(), '["dusk"]', [[481, 0.48], [576, 0.54]], 'LINEAR'); K.key(K.scene(), '["glow"]', [[481, 0.17], [PLOP, 0.2], [PLOP + 10, 0.27], [576, 0.27]], 'LINEAR');
 
   // ---------------------------------------------------------------- scooter + girl on one carrier, pivoting on the rear wheel. Starts where s05 left it
   const PIV = 0.57, X0 = 0.2, Y0 = 0.3, XS = 4.6, car = K.empty('s08_car');
@@ -92,9 +92,21 @@ export async function build(K) {
   const bl = await K.asset('blanket', { frames: [F0, F1] });
   if (bl.pull) for (const [f, v] of [[F0, 1], [SNAP - 1, 1], [SNAP + 3, 0.62], [SNAP + 8, 0], [F1, 0]]) bl.pull(f, v);
 
+  // ---------------------------------------------------------------- light: the rig of s03 with its gold cooled to rose for this later dusk, scaled to a moon of radius 3 and turned with each set-up's camera
+  const { D } = K, sky = set.sky; if (sky && sky.front) { try { sky.front.data.driver_remove('energy'); } catch (e) { /* no driver */ } sky.front.data.energy = 0.14; }
+  const world = K.scene().world, amb = world && world.node_tree && Array.from(world.node_tree.nodes).find(n => n.bl_idname === 'ShaderNodeBackground'); if (amb) amb.inputs.get('Strength').default_value = 0.55;
+  const rig = (name, at, turn) => { const e = K.empty(name); K.key(e, 'location', bake(at), 'LINEAR'); K.key(e, 'rotation_euler', [[F0, turn[0]], [CB, turn[1]], [CC, turn[2]]].map(([f, d]) => [f, [0, 0, deg(d)]]), 'CONSTANT'); return e; };
+  const cool = (l, a, b) => K.key(l.data, 'color', [[481, K.hex(a).slice(0, 3)], [576, K.hex(b).slice(0, 3)]], 'LINEAR');
+  const lampOn = (name, loc, energy, [color, late], roots, parent) => { const l = K.lamp(name, loc, { energy, color, size: 1 }, parent); if (late) cool(l, color, late); l.data.use_shadow = false; l.data.specular_factor = 0; const c = D.collections.new(name + '_on'), walk = o => { c.objects.link(o); for (const k of o.children) walk(k); }; roots.forEach(walk); l.light_linking.receiver_collection = c; return l; };
+  const mRig = rig('s08_rigM', f => mpos(f), [-2, 5, 15.6]), hRig = rig('s08_rigH', f => [sx(f), Y0, 0.5], [0, 18, 0]), M = [moon.root], her = [g, sc.root];
+  lampOn('s08_form', [5.8, 5.9, 5.1], 6600, ['#FFBE7A', '#FFAEA6'], M, mRig); lampOn('s08_gold', [-1, 8.1, 4.8], 35700, ['#FF9C4E', '#FF8AA6'], M, mRig); lampOn('s08_lilac', [-6.4, -7.1, -5.8], 6400, ['#2A00FF'], M, mRig);
+  lampOn('s08_kick', [3.2, -4.4, 2.55], 340, ['#FFD0B8', '#FFC6CE'], her, hRig); lampOn('s08_edgeS', [0.5, 2.55, 2.25], 1500, ['#FFA25E', '#FF92B0'], [sc.root], hRig);
+  if (!frog.standin) { const fRig = K.empty('s08_rigF'); K.key(fRig, 'location', bake(f => { const t = Math.max(0, f - OFF) / 24, q = topOf(Math.min(f, OFF)); return [q[0] - 4.2 * t, q[1] - 2.5 * t, q[2] + 5.5 * t - 11 * t * t]; }), 'LINEAR'); lampOn('s08_frog', [2.5, -2.6, 1.5], 555, ['#FFE0B4', '#FFD2D2'], [frog.root], fRig); lampOn('s08_frogEdge', [1.2, 1.7, 1.3], 1600, ['#FFA25E', '#FF92B0'], [frog.root], fRig); }
+  const eg = lampOn('s08_edge', [0.6, 2.2, 2.45], 3200, ['#FFA25E', '#FF92B0'], [g], hRig); K.key(eg, 'location', [[F0, [-0.35, 2.2, 2.45]], [CB, [0.6, 2.2, 2.45]]], 'CONSTANT');
+
   // ---------------------------------------------------------------- effects, all drawn shapes
   const hideOutside = (ob, a, b) => K.key(ob, 'hide_render', [[F0 - 2, 1], [a, 0], [b, 1]], 'CONSTANT');
-  const drop = K.toon(['#FFFFFF', '#9CC6F7'], { name: 's08_drop', rim: 0.5, rimColor: '#FFD3E0', nightTint: 0.15 }), dust = K.toon(['#FFF0E2', '#E7A9CB'], { name: 's08_dust', rim: 0.2, nightTint: 0.2, soft: 0.1 });
+  const drop = K.toon(['#FFFFFF', '#9CC6F7'], { name: 's08_drop', at: 0.12, rim: 0.5, rimColor: '#FFD3E0', nightTint: 0.15 }), dust = K.toon(['#FFF0E2', '#E7A9CB'], { name: 's08_dust', at: 0.12, rim: 0.2, nightTint: 0.2, soft: 0.1 });
   const proto = K.sphere('s08_dropmesh', 1, drop, null, 12, 8); proto.hide_render = true; const protoP = (() => { const v = [], q = [], S = 16, T = 10; for (const [cx, cy, cz, r] of [[-0.62, 0, -0.1, 0.62], [0.12, 0.05, 0.22, 0.8], [0.8, -0.05, -0.16, 0.52]]) { const o = v.length; for (let i = 0; i <= T; i++) for (let j = 0; j < S; j++) { const a = Math.PI * (0.02 + 0.96 * i / T), b = TAU * j / S; v.push([cx + r * Math.sin(a) * Math.cos(b), cy + r * 0.8 * Math.sin(a) * Math.sin(b), cz + r * Math.cos(a)]); }
     for (let i = 0; i < T; i++) for (let j = 0; j < S; j++) { const k = (j + 1) % S; q.push([o + i * S + j, o + (i + 1) * S + j, o + (i + 1) * S + k, o + i * S + k]); } } const ob = K.mesh('s08_puffmesh', v, q, dust); ob.hide_render = true; K.ink(ob, 0.05, '#A06AA8'); return ob; })();
   const inst = (n, src) => { const ob = K.link(K.D.objects.new(n, src.data)); if (src === protoP) { const m = ob.modifiers.new('ink', 'SOLIDIFY'); m.thickness = -0.05; m.offset = -1; m.use_flip_normals = true; m.use_rim = false; m.material_offset = 1; } return ob; };
@@ -117,7 +129,7 @@ export async function build(K) {
     const ob = K.mesh('s08_bang', v, q, K.glowMat('#FFFBEA', 1.1, 's08_bang')), h = [XS - 0.95, Y0, 0.95], to = Vector([4.8 - h[0], -8.2 - h[1], 2.9 - h[2]]).normalized(); ob.location = [h[0] + to.x * 0.8, h[1] + to.y * 0.8, h[2] + to.z * 0.8]; ob.rotation_euler = to.to_track_quat('Z', 'Y').to_euler(); ob.visible_shadow = false;
     K.key(ob, 'scale', [[SNAP, 0.4], [SNAP + 1, 0.95], [SNAP + 3, 1.2], [SNAP + 5, 1.3]].map(([f, k]) => [f, [k, k, k]]), 'LINEAR'); hideOutside(ob, SNAP, SNAP + 5); }
   // the mud will not let go: a skirt of pond clings to the moon, stretches, then tears into a crown
-  const water = K.toon(['#F6FCFF', '#9AD2FB'], { name: 's08_water', at: 0.24, rim: 0.35, rimColor: '#FFE3F0', nightTint: 0.12, soft: 0.1 });
+  const water = K.toon(['#F6FCFF', '#9AD2FB'], { name: 's08_water', at: 0.12, rim: 0.35, rimColor: '#FFE3F0', nightTint: 0.12, soft: 0.1 });
   const lathe = (n, seg, ringsN, fn, mat) => { const v = [], q = []; for (let r = 0; r <= ringsN; r++) for (let j = 0; j < seg; j++) v.push(fn(r / ringsN, TAU * j / seg)); for (let r = 0; r < ringsN; r++) for (let j = 0; j < seg; j++) { const b = (j + 1) % seg; q.push([r * seg + j, r * seg + b, (r + 1) * seg + b, (r + 1) * seg + j]); } return K.mesh(n, v, q, mat); };
   const skirt = lathe('s08_skirt', 72, 8, (t, a) => { const r = 2.35 + 1.5 * (1 - t) ** 2.4 + 0.05 * Math.sin(a * 9) * t; return [Math.cos(a) * r, Math.sin(a) * r, t * (1 + 0.12 * Math.sin(a * 7 + 1))]; }, water);
   K.key(skirt, 'location', bake(f => { const p = mpos(Math.min(f, PLOP - 1)); return [p[0] * 0.8, 9 + (p[1] - 9) * 0.8, 0.02]; }), 'LINEAR'); K.key(skirt, 'scale', [[SNAP, [0.98, 0.98, 0.01]], [SNAP + 2, [1, 1, 0.45]], [SNAP + 5, [1, 1, 0.15]], [SNAP + 11, [1.01, 1.01, 0.6]], [PLOP - 1, [0.98, 0.98, 1.25]], [PLOP + 1, [0.8, 0.8, 1.9]]]); hideOutside(skirt, SNAP, PLOP + 1);
@@ -145,4 +157,5 @@ export async function build(K) {
   const camC = curve([[CC, [4.9, -8.6, 2.9, 2.15, 5, 2.9, 38]], [PLOP - 1, [4.8, -8.1, 2.85, 2.15, 5, 3.0, 40]], [PLOP + 2, [4.8, -8.2, 2.8, 2.1, 5, 3.8, 38]], [PLOP + 8, [4.8, -8.6, 2.6, 2.1, 5, 5.0, 34]], [F1, [4.9, -8.9, 2.5, 2.6, 5, 5.0, 33]]]);
   const jolt = f => [[KNOT, 0.012], [SNAP, 0.16], [PLOP, 0.26]].reduce((a, [h, s]) => f >= h && f < h + 9 ? a + s * Math.exp(-(f - h) / 2.6) * (Math.floor((f - h) / 2) % 2 ? -1 : 1) : a, 0);
   K.cameraMove(frames.map(f => { const c = f < CB ? camA(f) : f < CC ? camB(f) : camC(f), j = jolt(f), r = f >= THR && f < CC ? shake(f, 0.006) : 0; return [f, [c[0], c[1], c[2] + j * 0.25 + r], [c[3], c[4], c[5] + j + r], c[6]]; }), 'LINEAR');
+  if (set.water && set.water.mirror) { try { set.water.mirror([moon]); } catch (err) { K.problems.push('s08 mirror: ' + String(err.message || err).slice(0, 200)); } } // last: the reflected moon follows the real one
 }

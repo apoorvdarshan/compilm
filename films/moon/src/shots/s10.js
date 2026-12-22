@@ -46,13 +46,19 @@ export async function towRig(K, a, b, o = {}) {
   return { T, F, sc, girl, moon, rope, mp, mr };
 }
 
+// The near row of street poles and wires would cross the moon's face from the lot: sink it (this shot only).
+function clearView(K) { for (const n of ['lane_poles', 'lane_wires_long']) { const o = K.D.objects.get(n); if (!o) continue; const v = o.data.vertices, co = new Float32Array(v.length * 3); v.foreach_get('co', co);
+  for (let i = 0; i < co.length; i += 3) if (co[i] > 1) co[i + 2] = -30; v.foreach_set('co', co); o.data.update(); } }
+// Socks, shorts and nightcap turn with the moon's face when a shot yaws it.
+export const wearIt = l => { if (l.head) for (const c of Array.from(l.head.constraints)) if (c.type === 'COPY_ROTATION') c.use_z = true; return l; };
+
 export async function build(K) {
   const A = FIRST - 6, B = LAST + 6; K.setGlobals({ dusk: 0.65, glow: 0.5 });
   K.key(K.scene(), '["glow"]', [[A, 0.48], [GRAB, 0.48], [GRAB + 6, 0.62], [LAND, 0.5], [LAND + 4, 0.7], [B, 0.55]]);
-  const oof = f => f < LAND ? 1 : 1 - 0.2 * Math.exp(-(f - LAND) / 5) * Math.cos((f - LAND) * 0.7);
+  const oof = f => f < LAND ? 1 : 1 - 0.13 * Math.exp(-(f - LAND) / 5) * Math.cos((f - LAND) * 0.7);
   const { T, moon, girl, mp, mr } = await towRig(K, A, B, { turn: f => 0.92 + 0.1 * Math.sin((f - A) * 0.09), squash: oof });
-  await K.asset('lane_set');
-  await K.asset('laundry', { mode: 'dragged', first: FIRST, last: B, moon: moon.root }); // hangs until 695, then trails
+  await K.asset('lane_set'); clearView(K);
+  wearIt(await K.asset('laundry', { mode: 'dragged', first: FIRST, last: B, moon: moon.root })); // hangs until 695, then trails
 
   // --- the two poles of the line. The near one is a bamboo with the cat dozing on its cap; it bends, then whips
   const cl = K.blood('cloth'), [far, near] = cl?.poles || [[-3.6, 22.45, 9.4], [4.92, 30.11, 8.9]], H = near[2] + 0.12;
@@ -73,14 +79,14 @@ export async function build(K) {
     K.key(p, 'location', G.map(f => { const t = (f - t0) / 24; return [f, [s[0] + v[0] * t, s[1] + v[1] * t, s[2] + v[2] * t - 5.5 * t * t]]; }), 'LINEAR'); K.key(p, 'rotation_euler', G.map(f => [f, [(f - t0) * (0.25 + 0.3 * rnd(i)), (f - t0) * 0.2, i]]), 'LINEAR'); showBetween(K, p, t0, t0 + 34); }
 
   // --- the cat: naps on the pole, is flung up in one full cartwheel, lands sitting on the moon, does not care
-  const cat = await K.asset('cat', { pose: 'sit' }), S = 1.9, mid = 0.3 * S, seat = f => onMoon(mp(f), T(f).r, [0.75, -0.25, 2.86 * T(f).sq * oof(f)]);
+  const cat = await K.asset('cat', { pose: 'sit' }), S = 2.25, mid = 0.3 * S, seat = f => onMoon(mp(f), T(f).r, [1.5, -0.3, 2.62 * T(f).sq * oof(f)]);
   const air = f => clamp((f - FLING) / (LAND - FLING)), CF = span(A, B);
   const at = f => { const t = air(f); if (t <= 0) return [tip(f)[0], tip(f)[1], tip(f)[2] + 0.12]; if (t >= 1) return seat(f); const p = tip(FLING), q = seat(LAND), e = 1 - (1 - t) ** 1.15; return [mix(p[0], q[0], e), mix(p[1], q[1], e), mix(p[2] + 0.12, q[2], t) + 4 * 2.7 * t * (1 - t)]; };
   K.key(cat.root, 'location', CF.map(f => { const p = at(f), a = 2 * Math.PI * ss(0.05, 0.92, air(f)); return [f, [p[0], p[1] + mid * Math.sin(a), p[2] + mid * (1 - Math.cos(a))]]; }), 'LINEAR');
   K.key(cat.root, 'rotation_euler', CF.map(f => { const t = air(f), r = T(f).r; return [f, [2 * Math.PI * ss(0.05, 0.92, t) + (t <= 0 ? 0.42 * bend(f) : t >= 1 ? 0.6 * r[0] - 2 * Math.PI * 0 : 0), t >= 1 ? 0.6 * r[1] : 0, -0.35]]; }), 'LINEAR');
   cat.root.scale = [S, S, S];
   if (cat.pose) { for (const [f, p] of [[A, 'sit'], [FLING - 1, 'sit'], [FLING + 4, 'leap'], [LAND - 5, 'leap'], [LAND, 'ride'], [LAND + 9, 'ride'], [LAND + 15, 'sit'], [B, 'sit']]) cat.pose(f, p); }
-  if (cat.squash) for (const [f, v] of [[A, 1], [GRAB - 2, 1], [FLING - 1, 0.72], [FLING + 2, 1.3], [FLING + 8, 1], [LAND - 2, 1.12], [LAND + 1, 0.55], [LAND + 5, 1.14], [LAND + 9, 0.95], [LAND + 13, 1], [B, 1]]) cat.squash(f, v);
+  if (cat.squash) for (const [f, v] of [[A, 1], [GRAB - 2, 1], [FLING - 1, 0.72], [FLING + 2, 1.3], [FLING + 8, 1], [LAND - 2, 1.12], [LAND + 1, 0.68], [LAND + 5, 1.14], [LAND + 9, 0.95], [LAND + 13, 1], [B, 1]]) cat.squash(f, v);
   if (cat.look) for (const [f, y, p] of [[A, 0, 0], [GRAB - 8, 0, 0], [GRAB - 3, 0.7, 0.1], [FLING, 0, 0.2], [LAND + 12, 0, 0], [B, 0, 0]]) cat.look(f, y, p);
   if (cat.tail) for (const f of span(A, B, 6)) cat.tail(f, Math.sin(f * 0.4)); if (cat.blink) cat.blink(LAND + 17, true);
 
@@ -92,10 +98,10 @@ export async function build(K) {
   if (girl.look) for (const [f, y, p] of [[A, 0, 0], [698, 0, 0], [704, 1.1, 0.35], [712, 1.1, 0.35], [717, 0, 0], [B, 0, -0.05]]) girl.look(f, y, p);
 
   // --- foreground whips past the lens
-  for (let i = 0; i < 8; i++) await K.asset('trees', { kind: ['hydrangea', 'bush', 'reeds', 'hydrangea'][i % 4], variant: i % 4 === 3 ? 2 : i % 4 === 0 ? 1 : 0, seed: i }, { location: [9.6 + 0.8 * rnd(i), 33 - i * 2.35 + rnd(i + 5), 0], scale: 0.95 + 0.3 * rnd(i + 9) });
+  for (let i = 0; i < 7; i++) await K.asset('trees', { kind: 'hydrangea', variant: 1 + i % 2, seed: i % 3 }, { location: [10.2 + 0.7 * rnd(i), 34.6 - i * 2.9 + rnd(i + 5), 0], scale: 0.9 + 0.25 * rnd(i + 9) });
 
   // --- camera: rides beside them, hangs back for the snag, drifts from the scooter to the moon, thumps on landing
-  const cy = curve([[A, 34], [FIRST, 32.5], [GRAB, 27.7], [710, 25.9], [LAND, 24.4], [B - 6, 20.9], [B, 20.1]]), cz = curve([[A, 5.9], [GRAB, 5.6], [709, 7], [LAND, 7.7], [LAND + 12, 7.9], [B, 7.6]]);
+  const cy = curve([[A, 33.4], [FIRST, 31.9], [GRAB, 27.2], [710, 25.2], [LAND, 23.9], [B - 6, 21.2], [B, 20.1]]), cz = curve([[A, 5], [GRAB, 5], [709, 6.4], [LAND, 7.3], [LAND + 12, 7.6], [B, 7.4]]);
   K.cameraMove(span(A, B).map(f => { const th = f >= LAND ? 0.2 * Math.exp(-(f - LAND) / 4) * Math.cos((f - LAND) * 1.6) : f >= GRAB && f < 712 ? 0.1 * Math.exp(-(f - GRAB) / 4) * Math.cos((f - GRAB) * 1.7) : 0, p = ss(LAND - 14, B, f), y = cy(f);
-    return [f, [mix(17.8, 14.2, p), y - 0.5 + 0.9 * p, mix(3.6, 5.6, p)], [0, y, cz(f) + th], mix(33, 35, p)]; }), 'LINEAR');
+    return [f, [mix(17.8, 14.8, p), y - 0.5 + 0.9 * p, mix(3.6, 6.6, p)], [0, y, cz(f) + th], mix(30.5, 35, p)]; }), 'LINEAR');
 }

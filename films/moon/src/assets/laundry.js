@@ -16,7 +16,7 @@ const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
 // ---------- printed cloth: a small painted image, lit colour from the print, shade = print shifted to violet ----------
 const inHeart = (x, y) => { y = -y + 0.12; x *= 1.15; const a = x * x + y * y - 0.32; return a * a * a - x * x * y * y * y * 0.9 < 0; };
 const PRINT = {
-  stripe: (u, v) => v < 0.035 || v > 0.965 ? '#FFFFFF' : (u * 5.5 + 0.25) % 1 < 0.46 ? '#5FB4F2' : '#FFFFFF',
+  stripe: (u, v) => v < 0.035 || v > 0.965 ? '#FFFFFF' : (u * 5.5 + 0.25) % 1 < 0.48 ? '#469FEF' : '#FFFFFF',
   hearts: (u, v) => { if (v < 0.13) return v > 0.052 && v < 0.082 ? '#FFFFFF' : '#F0506E'; if (abs(u - 0.5) < 0.008 && v < 0.5) return '#D98AA8';
     const r = floor(v * 4.4), x = ((u * 4 + (r % 2) * 0.5) % 1) - 0.5, y = ((v * 4.4) % 1) - 0.5; return inHeart(x * 2, y * 2) ? '#F0506E' : '#FFF4EE'; },
   shirt: (u, v) => { if (abs(u - 0.5) < 0.006 && v > 0.14) return '#D9762E'; if (Math.hypot((u - 0.53), (((v * 5) % 1) - 0.5) / 5) < 0.017 && v > 0.16) return '#FFFFFF';
@@ -28,7 +28,7 @@ const PRINT = {
   quilt: (u, v) => { const n = 4, i = floor(u * n), j = floor(v * n), x = u * n - i, y = v * n - j; if (min(x, y, 1 - x, 1 - y) < 0.045) return '#FFFFFF'; const c = ['#FF8FB0', '#FFE08A', '#8FE0C4', '#A9A2F5'][(i + j * 2 + (j >> 1)) % 4]; const d = abs(x - 0.5) + abs(y - 0.5); return d < 0.24 ? '#FFFFFF' : c; },
   sheet: (u, v) => v > 0.9 && v < 0.94 ? '#FF9CB8' : '#FFFFFF',
   pj: (u, v) => { const n = 3, r = floor(v * 4), x = ((u * n + (r % 2) * 0.5) % 1) - 0.5, y = (((v * 4) % 1) - 0.5) * 1.02; if (v < 0.03 || v > 0.97) return '#FFFFFF'; const a = Math.hypot(x, y) < 0.27, b = Math.hypot(x - 0.13, y - 0.06) < 0.22; return a && !b ? '#FFE27A' : '#8E86F0'; },
-  cap: (u, v) => (v * 6 + u) % 1 < 0.5 ? '#4FA8F0' : '#FFFFFF',
+  cap: (u, v) => (v * 5 + u) % 1 < 0.52 ? '#2E7FEA' : '#FFFFFF',
 };
 function print(K, name, tint = '#BBAAE4') {
   const key = 'laundry_' + name, had = K.D.materials.get(key); if (had) return had;
