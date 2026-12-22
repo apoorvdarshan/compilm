@@ -50,6 +50,7 @@ export async function build(K) {
   K.setGlobals({ dusk: 0.8, glow: 0.66 }); K.key(s, '["dusk"]', [[A, 0.8], [965, 0.8], [1000, 1], [B, 1]]); K.key(s, '["glow"]', [[A, 0.62], [961, 0.67], [966, 0.64], [975, 0.84], [988, 0.88], [B, 1]]);
   prop(K, 's14_night', [[A, 0], [965, 0], [1000, 1], [B, 1]], 'BEZIER');
   const hill = await K.asset('hill_set', { skyOpts: { key: 0.8 } }), sky = hill.standin || !hill.sky ? await K.asset('sky', { set: 'hill', key: 0.8 }) : hill.sky, fx = K.empty('s14_fx'); if (sky.standin) nightSky(K, fx);
+  for (const n of ['hill_lamp', 'hill_bulb']) { const o = K.D.objects.get(n); if (o) o.hide_render = true; } // only a sliver of it would show at the left edge
   if (hill.moonAt) for (const f of range(A, B, 6)) hill.moonAt(f, rise(f).p);
   // moon: gathers itself, then swells as it lights up
   const moon = await K.asset('moon', { bubble: false }), size = f => 1 + 0.32 * ease((f - 966) / 9) - 0.06 * ease((f - 975) / 9), home = f => 1 - ease((f - 963) / 22);
