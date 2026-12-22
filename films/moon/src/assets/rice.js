@@ -98,7 +98,7 @@ function material(K, o, silver) {
     // colour: flat bands up the blade, one light and one dark half, a thin dark edge near the lens, bright crest where the gust passes
     const vv = add(v, mul(sub(own, 0.5), 0.22)), far = step(M('ABSOLUTE', depth(nt)), 7, 20);
     const crest = mul(step(gust, 0.38, 0.47), step(vv, 0.42, 0.5));
-    const night = K.globalNode(nt, 'dusk'); // at night the yellows go cool, or the crest turns beige under the blue tint
+    const night = step(K.globalNode(nt, 'dusk'), 0.4, 1); // at night the yellows go cool, or the crest turns beige under the blue tint
     let c = mix(step(vv, 0.06, 0.26), mix(night, C.root, '#2C7FA8'), mix(night, C.mid, '#2FA99A')); c = mix(step(vv, 0.58, 0.68), c, mix(night, C.tip, '#7FE3D2')); c = mix(mul(crest, 0.8), c, mix(night, C.crest, '#D4F6FF'));
     const half = mul(mul(step(u, 0.49, 0.53), 0.5), sub(1, mul(far, 0.6))), edge = mul(step(M('ABSOLUTE', sub(u, 0.5)), 0.4, 0.44), mul(sub(1, far), 0.75));
     c = mix(half, c, K.mixRGB(nt, 'MULTIPLY', 1, c, K.hex('#7FC9A0'))); c = mix(edge, c, '#1C5A66');

@@ -16,17 +16,17 @@ export async function build(K) {
 
   // ---- set
   // a softer front key keeps modelling on a face that fills the frame; the lookout tree steps aside, it would cover an eye from here
-  const hill = await K.asset('hill_set', { skyOpts: { key: 0.6 } });
+  const hill = await K.asset('hill_set', { skyOpts: { key: 0.8 } });
   const tree = K.D.objects.get('hill_tree'); if (tree) tree.location.x = Math.max(tree.location.x, 7.7);
   if (hill.standin) { const sky = await K.asset('sky', { set: 'hill', yaw: 0 }); if (sky.standin) K.sun({ energy: 3, dir: [0.4, 0.75, -0.5], color: '#C9D4FF' }); }
   K.key(s, '["dusk"]', [[F0, 0.8], [F1, 0.8]]);
-  const glow = track([[F0, 0.35], [E1, 0.35], [E2 + 4, 0.45], [Y0 + 10, 0.4], [Y1 + 2, 0.48], [F1, 0.62]]); // s14 opens near 0.5 and owns the big flare
+  const glow = track([[F0, 0.35], [E1, 0.35], [E2 + 4, 0.45], [Y0 + 10, 0.4], [Y1 + 2, 0.5], [F1, 0.7]]); // s14 opens near 0.5 and owns the big flare
   K.key(s, '["glow"]', Array.from({ length: F1 - F0 + 1 }, (_, i) => [F0 + i, glow(F0 + i)]));
 
   // ---- where the moon hangs (Blood `climb`), smoothed for the camera
   const cb = K.blood('climb');
   const raw = f => { if (!cb) return [0, 9, 4.4]; const st = cb.stride || 14, step = cb.step || 1, n = cb.f32.length / st; const i = clamp(Math.floor((Math.max(f, A) - (cb.first ?? 793)) / step), 0, n - 1) * st; /* before A the sim is still on the road */ return [cb.f32[i + 4], cb.f32[i + 5], cb.f32[i + 6]]; };
-  const extra = f => (cb ? 0.7 : 1.5) * clamp((f - LF) / (B - LF), 0, 1.6) ** 1.7; // the sim lifts it 0.5 m by the cut: cheat it a little higher so it reads
+  const extra = f => (cb ? 0.9 : 1.5) * clamp((f - LF) / (B - LF), 0, 1.6) ** 1.7; // the sim lifts it 0.5 m by the cut: cheat it a little higher so it reads
   const pos = f => { const p = raw(f); return [p[0], p[1], p[2] + extra(f)]; };
   const smooth = f => { let a = [0, 0, 0], w = 0; for (let k = -8; k <= 8; k++) { const g = Math.exp(-k * k / 30), p = raw(clamp(f + k, F0, LF)); w += g; a = a.map((v, i) => v + p[i] * g); } return a.map(v => v / w); };
 
@@ -78,14 +78,6 @@ export async function build(K) {
   if (moon.bubble) { const a = roll(E1) * DEG, m = pos(E1), c = [m[0] + 0.88 * Math.cos(a) - 1.08 * Math.sin(a), m[1] - 3.5, m[2] - 0.88 * Math.sin(a) - 1.08 * Math.cos(a)], dm = K.glowMat('#D6F4FF', 1.05, 's13_drop');
     for (let i = 0; i < 9; i++) { const q = 2 * Math.PI * (i + 0.3 * (i % 2)) / 9, o = K.sphere('s13_drop_' + i, 0.04 + 0.022 * (i % 3), dm, null, 14, 9), at = k => [c[0] + Math.cos(q) * k, c[1] - 0.2, c[2] + Math.sin(q) * k];
       const e = at(1.35 + 0.2 * (i % 3)); K.key(o, 'location', [[E1 - 1, at(0.72)], [E1 + 2, at(1.15 + 0.15 * (i % 3))], [E1 + 6, [e[0], e[1], e[2] - 0.35]]]); K.key(o, 'scale', [[E1 - 2, 0], [E1 - 1, 0.6], [E1 + 1, 1.2], [E1 + 6, 0]].map(([f, v]) => [f, [v, v, v]])); } }
-
-  // ---- the yawn's breath: three soft puffs roll out as the mouth closes, drift up and shrink
-  const pm = K.toon(['#FFFFFF', '#C9C4F2'], { name: 's13_puff', rim: 0.25, nightTint: 0.15 });
-  [[-0.35, 0.95, 0], [0.3, 0.75, 2], [0.02, 0.55, 5]].forEach(([dx, big, d], i) => {
-    const o = K.sphere('s13_puff_' + i, 0.42, pm, null, 28, 18); K.ink(o, 0.03, '#7C6BB8'); const f0 = Y1 - 5 + d, m = pos(f0), p = [m[0] - 0.1, m[1] - 3.2, m[2] - 1.15];
-    K.key(o, 'location', [[f0, p], [f0 + 6, [p[0] + dx * 2.2, p[1] - 0.8, p[2] - 0.35 + i * 0.12]], [f0 + 17, [p[0] + dx * 4.4, p[1] - 1.0, p[2] + 0.5 + i * 0.3]]]);
-    K.key(o, 'scale', [[f0 - 1, 0], [f0, 0.1], [f0 + 5, big], [f0 + 10, big * 0.85], [f0 + 17, 0]].map(([f, v]) => [f, [v * 1.15, v, v * 0.9]]));
-  });
 
   // ---- camera: creeps in on the eye, is pushed back by the yawn, then lets the moon float up out of it
   const dist = track([[F0, 10.4], [E1 - 2, 10.0], [E2, 9.5], [Y0, 9.3], [Y0 + 12, 12.2, 'io'], [Y1 + 2, 11.4], [F1, 12.2]]);
