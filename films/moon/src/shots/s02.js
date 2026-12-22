@@ -87,10 +87,18 @@ export async function build(K) {
 
   // ---- camera: tries to follow her, loses her, stays with the moon, then pushes in on the stare while the scooter rolls out left
   const cam = (f, x, y, z, tx, tz, lens) => [f, [x, y, z], [tx, 9, tz], lens];
-  K.cameraMove([
+  const c = K.cameraMove([
     cam(A, -1.9, -5.6, 1.95, -1.5, 1.03, 40), cam(106, -1.0, -5.6, 1.95, -0.75, 1.03, 40), cam(PASS, 0.15, -5.6, 1.95, 0.3, 1.03, 40), cam(129, 0.72, -5.6, 1.95, 0.76, 1.03, 40),
     cam(BRAKE, 0.68, -5.6, 1.95, 0.64, 1.03, 40), cam(152, 0.56, -5.56, 1.94, 0.54, 1.03, 40), cam(LET + 1, 0.6, -5.5, 1.93, 0.58, 1.03, 40.3),
     cam(162, 0.66, -5.4, 1.91, 0.64, 1.02, 40.8), cam(170, 0.92, -4.8, 1.83, 0.86, 0.98, 44), cam(Z, 0.94, -4.75, 1.82, 0.88, 0.97, 44.2),
   ]);
+  // Opens wide (the cut from s01 must not look like a jump): small moon right of centre, open road on the left. Closes with her ride;
+  // from f120 on every value is the move above, untouched.
+  const WIDE = f => ({ location: [-1.5 + 0.03 * (f - 97), -7, 2.6], rotation_euler: [Math.PI / 2 + 0.136, 0, 0], lens: 26 }), rows = { location: [], rotation_euler: [], lens: [] };
+  const fc = (id, path, i) => i === undefined ? id.animation_data.action.fcurve_ensure_for_datablock(id, path) : id.animation_data.action.fcurve_ensure_for_datablock(id, path, { index: i });
+  for (let f = A; f <= Z; f++) { const w = 1 - smooth((f - 97) / 23), o = WIDE(f);
+    for (const path of ['location', 'rotation_euler']) rows[path].push([f, [0, 1, 2].map(i => lerp(fc(c, path, i).evaluate(f), o[path][i], w))]);
+    rows.lens.push([f, lerp(fc(c.data, 'lens').evaluate(f), o.lens, w)]); }
+  K.key(c, 'location', rows.location, 'LINEAR'); K.key(c, 'rotation_euler', rows.rotation_euler, 'LINEAR'); K.key(c.data, 'lens', rows.lens, 'LINEAR');
   st.mirror?.();                                // the reflected moon and frog follow the real ones (notes/water.md)
 }

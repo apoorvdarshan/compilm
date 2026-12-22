@@ -20,8 +20,8 @@ export async function build(K) {
   const base = [c0[0] - 0.75, c0[1] - 0.66, c0[2] + 0.21], aim = [T[0], T[1], T[2] + 0.08], dir = aim.map((v, i) => v - base[i]), D = Math.hypot(...dir), dolly = m => [base.map((v, i) => v + dir[i] / D * m), aim.map((v, i) => v + dir[i] / D * m)];
   K.cameraMove([[A, ...dolly(-0.35), lens], [Z, ...dolly(0.5), lens]], 'LINEAR');
 
-  // ---- moon and scooter, close enough that the headlight lands on the road (size goes with depth, so the picture stays the same)
-  const depth = 11, rig = await hangingRig(K, { first: F, last: L, at: onScreen(K, c0, T, lens, 0.47, 0.435, depth), size: 0.4 * depth / 11.8, power: 260, hang: 0.5, scooter: 1.6, faceTo: [c0[0], c0[1], c0[2] + 2.5], yaw: Math.atan2(T[1] - c0[1], T[0] - c0[0]) - Math.PI / 2, drift: 0.03, light: 1, hill, jolt: MEEP });
+  // ---- moon and scooter, close enough that the headlight lands on the road (size goes with depth, so the picture stays the same); just behind her, so the beam never veils her
+  const depth = 12.2, rig = await hangingRig(K, { first: F, last: L, at: onScreen(K, c0, T, lens, 0.47, 0.435, depth), size: 0.4 * depth / 11.8, power: 260, hang: 0.5, scooter: 1.6, faceTo: [c0[0], c0[1], c0[2] + 2.5], yaw: Math.atan2(T[1] - c0[1], T[0] - c0[0]) - Math.PI / 2, drift: 0.03, light: 1, hill, jolt: MEEP });
   const { moon, scooter } = rig;
   if (moon.face) for (const [f, o] of [[A, { lidL: 0.25, lidR: 0.25, mouth: 0.2, smile: 1, blush: 1, lookX: 0, lookY: -0.8, brow: 0.2, puff: 0 }], [1180, {}], [1183, { lidL: 1, lidR: 1 }], [1186, { lidL: 0.25, lidR: 0.25 }], [MEEP, {}],
     [MEEP + 3, { lidL: 0, lidR: 0, lookY: -1, lookX: 0.35, mouth: 0.3, smile: 0, brow: 1 }], [MEEP + 10, {}], [MEEP + 15, { lookX: -0.95, lookY: 0.4, mouth: 0.05, smile: -0.1, puff: 0.9, brow: 0.9 }], [MEEP + 22, { mouth: 0.16 }], [MEEP + 27, { lidL: 0, lidR: 0 }], [MEEP + 29, { lidL: 1, lidR: 1 }], [MEEP + 32, { lidL: 0.05, lidR: 0.05, mouth: 0.05 }], [Z, { mouth: 0.14, puff: 0.75 }]]) moon.face(f, o);
@@ -51,7 +51,7 @@ export async function build(K) {
   }
 
   // ---- the cat, a small detail: on the fence rail behind her, watching the moon; on the honk its ears and head snap to the scooter
-  { const S = 1.4, h = -1.2, cat = await K.asset('cat', { pose: 'look_up' }, { location: [-1.56, 3.88, 0.93], rotation: [0, 0, h], scale: S });
+  { const S = 1.4, h = -1.2, cat = await K.asset('cat', { pose: 'look_up' }, { location: [-1.2, 3.88, 0.93], rotation: [0, 0, h], scale: S });
     if (cat.tail) for (const [f, v] of [[A, -0.5], [1176, 0.6], [1193, -0.6], [1210, 0.5], [MEEP + 2, 1], [MEEP + 14, -0.5], [MEEP + 30, 0.6], [Z, -0.4]]) cat.tail(f, v);
     if (cat.look) for (const [f, y, q] of [[A, 0.1, 0.05], [MEEP + 1, 0.1, 0.05], [MEEP + 4, 0.6, -0.2], [MEEP + 22, 0.55, -0.15], [MEEP + 32, 0.2, 0.05], [Z, 0.15, 0.05]]) cat.look(f, y, q);
     if (cat.squash) for (const [f, v] of [[MEEP, 1], [MEEP + 2, 1.08], [MEEP + 5, 0.97], [MEEP + 8, 1]]) cat.squash(f, v);
