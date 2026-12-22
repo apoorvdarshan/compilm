@@ -282,7 +282,7 @@ function weld(K, root, all, lamps, wild) {
     const li = lampOf.get(o.name), lv = li === undefined && Array.from(o.keys()).includes('lit') ? o['lit'].toFixed(2) : '', id = [w ? 'wild' : '', li ?? '', lv, o.visible_shadow, li === undefined && !lv ? Math.floor(o.matrix_world.translation.y / 20) : ''].join('|'); if (!groups.has(id)) groups.set(id, { w, li, list: [] }); groups.get(id).list.push(o); }
   let n = 0; for (const { w, li, list } of groups.values()) { const t = D.objects.new('lane_weld' + n, D.meshes.new('lane_weld' + n)); n++; K.link(t, root); t.visible_shadow = list[0].visible_shadow; if (Array.from(list[0].keys()).includes('lit')) { const v = list[0]['lit']; t['lit'] = 0.5; t['lit'] = v; }
     if (li !== undefined) { const names = new Set(list.map(o => o.name)); lamps[li].obs = [...lamps[li].obs.filter(o => !names.has(o.name)), t]; }
-    C.view_layer.update(); bpy.ops.object.join({}, { active_object: t, object: t, selected_objects: [t, ...list], selected_editable_objects: [t, ...list] }); if (w) gone.push(t); }
+    C.view_layer.update(); for (const o of Array.from(C.selected_objects)) o.select_set(false); for (const o of [t, ...list]) { o.hide_select = false; o.select_set(true); } C.view_layer.objects.active = t; bpy.ops.object.join(); if (w) gone.push(t); }
   K.problems.push(`info: welded into ${n}; own-coordinate materials ${Array.from(seen).filter(q => !q[1]).map(q => q[0]).join(' ')}`); return gone;
 }
 
