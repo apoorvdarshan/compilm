@@ -15,9 +15,9 @@ pub fn sleepy(mut b: music.synth.Bus) {
         music.band.chord(mut b, .Pizz, c.at(x + 1.0), 0.4, 0.15, 0.4, 0.008, hi)
         music.band.chord(mut b, .Pizz, c.at(x + 2.0), 0.4, 0.11, 0.4, 0.008, hi)
     }
-    music.band.line(mut b, .Clar, c, 0.24, 0.57, 0.97, [(1.0, 1.0, 60.0), (2.0, 1.0, 65.0), (3.0, 2.0, 69.0), (5.0, 1.0, 67.0), (6.0, 2.0, 74.0)])
+    music.band.line(mut b, .Clar, c, 0.16, 0.57, 0.97, [(1.0, 1.0, 60.0), (2.0, 1.0, 65.0), (3.0, 2.0, 69.0), (5.0, 1.0, 67.0), (6.0, 2.0, 74.0)])
     let doze = music.synth.Shape { atk: 0.018, rel: 0.09, vib: 0.16, rate: 4.2, drop: -2.6, breath: 0.2, swell: -0.75 }
-    music.band.bent(mut b, .Clar, music.synth.Note { t: c.at(8.0), d: 0.62, m: 72.0, v: 0.24, pan: 0.57, from: 74.0 }, doze)
+    music.band.bent(mut b, .Clar, music.synth.Note { t: c.at(8.0), d: 0.62, m: 72.0, v: 0.16, pan: 0.57, from: 74.0 }, doze)
 }
 
 /// 4.1-7 she rides by, brakes, and tiptoes back in.
@@ -25,9 +25,9 @@ pub fn ride(mut b: music.synth.Bus) {
     let up: [f64] = [65.0, 69.0, 72.0, 77.0, 76.0, 74.0, 72.0, 69.0, 70.0, 74.0, 77.0, 82.0, 81.0, 79.0, 77.0, 76.0]
     for k in 0..16 {
         let x = k.to_f64()
-        let v = 0.17 + 0.08 * (if k % 4 == 0 { 1.0 } else { 0.0 }) + 0.05 * (if k > 5 && k < 11 { 1.0 } else { 0.0 })
+        let v = 0.25 + 0.1 * (if k % 4 == 0 { 1.0 } else { 0.0 }) + 0.05 * (if k > 5 && k < 11 { 1.0 } else { 0.0 })
         music.band.play(mut b, .Pizz, music.synth.Note { t: 4.1 + 0.1 * x, d: 0.12, m: up[k], v, pan: 0.18 + 0.045 * x })
-        if k % 2 == 0 { music.band.play(mut b, .Flute, music.synth.Note { t: 4.1 + 0.1 * x, d: 0.08, m: up[k] + 12.0, v: 0.1, pan: 0.18 + 0.045 * x }) }
+        if k % 2 == 0 { music.band.play(mut b, .Flute, music.synth.Note { t: 4.1 + 0.1 * x, d: 0.08, m: up[k] + 12.0, v: 0.12, pan: 0.18 + 0.045 * x }) }
         if k % 2 == 1 { music.synth.noise(mut b, music.synth.Note { t: 4.1 + 0.1 * x, d: 0.07, m: 0.0, v: 0.05, pan: 0.18 + 0.045 * x }, 3500.0, 9000.0, 0.0, 0.15) }
     }
     let low: [f64] = [41.0, 48.0, 46.0, 48.0]
@@ -38,7 +38,7 @@ pub fn ride(mut b: music.synth.Bus) {
     let back: [f64] = [60.0, 59.0, 58.0, 57.0]
     for k in 0..4 {
         let t = 6.3 + 0.18 * k.to_f64()
-        music.band.play(mut b, .Pizz, music.synth.Note { t, d: 0.12, m: back[k], v: 0.26, pan: 0.85 - 0.1 * k.to_f64() })
+        music.band.play(mut b, .Pizz, music.synth.Note { t, d: 0.12, m: back[k], v: 0.34, pan: 0.85 - 0.1 * k.to_f64() })
         music.band.play(mut b, .Bassoon, music.synth.Note { t, d: 0.07, m: back[k] - 12.0, v: 0.2, pan: 0.85 - 0.1 * k.to_f64() })
     }
 }
@@ -52,9 +52,9 @@ pub fn hero(mut b: music.synth.Bus) {
     music.band.chord(mut b, .Pad, 7.76, 0.72, 0.18, 0.5, 0.0, [46.0, 52.0, 60.0, 64.0, 67.0])
     let c = music.band.Clock.Even { t0: 7.0, beat: 0.38 }
     let tune: [(f64, f64, f64)] = [(0.0, 1.4, 81.0), (1.4, 0.6, 79.0), (2.0, 1.9, 86.0)]
-    music.band.line(mut b, .Viol, c, 0.28, 0.35, 1.0, tune)
-    music.band.line(mut b, .Viol, c, 0.2, 0.5, 1.0, [(0.0, 1.4, 69.0), (1.4, 0.6, 67.0), (2.0, 1.9, 74.0)])
-    music.band.line(mut b, .Horn, c, 0.26, 0.62, 1.0, [(0.0, 1.0, 58.0), (1.0, 1.0, 62.0), (2.0, 1.9, 64.0)])
+    music.band.line(mut b, .Viol, c, 0.5, 0.35, 1.0, tune)
+    music.band.line(mut b, .Viol, c, 0.36, 0.5, 1.0, [(0.0, 1.4, 69.0), (1.4, 0.6, 67.0), (2.0, 1.9, 74.0)])
+    music.band.line(mut b, .Horn, c, 0.16, 0.62, 1.0, [(0.0, 1.0, 58.0), (1.0, 1.0, 62.0), (2.0, 1.9, 64.0)])
     music.band.play(mut b, .Glock, music.synth.Note { t: 7.76, d: 1.0, m: 98.0, v: 0.05, pan: 0.7 })
 }
 
@@ -68,7 +68,7 @@ pub fn prods(mut b: music.synth.Bus) {
     for k in 0..3 {
         let t = 10.6 + 0.6 * k.to_f64()
         let r = roots[k]
-        let v = 0.2 + 0.05 * k.to_f64()
+        let v = 0.3 + 0.06 * k.to_f64()
         music.band.play(mut b, .Pizz, music.synth.Note { t: t - 0.3, d: 0.2, m: r, v: 0.2 })
         music.band.play(mut b, .Wood, music.synth.Note { t: t - 0.15, d: 0.2, m: 72.0 + k.to_f64(), v: 0.08 })
         music.band.chord(mut b, .Pizz, t, 0.3, v, 0.5, 0.0, [r + 6.0, r + 9.0, r + 12.0, r + 24.0])
@@ -95,26 +95,26 @@ pub fn roll(mut b: music.synth.Bus) {
     let c = music.band.Clock.Even { t0: 15.4, beat: 0.4 }
     music.band.chord(mut b, .Harp, 15.38, 1.5, 0.2, 0.6, 0.04, [41.0, 48.0, 53.0, 57.0, 60.0, 65.0])
     music.band.chord(mut b, .Pad, 15.35, 1.5, 0.1, 0.45, 0.0, [53.0, 57.0, 60.0, 64.0])
-    music.band.line(mut b, .Clar, c, 0.22, 0.57, 1.0, [(0.0, 1.5, 69.0), (1.5, 0.5, 67.0), (2.0, 1.8, 65.0)])
+    music.band.line(mut b, .Clar, c, 0.15, 0.57, 1.0, [(0.0, 1.5, 69.0), (1.5, 0.5, 67.0), (2.0, 1.8, 65.0)])
     music.band.line(mut b, .Celesta, c, 0.12, 0.7, 1.0, [(2.5, 1.5, 84.0), (3.0, 1.5, 81.0), (3.5, 1.5, 77.0)])
 }
 
 /// 17-20 an empty sky over the village: the theme in the minor, alone.
 pub fn village(mut b: music.synth.Bus) {
     let c = music.band.Clock.Even { t0: 17.1, beat: 0.4 }
-    music.band.chord(mut b, .Pad, 17.0, 1.55, 0.1, 0.45, 0.0, [38.0, 50.0, 57.0, 65.0])
-    music.band.chord(mut b, .Pad, 18.5, 0.95, 0.1, 0.45, 0.0, [43.0, 50.0, 58.0, 64.0])
+    music.band.chord(mut b, .Pad, 17.0, 1.24, 0.1, 0.45, 0.0, [38.0, 50.0, 57.0, 65.0])
+    music.band.chord(mut b, .Pad, 18.2, 1.22, 0.1, 0.45, 0.0, [43.0, 50.0, 58.0, 64.0])
     music.band.chord(mut b, .Pad, 19.4, 0.62, 0.1, 0.45, 0.0, [45.0, 52.0, 57.0, 61.0])
     let ns: [f64] = [50.0, 57.0, 62.0, 65.0, 62.0, 57.0, 55.0, 58.0, 64.0, 67.0, 64.0, 58.0, 57.0, 61.0, 64.0]
     for k in 0..15 { music.band.play(mut b, .Harp, music.synth.Note { t: 17.0 + 0.2 * k.to_f64(), d: 0.8, m: ns[k], v: 0.13, pan: 0.7 }) }
-    music.band.line(mut b, .Clar, c, 0.25, 0.55, 1.0, [(0.0, 0.7, 69.0), (0.7, 0.8, 74.0), (1.5, 1.5, 77.0), (3.0, 0.8, 76.0), (3.8, 1.7, 82.0), (5.5, 0.7, 81.0), (6.2, 0.9, 76.0)])
+    music.band.line(mut b, .Clar, c, 0.17, 0.55, 1.0, [(0.0, 0.7, 69.0), (0.7, 0.8, 74.0), (1.5, 1.5, 77.0), (3.0, 0.8, 76.0), (3.8, 1.7, 82.0), (5.5, 0.7, 81.0), (6.2, 0.9, 76.0)])
     for k in 0..5 { music.band.play(mut b, .Celesta, music.synth.Note { t: 18.4 + 0.075 * k.to_f64(), d: 0.4, m: if k % 2 == 0 { 93.0 } else { 94.0 }, v: 0.09 - 0.012 * k.to_f64(), pan: 0.75 }) }
 }
 
 /// 20-23.9 knot, throttle, snap, held breath, plop. The held breath goes to the comic bus x.
 pub fn rope(mut b: music.synth.Bus, mut x: music.synth.Bus) {
-    music.band.run(mut b, .Pizz, 20.04, 20.4, 0.24, 1.0, 0.1, [57.0, 61.0, 64.0])
-    music.band.chord(mut b, .Pizz, 20.4, 0.3, 0.26, 0.5, 0.0, [57.0, 64.0, 69.0, 81.0])
+    music.band.run(mut b, .Pizz, 20.04, 20.4, 0.32, 1.0, 0.1, [57.0, 61.0, 64.0])
+    music.band.chord(mut b, .Pizz, 20.4, 0.3, 0.34, 0.5, 0.0, [57.0, 64.0, 69.0, 81.0])
     music.band.play(mut b, .Wood, music.synth.Note { t: 20.4, d: 0.2, m: 86.0, v: 0.2 })
     for k in 0..2 { music.band.play(mut b, .Bass, music.synth.Note { t: 20.8 + 0.2 * k.to_f64(), d: 0.15, m: 45.0, v: 0.32 }) }
     let step: [f64] = [57.0, 58.0, 59.0, 60.0, 61.0]
@@ -169,7 +169,7 @@ pub fn tow(mut b: music.synth.Bus) {
         music.band.play(mut b, .Tuba, music.synth.Note { t: c.at(x), d: len * 0.75, m: oom[k] - 12.0, v: 0.3, pan: 0.42 })
         music.band.play(mut b, .Bass, music.synth.Note { t: c.at(x), d: len, m: oom[k], v: 0.3, pan: 0.42 })
         if k < 31 {
-            music.band.chord(mut b, .Accord, c.at(x + 0.5), len * 0.45, 0.085, 0.66, 0.0, pah)
+            music.band.chord(mut b, .Accord, c.at(x + 0.5), len * 0.45, 0.1, 0.66, 0.0, pah)
             music.band.chord(mut b, .Pizz, c.at(x + 0.5), 0.12, 0.11, 0.36, 0.0, pah)
             music.synth.noise(mut b, music.synth.Note { t: c.at(x + 0.5), d: 0.09, m: 0.0, v: 0.1, pan: 0.55 }, 1800.0, 9000.0, 0.0, 0.15)
         }
@@ -197,15 +197,15 @@ pub fn tow(mut b: music.synth.Bus) {
         (6.0, 0.5, 82.0), (6.5, 0.5, 79.0), (7.0, 0.5, 76.0), (7.5, 0.5, 79.0), (8.0, 0.5, 81.0), (8.5, 0.5, 77.0), (9.0, 1.0, 72.0),
         (10.0, 0.5, 78.0), (10.5, 0.5, 81.0), (11.0, 0.5, 84.0), (11.5, 0.5, 81.0)
     ]
-    music.band.line(mut b, .Clar, c, 0.27, 0.56, 0.82, tune)
+    music.band.line(mut b, .Clar, c, 0.25, 0.56, 0.82, tune)
     // laundry on, cat aboard: fiddles and flute join
     let more: [(f64, f64, f64)] = [
         (12.0, 1.0, 82.0), (13.0, 0.5, 86.0), (13.5, 0.5, 82.0), (14.0, 0.5, 84.0), (14.5, 0.5, 82.0),
         (15.0, 1.0, 81.0), (16.0, 0.5, 84.0), (16.5, 0.5, 81.0), (17.0, 1.0, 86.0), (18.0, 0.5, 84.0), (18.5, 0.5, 82.0),
         (19.0, 0.5, 81.0), (19.5, 0.5, 84.0), (20.0, 1.0, 89.0), (21.0, 0.5, 88.0), (21.5, 0.5, 86.0), (22.0, 0.5, 84.0), (22.5, 0.5, 82.0)
     ]
-    music.band.line(mut b, .Clar, c, 0.24, 0.58, 0.82, more)
-    music.band.line(mut b, .Viol, c, 0.2, 0.3, 0.85, more)
+    music.band.line(mut b, .Clar, c, 0.17, 0.58, 0.82, more)
+    music.band.line(mut b, .Viol, c, 0.38, 0.3, 0.85, more)
     music.band.run(mut b, .Harp, c.at(11.0), 28.88, 0.13, 1.3, 0.3, [67.0, 70.0, 74.0, 77.0, 79.0, 82.0, 86.0, 89.0, 91.0, 94.0])
     music.synth.noise(mut b, music.synth.Note { t: 28.5, d: 0.7, m: 0.0, v: 0.12 }, 4000.0, 11000.0, 0.4, 0.4)
     let meow = music.synth.Shape { atk: 0.03, rel: 0.05, glide: 0.08, drop: -5.0, vib: 0.2, swell: -0.4, send: 0.35 }
@@ -221,13 +221,13 @@ pub fn tow(mut b: music.synth.Bus) {
     ]
     let dragged: Vec<(f64, f64, f64)> = []
     for n in drag { dragged.push((n.0, n.1, n.2 - 12.0)) }
-    music.band.line(mut b, .Viol, c, 0.25, 0.32, 0.95, drag)
-    music.band.line(mut b, .Viol, c, 0.2, 0.5, 0.95, dragged)
-    music.band.line(mut b, .Clar, c, 0.18, 0.6, 0.95, dragged)
+    music.band.line(mut b, .Viol, c, 0.42, 0.32, 0.95, drag)
+    music.band.line(mut b, .Viol, c, 0.32, 0.5, 0.95, dragged)
+    music.band.line(mut b, .Clar, c, 0.13, 0.6, 0.95, dragged)
     let heave: [(f64, f64, f64)] = [(23.0, 1.9, 57.0), (25.0, 1.9, 58.0), (27.0, 1.9, 59.0), (29.0, 1.9, 61.0), (31.0, 1.95, 64.0)]
     for n in heave {
         let pull = music.synth.Shape { atk: 0.05, rel: 0.06, glide: 0.16, vib: 0.08, swell: 0.45, send: 0.4 }
-        music.band.bent(mut b, .Horn, music.synth.Note { t: c.at(n.0), d: c.at(n.0 + n.1) - c.at(n.0), m: n.2, v: 0.3, pan: 0.62, from: n.2 - 3.0 }, pull)
+        music.band.bent(mut b, .Horn, music.synth.Note { t: c.at(n.0), d: c.at(n.0 + n.1) - c.at(n.0), m: n.2, v: 0.17, pan: 0.62, from: n.2 - 3.0 }, pull)
     }
     music.band.play(mut b, .Timp, music.synth.Note { t: 35.2, d: 0.5, m: 45.0, v: 0.3 })
     for k in 0..16 {
@@ -245,7 +245,7 @@ pub fn yawn(mut b: music.synth.Bus) {
     music.band.play(mut b, .Celesta, music.synth.Note { t: 37.9, d: 1.5, m: 93.0, v: 0.18, pan: 0.6 })
     music.band.play(mut b, .Celesta, music.synth.Note { t: 37.96, d: 1.5, m: 97.0, v: 0.14, pan: 0.62 })
     let gape = music.synth.Shape { atk: 0.2, rel: 0.12, glide: 0.33, vib: 0.12, drop: -5.0, swell: -0.35, breath: 0.2, send: 0.45 }
-    music.band.bent(mut b, .Horn, music.synth.Note { t: 38.3, d: 1.1, m: 69.0, v: 0.17, pan: 0.6, from: 57.0 }, gape)
+    music.band.bent(mut b, .Horn, music.synth.Note { t: 38.3, d: 1.1, m: 69.0, v: 0.12, pan: 0.6, from: 57.0 }, gape)
     music.synth.bowed(mut b, music.synth.Note { t: 38.3, d: 1.1, m: 64.0, v: 0.1, pan: 0.35, from: 52.0 }, gape, 5)
     let open = music.synth.Shape { atk: 0.4, rel: 0.12, vib: 0.1, swell: 0.75, send: 0.5 }
     let sus: [f64] = [45.0, 57.0, 62.0, 64.0, 67.0]
@@ -271,11 +271,11 @@ pub fn waltz(mut b: music.synth.Bus) {
         low.push((n.0, n.1, n.2 - 12.0))
         if n.0 >= 6.0 { high.push((n.0, n.1, n.2 + 12.0)) }
     }
-    music.band.line(mut b, .Viol, c, 0.34, 0.3, 1.0, tune)
-    music.band.line(mut b, .Viol, c, 0.27, 0.45, 1.0, low)
+    music.band.line(mut b, .Viol, c, 0.6, 0.3, 1.0, tune)
+    music.band.line(mut b, .Viol, c, 0.44, 0.45, 1.0, low)
     music.band.line(mut b, .Clar, c, 0.12, 0.56, 1.0, low)
     music.band.line(mut b, .Flute, c, 0.09, 0.66, 1.0, high)
-    music.band.line(mut b, .Horn, c, 0.27, 0.64, 1.0, [
+    music.band.line(mut b, .Horn, c, 0.17, 0.64, 1.0, [
         (0.0, 1.0, 57.0), (1.0, 1.0, 62.0), (2.0, 1.0, 64.0), (3.0, 3.0, 66.0), (6.0, 1.0, 61.0), (7.0, 1.0, 64.0), (8.0, 1.0, 66.0),
         (9.0, 3.0, 69.0), (12.0, 1.0, 64.0), (13.0, 1.0, 67.0), (14.0, 1.0, 69.0), (15.0, 1.5, 71.0), (16.5, 1.5, 69.0)
     ])
@@ -292,8 +292,8 @@ pub fn waltz(mut b: music.synth.Bus) {
         let t = c.at(x)
         let h: [f64] = if k == 0 { d } else if k == 1 { g } else if k == 2 { fsm } else if k == 3 { bm } else if k == 4 { em } else { sus }
         let h2: [f64] = if k == 5 { a7 } else { h }
-        music.band.play(mut b, .Bass, music.synth.Note { t, d: 1.1, m: bass[k], v: 0.42, pan: 0.5 })
-        music.band.play(mut b, .Pad, music.synth.Note { t, d: 1.16, m: bass[k], v: 0.2, pan: 0.6 })
+        music.band.play(mut b, .Bass, music.synth.Note { t, d: 1.1, m: bass[k], v: 0.55, pan: 0.5 })
+        music.band.play(mut b, .Pad, music.synth.Note { t, d: 1.16, m: bass[k], v: 0.32, pan: 0.6 })
         music.band.chord(mut b, .Pad, t, 0.6, 0.12, 0.5, 0.0, h)
         music.band.chord(mut b, .Pad, t + 0.6, 0.58, 0.12, 0.5, 0.0, h2)
         for j in 1..3 { music.band.chord(mut b, .Pizz, c.at(x + j.to_f64()), 0.3, 0.1, 0.42, 0.006, h2) }
@@ -314,7 +314,7 @@ pub fn waltz(mut b: music.synth.Bus) {
         let t = 42.8 + 2.3 * std.f64.pow(u, 0.8) + r.next() * 0.02
         let j = ((r.next() + 1.0) * 3.99).to_u64()
         let which: music.band.Inst = if k % 3 == 0 { .Glock } else { .Celesta }
-        music.band.play(mut b, which, music.synth.Note { t, d: 0.9, m: scale[j], v: 0.05 + 0.03 * u, pan: 0.5 + 0.42 * r.next() })
+        music.band.play(mut b, which, music.synth.Note { t, d: 0.9, m: scale[j], v: 0.1 + 0.04 * u, pan: 0.5 + 0.42 * r.next() })
     }
     // she waves; it answers
     music.band.line(mut b, .Flute, music.band.Clock.Even { t0: 46.2, beat: 0.1 }, 0.13, 0.4, 0.8, [(0.0, 1.0, 93.0), (1.0, 1.0, 95.0), (2.0, 2.5, 93.0)])

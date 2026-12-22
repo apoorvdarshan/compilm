@@ -11,7 +11,7 @@ export async function hangingRig(K, o) {
   const S = o.size ?? 1, hang = o.hang ?? 1, first = o.first - 6, last = o.last + 6, yaw = o.yaw ?? 0;
   const rise = K.blood('rise'), ropeD = K.blood('rope_rise');
   const row = (d, f) => { if (!d) return null; const n = Math.floor(d.f32.length / d.stride), i = clamp(Math.floor((f - d.first) / (d.step || 1)), 0, n - 1) * d.stride; return Array.from(d.f32.subarray(i, i + d.stride)); };
-  const moon = await K.asset('moon', { bubble: false }), scooter = await K.asset('scooter', {});
+  const moon = await K.asset('moon', { bubble: false, ...(o.power ? { power: o.power } : {}) }), scooter = await K.asset('scooter', {});
   const sS = S * (o.scooter ?? 1);
   moon.root.scale = [S, S, S]; scooter.root.scale = [sS, sS, sS];
   K.bpy.context.view_layer.update();
@@ -45,8 +45,10 @@ export async function hangingRig(K, o) {
   }
   K.key(moon.root, 'location', R.ml, 'LINEAR'); K.key(moon.root, 'rotation_euler', R.mr, 'LINEAR');
   K.key(scooter.root, 'location', R.sl, 'LINEAR'); K.key(scooter.root, 'rotation_euler', R.sr, 'LINEAR');
-  const rope = K.tube('hang_rope', R.rope[0][1], (o.ropeR ?? 0.045) * S, K.toon('rope', { name: 'hang_rope', rim: 0.6, rimColor: '#FFF3C9', at: 0.2 }));
-  for (let i = 0; i < N; i++) K.key(rope.data, `splines[0].points[${i}].co`, R.rope.map(([f, p]) => [f, [...p[i], 1]]), 'LINEAR');
+  const real = scooter.sockets?.hitch && moon.sockets?.tie ? await K.asset('rope', { data: 'rope_rise', from: scooter.sockets.hitch, to: moon.sockets.tie, ...(S === 1 ? { moon: moon.root } : {}), radius: (o.ropeR ?? 0.07) * S, knotRadius: 0.055 }) : null;
+  let rope = real; if (!real || real.standin) { rope = K.tube('hang_rope', R.rope[0][1], (o.ropeR ?? 0.05) * S, K.toon('rope', { name: 'hang_rope', rim: 0.6, rimColor: '#FFF3C9', at: 0.2 }));
+    for (let i = 0; i < N; i++) K.key(rope.data, `splines[0].points[${i}].co`, R.rope.map(([f, p]) => [f, [...p[i], 1]]), 'LINEAR'); }
+  if (o.hill?.moonAt) for (let f = first; f <= last; f += 6) o.hill.moonAt(f, at[f].moon);
   if (scooter.light) { scooter.light(first, o.light ?? 1); scooter.light(last, o.light ?? 1); }
   if (scooter.roll) { scooter.roll(first, 0); scooter.roll(last, 1.4 * (last - first) / 24); }
   return { moon, scooter, rope, at, S, sS };
@@ -66,18 +68,22 @@ export async function night(K) {
 
 export async function build(K) {
   const [F, L] = K.story.SHOTS.s16, hill = await night(K);
-  const cam = [-1.7, -5.4, 0.55];
+  const cam = [0.9, -5.4, 0.55];
   // the moon hangs high over the valley, well above the first framing, so the scooter only enters with the tilt
-  const rig = await hangingRig(K, { first: F, last: L, at: [2.4, 11.5, 23.5], size: 1, hang: 0.78, scooter: 1.5, faceTo: [cam[0], cam[1] - 1, cam[2] + 3], yaw: 0, light: 1 });
-  await K.asset('nightfx', { fx: ['stars', 'fireflies'], always: true });
-  const girl = await K.asset('girl', {}, { location: [0.1, 1.5, 0], rotation: [0, 0, 1.45] });
+  const rig = await hangingRig(K, { first: F, last: L, at: [2.2, 8, 30.5], size: 1, hang: 0.78, scooter: 1.7, faceTo: [cam[0], cam[1] - 1, cam[2] + 3], yaw: 0, light: 1, hill });
+  await K.asset('nightfx', { fx: ['stars', 'fireflies'], always: true, count: 700, size: 0.5 });
+  const girl = await K.asset('girl', {}, { location: [0.1, 1.5, 0.09], rotation: [0, 0, 1.2] });
   if (girl.pose) {
-    girl.pose(F - 6, 'wave', 1); girl.pose(1126, 'wave', 1); girl.pose(1134, 'stand', 1); girl.pose(L + 6, 'stand', 1);
-    girl.look(F - 6, 0, 0.5); girl.look(L + 6, 0, 0.7);
+    // a small happy wave that runs out of happiness: the arm slows, stops, drops
+    for (let f = F - 6, i = 0; f <= 1121; f += 5, i++) girl.pose(f, 'wave', i % 2);
+    girl.pose(1129, 'wave', 0.6); girl.pose(1137, 'stand', 0.3); girl.pose(L + 6, 'stand', 0.2);
+    girl.look(F - 6, 0, 0.55); girl.look(1121, 0, 0.6); girl.look(1127, 0.2, 0.8); girl.look(L + 6, 0.1, 0.9);
+    if (girl.face) { girl.face(1124, { mouth: 'o', eyes: 'dot', brow: 1 }); girl.face(1138, { mouth: 'flat', eyes: 'dot', brow: -0.6 }); }
   }
-  const m = rig.moon; if (m.face) { m.face(F - 6, { lidL: 0.1, lidR: 0.1, smile: 1, blush: 1 }); m.face(L + 6, { lidL: 0.1, lidR: 0.1, smile: 1, blush: 1 }); }
-  const end = rig.at[1150], mid = lerp(end.scooter, end.moon, 0.42);
-  const g0 = [-0.2, 1.5, 2.15];
-  K.cameraMove([[F - 6, cam, g0, 36], [1127, [cam[0], cam[1] + 0.25, cam[2]], [g0[0], g0[1], g0[2] + 0.05], 36], [1143, [cam[0], cam[1] + 0.4, cam[2] + 0.1], mid, 52], [L + 6, [cam[0], cam[1] + 0.5, cam[2] + 0.1], mid, 56]]);
+  // beaming, then it follows our look down to the scooter, and then it finds something very interesting to look at over there
+  const m = rig.moon; if (m.face) for (const [f, o] of [[F - 6, { lidL: 0.08, lidR: 0.08, mouth: 0.25, smile: 1, blush: 1, lookX: 0, lookY: -0.2, brow: 0.3, puff: 0 }], [1143, {}], [1147, { lookY: -1, mouth: 0.12, smile: 0.4, brow: 0.8 }], [1151, {}], [1155, { lookX: 0.95, lookY: 0.35, mouth: 0.05, smile: -0.1, puff: 0.9, brow: 1 }], [L + 6, {}]]) m.face(f, o);
+  const end = rig.at[1150], mid = lerp(end.scooter, end.moon, 0.44);
+  const g0 = [0.35, 1.5, 2.1];
+  K.cameraMove([[F - 6, cam, g0, 36], [1127, [cam[0], cam[1] + 0.25, cam[2]], [g0[0], g0[1], g0[2] + 0.05], 36], [1143, [cam[0], cam[1] + 0.4, cam[2] + 0.1], mid, 58], [L + 6, [cam[0], cam[1] + 0.5, cam[2] + 0.1], mid, 62]]);
   return { rig, girl, hill };
 }

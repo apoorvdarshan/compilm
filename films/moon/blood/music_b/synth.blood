@@ -180,7 +180,7 @@ pub fn pluck(mut x: Mix, n: Note, ring: f64, soft: f64, pos: f64) {
 
 /// Pizzicato: short, woody, with a body thump.
 pub fn pizz(mut x: Mix, n: Note) {
-    pluck(mut x, n, 0.26, 0.55, 0.19)
+    pluck(mut x, n, 0.30, 0.30, 0.19)
     ping(mut x, n, 196.0, 0.10, 0.03)
     ping(mut x, n, 410.0, 0.06, 0.02)
 }
@@ -382,7 +382,7 @@ pub fn clap(mut x: Mix, t: f64, a: f64) {
 }
 
 pub fn hat(mut x: Mix, t: f64, a: f64, tau: f64) {
-    puff(mut x, Note { t: t, m: 21.0, a: a * 3.2, pan: 0.32, wet: 0.08, d: 0.4 }, tau, 6500.0, 17000.0)
+    puff(mut x, Note { t: t, m: 21.0, a: a * 2.4, pan: 0.32, wet: 0.08, d: 0.4 }, tau, 6500.0, 17000.0)
 }
 
 pub fn tom(mut x: Mix, t: f64, m: f64, a: f64, pan: f64) {

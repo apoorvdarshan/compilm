@@ -39,7 +39,7 @@ fn table(i: Inst, m: f64) -> Vec<f64> {
         let h = x * f
         let odd = k % 2 == 1
         let a: f64 = match i {
-            .Clar => (if odd { 1.0 } else { 0.05 + 0.02 * x }) / std.f64.pow(x, 1.05) * std.f64.exp(-h / 5200.0),
+            .Clar => (if odd { 1.0 } else { 0.05 + 0.02 * x }) / std.f64.pow(x, 1.0) * std.f64.exp(-h / 3200.0),
             .Flute => 1.0 / std.f64.pow(x, 1.7) * std.f64.exp(-h / 6000.0),
             .Horn => 1.0 / std.f64.pow(x, 0.6) * (std.f64.exp(-h / 700.0) + 0.02),
             .Bassoon => (hump(h, 470.0, 260.0) + 0.35 * hump(h, 1180.0, 420.0) + 0.09) / std.f64.pow(x, 0.35) * std.f64.exp(-h / 4000.0),
@@ -90,11 +90,14 @@ pub fn play(mut b: music.synth.Bus, i: Inst, n: music.synth.Note) {
 pub fn line(mut b: music.synth.Bus, i: Inst, c: Clock, v: f64, pan: f64, hold: f64, ns: [(f64, f64, f64)]) {
     let last: f64 = -99.0
     let lm: f64 = 0.0
+    let r = music.synth.seed(c.at(0.0), v * 100.0)
     for n in ns {
-        let t = c.at(n.0)
+        // a player, not a sequencer: a few ms of drift, longer notes leaned on
+        let t = c.at(n.0) + 0.004 * r.next()
+        let lean = (if n.1 >= 1.0 { 1.08 } else { 0.94 }) + 0.05 * r.next()
         let d = (c.at(n.0 + n.1) - t) * hold
-        let from = if hold > 0.9 && std.f64.abs(last - n.0) < 0.01 { lm } else { 0.0 }
-        play(mut b, i, music.synth.Note { t, d, m: n.2, v, pan, from })
+        let from = if hold > 0.9 && std.f64.abs(last - n.0) < 0.01 { lm } else if hold < 0.9 && n.1 >= 1.0 { n.2 - 2.0 } else { 0.0 }
+        play(mut b, i, music.synth.Note { t, d, m: n.2, v: v * lean, pan, from })
         last = n.0 + n.1
         lm = n.2
     }

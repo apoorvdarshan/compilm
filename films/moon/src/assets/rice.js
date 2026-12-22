@@ -10,9 +10,10 @@
 //       silver    true or { center: [x, y], from, to, frames: [a, b], width }: a silver ring runs outwards over the field and
 //                 leaves the tips silver. It is the scene property "silver" (ring radius, metres, world), times global `glow`.
 //                 true = centre (0, 40), CUES.silver_wave. If the scene is already keyed on "silver", that is used instead.
+//       demo      { dusk, glow } adds the real sky and water, for previews only
 // returns { root, count, silver(frame, radius) }
 const hash = (a, b = 0, c = 0) => { let h = Math.imul(a | 0, 374761393) ^ Math.imul(b | 0, 668265263) ^ Math.imul(c | 0, 2147483647 ^ 0x5bd1e995); h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
-const LODS = { near: { blades: 15, levels: [0, 0.22, 0.46, 0.7, 0.88, 1], w: 0.034, fold: true }, mid: { blades: 9, levels: [0, 0.35, 0.7, 1], w: 0.05, fold: true }, far: { blades: 6, levels: [0, 0.45, 1], w: 0.085, fold: false } };
+const LODS = { near: { blades: 13, levels: [0, 0.22, 0.46, 0.7, 0.88, 1], w: 0.05, fold: true }, mid: { blades: 8, levels: [0, 0.35, 0.7, 1], w: 0.066, fold: true }, far: { blades: 6, levels: [0, 0.45, 1], w: 0.1, fold: false } };
 const VARIANTS = 3;
 
 // one clump: blades fan out, arch over and end in a point. Attribute "bl" = across 0..1, along 0..1, blade random, bend weight
@@ -22,11 +23,11 @@ function clumpMesh(K, lod, v) {
   for (let b = 0; b < L.blades; b++) {
     const r = k => hash(b * 7 + k, v + 11, 5), out = (b + 0.5) / L.blades; // out: 0 = upright heart, 1 = outer arching blade
     const az = b * 2.39996 + r(1) * 0.7, dx = Math.cos(az), dy = Math.sin(az), sx = -dy, sy = dx;
-    const H = 0.92 - 0.3 * out + 0.14 * (r(2) - 0.5), reach = 0.07 + 0.36 * out + 0.08 * r(3), droop = 0.05 + 0.34 * out * (0.6 + 0.6 * r(4));
-    const W = L.w * (0.85 + 0.45 * r(5)), rnd = r(6), base = 0.035 + 0.05 * out; let prev = null;
+    const H = 0.92 - 0.3 * out + 0.14 * (r(2) - 0.5), reach = 0.06 + 0.42 * out + 0.09 * r(3), droop = 0.05 + 0.42 * out * (0.6 + 0.6 * r(4));
+    const W = L.w * (0.85 + 0.45 * r(5)), rnd = r(6), base = 0.012 + 0.03 * out; let prev = null;
     for (const s of L.levels) {
       const h = reach * s ** 1.9, x = dx * (base + h), y = dy * (base + h), z = H * (s * 1.12 - droop * s ** 3 - 0.12 * s ** 2) - 0.05;
-      const w = W * (s < 0.4 ? 0.6 + s : 1) * (1 - Math.max(0, s - 0.4) / 0.6) ** 0.75, bw = Math.max(0, z) ** 1.5, i = V.length;
+      const w = W * (s < 0.4 ? 0.42 + 1.45 * s : 1) * (1 - Math.max(0, s - 0.4) / 0.6) ** 0.75, bw = Math.max(0, z) ** 1.5, i = V.length;
       const put = (u, k, out2) => { V.push([x + sx * k * w - dx * out2 * w, y + sy * k * w - dy * out2 * w, z + out2 * w * 0.3]); A.push(u, s, rnd, bw); };
       if (s === 1) { put(0.5, 0, 0); if (L.fold) F.push([prev, prev + 1, i], [prev + 1, prev + 2, i]); else F.push([prev, prev + 1, i]); }
       else if (L.fold) { put(0, -1, 0.35); put(0.5, 0, 0); put(1, 1, 0.35); if (prev !== null) F.push([prev, prev + 1, i + 1, i], [prev + 1, prev + 2, i + 2, i + 1]); prev = i; }
@@ -57,7 +58,7 @@ function windAtlas(K) {
 function material(K, o, silver) {
   const wind = o.wind ?? 1, name = `rice_mat_${o.tone || 'day'}_${wind}_${silver ? silver.center.join(',') + ',' + silver.width : ''}`;
   const had = K.D.materials.get(name); if (had) return had;
-  const C = o.tone === 'gold' ? { root: '#2F8F7C', mid: '#A9C24C', tip: '#FFE27A', crest: '#FFF3A6' } : { root: '#138082', mid: '#3FBF5B', tip: '#BDEB55', crest: '#F6FF9C' };
+  const C = o.tone === 'gold' ? { root: '#2F8F7C', mid: '#A9C24C', tip: '#FFE27A', crest: '#FFF3A6' } : { root: '#1C8F86', mid: '#3DBE5E', tip: '#B9E84F', crest: '#FFF07E' };
   const S = {};
   const mat = K.toon('rice', { name, rim: 0, soft: 0.12, at: 0.2, nightTint: 0.55, color: nt => {
     const N = t => nt.nodes.new(t), put = (s, v) => { if (v && v.node) nt.links.new(v, s); else s.default_value = v; };
@@ -97,7 +98,7 @@ function material(K, o, silver) {
     // colour: flat bands up the blade, one light and one dark half, a thin dark edge near the lens, bright crest where the gust passes
     const vv = add(v, mul(sub(own, 0.5), 0.22)), far = step(M('ABSOLUTE', depth(nt)), 7, 20);
     const crest = mul(step(gust, 0.38, 0.47), step(vv, 0.42, 0.5));
-    let c = mix(step(vv, 0.24, 0.34), C.root, C.mid); c = mix(step(vv, 0.58, 0.68), c, C.tip); c = mix(mul(crest, 0.8), c, C.crest);
+    let c = mix(step(vv, 0.12, 0.3), C.root, C.mid); c = mix(step(vv, 0.58, 0.68), c, C.tip); c = mix(mul(crest, 0.8), c, C.crest);
     const half = mul(mul(step(u, 0.49, 0.53), 0.5), sub(1, mul(far, 0.6))), edge = mul(step(M('ABSOLUTE', sub(u, 0.5)), 0.4, 0.44), mul(sub(1, far), 0.75));
     c = mix(half, c, K.mixRGB(nt, 'MULTIPLY', 1, c, K.hex('#7FC9A0'))); c = mix(edge, c, '#1C5A66');
     S.vv = vv; S.ring = ring; S.wake = wake; S.far = far; S.crest = crest; S.h = { step, mix, mul, add, sub, put, N };
@@ -126,7 +127,7 @@ function blocks(o) {
   return a.length === 2 ? [[-a[0] / 2, a[0] / 2, -a[1] / 2, a[1] / 2]] : [a];
 }
 
-export function build(K, o = {}) {
+export async function build(K, o = {}) {
   let id = 0; while (K.D.objects.get(`rice_${id}`)) id++;
   const root = K.empty(`rice_${id}`), seed = o.seed ?? id, s = K.scene();
   let silver = null;
@@ -163,6 +164,8 @@ export function build(K, o = {}) {
     let me = clumpMesh(K, lod, +v); if (me.materials.length && me.materials[0].name !== mat.name) { const n = `rice_${lod}_${v}_${mat.name}`; me = K.D.meshes.get(n) || Object.assign(me.copy(), { name: n }); me.materials.clear(); } if (!me.materials.length) me.materials.append(mat);
     const ob = K.link(K.D.objects.new(`rice_${id}_clump_${k}`, me), at); ob.visible_shadow = false;
   }
+  // demo: { dusk, glow } = judge it under the real sky and water (previews only)
+  if (o.demo) { for (const n of ['floor', 'sun']) { const x = K.D.objects.get(n); if (x) x.hide_render = true; } await K.asset('sky', { set: 'paddy' }); await K.asset('water', { set: 'paddy' }); K.setGlobals({ dusk: o.demo.dusk ?? 0.1, glow: o.demo.glow ?? 0.35 }); }
   const waves = [];
   return { root, count, silver: (frame, radius) => { floatProp(K, 'silver', radius); waves.push([frame, radius]); waves.sort((a, b) => a[0] - b[0]); K.key(s, '["silver"]', waves, 'LINEAR'); } };
 }

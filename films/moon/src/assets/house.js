@@ -44,7 +44,7 @@ function materials(K, i) {
     const tc = nt.nodes.new('ShaderNodeTexCoord'), s = nt.nodes.new('ShaderNodeSeparateXYZ'), r = nt.nodes.new('ShaderNodeMapRange'); nt.links.new(tc.outputs.get('Object'), s.inputs.get('Vector')); nt.links.new(s.outputs.get('Z'), r.inputs.get('Value'));
     r.inputs.get('From Min').default_value = 0; r.inputs.get('From Max').default_value = 6; const f = r.outputs.get('Result'), deep = K.mixRGB(nt, 'MIX', 0.3, K.hex(pair[0]), K.hex(pair[1])); return [K.mixRGB(nt, 'MIX', f, deep, K.hex(pair[0])), K.hex(pair[1])]; } });
   return {
-    wall: t(`wall${i}`, p.wall, grad(p.wall)), low: t(`low${i}`, p.low), wood: t(`wood${i}`, p.wood), trim: t(`trim${i}`, p.trim), tile: t(`tile${i}`, p.tile, { rim: 0.2 }), tileHi: t(`tilehi${i}`, p.tileHi, { rim: 0.2 }), cloth: t(`cloth${i}`, p.cloth),
+    wall: t(`wall${i}`, p.wall, grad(p.wall)), low: t(`low${i}`, p.low), wood: t(`wood${i}`, p.wood), soffit: t('soffit', ['#FFC79A', '#CE8399']), trim: t(`trim${i}`, p.trim), tile: t(`tile${i}`, p.tile, { rim: 0.2 }), tileHi: t(`tilehi${i}`, p.tileHi, { rim: 0.2 }), cloth: t(`cloth${i}`, p.cloth),
     stone: K.toon('stone'), metal: t('metal', ['#F1F2FA', '#A2A3D6']), dark: t('dark', ['#6A5C8E', '#3D3568']), pot: t('pot', ['#F0875A', '#A8486A']), potB: t('potb', ['#6FB6E8', '#4460B4']), white: K.toon('cloth'),
     leaf: K.toon('leaf'), leafHi: t('leafhi', ['#9BDD58', '#3C9C78']), pink: t('pink', ['#FF8FB8', '#C4508E']), blue: t('blue', ['#7FA6FF', '#5358C8']), sun: t('sun', ['#FFD23F', '#EE8A3C']), lilac: t('lilac', ['#C79BFF', '#7D58C8']), red: t('red', ['#FF5F50', '#B53060']),
     glass: paneMat(K, 'house_glass', { day: ['#FFC0CC', '#86BEF6'], night: ['#A596F0', '#5B80E8'], on: ['#FFAE48', '#FFF1B4'], streak: true }),
@@ -111,7 +111,8 @@ function slope(b, L, run, rise, o) {
       if (!r) b.lathe([x0 + 0.21 * p, 0.0, H(x0 + 0.21 * p, 0) + 0.075], [[0.105, 0], [0.105, 0.05], [0.07, 0.065]], 'tileHi', 10, 'y');
     }
     const nx = 12, ny = 4, v = [], f = []; for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) { const x = -L / 2 + L * i / nx, t = Math.min(j / ny, lim(x)); v.push([x, run * t + 0.04, H(x, t) - 0.15]); }
-    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) f.push([j * (nx + 1) + i, j * (nx + 1) + i + 1, (j + 1) * (nx + 1) + i + 1, (j + 1) * (nx + 1) + i]); b.add(v, f, 'wood', { ref: [0, 0, -1] });
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) f.push([j * (nx + 1) + i, j * (nx + 1) + i + 1, (j + 1) * (nx + 1) + i + 1, (j + 1) * (nx + 1) + i]); b.add(v, f, 'soffit', { ref: [0, 0, -1] });
+    const tr = Math.min(1, 1.5 / run), nr = Math.round(L / 0.42); if (run > 1.4) for (let i = 1; i < nr; i++) { const x = -L / 2 + L * i / nr, t1 = Math.min(tr, lim(x)); if (t1 < 0.12) continue; b.tube([0.02, 0.5, 1].map(k => [x, run * t1 * k + 0.05, H(x, t1 * k) - 0.19]), 0.05, 'wood', 4); } // rafters: what the street sees
     const w = []; for (let i = 0; i <= nx; i++) { const x = -L / 2 + L * i / nx; w.push([x, 0.03, H(x, 0) - 0.02], [x, 0.03, H(x, 0) - 0.17]); } b.add(w, Array.from({ length: nx }, (_, i) => [2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2]), 'trim', { ref: [0, -1, 0] });
     if (o.verge) for (const s of [-1, 1]) { const T = [0, 0.15, 0.32, 0.5, 0.68, 0.85, 1], x = s * L / 2; b.tube(T.map(t => [x - s * 0.08, run * t, H(x, t) + 0.09]), 0.115, 'tileHi');
       b.at([x, 0, 0], HP, () => b.plate([...T.map(t => [run * t, H(x, t) + 0.02]), ...T.slice().reverse().map(t => [run * t, H(x, t) - 0.27])], s > 0 ? -0.05 : -0.02, 0.07, 'trim')); }
@@ -238,7 +239,7 @@ function make(K, i) { // returns template objects for one variant
 const CACHE = new Map(); let count = 0;
 export async function build(K, opts = {}) {
   if (opts.night) K.setGlobals({ dusk: 0.7, glow: opts.glow ?? 0.35 });
-  if (opts.all) { const root = K.empty('house_row'); for (let i = 0; i < 6; i++) { const h = await build(K, { variant: i, lit: opts.lit }); h.root.parent = root; const c = i % 3, r = i < 3 ? 0 : 1; h.root.location = opts.all === 2 ? [(c - 1) * 8.2, 0, r ? 0 : 10.8] : [(i - 2.5) * 8.4, 0, 0]; } return { root }; }
+  if (opts.all) { const root = K.empty('house_row'); for (let i = 0; i < 6; i++) { const h = await build(K, { variant: i, lit: opts.lit }); h.root.parent = root; const c = i % 3, r = i < 3 ? 0 : 1; h.root.location = opts.all === 2 ? [(c - 1) * 8.6, 0, r ? 0 : 11.2] : [(i - 2.5) * 8.4, 0, 0]; } return { root }; }
   const i = (((opts.variant ?? 0) % 6) + 6) % 6, root = K.empty(`house_${count++}_v${i}`), had = CACHE.get(i), t = had || make(K, i); if (!had) CACHE.set(i, t); const lits = [];
   for (const [o, l] of t.out) { const ob = had ? K.link(o.copy()) : o; ob.parent = root; if (l.lit) { ob['lit'] = -0.5; ob['lit'] = opts.lit ?? -1; lits.push(ob); }
     if (!had) { const drive = (ax, ex) => { const f = ob.driver_add('rotation_euler', ax); f.driver.type = 'SCRIPTED'; f.driver.expression = ex; }; if (l.sway) drive(l.swayAxis === 1 ? 1 : l.axis, `${l.sway[0]}*sin(frame*${l.sway[1]}+${l.sway[2].toFixed(2)})+${(l.sway[0] * 0.35).toFixed(3)}*sin(frame*${(l.sway[1] * 2.3).toFixed(3)}+1)`); if (l.spin) drive(l.axis, `frame*${l.spin}`); } }

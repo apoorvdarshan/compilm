@@ -33,6 +33,9 @@ fn crossings(film: Vec<V3>, at: u64) -> u64 {
             let pb = film[at + b]
             let mid = pa.mix(pb, 0.5)
             for p in 0..PIECES {
+                let reach = piece_w(p) + piece_h(p)
+                let off = film[at + id(p, 5, 5)].sub(mid)
+                if off.dot(off) > reach * reach { continue }
                 for y in 0..11 {
                     for x in 0..11 {
                         let i = id(p, y, x)
@@ -59,6 +62,8 @@ fn report(tow: Tow, film: Vec<V3>, s: Sim) needs { std.sys.Stdio } {
     let fastest = 0.0
     let longest = 0.0
     let crosses: str = ""
+    let where_fast: str = ""
+    let where_long: str = ""
     for f in 0..FRAMES {
         let at = f * TOTAL
         let m = tow.pose((FIRST + f).to_f64())
@@ -68,21 +73,27 @@ fn report(tow: Tow, film: Vec<V3>, s: Sim) needs { std.sys.Stdio } {
             if deep > deepest { deepest = deep }
             if f > 0 {
                 let jump = v.sub(film[at + i - TOTAL]).norm()
-                if jump > fastest { fastest = jump }
+                if jump > fastest {
+                    fastest = jump
+                    where_fast = "${piece_name((i - NL) / 144)} at ${FIRST + f}"
+                }
             }
             let c = (i - NL) % N
             if c + 1 < N {
                 let k = (i - NL) / 144
                 let st = film[at + i + 1].sub(v).norm() / (piece_w(k) / 11.0)
-                if st > longest { longest = st }
+                if st > longest {
+                    longest = st
+                    where_long = "${piece_name(k)} row ${((i - NL) % 144) / N} col $c at ${FIRST + f}"
+                }
             }
         }
         let x = crossings(film, at)
         if x > worst_cross { worst_cross = x }
         if x > 0 { bad_frames += 1 }
-        if f % 10 == 0 { crosses.push(" $x") }
+        if x > 4 { crosses.push(" ${FIRST + f}:$x") }
     }
     say("poles let go at ${s.free_a} and ${s.free_b}\n")
-    say("deepest into the moon ${show2(deepest)} m, fastest point ${show2(fastest)} m a frame, longest stretch x${show2(longest)}\n")
-    say("cloth through cloth: worst frame $worst_cross edges of 1320, $bad_frames of 120 frames have any; every 10th:$crosses\n")
+    say("deepest into the moon ${show2(deepest)} m, fastest point ${show2(fastest)} m a frame ($where_fast), longest stretch x${show2(longest)} ($where_long)\n")
+    say("cloth through cloth: worst frame $worst_cross edges of 1320, $bad_frames of 120 frames have any; over 4:$crosses\n")
 }

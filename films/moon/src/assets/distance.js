@@ -1,6 +1,7 @@
 // Distance: everything far away, painted flat like a storybook backdrop and lit by nothing, so it always sits right behind
 // the set. Depth is colour only: near = deep teal/violet, far = the colour of the sky. Reads the globals `dusk` and `glow`.
 //   const d = await K.asset('distance', { set: 'paddy' | 'village' | 'hill', train: true, birds: true, village: true, pylons: true });
+//   ridges:false and ground:false leave out the mountains and fields and keep only the living things.
 //   d.train(f0, f1, x0, x1)   the little train crosses from x0 to x1 (metres) between two frames
 //   d.birds(f0, f1, [x,y,z], [x,y,z])   the flock flies from A to B (the last bird is late and flaps twice as hard)
 // Without those calls both follow SCHED below, so every shot already has something moving far away.
@@ -17,17 +18,17 @@ const SETS = {
 };
 // far to near: [shade, lit, rim, mist] by day, then by night
 const LAYERS = [
-  { R: 410, H: 66, n: 9, kind: 'mount', w: 1.5, day: ['#F597A8', '#FFBD9C', '#FFF2C4', '#FFD9A6'], night: ['#86A5F2', '#A5BFFA', '#F0F6FF', '#C3D6FF'] },
-  { R: 345, H: 47, n: 13, kind: 'mount', w: 1.35, day: ['#D67DB6', '#F59DB0', '#FFDCA0', '#FFC2A4'], night: ['#6486E2', '#83A3F2', '#DDE9FF', '#ABC4FA'] },
-  { R: 285, H: 31, n: 17, kind: 'mount', w: 1.25, day: ['#9A67BE', '#C481C2', '#FFBE8E', '#F6A2B2'], night: ['#4768CE', '#6386E4', '#C6DAFF', '#8FADF4'] },
+  { R: 410, H: 66, n: 9, kind: 'mount', w: 1.5, day: ['#EE8FB2', '#FBAFA6', '#FFF2C4', '#FFD3A6'], night: ['#86A5F2', '#A5BFFA', '#F0F6FF', '#C3D6FF'] },
+  { R: 345, H: 47, n: 13, kind: 'mount', w: 1.35, day: ['#C274BC', '#E592BA', '#FFDCA0', '#FFBCA8'], night: ['#6486E2', '#83A3F2', '#DDE9FF', '#ABC4FA'] },
+  { R: 285, H: 35, n: 17, kind: 'mount', w: 1.25, day: ['#9A67BE', '#C481C2', '#FFBE8E', '#F6A2B2'], night: ['#4768CE', '#6386E4', '#C6DAFF', '#8FADF4'] },
   { R: 235, H: 15, n: 0, kind: 'forest', day: ['#6460B4', '#7F7CC6', '#FFB28C', '#D58FC0'], night: ['#3757BC', '#4C74D2', '#B4D0FF', '#7596EA'] },
   { R: 205, H: 9, n: 0, kind: 'forest', day: ['#41689F', '#4F92A8', '#FFC07C', '#A884C4'], night: ['#2C4CAE', '#3E70C8', '#A4CCFF', '#6386E0'] },
 ];
 const HAZE = ['#FFBFAE', '#93AFF6'], NIGHT = '#8DA4FF';
 const SCHED = { // shot: { train: [centre x, direction], birds: [x, y, z at mid shot] }
-  paddy: { s01: { birds: [9, 84, 34] }, s02: { train: [-4, 1], birds: [-13, 96, 31] }, s03: { birds: [11, 88, 33] }, s05: { birds: [-9, 92, 30], train: [16, -1] }, s06: { birds: [8, 96, 36] }, s08: { train: [6, 1], birds: [12, 96, 33] } },
-  village: { s07: { birds: [3, 120, 48] }, s09: { birds: [-4, 130, 46] }, s10: {}, s11: { birds: [6, 120, 44] } },
-  hill: { s12: { train: [0, 1], birds: [8, 80, 14] }, s13: { birds: [-12, 90, 22] }, s14: { train: [-10, 1], birds: [14, 95, 12] }, s16: { train: [10, -1] }, s17: { train: [8, -1], birds: [-13, 90, 16] } },
+  paddy: { s01: { birds: [9, 84, 34] }, s02: { train: [15, 1], birds: [-13, 96, 31] }, s03: { birds: [11, 88, 33] }, s05: { train: [-15, -1] }, s06: { birds: [8, 96, 36] }, s08: { train: [6, 1], birds: [12, 96, 33] } },
+  village: { s07: {}, s09: { birds: [-4, 130, 46] }, s10: {}, s11: { birds: [6, 120, 44] } },
+  hill: { s12: { train: [-18, 1], birds: [-6, 80, 14] }, s13: { birds: [-12, 90, 22] }, s14: { train: [-10, 1], birds: [14, 95, 12] }, s16: { train: [10, -1] }, s17: { train: [168, -1], birds: [78, 84, 24] } },
 };
 
 const built = {}; // a set and a shot may both ask for the same distance: the second one gets the first one back
@@ -63,13 +64,13 @@ export async function build(K, o = {}) {
   const bar = (p, T, x0, z0, x1, z1, y, w, t) => { const L = Math.hypot(x1 - x0, z1 - z0) || 1, nx = -(z1 - z0) / L * w / 2, nz = (x1 - x0) / L * w / 2; face(p, [T(x0 - nx, y, z0 - nz), T(x1 - nx, y, z1 - nz), T(x1 + nx, y, z1 + nz), T(x0 + nx, y, z0 + nz)], t); };
 
   // ---- ground: broad bands of field so nothing ends in a void
-  { const p = brush(), cols = ['#8FD08A', '#F7B7A8', '#74BF95', '#B9D98A', '#F4A9B4', '#7FB7A8', '#A9CE94', '#E7A3BC', '#8FA8B8'], A = [Math.max(-180, S.span[0] - 12), Math.min(180, S.span[1] + 12)];
+  if (o.ground !== false) { const p = brush(), cols = ['#8FD08A', '#F7B7A8', '#74BF95', '#B9D98A', '#F4A9B4', '#7FB7A8', '#A9CE94', '#E7A3BC', '#8FA8B8'], A = [Math.max(-180, S.span[0] - 12), Math.min(180, S.span[1] + 12)];
     for (let i = 0; i < 9; i++) { const r0 = S.near + i * 14, r1 = i === 8 ? 420 : r0 + 14, t = tone(cols[i], 0.2 + i * 0.07); for (let k = 0; k < 48; k++) { const a = u => (A[0] + (A[1] - A[0]) * u / 48) * PI / 180, g = (q, r) => [cx + r * sin(q), cy + r * cos(q), S.z - 0.2]; face(p, [g(a(k), r0), g(a(k), r1), g(a(k + 1), r1), g(a(k + 1), r0)], t); } }
     paint(p, 'dist_ground', root); }
 
   // ---- ridges
   const a0 = S.span[0] * PI / 180, a1 = S.span[1] * PI / 180, full = S.span[1] === 180;
-  LAYERS.forEach((L, li) => { const v = [], f = [], m = [], H = L.H * S.tall;
+  if (o.ridges !== false) LAYERS.forEach((L, li) => { const v = [], f = [], m = [], H = L.H * S.tall;
     if (L.kind === 'mount') { const n = Math.round(L.n * (a1 - a0) / 2.8), pitch = (a1 - a0) * L.R / n, C = full ? 48 : 64, rows = [0, 0.12, 0.26, 0.42, 0.58, 0.74, 0.87, 0.95, 1];
       for (let i = 0; i <= n - (full ? 1 : 0); i++) { const s = li * 40 + i, ac = a0 + (a1 - a0) * i / n + (hash(s) - 0.5) * 0.45 * pitch / L.R, dip = S.gap ? 0.5 + 0.5 * smooth(0.02, 0.42, abs(ac - 0.03)) : 1;
         const h = H * dip * mix(0.62, 1, hash(s + 9)), w = pitch * L.w * mix(0.85, 1.25, hash(s + 5)) * (0.75 + dip * 0.25), p = mix(1.15, 1.7, hash(s + 3)), sk = (hash(s + 7) - 0.5) * 0.5, R = L.R + (i % 3) * 5, toC = ac > 0 ? -1 : 1, ear = li === 0 && i % 4 === 1, ph = hash(s + 2) * 9;
@@ -96,18 +97,31 @@ export async function build(K, o = {}) {
       paint(p, 'dist_mist' + li, pv); K.key(pv, 'rotation_euler', [[1, [0, 0, -0.05 * (li % 2 ? -1 : 1)]], [1200, [0, 0, 0.05 * (li % 2 ? -1 : 1)]]], 'LINEAR'); } });
 
   // ---- far hamlets: roofs, lit windows, a bath-house chimney, round trees
-  const roofs = ['#4F7FC0', '#D8685A', '#5A6FB4', '#3E9A9C', '#B8587C'], walls = ['#FFE0C4', '#F7C6B8', '#E9C2DA', '#FFD3A8'];
+  const roofs = ['#4F7FC0', '#D8685A', '#5A6FB4', '#3E9A9C', '#B8587C'], dark = ['#34559E', '#A8436A', '#3F4C98', '#256F8C', '#853A72'], walls = ['#FFE0C4', '#F7C6B8', '#E9C2DA', '#FFD3A8'];
   if (o.village !== false) { const p = brush();
-    const house = (T, s, z) => { const w = mix(6.5, 10, hash(s)), two = hash(s + 1) > 0.55, h = two ? 5.4 : 3.1, rc = roofs[Math.floor(hash(s + 2) * 5)], wc = walls[Math.floor(hash(s + 3) * 4)], hz = z, rh = mix(2, 2.9, hash(s + 4)), e = 0.9;
-      rect(p, T, -w / 2, w / 2, -1, h, -3, tone(wc, hz)); rect(p, T, -w / 2, w / 2, h - 0.8, h, -3.1, tone('#8E63A8', hz)); // eave shadow
-      const roof = (x0, x1, zz, r, y) => { face(p, [T(x0 - e, y - 0.9, zz - 0.25), T(x1 + e, y - 0.9, zz - 0.25), T(x1 - 0.5, y + 1.8, zz + r), T(x0 + 0.5, y + 1.8, zz + r)], tone(rc, hz)); face(p, [T(x0 + 0.3, y + 1.7, zz + r - 0.1), T(x1 - 0.3, y + 1.7, zz + r - 0.1), T(x1 - 0.5, y + 1.7, zz + r + 0.35), T(x0 + 0.5, y + 1.7, zz + r + 0.35)], tone('#FFD9A8', hz * 0.5)); };
-      roof(-w / 2, w / 2, h, rh, -3); if (two) { roof(-w / 2, w / 2, 2.9, 0.7, -4.2); }
-      const nw = Math.floor(w / 2.3); for (let fl = 0; fl < (two ? 2 : 1); fl++) for (let i = 0; i < nw; i++) { const x = (i - (nw - 1) / 2) * 2.2, on = hash(s * 3 + i + fl * 7) < 0.72; rect(p, T, x - 0.72, x + 0.72, 0.7 + fl * 2.75, 2.2 + fl * 2.55, fl || !two ? -3.25 : -3.3, on ? tone(hash(s + i) < 0.3 ? '#FFC46A' : '#FFE08A', 0, 0.35) : tone('#6E78C0', hz)); } };
-    const tree = (T, x, y, r, s, hz) => { disc(p, T, x, y, r * 0.8, r, tone('#2F7C88', hz), 16); disc(p, T, x - r * 0.75, y - 0.1, r * 0.55, r * 0.62, tone('#2F7C88', hz), 14); disc(p, T, x + r * 0.16, y - 0.25, r * 1.05, r * 0.62, tone('#55AE82', hz), 14); };
-    const cl = S.gap ? [[-0.42, 9], [-0.2, 5], [0.25, 7], [0.55, 9], [-0.8, 6], [0.95, 6]] : [[0.05, 9], [-0.6, 8], [0.7, 8], [-1.5, 14], [-2.3, 6], [2.0, 6], [3.0, 6]];
-    cl.forEach(([ac, n], c) => { for (let i = 0; i < n; i++) { const s = c * 31 + i * 1.7 + 4, back = i % 2, R = (set === 'paddy' ? 118 : S.near + 20) + back * 11 + hash(s) * 4, a = ac + (i - (n - 1) / 2) * 6.4 / R; const T = at(a, R, back * 1.1); house(T, s, 0.14 + back * 0.12); if (hash(s + 6) < 0.6) tree(T, 5.2, -4.2 + back, mix(1.7, 3, hash(s + 7)), s, 0.12 + back * 0.12); } });
+    // [roof, roof in shade]; a house either shows its long tiled slope or its gable end
+    const house = (T, s, hz) => { const w = mix(6, 9, hash(s)), two = hash(s + 1) > 0.5, h = two ? 5.1 : 2.9, k = Math.floor(hash(s + 2) * 5), rc = tone(roofs[k], hz), rd = tone(dark[k], hz), wc = tone(walls[Math.floor(hash(s + 3) * 4)], hz), wood = tone('#8D62A0', hz), cap = tone('#FFE0AE', hz * 0.4), gable = hash(s + 8) < 0.42, rh = gable ? w * 0.36 : mix(2.3, 3.1, hash(s + 4));
+      rect(p, T, -w / 2, w / 2, -1, h, -3, wc); rect(p, T, -w / 2, w / 2, -1, 0.55, -3.1, wood); rect(p, T, -w / 2, w / 2, h - 0.55, h, -3.1, wood);
+      const slope = (x, z0, r, y0, inset) => { const n = 4, X = t => x + 0.9 - inset * t, Z = t => z0 - 0.35 + r * Math.pow(t, 1.3); for (let i = 0; i < n; i++) { const a = i / n, b = (i + 1) / n, c = u => [0, 1].map(q => lerp3(rd[q], rc[q], u)); face(p, [T(-X(a), y0 + a * 2, Z(a)), T(X(a), y0 + a * 2, Z(a)), T(X(b), y0 + b * 2, Z(b)), T(-X(b), y0 + b * 2, Z(b))], c(a), c(b)); }
+        for (let q = -x + 0.4; q < x; q += 1.05) bar(p, T, q * X(0) / x, Z(0), q * X(1) / x, Z(1), y0 - 0.12, 0.13, rd); bar(p, T, -X(0), Z(0), X(0), Z(0), y0 - 0.2, 0.26, cap); };
+      if (gable) { face(p, [T(-w / 2, -3, h), T(w / 2, -3, h), T(0, -3, h + rh)], wc); disc(p, T, 0, -3.1, h + rh * 0.42, 0.42, wood, 10); for (const d of [-1, 1]) { bar(p, T, d * (w / 2 + 0.95), h - 0.6, 0, h + rh + 0.3, -3.6, 0.62, rc); bar(p, T, d * (w / 2 + 0.95), h - 0.24, 0, h + rh + 0.68, -3.65, 0.16, cap); } }
+      else { slope(w / 2, h, rh, -4, 1.5); bar(p, T, -w / 2 + 0.5, h + rh - 0.2, w / 2 - 0.5, h + rh - 0.2, -2.2, 0.5, rd); bar(p, T, -w / 2 + 0.4, h + rh + 0.1, w / 2 - 0.4, h + rh + 0.1, -2.3, 0.18, cap); for (const d of [-1, 1]) disc(p, T, d * (w / 2 - 0.5), -2.4, h + rh - 0.05, 0.42, rd, 8); }
+      if (two) slope(w / 2, 2.75, 0.75, -4.6, 0.3);
+      const nw = Math.floor(w / 2.4); for (let fl = 0; fl < (two ? 2 : 1); fl++) for (let i = 0; i < nw; i++) { const x = (i - (nw - 1) / 2) * 2.25, on = hash(s * 3 + i + fl * 7) < 0.74, z0 = fl ? 3.55 : 0.75, z1 = fl ? 4.55 : 2.1; rect(p, T, x - 0.82, x + 0.82, z0 - 0.12, z1 + 0.12, -3.2, wood); rect(p, T, x - 0.68, x + 0.68, z0, z1, -3.3, on ? tone(hash(s + i) < 0.35 ? '#FFBE62' : '#FFE08A', 0, 0.35) : tone('#7C84CC', hz)); rect(p, T, x - 0.06, x + 0.06, z0, z1, -3.4, wood); } };
+    // tree: a cloud of leaves, sunset catching its crown from behind, light side towards the sun
+    const tree = (T, x, y, r, s, hz) => { const d = hash(s + 11) < 0.5 ? 1 : -1, c = [[0, 0.95, 0.86], [-0.72, 0.6, 0.6], [0.74, 0.62, 0.56], [-0.42, 1.4, 0.58], [0.4, 1.46, 0.52], [0, 0.4, 0.8]], sh = tone('#2B6F8A', hz), li = tone('#4FA585', hz), hi = tone('#8CCB7C', hz * 0.8), rim = tone('#FFD08E', hz * 0.4);
+      for (const [a, b, q] of c) disc(p, T, x + a * r * d, y + 0.12, r * b + r * 0.07, r * q * 1.03, rim, 14); for (const [a, b, q] of c) disc(p, T, x + a * r * d, y, r * b, r * q, sh, 14);
+      for (const [a, b, q] of c.slice(0, 5)) disc(p, T, x + (a + 0.09) * r * d, y - 0.12, r * (b + 0.13), r * q * 0.74, li, 12); for (const [a, b, q] of [c[3], c[4], c[2]]) disc(p, T, x + (a + 0.14) * r * d, y - 0.24, r * (b + 0.24), r * q * 0.36, hi, 10); };
+    const cedar = (T, x, y, h, hz) => { const sh = tone('#2A5F8C', hz), li = tone('#4A93A0', hz), rim = tone('#FFD08E', hz * 0.4); for (const [t, g, o, z] of [[rim, 0.18, 0.1, 0.22], [sh, 0, 0, 0]]) for (let i = 0; i < 3; i++) { const b = h * (0.06 + i * 0.27), w = h * (0.21 - i * 0.045) + g; face(p, [T(x - w, y + o, b + z), T(x + w, y + o, b + z), T(x + w * 0.12, y + o, b + h * 0.42 + z), T(x - w * 0.12, y + o, b + h * 0.42 + z)], t); } for (let i = 0; i < 3; i++) { const b = h * (0.1 + i * 0.27), w = h * (0.15 - i * 0.035); face(p, [T(x, y - 0.1, b), T(x + w, y - 0.1, b), T(x + w * 0.2, y - 0.1, b + h * 0.3), T(x, y - 0.1, b + h * 0.3)], li); } };
+    // rows of houses: [centre angle, houses per row, rows, metres up per row]
+    const cl = set === 'paddy' ? [[-0.44, 7, 2, 1.6], [-0.2, 4, 1, 0], [0.24, 5, 2, 1.6], [0.52, 7, 2, 2], [-0.82, 5, 1, 0], [0.92, 5, 1, 0]] : set === 'hill' ? [[-0.36, 6, 3, 1.4], [-0.1, 4, 2, 1], [0.22, 6, 3, 1.4], [0.7, 8, 3, 1.6], [-0.9, 5, 2, 1], [1.15, 5, 2, 1]] : [[0, 9, 5, 4.2], [-0.75, 6, 3, 3], [0.75, 6, 3, 3], [-1.57, 9, 4, 4], [PI, 9, 4, 4.2], [2.3, 5, 2, 3], [-2.3, 5, 2, 3]];
+    const R0 = { paddy: 128, village: 112, hill: 124 }[set];
+    for (const [c, [ac, n, rows, up]] of cl.entries()) for (let q = rows - 1; q >= 0; q--) { const R = R0 + q * 13, hz = 0.12 + q * 0.09, gap = 10.4, wide = (n - q * 0.7) * gap / 2 + 5;
+      if (up) { const T = at(ac, R), m = 14, Z = x => q * up + 0.35 + 0.5 * sin(x * 0.13 + q * 2 + c), e = x => smooth(wide, wide - 9, abs(x)); for (let i = 0; i < m; i++) { const x0 = mix(-wide, wide, i / m), x1 = mix(-wide, wide, (i + 1) / m), y0 = -5.4 + x0 * x0 / (2 * R) * -1, y1 = -5.4 - x1 * x1 / (2 * R); face(p, [T(x0, y0, -1), T(x1, y1, -1), T(x1, y1, -1 + (Z(x1) + 1) * e(x1)), T(x0, y0, -1 + (Z(x0) + 1) * e(x0))], tone('#5C8FA6', hz + 0.05), tone('#86C08E', hz)); } }
+      for (let i = 0; i < n; i++) { const s = c * 53 + q * 17 + i * 1.7 + 4; if (abs(i - (n - 1) / 2) * gap > wide - 4) continue; const a = ac + ((i - (n - 1) / 2) * gap + (q % 2) * 4 + (hash(s + 5) - 0.5) * 2.4) / R, T = at(a, R + hash(s + 9) * 2.5, q * up);
+        if (hash(s + 12) < 0.84) house(T, s, hz); else { tree(T, -2, -3, 2.6, s, hz); cedar(T, 1.8, -2.6, 9, hz); } if (hash(s + 6) < 0.6) tree(T, 5.3, -4.4, mix(1.3, 2.1, hash(s + 7)), s, hz); else if (hash(s + 6) < 0.8) cedar(T, 5.2, 1.5, mix(7, 11, hash(s + 7)), hz + 0.05); } }
     // chimney of the bath house
-    const T = at(cl[2][0] + 0.035, 128, 0), q = tone('#E88A78', 0.15), r = tone('#FFF0DC', 0.1); bar(p, T, 0, 0, 0, 13, -5, 1.15, q); for (const z of [9.6, 11.6]) rect(p, T, -0.62, 0.62, z, z + 0.8, -5.1, r);
+    const T = at(set === 'village' ? 0.055 : cl[2][0] + 0.035, R0 + 3, 0), q = tone('#E88A78', 0.15), r = tone('#FFF0DC', 0.1); bar(p, T, 0, 0, 0, 13, -5, 1.15, q); for (const z of [9.6, 11.6]) rect(p, T, -0.62, 0.62, z, z + 0.8, -5.1, r);
     paint(p, 'dist_hamlet', root);
     const [sx, sy, sz] = T(0, -5.2, 13.6); for (let i = 0; i < 6; i++) { const pp = brush(); disc(pp, (x, y, z) => [x, y, z], 0, 0, 0, 1, [hex('#FFE3DC').slice(0, 3), hex('#C9D9FF').slice(0, 3)], 18); const ob = paint(pp, 'dist_puff' + i, root), per = 144, off = i * per / 6 - per; const kf = []; for (let c = 0; c < 10; c++) kf.push(c);
       const path = u => [sx + 1.2 * u + 3.2 * u * u + 0.5 * sin(u * 9 + 1), sy - i * 0.06, sz + 9 * u], size = u => (0.35 + 1.5 * u) * smooth(0, 0.08, u) * smooth(1, 0.72, u);
@@ -123,9 +137,9 @@ export async function build(K, o = {}) {
     paint(p, 'dist_pylons', root); }
 
   // ---- railway: a long low viaduct and a two-car train with somebody asleep in every other window
-  const out = { root }; const vz = 4.6;
-  if (o.train !== false) { const p = brush(), T = plain(0, S.trackY), t = tone('#B493CC', 0.16), t2 = tone('#D9A8C0', 0.2), half = 190, bay = 9;
-    for (let x = -half; x < half; x += bay) { rect(p, T, x - 0.9, x + 0.9, -0.5, vz - 0.8, 0, t2, t); const n = 8; for (let k = 0; k < n; k++) { const u = k / n, w = (k + 1) / n, X = q => x + 0.9 + q * (bay - 1.8), Z = q => vz - 3.1 + 2.1 * Math.sqrt(Math.max(0, 1 - (2 * q - 1) ** 2)); face(p, [T(X(u), 0, Z(u)), T(X(w), 0, Z(w)), T(X(w), 0, vz), T(X(u), 0, vz)], t); } rect(p, T, x - 0.9, x + 0.9, vz - 0.9, vz, 0, t); }
+  const out = { root }; const vz = { paddy: 9.4, village: 15, hill: 11 }[set]; // high enough to clear the roofs in front
+  if (o.train !== false) { const p = brush(), T = plain(0, S.trackY), t = tone('#B493CC', 0.16), t2 = tone('#D9A8C0', 0.2), half = 270, bay = 12;
+    for (let x = -half; x < half; x += bay) { rect(p, T, x - 0.9, x + 0.9, -0.5, vz - 0.8, 0, t2, t); const n = 10; for (let k = 0; k < n; k++) { const u = k / n, w = (k + 1) / n, X = q => x + 0.9 + q * (bay - 1.8), Z = q => vz - 6 + 4.8 * Math.sqrt(Math.max(0, 1 - (2 * q - 1) ** 2)); face(p, [T(X(u), 0, Z(u)), T(X(w), 0, Z(w)), T(X(w), 0, vz), T(X(u), 0, vz)], t); } rect(p, T, x - 0.9, x + 0.9, vz - 0.9, vz, 0, t); }
     rect(p, T, -half, half, vz - 0.25, vz + 0.3, -0.3, tone('#FFD2B0', 0.1)); for (let x = -half + 4; x < half; x += 18) { bar(p, T, x, vz, x, vz + 6.3, 0.9, 0.2, tone('#7A5CA8', 0.15)); bar(p, T, x, vz + 5.8, x + 1.8, vz + 5.8, 0.9, 0.16, tone('#7A5CA8', 0.15)); }
     paint(p, 'dist_viaduct', root);
     const tr = K.empty('dist_train', root), q = brush(), T0 = (x, y, z) => [x, y, z], hz = 0.03;

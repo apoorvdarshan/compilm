@@ -274,7 +274,7 @@ pub fn twang(f0: f64, sec: f64, bend: f64, wob: f64) -> Vec<f64> {
         for k in 1..19 {
             let h = k.to_f64()
             let amp = std.f64.sin(h * 0.61) / std.f64.pow(h, 0.72)
-            x += amp * ex(-t * (2.2 + 0.62 * h)) * sn(ph * h * (1.0 + 0.0006 * h * h))
+            x += amp * ex(-t * (1.6 + 0.55 * h)) * sn(ph * h * (1.0 + 0.0006 * h * h) + 0.03 * h * h)
         }
         v[i] = x * std.f64.min(1.0, t / 0.0012)
     }
@@ -301,9 +301,9 @@ pub fn boing(f0: f64, sec: f64, depth: f64) -> Vec<f64> {
             let h = k.to_f64()
             let d = std.f64.log2(f0 * h / vowel)
             let g = 0.16 / h + ex(-d * d * 2.6) * 0.8
-            y += g * sn(ph * h)
+            y += g * sn(ph * h + 0.045 * h * h)
         }
-        v[i] = y * hit(t, 0.004, 3.3 / sec)
+        v[i] = y * (0.45 * hit(t, 0.004, 9.0 / sec) + 0.55 * hit(t, 0.004, 1.9 / sec) * (1.0 - std.f64.smoothstep(0.55, 1.0, x)))
     }
     finish(mut v)
     v

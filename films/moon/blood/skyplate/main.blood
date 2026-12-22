@@ -89,7 +89,7 @@ fn cloud(mut s: Scene, az: f64, base: f64, h: f64, tint: f64, order: f64, fade: 
 fn cumulus(mut s: Scene, az: f64, base: f64, hw: f64, h: f64, tint: f64, order: f64) {
     cloud(mut s, az, base, h, tint, order, 1.6)
     let lean = s.rng.span(-0.35, 0.35)
-    let size = std.f64.min(hw * 0.34, h * 0.36)
+    let size = std.f64.min(hw * 0.42, h * 0.42)
     let y = 0.0
     while y < h * 0.86 {
         let up = y / h
@@ -102,16 +102,17 @@ fn cumulus(mut s: Scene, az: f64, base: f64, hw: f64, h: f64, tint: f64, order: 
             let u = x + lean * hw * up + s.rng.span(-0.2, 0.2) * r
             let v = y + s.rng.span(-0.15, 0.3) * r
             // lower billows stand in front of higher ones
-            let z = (1.0 - up) * size * 1.1 + s.rng.span(0.0, 0.25) * r
-            put(mut s, u, v, r, r, z, u, v - r * 0.5, r * 1.9)
-            puffs(mut s, u, v, r, z, 2)
+            let z = (1.0 - up) * size * 1.6 + s.rng.span(0.0, 0.2) * r
+            put(mut s, u, v, r, r, z, u, v - r * 0.12, r * 1.42)
+            puffs(mut s, u, v, r, z, 2, u, v - r * 0.12, r * 1.42)
             x += r0 * s.rng.span(0.85, 1.25)
         }
         y += r0 * s.rng.span(0.62, 0.85)
     }
 }
 
-fn puffs(mut s: Scene, u: f64, v: f64, r: f64, z: f64, depth: u64) {
+/// Smaller puffs on the upper edge. They change the outline and take their light from the billow (pu, pv, pr) they sit on.
+fn puffs(mut s: Scene, u: f64, v: f64, r: f64, z: f64, depth: u64, pu: f64, pv: f64, pr: f64) {
     let n: u64 = if depth == 2 { 7 } else { 5 }
     for i in 0..n {
         let a = (-12.0 + 204.0 * (i.to_f64() + s.rng.span(0.1, 0.9)) / n.to_f64()) * RAD
@@ -119,25 +120,22 @@ fn puffs(mut s: Scene, u: f64, v: f64, r: f64, z: f64, depth: u64) {
         let reach = r * s.rng.span(0.74, 0.92)
         let cu = u + a.cos() * reach
         let cv = v + a.sin() * reach
-        let cz = z + s.rng.span(-0.25, 0.12) * r
-        put(mut s, cu, cv, k, k, cz, u, v, r * 1.25)
-        if depth > 1 && k > 0.28 { puffs(mut s, cu, cv, k, cz, depth - 1) }
+        let cz = z - s.rng.span(0.01, 0.05) * r
+        put(mut s, cu, cv, k, k, cz, pu, pv, pr)
+        if depth > 1 && k > 0.28 { puffs(mut s, cu, cv, k, cz, depth - 1, pu, pv, pr) }
     }
 }
 
-/// A thin lens of high or far cloud, all in one tone.
+/// A brushed veil of high or far cloud: a few long tapered strokes, soft at the edges, slightly fanned.
 fn streak(mut s: Scene, az: f64, el: f64, half: f64, thick: f64, tint: f64, order: f64, lift: f64) {
     cloud(mut s, az, el, thick * 2.0, tint, order, 0.0)
     let id = s.clouds.len() - 1
     s.clouds[id].lift = lift
-    s.clouds[id].base = el
-    let n: u64 = 5
+    let n: u64 = 6
     for i in 0..n {
         let t = (i.to_f64() + 0.5) / n.to_f64() * 2.0 - 1.0
-        let w = half * s.rng.span(0.30, 0.55)
-        let u = t * half * 0.8
-        let v = s.rng.span(-0.8, 0.8) * thick
-        put(mut s, u, v, w, thick * s.rng.span(0.55, 1.1) * (1.0 - 0.5 * t * t), 0.0, u, v, w)
+        let w = half * s.rng.span(0.45, 0.95)
+        put(mut s, t * half * 0.45 + s.rng.span(-0.1, 0.1) * half, t * thick * 2.2, w, thick * s.rng.span(0.4, 1.0), 0.0, 0.0, 0.0, w)
     }
 }
 
@@ -157,18 +155,20 @@ fn far_scene() -> Scene {
         cumulus(mut s, az, s.rng.span(1.0, 2.6), hw, hw * s.rng.span(0.55, 0.85), 0.25, 40.0 + i.to_f64())
     }
     // the hero towers either side of the moon, then others round the sky
-    cumulus(mut s, -23.0, 4.0, 13.5, 27.0, 0.75, 210.0)
-    cumulus(mut s, 27.0, 3.4, 12.5, 20.0, 0.65, 200.0)
-    cumulus(mut s, -4.0, 2.6, 8.0, 7.5, 0.45, 120.0)
-    cumulus(mut s, 11.0, 2.2, 6.5, 5.0, 0.4, 130.0)
-    cumulus(mut s, -58.0, 4.0, 13.0, 19.0, 0.6, 190.0)
-    cumulus(mut s, -92.0, 3.6, 14.0, 26.0, 0.8, 205.0)
-    cumulus(mut s, -121.0, 4.0, 11.0, 15.0, 0.55, 180.0)
-    cumulus(mut s, -160.0, 4.0, 14.0, 22.0, 0.7, 200.0)
-    cumulus(mut s, 64.0, 4.0, 14.0, 25.0, 0.8, 205.0)
-    cumulus(mut s, 98.0, 3.6, 12.0, 16.0, 0.6, 190.0)
-    cumulus(mut s, 131.0, 4.0, 14.0, 23.0, 0.7, 200.0)
-    cumulus(mut s, 164.0, 3.6, 10.0, 13.0, 0.5, 185.0)
+    cumulus(mut s, -17.5, 2.0, 12.5, 28.4, 0.75, 210.0)
+    cumulus(mut s, 21.0, 2.0, 11.5, 18.8, 0.65, 200.0)
+    cumulus(mut s, -4.0, 1.8, 8.0, 6.5, 0.45, 120.0)
+    cumulus(mut s, 9.0, 1.4, 6.5, 4.6, 0.4, 130.0)
+    cumulus(mut s, 41.0, 2.0, 10.0, 12.0, 0.55, 170.0)
+    cumulus(mut s, -38.0, 2.0, 9.0, 13.0, 0.55, 175.0)
+    cumulus(mut s, -58.0, 2.0, 13.0, 21.0, 0.6, 190.0)
+    cumulus(mut s, -92.0, 2.0, 14.0, 27.6, 0.8, 205.0)
+    cumulus(mut s, -121.0, 2.0, 11.0, 17.0, 0.55, 180.0)
+    cumulus(mut s, -160.0, 2.0, 14.0, 24.0, 0.7, 200.0)
+    cumulus(mut s, 68.0, 2.0, 14.0, 27.0, 0.8, 205.0)
+    cumulus(mut s, 98.0, 2.0, 12.0, 17.6, 0.6, 190.0)
+    cumulus(mut s, 131.0, 2.0, 14.0, 25.0, 0.7, 200.0)
+    cumulus(mut s, 164.0, 2.0, 10.0, 14.6, 0.5, 185.0)
     s
 }
 
@@ -182,11 +182,20 @@ fn near_scene() -> Scene {
     for i in 0..14 {
         let az = i.to_f64() * 25.7 + 9.0 + s.rng.span(-5.0, 5.0)
         let hw = s.rng.span(3.0, 6.0)
+        if turn(az, 2.0).abs() < 19.0 { continue }
         cumulus(mut s, az, s.rng.span(24.0, 43.0), hw, hw * s.rng.span(0.45, 0.62), s.rng.span(0.4, 0.95), 50.0 + i.to_f64() * 8.0)
     }
+    // the front of the sky is composed by hand: it is in nearly every shot
+    cumulus(mut s, 6.0, 30.0, 7.2, 4.6, 0.7, 300.0)
+    cumulus(mut s, -2.5, 25.0, 2.2, 1.1, 0.6, 290.0)
+    cumulus(mut s, -6.5, 40.0, 3.6, 1.9, 0.6, 291.0)
+    streak(mut s, 2.0, 35.5, 15.0, 0.34, 0.6, 0.0, 0.8)
+    streak(mut s, -7.0, 45.0, 17.0, 0.4, 0.6, 0.0, 0.7)
+    streak(mut s, 7.0, 19.0, 12.0, 0.22, 0.7, 0.0, 0.8)
     for i in 0..12 {
         let az = i.to_f64() * 30.0 + 14.0 + s.rng.span(-8.0, 8.0)
         let hw = s.rng.span(1.4, 2.6)
+        if turn(az, 2.0).abs() < 14.0 { continue }
         cumulus(mut s, az, s.rng.span(16.0, 34.0), hw, hw * s.rng.span(0.4, 0.6), s.rng.span(0.3, 0.8), 20.0 + i.to_f64())
     }
     s
@@ -203,7 +212,8 @@ fn paint_strip(s: Scene, first_row: u64, mut out: [u8]) {
     let depth: Vec<f32> = Vec.with_capacity(n)
     let who: Vec<u32> = Vec.with_capacity(n)
     let light: Vec<f32> = Vec.with_capacity(n)
-    for _ in 0..n { depth.push(-1000.0); who.push(0); light.push(0.0) }
+    let veil: Vec<f32> = Vec.with_capacity(n)
+    for _ in 0..n { depth.push(-1000.0); who.push(0); light.push(0.0); veil.push(0.0) }
     // row 0 of the working buffer is MARGIN supersamples above the strip
     let top = SPAN - (first_row * SS).to_f64() * step + MARGIN.to_f64() * step
     for b in s.blobs {
@@ -235,22 +245,24 @@ fn paint_strip(s: Scene, first_row: u64, mut out: [u8]) {
                 let q = nxn * nxn + nyn * nyn
                 if q >= 1.0 { continue }
                 let nz = (1.0 - q).sqrt()
-                let zz = b.z + std.f64.min(b.rx, b.ry) * nz
+                // nearly flat discs: a billow in front keeps its whole round outline
+                let zz = b.z + b.ry * nz * 0.05
                 let m = w2.to_i64()
                 let xw = (((xi % m) + m) % m).to_u64()
                 let at = r * w2 + xw
+                if c.lift > 0.0 {
+                    let v = veil[at].to_f64()
+                    veil[at] = (1.0 - (1.0 - v) * (1.0 - 0.55 * c.lift * ss(0.0, 0.8, 1.0 - q))).to_f32()
+                    continue
+                }
                 if zz.to_f32() <= depth[at] { continue }
                 depth[at] = zz.to_f32()
                 who[at] = (b.cloud + 1).to_u32()
-                if c.lift > 0.0 {
-                    light[at] = (c.lift + 0.12 * nyn).to_f32()
-                } else {
-                    let qx = clamp1((dx - b.px) / b.pr)
-                    let qy = clamp1((dy - b.py) / b.pr)
-                    let qz = std.f64.max(0.0, 1.0 - qx * qx - qy * qy).sqrt()
-                    let ndl = (nxn * 0.55 + qx * 0.45) * c.lx + (nyn * 0.55 + qy * 0.45) * c.ly + (nz * 0.55 + qz * 0.45) * c.lz
-                    light[at] = (ndl * 0.62 + gh * 0.52 - 0.10).to_f32()
-                }
+                let qx = clamp1((dx - b.px) / b.pr)
+                let qy = clamp1((dy - b.py) / b.pr)
+                let qz = std.f64.max(0.0, 1.0 - qx * qx - qy * qy).sqrt()
+                let ndl = (nxn * 0.16 + qx * 0.84) * c.lx + (nyn * 0.16 + qy * 0.84) * c.ly + (nz * 0.16 + qz * 0.84) * c.lz
+                light[at] = (ndl * 0.66 + gh * 0.24 + 0.03).to_f32()
             }
         }
     }
@@ -268,18 +280,22 @@ fn paint_strip(s: Scene, first_row: u64, mut out: [u8]) {
                 for i in 0..SS {
                     let xs = x * SS + i
                     let id = who[r * w2 + xs]
-                    if id == 0 { continue }
+                    let v = veil[r * w2 + xs].to_f64()
+                    if id == 0 {
+                        tone += 0.9 * v
+                        tint += 0.6 * v
+                        cov += v
+                        continue
+                    }
                     let c = s.clouds[id.to_u64() - 1]
                     let l = light[r * w2 + xs].to_f64()
-                    let a = if c.fade > 0.0 { ss(-0.15, c.fade, el - c.base) } else { 0.85 }
+                    let a = std.f64.max(v, ss(-0.15, c.fade, el - c.base))
                     let t = 0.52 * ss(0.20, 0.27, l) + 0.48 * ss(0.52, 0.60, l)
-                    if c.fade > 0.0 {
-                        let ox = (c.lx * 22.0).round().to_i64()
-                        let m = w2.to_i64()
-                        let xr = ((xs.to_i64() + ox + m) % m).to_u64()
-                        let up = who[(r - 13) * w2 + xr]
-                        if up != id && (up == 0 || s.clouds[up.to_u64() - 1].order < c.order) { rim += a * ss(0.18, 0.4, l) }
-                    }
+                    let ox = (c.lx * 22.0).round().to_i64()
+                    let m = w2.to_i64()
+                    let xr = ((xs.to_i64() + ox + m) % m).to_u64()
+                    let up = who[(r - 13) * w2 + xr]
+                    if up != id && (up == 0 || s.clouds[up.to_u64() - 1].order < c.order) { rim += a * ss(0.18, 0.4, l) }
                     tone += t * a
                     tint += c.tint * a
                     cov += a
@@ -315,4 +331,16 @@ pub fn main() needs { std.sys.Stdio, std.sys.Fs } fails { std.sys.IoError, image
     let lut = table()
     std.sys.Fs.write("../../data/sky_lut.png", image.png_encode(lut)?)?
     std.sys.Fs.write("../../look/sky/blood_preview.png", image.png_encode(preview(a, b, lut))?)?
+}
+
+test "the glow wraps round the back of the sky" {
+    assert (turn(350.0, 10.0) + 20.0).abs() < 0.000001
+    assert (turn(-170.0, 170.0) - 20.0).abs() < 0.000001
+}
+
+test "colours survive the table" {
+    let c = hex(0x2F55CC)
+    assert byte(srgb(c.r)) == 0x2F
+    assert byte(srgb(c.g)) == 0x55
+    assert byte(srgb(c.b)) == 0xCC
 }

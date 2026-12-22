@@ -192,7 +192,7 @@ fn knot(mut x: Mix) {
     pz(mut x, 22.2, 88.0, 0.40, 0.0)
     pz(mut x, 22.2, 45.0, 0.40, 0.0)
     let thin = saw(1318.0, 2600.0)
-    sing(mut x, Note { t: 22.2, m: 90.0, a: 0.060, wet: 0.3, d: 0.74 }, Sing { atk: 0.05, rel: 0.03, voices: 2, detune: 0.05, vib: 0.28, rate: 8.5, from: -3.0, glide: 0.5, width: 0.3, grow: 1.5 }, thin, thin)
+    sing(mut x, Note { t: 22.2, m: 90.0, a: 0.060, wet: 0.3, d: 0.74 }, Sing { atk: 0.05, rel: 0.03, voices: 1, vib: 0.28, rate: 8.5, from: -3.0, glide: 0.5, width: 0.3, grow: 1.5 }, thin, thin)
 }
 
 fn comp(mut x: Mix, b: f64, d: f64, ms: [f64], a: f64) {
@@ -216,7 +216,7 @@ fn bs(mut x: Mix, b: f64, m: f64, d: f64) {
 fn lead(mut x: Mix, b: f64, m: f64, d: f64) {
     let ta = reed(1.0)
     let tb = reed(0.45)
-    sing(mut x, Note { t: tow(b), m: m, a: 0.165, pan: 0.05, wet: 0.24, d: 0.45 * d }, Sing { atk: 0.012, rel: 0.07, voices: 2, detune: 0.05, vib: 0.22, rate: 5.8, from: -1.0, glide: 0.022, mt: 0.12, width: 0.25 }, ta, tb)
+    sing(mut x, Note { t: tow(b), m: m, a: 0.165, pan: 0.05, wet: 0.24, d: 0.45 * d }, Sing { atk: 0.012, rel: 0.07, voices: 1, vib: 0.22, rate: 5.8, from: -1.0, glide: 0.022, mt: 0.12, width: 0.25 }, ta, tb)
     pluck(mut x, Note { t: tow(b), m: m - 12.0, a: 0.24, pan: -0.15, wet: 0.16, d: 0.45 * d + 0.1 }, 0.5, 0.2, 0.13)
 }
 

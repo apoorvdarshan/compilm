@@ -3,7 +3,7 @@
 // The kid hops to hold the paper lantern up there instead; the cat gives up and looks at us.
 const [F0, F1] = [409, 480], A = F0 - 6, B = F1 + 6, FLICK = 443;
 const UP0 = 413, STEP = 4;                 // first head goes up here, then every STEP frames down the row
-const HERO = 1, POST = [2.45, 9.3, 0.06], BULB = [1.83, 9.3, 3.0];   // the one lane lamp that is on, moved into frame
+const POST = [2.55, 9.3, 0.06];            // the one lamp that is on
 // name, x, y, sway
 const ROW = [['tall', -1.32, 8.7, 0.7], ['shopkeeper', -0.62, 8.2, -0.5], ['granny', 0.1, 7.9, 0.6], ['kid', 0.72, 7.6, -0.8]];
 const CAT = [1.2, 7.15];
@@ -13,7 +13,7 @@ export async function build(K) {
   K.setGlobals({ dusk: 0.55, glow: 0.35 });
   const set = await K.asset('lane_set', { shot: 's07' });
   if (!set.sky) await K.asset('sky', { set: 'village' });
-  lamps(K, set);
+  await lamps(K, set);
 
   // Each stands in a holder that carries turn, lean and squash, so the character's own rig only has to act with head and arms.
   const holder = (name, x, y, i, sway) => {
@@ -51,19 +51,9 @@ export async function build(K) {
   ]);
 }
 
-// The village without its moon: every lamp dim but one, and that one stutters (two dips, under 3 Hz). Moths do not care.
-function lamps(K, set) {
-  const { key } = K, on = [[A, 1], [FLICK - 1, 1], [FLICK, 0.1], [FLICK + 7, 0.14], [FLICK + 9, 1.25], [FLICK + 14, 0.95], [FLICK + 16, 0.1], [FLICK + 24, 0.14], [FLICK + 27, 1.3], [FLICK + 33, 1], [B, 1]];
-  for (const [i, l] of (set.lamps || []).entries()) {
-    const rows = i === HERO ? on : [[A, l.lantern ? 0.5 : 0.14]];
-    for (const o of l.obs) key(o, '["on"]', rows, 'LINEAR');
-    if (l.light) key(l.light, 'energy', rows.map(([f, v]) => [f, v * l.watts]), 'LINEAR');
-  }
-  const post = set.lamps?.[HERO]?.obs?.[0]?.parent; if (post) post.location = POST;
-  const root = K.empty('s07_moths'), wing = K.glowMat('#FFF6DC', 1, 's07_moth'), F = []; root.location = BULB; for (let f = A; f <= B; f += 2) F.push(f);
-  for (let m = 0; m < 4; m++) {
-    const mo = K.empty('s07_moth' + m, root), at = f => { const a = f * (0.2 + m * 0.045) + m * 2.1, r = 0.46 + 0.1 * Math.sin(f * 0.13 + m); return [r * Math.cos(a), -0.25 + 0.2 * Math.sin(a), 0.05 + 0.24 * Math.sin(a * 1.7 + m)]; };
-    key(mo, 'location', F.map(f => [f, at(f)]));
-    for (const s of [-1, 1]) key(K.mesh(`s07_wing${m}${s}`, [[0, 0, 0], [s * 0.07, 0, 0.05], [s * 0.078, 0, -0.012], [s * 0.028, 0, -0.05]], [[0, 1, 2, 3]], wing, mo, false), 'rotation_euler', F.map((f, k) => [f, [0, s * (k % 2 ? -0.9 : 0.2), 0]]), 'LINEAR');
-  }
+// The village without its moon: every lamp dim but one, and that one stutters (two dips, under 3 Hz).
+async function lamps(K, set) {
+  if (set.lampSet) set.lampSet(A, 0.16);
+  const p = await K.asset('props', { kind: 'lamp_post', variant: 0 }, { location: POST, rotation: [0, 0, -Math.PI / 2] });
+  if (p.light) for (const [f, v] of [[A, 1], [FLICK - 1, 1], [FLICK + 1, 0.1], [FLICK + 7, 0.14], [FLICK + 9, 1.25], [FLICK + 14, 0.95], [FLICK + 16, 0.1], [FLICK + 24, 0.14], [FLICK + 27, 1.3], [FLICK + 33, 1], [B, 1]]) p.light(f, v);
 }

@@ -13,13 +13,13 @@ export async function stage(K, a, b, o = {}) {
   const at = o.moonAt || [0, 9, 1.7], size = o.moonScale ?? 1;
   const paddy = await K.asset('paddy_set', {});
   if (paddy.standin || !paddy.sky || paddy.sky.standin) backupSky(K);
-  const bed = K.empty('moon_bed'), moon = await K.asset('moon', { asleep: true, bubble: true });
+  const bed = K.empty('moon_bed'), moon = await K.asset('moon', { asleep: true, bubble: o.bubble ?? true });
   moon.root.parent = bed; moon.root.location = [0, 0, 0]; moon.root.rotation_euler = [0, 75 * D2R, 0];
   const L = [], S = [], R = [];
   for (let f = a - 6; f <= b + 6; f += 2) {
     const s = snore(f), k = s.fill, shake = s.out * Math.sin(f * 1.9) * 0.012;
     L.push([f, [at[0], at[1], at[2] + 0.16 * k * size + shake]]);
-    S.push([f, [size * (1 + 0.035 * k), size * (1 + 0.035 * k), size * (1 + 0.075 * k)]]);
+    S.push([f, [size * (1 + 0.02 * k), size * (1 + 0.02 * k), size * (1 + 0.045 * k)]]);
     R.push([f, [-0.03 * k, 0.05 * k + shake, 0.02 * Math.sin(f / 40)]]);
   }
   K.key(bed, 'location', L); K.key(bed, 'scale', S); K.key(bed, 'rotation_euler', R);
@@ -28,7 +28,11 @@ export async function stage(K, a, b, o = {}) {
     moon.face(f, { lidL: 1, lidR: 1, mouth: s.u < 1.2 ? 0.12 + 0.5 * s.fill : 0.08 + 0.22 * flap, smile: 0.1, puff: s.out * 0.9, brow: 0.15 * s.fill, blush: 0.8 });
   }
   const frog = await K.asset('frog', {}); frog.root.parent = bed; frog.root.location = o.frogAt || [0.75, -0.55, 2.86]; frog.root.rotation_euler = [0, 0, -90 * D2R];
-  return { paddy, bed, moon, frog };
+  // a cheated moon (farther and bigger) takes its mud ring and water line along
+  const [mx, my] = at, wl = Math.sqrt(Math.max(0.1, 9 * size * size - at[2] * at[2]));
+  if (paddy.nest && (size !== 1 || my !== 9)) { paddy.nest.scale = [size, size, size]; paddy.nest.location = [mx, my - 9 * size, 0]; }
+  if (paddy.water?.contact && (size !== 1 || my !== 9)) for (const f of [a - 6, b + 6]) paddy.water.contact(f, mx, my, wl, 1);
+  return { paddy, bed, moon, frog, mirror: (...more) => { try { paddy.water?.mirror?.([moon, frog, ...more]); } catch (e) { K.problems.push('mirror: ' + e.message); } } };
 }
 // Only while sky.js is missing: a gradient dome and a sun, so the framing can be judged.
 export function backupSky(K) {
@@ -42,12 +46,13 @@ export function backupSky(K) {
 }
 export async function build(K) {
   const [a, b] = K.story.SHOTS.s01;
-  K.setGlobals({ dusk: 0, glow: 0.35 });
-  await stage(K, a, b);
+  K.setGlobals({ dusk: 0.04, glow: 0.35 });
+  const st = await stage(K, a, b);
   const rows = [];
   for (let f = a - 6; f <= b + 6; f += 3) {
     const t = (f - a) / (b - a), e = t < 0 ? t * 0.6 : 0.6 * t + 0.4 * smooth(t);
-    rows.push([f, lerp([1.5, -6.4, 3.0], [0.25, -2.7, 2.35], e), lerp([0.1, 9, 2.5], [0, 9, 2.15], e), lerp(27, 27, e)]);
+    rows.push([f, lerp([1.3, -4.3, 2.75], [0.2, -2.4, 2.5], e), lerp([0.1, 9, 2.75], [0, 9, 1.95], e), lerp(26, 30, e)]);
   }
   K.cameraMove(rows);
+  st.mirror();
 }

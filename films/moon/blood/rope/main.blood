@@ -55,6 +55,7 @@ pub struct Clip {
     pub poses: Vec<Pose>
     pub length: f64
     pub twang: f64
+    pub cut: u64
     pub extra: str
 }
 
@@ -64,7 +65,12 @@ fn floor_at(g: Ground, p: V3, floor: f64) -> f64 {
     match g {
         .Paddy => if p.y < 1.6 { 0.5 } else { if p.y < 2.6 { 0.5 - (p.y - 1.6) * 0.5 } else { 0.0 } },
         .Lane => 0.0,
-        .Hill => if p.x.abs() < 4.0 && p.y.abs() < 4.0 { 0.0 } else { if p.x > -40.0 && p.x < 0.0 && (p.y - road_y(p.x)).abs() < 2.2 { road_z(p.x) } else { floor - 6.0 } },
+        .Hill => {
+            // flat lookout with a steep bank round it, so rope hangs over the edge without catching
+            let out = std.f64.max(std.f64.max(p.x.abs() - 4.0, p.y.abs() - 4.0), 0.0)
+            let bank = std.f64.max(0.0 - 3.0 * out, floor - 6.0)
+            if p.x > -40.0 && p.x < -4.0 && (p.y - road_y(p.x)).abs() < 2.2 { std.f64.max(bank, road_z(p.x)) } else { bank }
+        },
     }
 }
 
@@ -104,6 +110,8 @@ fn substep(mut p: Vec<V3>, mut q: Vec<V3>, g: Ground, at: Pose, rest: f64, dt: f
         if i > 1 && i < N - 2 { q[i] = p[i].minus(own.times(0.96).plus(left.plus(next).times(0.02))) }
         left = own
     }
+    // bending stiffness: far below gravity on a soft curve, stronger than it on a sharp kink
+    for i in 1..N - 1 { p[i] = mix3(p[i], p[i - 1].plus(p[i + 1]).times(0.5), 0.0005) }
     for sweep in 0..ITER {
         for j in 0..N - 1 {
             let i = if sweep % 2 == 0 { j } else { N - 2 - j }
@@ -128,13 +136,15 @@ fn substep(mut p: Vec<V3>, mut q: Vec<V3>, g: Ground, at: Pose, rest: f64, dt: f
     }
 }
 
-pub fn solve(c: Clip) -> Solved {
-    let p: Vec<V3> = []
-    let q: Vec<V3> = []
-    let one = c.poses[0]
+/// Lay the rope out for one pose and let it settle for four seconds.
+fn lay(mut p: Vec<V3>, mut q: Vec<V3>, c: Clip, one: Pose, base: f64, dt: f64) {
+    p.clear()
+    q.clear()
     // start as a hanging bow of the right length, so slack settles into one clean loop
     let gap = one.tie.minus(one.hitch).size()
-    let spare = if c.length > gap { ((c.length - gap) * gap * 0.375).sqrt() } else { 0.0 }
+    // on the hill it starts straight and pays out slowly instead, so it never gets caught over the moon
+    let pay = c.ground is .Hill
+    let spare = if c.length > gap && !pay { ((c.length - gap) * gap * 0.375).sqrt() } else { 0.0 }
     for i in 0..N {
         let t = i.to_f64() / (N - 1).to_f64()
         let line = mix3(one.hitch, one.tie, t)
@@ -145,11 +155,21 @@ pub fn solve(c: Clip) -> Solved {
         p.push(y)
         q.push(y)
     }
+    let short = std.f64.min(base, wrap_len(one.hitch, one.tie, one.moon, MOON_R + ROPE_R) * 1.005 / (N - 1).to_f64())
+    let steps = 120 * SUB
+    for k in 0..steps {
+        let t = if pay { sat(k.to_f64() / steps.to_f64() * 1.6) } else { 1.0 }
+        substep(mut p, mut q, c.ground, one, short + (base - short) * t, dt, 2.5)
+    }
+}
+
+pub fn solve(c: Clip) -> Solved {
+    let p: Vec<V3> = []
+    let q: Vec<V3> = []
     let dt = 1.0 / FPS / SUB.to_f64()
     let segs = (N - 1).to_f64()
     let base = c.length / segs
-    // settle: four seconds held still
-    for _ in 0..96 * SUB { substep(mut p, mut q, c.ground, one, base, dt, 2.5) }
+    lay(mut p, mut q, c, c.poses[0], base, dt)
     let out: Vec<V3> = []
     let tension: Vec<f64> = []
     let worst: f64 = 0.0
@@ -158,7 +178,9 @@ pub fn solve(c: Clip) -> Solved {
     let before: f64 = 0.0
     for f in 0..c.poses.len() {
         let to = c.poses[f]
-        let from = if f == 0 { to } else { c.poses[f - 1] }
+        let cut = c.cut > 0 && c.first + f == c.cut
+        if cut { lay(mut p, mut q, c, to, base, dt) }
+        let from = if f == 0 || cut { to } else { c.poses[f - 1] }
         let need = wrap_len(to.hitch, to.tie, to.moon, MOON_R + ROPE_R)
         let need0 = wrap_len(from.hitch, from.tie, from.moon, MOON_R + ROPE_R)
         for s in 0..SUB {
@@ -265,11 +287,11 @@ fn s08_clip() -> Clip {
         std.text.push_f64(mut ro, turn.z, 3)
     }
     let extra = "\"snap\": 534, \"plop\": 553, \"scooter\": [$sc], \"moon\": [$mo], \"moon_rot\": [$ro], "
-    Clip { name: "rope_s08", first: S08_FIRST, ground: .Paddy, poses: move poses, length: 8.0, twang: 0.42, extra: move extra }
+    Clip { name: "rope_s08", first: S08_FIRST, ground: .Paddy, poses: move poses, length: 8.0, twang: 0.42, cut: 0, extra: move extra }
 }
 
 // ---------- the other three read agent 26's motion ----------
-struct Sheet { first: u64, step: u64, stride: u64, v: Vec<f64> }
+struct Sheet { first: u64, step: u64, stride: u64, cut: u64, v: Vec<f64> }
 
 fn read_sheet(name: str) -> Sheet needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed, std.json.Bad } {
     let text = std.sys.Fs.read_text("../../data/$name.json")?
@@ -277,13 +299,14 @@ fn read_sheet(name: str) -> Sheet needs { std.sys.Fs } fails { std.sys.IoError, 
     let first = head.field("first")?.as_u64()?
     let step = head.field("step")?.as_u64()?
     let stride = head.field("stride")?.as_u64()?
+    let cut: u64 = try { head.field("cut")?.as_u64()? } catch { _ => 0 }
     let raw = std.sys.Fs.read("../../data/$name.bin")?
     let v: Vec<f64> = []
     for i in 0..raw.len() / 4 {
         let b = raw[i * 4].to_u32() | (raw[i * 4 + 1].to_u32() << 8) | (raw[i * 4 + 2].to_u32() << 16) | (raw[i * 4 + 3].to_u32() << 24)
         v.push(std.f32.from_bits(b).to_f64())
     }
-    Sheet { first, step, stride, v: move v }
+    Sheet { first, step, stride, cut, v: move v }
 }
 
 fn Sheet.vec(s: Sheet, f: u64, at: u64) -> V3 { v3(s.v[f * s.stride + at], s.v[f * s.stride + at + 1], s.v[f * s.stride + at + 2]) }
@@ -302,7 +325,7 @@ fn towed(name: str, out: str, g: Ground) -> Clip needs { std.sys.Fs } fails { st
         poses.push(Pose { hitch, tie: moon.plus(euler(TIE, s.vec(f, 7)).times(MOON_R)), moon, floor: at.z })
     }
     let length = fit_length(poses)
-    Clip { name: out.clone(), first: s.first, ground: g, poses: move poses, length, twang: 0.2, extra: "" }
+    Clip { name: out.clone(), first: s.first, ground: g, poses: move poses, length, twang: 0.2, cut: s.cut, extra: "" }
 }
 
 fn risen() -> Clip needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed, std.json.Bad } {
@@ -314,7 +337,7 @@ fn risen() -> Clip needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed, 
         poses.push(Pose { hitch, tie: moon.plus(euler(TIE, s.vec(f, 3)).times(MOON_R)), moon, floor: -30.0 })
     }
     let length = fit_length(poses)
-    Clip { name: "rope_rise", first: s.first, ground: .Hill, poses: move poses, length, twang: 0.25, extra: "" }
+    Clip { name: "rope_rise", first: s.first, ground: .Hill, poses: move poses, length, twang: 0.25, cut: s.cut, extra: "" }
 }
 
 /// 8 m unless the motion clearly asks for another length; the rope never looks longer than the pull.
@@ -322,7 +345,9 @@ fn fit_length(poses: Vec<Pose>) -> f64 {
     let all: Vec<f64> = []
     for p in poses { all.push(wrap_len(p.hitch, p.tie, p.moon, MOON_R + ROPE_R)) }
     all.sort_by { a, b => if a < b { .Less } else { if a > b { .Greater } else { .Equal } } }
-    std.f64.clamp(all[all.len() * 85 / 100], 4.0, 9.0)
+    let pull = all[all.len() * 85 / 100]
+    if pull > 7.4 && pull < 8.7 { return 8.0 }
+    std.f64.clamp(pull, 4.0, 9.0)
 }
 
 fn save(c: Clip) needs { std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError } {

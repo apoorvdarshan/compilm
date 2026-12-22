@@ -1,3 +1,15 @@
 #!/bin/sh
-# Remix the film: ./mix [music | music_b | test]. Works from any folder.
-cd "$(dirname "$0")" && exec blood run --release -- "$@"
+# Remix the film from any folder: ./mix [a | b | test]; with no word it writes out/mix_a.wav and out/mix_b.wav.
+# ./mix voice_b  re-renders sound/stems/moonvoice_b.wav (E major) after blood/moonvoice changes, in a scratch
+#                copy, because that package always writes moonvoice.wav and the D major stem must stay.
+cd "$(dirname "$0")" || exit 1
+if [ "$1" = voice_b ]; then
+  set -e
+  t=$(mktemp -d); trap 'rm -rf "$t"' EXIT
+  mkdir -p "$t/blood/moonvoice" "$t/sound/stems"
+  cp ../moonvoice/*.blood "$t/blood/moonvoice/"
+  (cd "$t/blood/moonvoice" && blood run --release -- music_b)
+  cp "$t/sound/stems/moonvoice.wav" ../../sound/stems/moonvoice_b.wav
+  exit 0
+fi
+exec blood run --release -- "$@"

@@ -22,75 +22,75 @@ export async function build(K) {
   K.key(K.scene(), '["dusk"]', [[F0, 0.48], [F1, 0.52]], 'LINEAR');
   K.key(K.scene(), '["glow"]', [[F0, 0.35], [PLOP, 0.38], [PLOP + 8, 0.55], [F1, 0.5]]);
 
-  // ---------------------------------------------------------------- scooter + girl on one carrier, pivoting on the rear wheel
-  const PIV = 0.6, X0 = 4.3, car = K.empty('s08_car');
-  const sx = curve([[F0, X0], [THR - 1, X0], [THR + 2, X0 - 0.1], [THR + 11, X0 - 0.06], [THR + 14, X0 + 0.35], [THR + 18, X0 + 1.2], [SNAP - 1, 6.75], [SNAP, 7.0], [SNAP + 2, 6.86], [SNAP + 4, 6.66], [SNAP + 7, 6.74], [SNAP + 12, 6.86], [PLOP - 1, 7.0], [PLOP + 1, 7.7], [PLOP + 4, 9.6], [PLOP + 8, 12.4], [PLOP + 14, 14.4], [F1, 15.6]]);
+  // ---------------------------------------------------------------- scooter + girl on one carrier, pivoting on the rear wheel. Starts where s05 left it
+  const PIV = 0.57, X0 = 0.2, Y0 = 0.3, XS = 6.0, car = K.empty('s08_car');
+  const sx = curve([[F0, X0], [THR - 1, X0], [THR + 2, X0 - 0.1], [THR + 10, X0 - 0.06], [THR + 13, X0 + 0.4], [THR + 16, X0 + 1.6], [THR + 20, X0 + 3.9], [SNAP - 1, XS - 0.25], [SNAP, XS], [SNAP + 2, XS - 0.12], [SNAP + 4, XS - 0.34], [SNAP + 7, XS - 0.26], [SNAP + 12, XS - 0.12], [PLOP - 1, XS + 0.05], [PLOP + 1, XS + 0.7], [PLOP + 4, XS + 2.5], [PLOP + 8, XS + 5], [PLOP + 14, XS + 7], [F1, XS + 8.4]]);
   const spin = f => clamp((f - THR) / 3) * (1 - clamp((f - PLOP) / 3)), shake = (f, a) => a * (f % 2 ? 1 : -1);
-  const wheelie = curve([[F0, 0], [THR, 0], [THR + 3, 0.06], [THR + 11, 0.03], [THR + 14, 0.2], [THR + 19, 0.05], [SNAP - 1, 0.02], [SNAP + 2, 0.62], [SNAP + 6, 0.34], [SNAP + 10, 0.42], [SNAP + 15, 0.3], [PLOP - 1, 0.36], [PLOP + 2, 0.5], [PLOP + 7, 0.06], [F1, 0]]);
-  const yaw = f => spin(f) * (f < THR + 12 ? 0.11 * Math.sin((f - THR) * 1.05) : f > SNAP ? 0.05 * Math.sin((f - SNAP) * 1.3) : 0);
-  const idle = f => f < CB ? 0 : f < THR ? 0.006 : f < THR + 12 ? 0.014 : f > SNAP + 2 && f < PLOP ? 0.012 : 0.004;
-  K.key(car, 'location', bake(f => [sx(f) - PIV, 0.03 * spin(f) * Math.sin(f * 0.9), 0.5 + shake(f, idle(f))]), 'LINEAR');
+  const wheelie = curve([[F0, 0], [THR, 0], [THR + 3, 0.05], [THR + 10, 0.03], [THR + 13, 0.3], [THR + 18, 0.08], [SNAP - 1, 0.02], [SNAP + 2, 0.66], [SNAP + 6, 0.32], [SNAP + 10, 0.44], [SNAP + 15, 0.3], [PLOP - 1, 0.38], [PLOP + 2, 0.5], [PLOP + 7, 0.06], [F1, 0]]);
+  const yaw = f => spin(f) * (f < THR + 12 ? 0.12 * Math.sin((f - THR) * 1.05) : f > SNAP ? 0.05 * Math.sin((f - SNAP) * 1.3) : 0);
+  const idle = f => f < CB ? 0 : f < THR ? 0.004 : f < THR + 12 ? 0.012 : f > SNAP + 2 && f < PLOP ? 0.012 : 0.004;
+  K.key(car, 'location', bake(f => [sx(f) - PIV, Y0 + 0.03 * spin(f) * Math.sin(f * 0.9), 0.5 + shake(f, idle(f))]), 'LINEAR');
   K.key(car, 'rotation_euler', bake(f => [0.05 * yaw(f), -wheelie(f) + shake(f, idle(f) * 0.6), yaw(f)]), 'LINEAR');
   const sc = await K.asset('scooter', {}); sc.root.parent = car; sc.root.location = [PIV, 0, 0];
-  if (sc.roll) for (const [f, v] of [[F0, 0], [THR - 1, 0], [THR + 3, 1.6], [THR + 12, 9], [SNAP, 14], [PLOP, 25], [PLOP + 8, 31], [F1, 34]]) sc.roll(f, v);
-  if (sc.light) for (const [f, v] of [[F0, 0], [THR - 5, 0], [THR - 3, 1], [F1, 1]]) sc.light(f, v);
+  if (sc.roll) for (const [f, v] of [[F0, 0], [THR - 1, 0], [THR + 3, 1.6], [THR + 12, 9], [SNAP, 15], [PLOP, 26], [PLOP + 8, 32], [F1, 35]]) sc.roll(f, v);
+  if (sc.light) for (const [f, v] of [[F0, 0.4], [THR - 4, 0.4], [THR - 2, 1], [F1, 1]]) sc.light(f, v);
+  if (sc.putter) sc.putter(THR - 5, PLOP, 0.006);
+  if (sc.steer) for (const [f, v] of [[F0, 0.35], [CB - 1, 0.35], [THR - 1, 0], [THR + 4, -0.16], [THR + 8, 0.16], [THR + 12, 0], [F1, 0]]) sc.steer(f, v);
 
   const girl = await K.asset('girl', {}), g = girl.root; g.parent = car;
-  if (girl.pose) for (const [f, n, a] of [[F0, 'tie', 0.85], [KNOT - 6, 'tie', 0.6], [KNOT - 2, 'tie', 1], [KNOT + 1, 'tie', 0.7], [CB - 5, 'tie', 0.75], [CB - 1, 'tie', 0.8], [CB, 'ride', 1], [THR - 1, 'ride', 1], [THR + 3, 'lean', 0.8], [SNAP - 1, 'lean', 1], [SNAP + 2, 'ride', 1], [SNAP + 6, 'lean', 0.7], [PLOP - 1, 'lean', 1], [PLOP + 2, 'ride', 1], [F1, 'ride', 1]]) girl.pose(f, n, a);
-  if (girl.look) for (const [f, y, p] of [[F0, 0, 0.3], [KNOT + 2, 0, 0.25], [KNOT + 6, 0.9, -0.15], [CB - 1, 0.9, -0.15], [CB, 0.6, 0], [THR - 1, 0.6, 0], [THR + 2, 0, 0.05], [SNAP - 1, 0, 0.05], [SNAP + 2, 0, -0.5], [SNAP + 6, 0, 0.12], [PLOP - 1, 0, 0.18], [PLOP + 2, 0, -0.55], [F1, 0, -0.2]]) girl.look(f, y, p);
+  if (girl.pose) for (const [f, n, a] of [[F0, 'tie', 0.05], [KNOT - 12, 'tie', 0.35], [KNOT - 8, 'tie', 0], [KNOT - 5, 'tie', 0.35], [KNOT - 2, 'tie', 0], [KNOT + 1, 'tie', 1], [KNOT + 5, 'tie', 0.8], [CB - 1, 'tie', 0.9], [CB, 'ride', 0.2], [THR - 2, 'ride', 0.1], [THR + 2, 'lean', 0.7], [THR + 10, 'lean', 1], [THR + 13, 'ride', 0], [THR + 18, 'lean', 1], [SNAP - 1, 'lean', 1], [SNAP + 2, 'ride', 0], [SNAP + 6, 'lean', 0.6], [SNAP + 12, 'lean', 1], [PLOP - 1, 'lean', 1], [PLOP + 2, 'ride', 0], [F1, 'ride', 0.3]]) girl.pose(f, n, a);
+  if (girl.look) for (const [f, y, p] of [[F0, 0, 0.05], [KNOT + 1, -0.1, 0.1], [KNOT + 6, 0.95, 0.35], [CB - 1, 0.95, 0.35], [CB, -0.35, 0.05], [THR - 1, -0.35, 0.05], [THR + 2, -0.1, 0.1], [SNAP - 1, 0, 0.1], [SNAP + 2, -0.2, 0.55], [SNAP + 6, -0.25, 0.05], [PLOP - 1, -0.25, 0.1], [PLOP + 2, -0.2, 0.5], [F1, 0, 0.2]]) girl.look(f, y, p);
+  if (girl.face) for (const [f, v] of [[F0, { mouth: 'flat', eyes: 'dot', brow: -0.4 }], [KNOT, { mouth: 'flat', eyes: 'shut', brow: -1 }], [KNOT + 6, { mouth: 'smile', eyes: 'dot', brow: 0.4 }], [CB, { mouth: 'flat', eyes: 'dot', brow: -1 }], [SNAP, { mouth: 'open', eyes: 'dot', brow: 1 }], [SNAP + 5, { mouth: 'flat', eyes: 'shut', brow: -1 }], [PLOP, { mouth: 'open', eyes: 'dot', brow: 1 }]]) girl.face(f, v);
 
   // ---------------------------------------------------------------- moon: outer empty stretches along `dir`, inner one undoes the rotation
   const outer = K.empty('s08_stretch'), inner = K.empty('s08_unstretch', outer);
-  const mpos = curve([[F0, [0, 9, 1.7]], [SNAP, [0, 9, 1.7]], [SNAP + 2, [0.4, 8.6, 1.9]], [SNAP + 5, [0.12, 8.88, 1.76]], [SNAP + 11, [0.4, 8.6, 2.0]], [PLOP - 1, [0.85, 8.15, 2.35]], [PLOP + 1, [1.05, 7.95, 4.0]], [PLOP + 4, [1.3, 7.7, 6.4]], [PLOP + 9, [1.7, 7.3, 7.6]], [PLOP + 15, [2.4, 6.7, 7.1]], [PLOP + 23, [3.6, 5.8, 6.3]], [F1, [4.6, 5.2, 6.1]]]);
+  const mpos = curve([[F0, [0, 9, 1.71]], [SNAP, [0, 9, 1.71]], [SNAP + 2, [0.4, 8.6, 1.9]], [SNAP + 5, [0.12, 8.88, 1.76]], [SNAP + 11, [0.4, 8.6, 2.0]], [PLOP - 1, [0.85, 8.15, 2.35]], [PLOP + 1, [1.05, 7.95, 4.0]], [PLOP + 4, [1.3, 7.7, 6.4]], [PLOP + 9, [1.7, 7.3, 7.6]], [PLOP + 15, [2.4, 6.7, 7.1]], [PLOP + 23, [3.6, 5.8, 6.3]], [F1, [4.6, 5.2, 6.1]]]);
   const breath = f => Math.sin((f - F0) / 40 * TAU) * (1 - clamp((f - SNAP) / 2));
-  const mrot = curve([[F0, [-25, 3, 18]], [SNAP, [-25, 3, 18]], [SNAP + 2, [-19, 9, 22]], [SNAP + 6, [-24, 4, 20]], [PLOP - 1, [-14, 14, 25]], [PLOP + 5, [-26, -6, 28]], [PLOP + 12, [-10, 13, 30]], [PLOP + 20, [-16, -3, 32]], [F1, [-14, 2, 32]]]);
+  const mrot = curve([[F0, [-50, 1, 0]], [SNAP, [-50, 1, 0]], [SNAP + 2, [-42, 9, 13]], [SNAP + 6, [-49, 3, 9]], [PLOP - 1, [-36, 13, 22]], [PLOP + 5, [-18, -9, 28]], [PLOP + 12, [-7, 15, 30]], [PLOP + 20, [-16, -4, 32]], [F1, [-14, 2, 32]]]); // starts tucked in, as s06 leaves it
   const mst = curve([[F0, 1], [SNAP, 1], [SNAP + 2, 1.2], [SNAP + 5, 0.98], [SNAP + 11, 1.12], [PLOP - 1, 1.32], [PLOP + 1, 1.36], [PLOP + 5, 0.8], [PLOP + 9, 1.14], [PLOP + 13, 0.93], [PLOP + 17, 1.04], [F1, 1]]);
   const up = curve([[F0, 0], [PLOP - 1, 0], [PLOP + 2, 1], [F1, 1]]); // pull direction swings from along the rope to straight up
   K.key(outer, 'location', bake(f => { const p = mpos(f); return [p[0], p[1], p[2] + 0.05 * breath(f)]; }), 'LINEAR');
   const RO = [], RI = [], RS = []; outer.rotation_mode = 'QUATERNION'; inner.rotation_mode = 'QUATERNION';
-  for (const f of frames) { const p = mpos(f), h = [sx(f) - 0.9, 0, 1.3], u = up(f), d = Vector([(h[0] - p[0]) * (1 - u), (h[1] - p[1]) * (1 - u), lerp(h[2] - p[2] + 2.2, 10, u)]);
+  for (const f of frames) { const p = mpos(f), h = [sx(f) - 0.9, Y0, 0.83], u = up(f), d = Vector([(h[0] - p[0]) * (1 - u), (h[1] - p[1]) * (1 - u), lerp(h[2] - p[2] + 2.2, 10, u)]);
     const q = d.to_track_quat('X', 'Z'), s = f < SNAP ? 1 + 0.012 * breath(f) : mst(f) + (f > SNAP + 5 && f < PLOP ? shake(f, 0.008) : 0), qi = q.conjugated();
     const sg = RO.length && RO[RO.length - 1][1].reduce((a, v, i) => a + v * [q.w, q.x, q.y, q.z][i], 0) < 0 ? -1 : 1;
     RO.push([f, [q.w * sg, q.x * sg, q.y * sg, q.z * sg]]); RI.push([f, [qi.w * sg, qi.x * sg, qi.y * sg, qi.z * sg]]); RS.push([f, [s, 1 / Math.sqrt(s), 1 / Math.sqrt(s)]]); }
   K.key(outer, 'rotation_quaternion', RO, 'LINEAR'); K.key(outer, 'scale', RS, 'LINEAR'); K.key(inner, 'rotation_quaternion', RI, 'LINEAR');
-  const moon = await K.asset('moon', { bubble: false }); moon.root.parent = inner; moon.root.rotation_mode = 'XYZ';
+  const moon = await K.asset('moon', { bubble: 'manual', breathe: false }); moon.root.parent = inner; moon.root.rotation_mode = 'XYZ';
   K.key(moon.root, 'rotation_euler', bake(f => { const r = mrot(f); return [deg(r[0] + 1.2 * breath(f)), deg(r[1]), deg(r[2])]; }), 'LINEAR');
   const face = (f, v) => moon.face && moon.face(f, { lidL: 1, lidR: 1, mouth: 0.08, smile: 0.7, puff: 0.2, brow: 0.2, blush: 0.9, ...v });
   face(F0, { mouth: 0.2 }); face(KNOT, { puff: 0.6, mouth: 0.04 }); face(CB, { mouth: 0.24 }); face(THR + 8, { puff: 0.7, mouth: 0.03 }); face(SNAP - 1, { mouth: 0.18 });
   face(SNAP + 2, { mouth: 0.3, smile: -0.6, brow: 0.9, puff: 0 }); face(SNAP + 6, { mouth: 0, smile: -0.8, brow: -0.8, puff: 0.7 }); face(SNAP + 12, { mouth: 0, smile: -0.9, brow: -1, puff: 0.9 }); face(PLOP - 1, { mouth: 0, smile: -1, brow: -1, puff: 1, blush: 1 });
   face(PLOP + 1, { mouth: 0.75, smile: 0, brow: 1, puff: 0 }); face(PLOP + 7, { mouth: 0.5, smile: 0.2, brow: 0.9, puff: 0 }); face(PLOP + 13, { mouth: 0.05, smile: 1, brow: 0.3, puff: 0.5, blush: 1 }); face(F1, { mouth: 0.15, smile: 1, brow: 0.2, puff: 0.2, blush: 1 });
 
-  // ---------------------------------------------------------------- sample hitch, tie point and hands, then draw the rope
-  const vl = K.bpy.context.view_layer, W = o => { const t = o.matrix_world.translation; return [t.x, t.y, t.z]; };
-  const hitch = sc.sockets && sc.sockets.hitch, tie = moon.sockets && moon.sockets.tie;
-  const hitchL = (() => { K.scene().frame_set(F0); vl.update(); if (!hitch) return [PIV - 0.85, 0, 0.55]; const w = W(hitch), c = W(car); return [w[0] - c[0], w[1] - c[1], w[2] - c[2]]; })();
-  // girl: put her hands on the knot in A, on the saddle from B on (constant keys: the change sits on the cut)
-  { let off = [hitchL[0] - 0.42, -0.16, 0], yawA = 0.2; const hs = girl.sockets; g.rotation_euler = [0, 0, yawA]; g.location = off;
-    if (hs && hs.handR && hs.handL) { K.scene().frame_set(KNOT - 2); vl.update(); const a = W(hs.handR), b = W(hs.handL), c = W(car), w = [c[0] + hitchL[0], c[1] + hitchL[1]]; const dx = w[0] - (a[0] + b[0]) / 2, dy = w[1] - (a[1] + b[1]) / 2; if (Math.hypot(dx, dy) < 1.5) off = [off[0] + dx - 0.04, off[1] + dy, 0]; }
-    const tug = f => f === KNOT + 1 || f === KNOT + 2 ? -0.07 : f === KNOT ? -0.04 : f > KNOT + 2 && f < CB ? -0.03 : 0;
-    K.key(g, 'location', bake(f => f < CB ? [off[0] + tug(f), off[1], off[2]] : [PIV, 0, 0]), 'CONSTANT'); K.key(g, 'rotation_euler', bake(f => f < CB ? [0, 0, yawA] : [0, 0, 0]), 'CONSTANT'); }
-  const N = 40, sim = K.blood('rope_s08'), rows = Array.from({ length: N }, () => []);
-  const ground = (x, y) => y < 1.6 ? 0.53 : y < 2.6 ? lerp(0.53, 0.05, (y - 1.6)) : 0.05;
-  const slack = curve([[F0, 1.55], [KNOT, 1.5], [CB, 1.45], [THR + 12, 1.4], [THR + 18, 1.0], [SNAP - 1, 0.35], [SNAP, 0], [PLOP, 0], [PLOP + 3, 0.5], [PLOP + 9, 0.25], [PLOP + 15, 0.02], [F1, 0]]);
-  for (const f of frames) { K.scene().frame_set(f); vl.update(); const c = W(car), a = hitch ? W(hitch) : [c[0] + hitchL[0], hitchL[1], c[2] + hitchL[2]], m = mpos(f), dd = [a[0] - m[0], a[1] - m[1], Math.min(a[2] - m[2], 0.4)], L = Math.hypot(...dd);
-    const b = tie ? W(tie) : [m[0] + dd[0] / L * 2.95 * mst(f), m[1] + dd[1] / L * 2.95 * mst(f), Math.max(0.4, m[2] + dd[2] / L * 2.95)];
-    const k = slack(f), tw = f >= SNAP && f < PLOP ? 0.3 * Math.exp(-(f - SNAP) / 5) * Math.cos((f - SNAP) * Math.PI / 2 + 0.6) + shake(f, 0.012) : 0;
-    for (let i = 0; i < N; i++) { const t = i / (N - 1); let p = [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
-      const para = 4 * t * (1 - t); p[2] -= k * para * 1.25; p[0] += k * 0.55 * Math.sin(t * TAU * 1.5 + 0.4) * para; p[2] += tw * Math.sin(Math.PI * t) + tw * 0.4 * Math.sin(3 * Math.PI * t);
-      if (f < PLOP) p[2] = Math.max(p[2], ground(p[0], p[1])); rows[i].push([f, [...p, 1]]); } }
-  const rope = K.tube('s08_rope', rows.map(r => r[0][1].slice(0, 3)), 0.045, K.toon('rope', { rim: 0.2 })); rows.forEach((r, i) => K.key(rope.data, `splines[0].points[${i}].co`, r, 'LINEAR'));
+  if (moon.bubble) for (const [f, v] of [[F0, 0.001], [KNOT, 0.001], [CB, 0.5], [THR + 4, 0.35], [THR + 16, 0.9], [SNAP - 1, 0.7], [SNAP + 1, 0.001], [PLOP + 12, 0.001], [PLOP + 20, 0.7], [F1, 0.8]]) moon.bubble(f, v); // the snore bubble pops on the snap
+  if (moon.breathe) for (const [f, v] of [[F0, 0], [KNOT + 6, 1], [CB + 4, 0], [THR + 14, 1], [SNAP + 4, 0], [F1, 0.4]]) moon.breathe(f, v);
 
-  // the knot: a fat bow that cinches on the cue and stays on the hitch
-  const bow = K.empty('s08_bow', car); bow.location = hitchL; bow.rotation_euler = [0, 0, deg(-20)]; const ropeM = K.toon('rope', { rim: 0.2 });
-  for (const s of [-1, 1]) { const pts = []; for (let i = 0; i < 20; i++) { const a = i / 20 * TAU, r = 0.24 * (1 - Math.cos(a)) / 2; pts.push([s * (r * 1.15), -0.02 * s, 0.16 * Math.sin(a) * (1 - Math.cos(a)) / 2 + r * 0.55]); } K.tube('s08_loop' + s, pts, 0.032, ropeM, bow, true);
-    K.tube('s08_tail' + s, [0, 1, 2, 3, 4].map(i => [s * (0.04 + 0.045 * i), -0.04, -0.03 - 0.055 * i + 0.006 * i * i]), 0.03, ropeM, bow); }
-  K.ink(K.sphere('s08_knot', 0.07, ropeM, bow, 20, 12), 0.008);
-  K.key(bow, 'scale', [[F0, [1.7, 1.7, 1.9]], [KNOT - 6, [1.9, 1.7, 1.6]], [KNOT - 3, [2.1, 1.7, 1.7]], [KNOT, [0.8, 0.8, 0.8]], [KNOT + 2, [1.35, 1.2, 1.3]], [KNOT + 5, [1.05, 1.05, 1.05]], [KNOT + 8, [1.15, 1.15, 1.15]], [F1, [1.15, 1.15, 1.15]]]);
+  // ---------------------------------------------------------------- girl: hands on the knot in A, on the saddle from B on (constant keys: the change sits on the cut)
+  const vl = K.bpy.context.view_layer, W = o => { const t = o.matrix_world.translation; return [t.x, t.y, t.z]; }, hs = girl.sockets && girl.sockets.handR && girl.sockets.handL ? girl.sockets : null;
+  const hitchL = [PIV - 0.87, 0, 0.33], hitchW = [X0 - 0.87, Y0, 0.83]; const yawA = -0.12, off = [hitchL[0] - 0.36, -0.03, 0];
+  const tug = f => f >= KNOT - 1 && f < CB ? [-0.03, -0.09, -0.075, -0.06][Math.min(3, f - KNOT + 1)] : 0;
+  K.key(g, 'location', bake(f => f < CB ? [off[0] + tug(f), off[1], off[2]] : [PIV, 0, 0]), 'CONSTANT'); K.key(g, 'rotation_euler', bake(f => f < CB ? [0, 0, yawA] : [0, 0, 0]), 'CONSTANT');
+  // the two rope ends she is pulling, from the knot through her fists
+  if (hs) { const R = [[], []]; const LET = KNOT + 7; for (let f = F0; f <= LET; f++) { K.scene().frame_set(f); vl.update(); [hs.handR, hs.handL].forEach((h, k) => { const p = W(h), d = [p[0] - hitchW[0], p[1] - hitchW[1], p[2] - hitchW[2]], sag = 0.05 * (1 - clamp((f - KNOT + 3) / 3)); // slack until the yank
+      R[k].push([f, [0, 0.35, 0.7, 1, 1.12, 1.18].map((t, i) => [hitchW[0] - 0.04 + d[0] * t, hitchW[1] + d[1] * t, hitchW[2] + d[2] * Math.min(t, 1) - (i === 1 || i === 2 ? sag : 0) - (i > 3 ? 0.07 * (i - 3) : 0)])]); }); }
+    R.forEach((r, k) => { const t = K.tube('s08_end' + k, r[0][1], 0.03, K.toon('rope', { rim: 0.2 })); r[0][1].forEach((_, i) => K.key(t.data, `splines[0].points[${i}].co`, r.map(([f, q]) => [f, [...q[i], 1]]), 'LINEAR')); K.key(t, 'hide_render', [[F0 - 2, 0], [LET, 1]], 'CONSTANT'); }); }
+  // Blood's rope, glued to hitch and moon. The knot starts fat and loose, cinches on the cue
+  const rope = await K.asset('rope', { data: 'rope_s08', from: sc.sockets?.hitch, to: moon.sockets?.tie, moon: moon.root });
+  if (rope.hitch) K.key(rope.hitch.root, 'scale', [[F0, 2.1], [KNOT - 6, 2.3], [KNOT - 3, 2.0], [KNOT - 1, 2.2], [KNOT + 1, 0.8], [KNOT + 3, 1.35], [KNOT + 6, 1.05], [KNOT + 8, 1.15], [F1, 1.15]].map(([f, v]) => [f, [v, v, v]]));
 
-  // ---------------------------------------------------------------- the location (loaded last so the sampling above stays quick)
-  await K.asset('paddy_set', {});
-  const bl = await K.asset('blanket', {}, { location: [0, 9, 0] });
-  if (bl.pull) for (const [f, v] of [[F0, 1], [SNAP, 1], [SNAP + 2, 0.85], [SNAP + 6, 0.92], [PLOP - 1, 0.55], [PLOP + 2, 0], [F1, 0]]) bl.pull(f, v);
+  // the frog, still on top since s04: rides the pop, runs out of moon, drops back into the pond without comment
+  const frog = await K.asset('frog', {}), OFF = PLOP + 5, topOf = f => { const p = mpos(f); return [p[0], p[1], p[2] + 2.9 / Math.sqrt(f < SNAP ? 1 : f < PLOP ? mst(f) : 1 / mst(f))]; }, o0 = topOf(OFF);
+  K.key(frog.root, 'location', bake(f => { if (f <= OFF) return topOf(f); const t = (f - OFF) / 24; return [o0[0] - 4.2 * t, o0[1] - 2.5 * t, Math.max(-1, o0[2] + 5.5 * t - 11 * t * t)]; }), 'LINEAR');
+  K.key(frog.root, 'rotation_euler', bake(f => [0.1, f <= OFF ? 0 : -0.09 * (f - OFF), 0.3]), 'LINEAR');
+  if (frog.squash) for (const [f, v] of [[F0, 1], [SNAP, 1], [SNAP + 3, 0.8], [SNAP + 7, 1.08], [SNAP + 11, 1], [PLOP, 1], [PLOP + 2, 0.6], [OFF + 2, 1.35], [F1, 1.15]]) frog.squash(f, v);
+  if (frog.blink) frog.blink(KNOT + 8);
+
+  // ---------------------------------------------------------------- the location
+  const set = await K.asset('paddy_set', { shot: 's08' });
+  if (set.water && set.water.contact) for (const [f, a] of [[F0, 0], [SNAP, 0], [F1, 0]]) set.water.contact(f, 0, 9, 2.47, a);
+  const bl = await K.asset('blanket', { frames: [F0, F1] });
+  if (bl.pull) for (const [f, v] of [[F0, 1], [SNAP - 1, 1], [PLOP - 2, 0.86], [PLOP + 4, 0], [F1, 0]]) bl.pull(f, v);
 
   // ---------------------------------------------------------------- effects, all drawn shapes
   const hideOutside = (ob, a, b) => K.key(ob, 'hide_render', [[F0 - 2, 1], [a, 0], [b, 1]], 'CONSTANT');
@@ -105,12 +105,12 @@ export async function build(K) {
   const puff = (n, f0, p, v, r, life) => { const ob = inst(n, protoP), at = u => [p[0] + v[0] * (1 - (1 - u) ** 2), p[1] + v[1] * (1 - (1 - u) ** 2), p[2] + v[2] * u]; K.key(ob, 'location', [0, 0.3, 0.65, 1].map(u => [f0 + life * u, at(u)]), 'LINEAR');
     K.key(ob, 'scale', [[f0, [0.02, 0.02, 0.02]], [f0 + life * 0.3, [r, r, r * 0.9]], [f0 + life * 0.6, [r * 0.95, r * 0.95, r * 0.85]], [f0 + life, [0.01, 0.01, 0.01]]]); hideOutside(ob, f0, f0 + life); };
   // rear wheel: spray and dust, first while it spins on the spot, then while it strains on the taut rope
-  const wheel = f => [sx(f) - 0.72, 0, 0.56]; let id = 0;
+  const wheel = f => [sx(f) - 0.7, Y0, 0.56]; let id = 0;
   for (let f = THR; f < PLOP; f++) { const strain = f >= SNAP + 2, live = f < THR + 13 || strain; if (!live) continue;
-    for (let j = 0; j < 3; j++) { const i = id++, w = wheel(f); fling('s08_sp' + i, f, [w[0], (rnd(i) - 0.5) * 0.12, w[2]], [-(3.2 + 4.5 * rnd(i + 300)), 2.2 * (rnd(i + 600) - 0.4), 2.2 + 3.4 * rnd(i + 900)], 0.03 + 0.05 * rnd(i + 1200) ** 2, 0.5); }
-    if (f % 2 === 0) { const i = id++, w = wheel(f); puff('s08_pf' + i, f, [w[0] - 0.1, 0.1 * (rnd(i) - 0.5), 0.62], [-(0.7 + 1.1 * rnd(i + 50)), 0.7 * (rnd(i + 70) - 0.4), 0.25 + 0.45 * rnd(i + 90)], 0.16 + 0.16 * rnd(i + 110), 13); } }
+    for (let j = 0; j < 3; j++) { const i = id++, w = wheel(f); fling('s08_sp' + i, f, [w[0], w[1] + (rnd(i) - 0.5) * 0.12, w[2]], [-(3.2 + 4.5 * rnd(i + 300)), 2.2 * (rnd(i + 600) - 0.4), 2.2 + 3.4 * rnd(i + 900)], 0.03 + 0.05 * rnd(i + 1200) ** 2, 0.5); }
+    if (f % 2 === 0) { const i = id++, w = wheel(f); puff('s08_pf' + i, f, [w[0] - 0.1, w[1] + 0.1 * (rnd(i) - 0.5), 0.62], [-(0.7 + 1.1 * rnd(i + 50)), 0.7 * (rnd(i + 70) - 0.4), 0.25 + 0.45 * rnd(i + 90)], 0.16 + 0.16 * rnd(i + 110), 13); } }
   // SNAP: water shaken off the rope along its whole length
-  { const idx = SNAP - F0; for (let i = 0; i < 26; i++) { const k = 3 + Math.floor(i * 34 / 26), p = rows[k][idx][1]; fling('s08_tw' + i, SNAP + (i % 2), p.slice(0, 3), [1.6 * (rnd(i + 40) - 0.5), 1.6 * (rnd(i + 41) - 0.5), 1 + 2.6 * rnd(i + 42)], 0.045 + 0.05 * rnd(i + 43), 0.02); } }
+  for (let i = 0; i < 26; i++) { const t = 0.06 + 0.8 * i / 26; fling('s08_tw' + i, SNAP + (i % 2), [lerp(XS - 0.87, 0.6, t), lerp(Y0, 7, t), lerp(0.85, 0.05, t)], [1.6 * (rnd(i + 40) - 0.5), 1.6 * (rnd(i + 41) - 0.5), 1 + 2.6 * rnd(i + 42)], 0.045 + 0.05 * rnd(i + 43), 0.02); }
   // the mud will not let go: a skirt of pond clings to the moon, stretches, then tears into a crown
   const water = K.toon(['#FFE3E6', '#93A8F2'], { name: 's08_water', rim: 0.5, rimColor: '#FFFFFF', nightTint: 0.15, soft: 0.08 });
   const lathe = (n, seg, ringsN, fn, mat) => { const v = [], q = []; for (let r = 0; r <= ringsN; r++) for (let j = 0; j < seg; j++) v.push(fn(r / ringsN, TAU * j / seg)); for (let r = 0; r < ringsN; r++) for (let j = 0; j < seg; j++) { const b = (j + 1) % seg; q.push([r * seg + j, r * seg + b, (r + 1) * seg + b, (r + 1) * seg + j]); } return K.mesh(n, v, q, mat); };
@@ -128,9 +128,9 @@ export async function build(K) {
   ring(0, SNAP, 2.6, 4.2, 14, 0.03); ring(1, SNAP + 8, 2.7, 4.6, 16, 0.025); ring(2, PLOP, 2.2, 7.5, 24, 0.05); ring(3, PLOP + 5, 1.6, 6.4, 24, 0.045); ring(4, PLOP + 11, 1.2, 5.2, 22, 0.04);
 
   // ---------------------------------------------------------------- camera: linear bake so the two inner cuts stay hard and the hits can jolt
-  const camA = curve([[F0, [3.45, -3.3, 1.2, 2.95, 2, 1.62, 33]], [KNOT - 1, [3.42, -3.15, 1.2, 2.95, 2, 1.6, 34]], [KNOT + 2, [3.4, -2.95, 1.2, 2.95, 2, 1.58, 35]], [CB, [3.36, -2.85, 1.2, 2.9, 2, 1.62, 35]]]);
-  const camB = curve([[CB, [6.5, -3.0, 0.82, 3.55, 1.2, 1.5, 32]], [THR, [6.45, -2.9, 0.8, 3.6, 1.2, 1.5, 32]], [THR + 11, [6.4, -2.7, 0.78, 3.62, 1.2, 1.48, 33]], [THR + 16, [6.5, -2.8, 0.78, 4.0, 1.1, 1.46, 32]], [CC, [6.75, -3.0, 0.8, 5.2, 0.8, 1.4, 30]]]);
-  const camC = curve([[CC, [11.2, -9.2, 2.0, 3.55, 5, 3.0, 40]], [PLOP - 1, [11.0, -8.7, 1.9, 3.5, 5, 3.1, 42]], [PLOP + 2, [11.0, -8.8, 1.9, 3.3, 5, 3.8, 40]], [PLOP + 8, [11.1, -9.2, 1.8, 3.1, 5, 4.9, 36]], [F1, [11.2, -9.5, 1.7, 3.3, 5, 4.9, 35]]]);
+  const camA = curve([[F0, [-0.3, -2.75, 1.12, -0.42, 0.3, 1.3, 33]], [KNOT - 1, [-0.34, -2.6, 1.1, -0.45, 0.3, 1.28, 34]], [KNOT + 2, [-0.36, -2.45, 1.1, -0.47, 0.3, 1.26, 35]], [CB, [-0.4, -2.35, 1.1, -0.45, 0.3, 1.32, 35]]]);
+  const camB = curve([[CB, [1.7, -2.75, 0.78, 0.35, 0.6, 1.3, 32]], [THR, [1.65, -2.65, 0.76, 0.33, 0.6, 1.3, 32]], [THR + 10, [1.55, -2.5, 0.74, 0.3, 0.6, 1.28, 33]], [THR + 14, [1.6, -2.55, 0.74, 0.75, 0.6, 1.28, 32]], [THR + 18, [1.85, -2.6, 0.76, 2.0, 0.6, 1.26, 31]], [CC, [2.3, -2.6, 0.78, 4.4, 0.6, 1.25, 30]]]);
+  const camC = curve([[CC, [9.2, -8.9, 2.0, 2.75, 5, 2.9, 43]], [PLOP - 1, [9.0, -8.4, 1.9, 2.75, 5, 3.0, 45]], [PLOP + 2, [9.0, -8.5, 1.9, 2.6, 5, 3.9, 42]], [PLOP + 8, [9.1, -8.9, 1.8, 2.5, 5, 5.0, 37]], [F1, [9.2, -9.2, 1.7, 2.8, 5, 5.0, 36]]]);
   const jolt = f => [[KNOT, 0.012], [SNAP, 0.16], [PLOP, 0.26]].reduce((a, [h, s]) => f >= h && f < h + 9 ? a + s * Math.exp(-(f - h) / 2.6) * (Math.floor((f - h) / 2) % 2 ? -1 : 1) : a, 0);
   K.cameraMove(frames.map(f => { const c = f < CB ? camA(f) : f < CC ? camB(f) : camC(f), j = jolt(f), r = f >= THR && f < CC ? shake(f, 0.006) : 0; return [f, [c[0], c[1], c[2] + j * 0.25 + r], [c[3], c[4], c[5] + j + r], c[6]]; }), 'LINEAR');
 }

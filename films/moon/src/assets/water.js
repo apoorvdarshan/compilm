@@ -1,7 +1,10 @@
-// Paddy water: a real planar mirror (EEVEE plane probe + ray tracing) bent by ripples, tinted, with drawn ring lines and glints.
-// opts: set 'paddy' | 'hill' | 'village'; z (height); rects [[x0,y0,x1,y1],..] own outline; bank, stars, weed: false to leave them out;
-//       calm 0..1 (less swell); sun [x,y,z] direction towards the light whose glitter path we draw.
-// returns {root, mat, probe, contact(frame, x, y, r, strength)}: the bright line hugging whatever sits in the water (moon by default).
+// Paddy water: a sharp mirror bent by the simulated ripples, tinted, with drawn ring lines, a contact line and glints.
+// The bounce is worked out in the shader: a copy of the real sky material looked up in the reflected direction, the far land and
+// rice as painted bands, and the moon as a ray-traced ball with its sleeping face. Exact, noiseless, never limited by the frame edge.
+// opts: set 'paddy' | 'hill' | 'village'; z; rects [[x0,y0,x1,y1],..] own outline; mirror 'trace' (default) | 'ssr' (EEVEE screen-space,
+//       also catches houses and poles, but loses whatever is outside the frame); bank, stars, weed: false; calm 0..1; sun [x,y,z].
+// returns {root, mat, contact(frame, x, y, r, strength), mirror([moon, ...])}: contact = the bright line round what sits in the water;
+//       mirror() ties the reflected moon to the real one (position, turn, size). Call it last; without it a resting moon at (0,9,1.7) is shown.
 const TAU = Math.PI * 2;
 const rnd = (i, s = 0) => { let h = Math.imul(i + 1, 374761393) ^ Math.imul(s + 7, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 const RIP = { x0: -9, x1: 9, y0: 2.6, y1: 24, n: 64, pad: 2 };
@@ -47,9 +50,13 @@ function rippleAtlas(K) {
   return { im, count, first, step, T, cols, W, Hh };
 }
 
-function material(K, set, o) {
-  const name = `water_${set}`; const had = K.D.materials.get(name); if (had) return had;
-  const mat = K.D.materials.new(name); mat.use_nodes = true; const nt = mat.node_tree; nt.nodes.clear();
+function material(K, set, o, mode) {
+  const name = `water_${set}_${mode}`; const had = K.D.materials.get(name); if (had) return had;
+  // traced mirror: start from a copy of the real sky material, so the reflection is the same painting looked up in the bounced direction
+  const src = mode === 'trace' ? K.D.materials.get('sky_dome') : null, mat = src ? src.copy() : K.D.materials.new(name); mat.name = name; mat.use_nodes = true; const nt = mat.node_tree; let sky = null;
+  if (src) { const all = Array.from(nt.nodes), em0 = all.find(q => q.bl_idname === 'ShaderNodeEmission'), l0 = em0.inputs.get('Color').links[0]; sky = { em: em0.name, node: l0.from_node.name, out: Array.from(l0.from_node.outputs).findIndex(q => q.identifier === l0.from_socket.identifier), dirs: [] };
+    for (const l of Array.from(nt.links)) if (l.from_node.bl_idname === 'ShaderNodeTexCoord') sky.dirs.push([l.to_node.name, Array.from(l.to_node.inputs).findIndex(q => q.identifier === l.to_socket.identifier)]); }
+  else nt.nodes.clear();
   const E = nodes(K, nt), { n, m, add, mul, sub, sin, cos, step, xyz, sep, vec, mix, g } = E; const H = K.hex;
   const geo = n('ShaderNodeNewGeometry'), P = geo.outputs.get('Position'), I = geo.outputs.get('Incoming'); const [x, y] = sep(P);
   const t = m('DIVIDE', g('w_frame'), 24), dusk = g('dusk'), dist = n('ShaderNodeCameraData').outputs.get('View Distance');
@@ -76,9 +83,11 @@ function material(K, set, o) {
   // 3. mirror, a touch darker and cooler than the sky so land and water separate
   const cosv = m('ABSOLUTE', vec('DOT_PRODUCT', N, I)), graze = step(.62, .10, cosv);
   const tint = mix(dusk, mix(graze, H('#A58CD8'), H('#F6E3F2')), mix(graze, H('#7C98E6'), H('#D3E4FF')));
-  const gl = n('ShaderNodeBsdfAnisotropic', { distribution: 'GGX' }); gl.inputs.get('Roughness').default_value = 0.0; E.put(gl.inputs.get('Color'), tint); nt.links.new(N, gl.inputs.get('Normal'));
+  let gl = null, seen = null;
+  if (mode === 'trace') seen = traced(K, E, { nt, P, I, N, x, y, t, dusk, set, sky });
+  else { gl = n('ShaderNodeBsdfAnisotropic', { distribution: 'GGX' }); gl.inputs.get('Roughness').default_value = 0.0; E.put(gl.inputs.get('Color'), tint); nt.links.new(N, gl.inputs.get('Normal')); }
   // 4. own colour of the water, seen when looking down into it
-  let body = mix(dusk, mix(graze, H('#5A4FA6'), H('#2A1640')), mix(graze, H('#2E55B4'), H('#0C1636')));
+  let body = mix(dusk, mix(graze, H('#4A3F98'), H('#140A24')), mix(graze, H('#2850AE'), H('#081024')));
   let em = mix(1, body, H('#000000'), 'ADD');
   const line = mix(dusk, H('#FFE9C6'), H('#DCEBFF'));
   const plus = (c, f, k) => mix(mul(f, k), c, line, 'ADD');
@@ -97,34 +106,67 @@ function material(K, set, o) {
   const spark = (sc, sp, r0, seed) => { const vo = n('ShaderNodeTexVoronoi', { voronoi_dimensions: '2D', feature: 'F1' }); nt.links.new(xyz(add(mul(x, sc), seed, mul(t, .05)), mul(y, sc * .55), 0), vo.inputs.get('Vector')); vo.inputs.get('Scale').default_value = 1; const [a, b] = sep(vo.outputs.get('Color'));
     const pulse = step(.55, 1, sin(add(mul(t, sp), mul(a, TAU)))), keep = step(.45, .5, add(mul(b, .75), mul(path, .4))); return mul(step(r0, r0 * .55, m('DIVIDE', vo.outputs.get('Distance'), m('MAXIMUM', pulse, .05))), pulse, keep); };
   const far = step(70 * big, 25 * big, dist); em = plus(em, mul(add(spark(2.1 / big, 3.4, .16, 3.3), spark(4.4 / big, 4.6, .15, 11.7)), path, far), 1.5);
+  if (seen) em = mix(1, mix(1, seen, tint, 'MULTIPLY'), em, 'ADD');
+  if (sky) { const e0 = nt.nodes.get(sky.em); nt.links.new(em, e0.inputs.get('Color')); return mat; }
   const e = n('ShaderNodeEmission'); nt.links.new(em, e.inputs.get('Color'));
+  if (seen) { const out = n('ShaderNodeOutputMaterial'); nt.links.new(e.outputs.get('Emission'), out.inputs.get('Surface')); return mat; }
   const sum = n('ShaderNodeAddShader'); nt.links.new(gl.outputs.get('BSDF'), sum.inputs[0]); nt.links.new(e.outputs.get('Emission'), sum.inputs[1]);
   const out = n('ShaderNodeOutputMaterial'); nt.links.new(sum.outputs[0], out.inputs.get('Surface')); return mat;
 }
 
+// What a ray bounced off the water hits: the sky painting, far land, rice walls, the sleeping moon (with its face).
+function traced(K, E, { nt, P, I, N, x, y, t, dusk, set, sky }) {
+  const { n, m, add, mul, sub, sin, step, xyz, sep, vec, mix, g } = E, H = K.hex, scale = (v, k) => { const o = n('ShaderNodeVectorMath'); o.operation = 'SCALE'; nt.links.new(v, o.inputs[0]); E.put(o.inputs.get('Scale'), k); return o.outputs.get('Vector'); };
+  const [ax, ay, az] = sep(vec('REFLECT', scale(I, -1), N)), R = vec('NORMALIZE', xyz(ax, ay, m('MAXIMUM', az, .012))), [Rx, Ry, rz] = sep(R);
+  let c; if (sky) { for (const [a, i] of sky.dirs) nt.links.new(R, nt.nodes.get(a).inputs[i]); c = nt.nodes.get(sky.node).outputs[sky.out]; }
+  else { const ramp = rows => { let q = H(rows[0][1]); for (let i = 1; i < rows.length; i++) q = mix(step(rows[i - 1][0], rows[i][0], rz), q, H(rows[i][1])); return q; }; c = mix(dusk, ramp([[0, '#FFD27A'], [.12, '#FFB06B'], [.3, '#FF8E86'], [.52, '#E07CC0'], [.8, '#5F6FE0']]), ramp([[0, '#A9D3FF'], [.12, '#7FB2F7'], [.35, '#5486E6'], [.7, '#3158C4']])); }
+  if (set === 'paddy') { // hills on the horizon, then rice fields (same places as paddy_set) as upright painted walls
+    const azm = m('ARCTAN2', Rx, Ry), hill = add(.062, mul(.022, sin(add(mul(azm, 7), .6))), mul(.012, sin(add(mul(azm, 17), 2)))); c = mix(mul(step(.004, -.004, sub(rz, hill)), .85), c, mix(dusk, mix(step(0, .07, rz), H('#E79AA8'), H('#B98AD0')), H('#5E7FD6')));
+    const wall = (tt, ok, along) => { const h = mul(rz, tt), top = add(.74, mul(.10, sin(mul(along, 5.3))), mul(.08, sin(add(mul(along, 11.7), mul(t, 1.5))))); const f = mul(step(.03, -.03, sub(h, top)), ok, m('GREATER_THAN', tt, 0)); const v = m('DIVIDE', h, .85, undefined, true);
+      c = mix(f, c, mix(dusk, mix(step(.1, .95, v), H('#2E8F74'), H('#A6DD62')), mix(step(.1, .95, v), H('#22508E'), H('#8CC8E8')))); };
+    const within = (v, a, b) => mul(m('GREATER_THAN', v, a), m('LESS_THAN', v, b)), ry = m('MAXIMUM', Ry, .02);
+    for (const [y0, x0, x1] of [[59, -44, -6], [42, 9, 40], [26, -34, 3]]) { const tt = m('DIVIDE', sub(y0, y), ry), hx = add(x, mul(Rx, tt)); wall(tt, within(hx, x0, x1), hx); }
+    for (const s of [1, -1]) { const tt = m('DIVIDE', sub(10.2 * s, x), mul(s, m('MAXIMUM', mul(Rx, s), .001))), hy = add(y, mul(Ry, tt)); wall(tt, mul(within(hy, 3.2, 23.8), m('GREATER_THAN', mul(Rx, s), .001), m('LESS_THAN', mul(x, s), 10.2)), hy); } }
+  // the moon
+  const rad = g('w_mr'), oc = scale(vec('SUBTRACT', P, xyz(g('w_mx'), g('w_my'), g('w_mz'))), m('DIVIDE', 1, rad)), b = vec('DOT_PRODUCT', oc, R), cc = vec('DOT_PRODUCT', oc, oc), d = m('SQRT', m('MAXIMUM', sub(cc, mul(b, b)), 0)), front = mul(m('LESS_THAN', b, 0), g('w_mon'));
+  const hit = mul(step(1.012, .998, d), front), tt = sub(mul(b, -1), m('SQRT', m('MAXIMUM', sub(1, mul(d, d)), 0))), q = vec('NORMALIZE', vec('ADD', oc, scale(R, tt))), qz = sep(q)[2];
+  const ro = n('ShaderNodeVectorRotate'); ro.rotation_type = 'EULER_XYZ'; ro.invert = true; nt.links.new(q, ro.inputs.get('Vector')); nt.links.new(xyz(g('w_ma'), g('w_mb'), g('w_mc')), ro.inputs.get('Rotation')); const f = ro.outputs.get('Vector'), D2 = Math.PI / 180;
+  const dirv = (a, e) => [Math.sin(a * D2) * Math.cos(e * D2), -Math.cos(a * D2) * Math.cos(e * D2), Math.sin(e * D2)], spot = (a, e, w, soft) => step(Math.cos((w + soft) * D2), Math.cos((w - soft) * D2), vec('DOT_PRODUCT', f, dirv(a, e)));
+  let mo = mix(step(-.80, -.30, qz), H('#F6B78E'), H('#FFF0C4')); for (const [a, e, w] of [[27, 50, 12], [-6, 62, 6.5], [-46, 38, 8.5], [62, 14, 7], [-24, -56, 7], [95, -35, 10]]) mo = mix(mul(spot(a, e, w, .6), .8), mo, H('#FBC98E'));
+  mo = mix(mul(m('MAXIMUM', spot(43, -22, 9.5, 4), spot(-43, -22, 9.5, 4)), .85), mo, H('#FF9C90'));
+  for (const s of [27, -27]) mo = mix(mul(spot(s, 1, 14.5, .4), sub(1, spot(s, 5, 15.2, .4))), mo, H('#5A2F5E')); mo = mix(spot(0, -21, 4.2, .4), mo, H('#7E2550'));
+  mo = mix(step(.972, .984, d), mo, H('#7C4470')); mo = mix(mul(dusk, .25), mo, H('#DCE6FF'));
+  c = mix(mul(step(1.55, .97, d), front, .30), c, mix(dusk, H('#FFE0A8'), H('#D6E4FF')));
+  return mix(hit, c, mo);
+}
+
 export async function build(K, opts = {}) {
+  if (opts.full) return full(K, opts);
   const set = opts.set || 'paddy', S = K.scene(), root = K.empty('water');
   const z = opts.z ?? (set === 'hill' ? -25 : set === 'village' ? 0.012 : 0);
   const C = K.story.CUES, F = K.story.fr;
   sceneFloat(K, 'w_frame', [[1, 1], [1200, 1200]]);
   if (set === 'paddy') { sceneFloat(K, 'w_cx', [[1, 0]]); sceneFloat(K, 'w_cy', [[1, 9]]); sceneFloat(K, 'w_cr', [[1, 2.5]]);
     sceneFloat(K, 'w_rings', [[1, 1], [576, 1], [600, 0]]); sceneFloat(K, 'w_contact', [[1, 1], [F(C.rope_snap), 1], [F(C.plop), 0]]); }
-  const mat = material(K, set, opts);
+  const put = (k, v) => { S[k] = 0.5; S[k] = v; }; for (const [k, v] of [['w_mx', 0], ['w_my', 9], ['w_mz', 1.7], ['w_mr', 3], ['w_ma', 0], ['w_mb', 75 * Math.PI / 180], ['w_mc', 0]]) put(k, v);
+  sceneFloat(K, 'w_mon', set === 'paddy' ? [[1, 1], [F(C.rope_snap) + 2, 1], [F(C.plop) - 4, 0]] : [[1, 0]]);
+  let mode = opts.mirror || 'trace', mat; try { mat = material(K, set, opts, mode); } catch (e) { K.problems.push('water trace, using ssr: ' + String(e.message || e).slice(0, 200)); mode = 'ssr'; mat = material(K, set, opts, mode); }
   // surface
   if (set === 'village' && !opts.rects) { const spots = [[-1.1, 6, 1.0, .55], [1.3, 12, .8, .7], [-.6, 19, 1.3, .5], [1.2, 27, .9, .8], [-1.3, 34, .8, .6], [.4, 43, 1.2, .6]];
     spots.forEach(([cx, cy, a, b], q) => { const v = []; for (let i = 0; i < 40; i++) { const u = i / 40 * TAU, r = 1 + .16 * Math.sin(3 * u + q) + .10 * Math.sin(5 * u + q * 2.3); v.push([cx + a * r * Math.cos(u), cy + b * r * Math.sin(u) * 1.6, z]); } K.mesh(`waterPuddle${q}`, v, [v.map((_, i) => i)], mat, root, false); }); }
   else { const R = opts.rects || (set === 'hill' ? [[-260, 24, 260, 420]] : [[-90, 2.6, 90, 90]]); const v = [], f = []; for (const [x0, y0, x1, y1] of R) { const b = v.length; v.push([x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z]); f.push([b, b + 1, b + 2, b + 3]); } K.mesh('waterSurface', v, f, mat, root, false); }
-  // the mirror itself
-  let probe = null;
-  const lp = K.D.lightprobes.new('waterMirror', 'PLANE'); probe = K.link(K.D.objects.new('waterMirror', lp), root);
-  if (set === 'hill') { probe.location = [0, 222, z]; probe.scale = [262, 200, 1]; } else if (set === 'village') { probe.location = [0, 26, z]; probe.scale = [4, 28, 1]; } else { probe.location = [0, 46, z]; probe.scale = [92, 45, 1]; }
-  const ev = S.eevee; ev.use_raytracing = true; try { ev.ray_tracing_method = 'SCREEN'; const q = ev.ray_tracing_options; q.resolution_scale = '1'; q.trace_max_roughness = 0.2; q.use_denoise = false; q.screen_trace_quality = 0.5; } catch (e) { K.problems.push('water rt: ' + e.message); }
+  // Screen-space mode. No plane probe: in this Blender it only sees the world colour and switches the working ray tracing off.
+  if (mode === 'ssr') { const ev = S.eevee; ev.use_raytracing = true; ev.ray_tracing_method = 'SCREEN'; const q = ev.ray_tracing_options; q.resolution_scale = '1'; q.trace_max_roughness = 0.2; q.use_denoise = false; q.screen_trace_quality = 0.5; }
   if (set === 'paddy' && opts.bank !== false) bank(K, root);
   if (set === 'paddy' && opts.weed !== false) weed(K, root);
   if (set === 'paddy' && opts.stars !== false) stars(K, root);
   const contact = (f, x, y, r, a) => { for (const [k, v] of [['w_cx', x], ['w_cy', y], ['w_cr', r], ['w_contact', a]]) { S[k] = v; S.keyframe_insert(`["${k}"]`, { frame: f }); } };
+  // drivers read the real moon every frame, through whatever it is parented to
+  const mirror = list => { const all = (Array.isArray(list) ? list : [list]).map(a => a && (a.root || a)).filter(Boolean), mo = all.find(o => /^moon(?!_bed)/.test(o.name)); if (!mo) return false;
+    for (const [k, type, ex] of [['w_mx', 'LOC_X', 'v'], ['w_my', 'LOC_Y', 'v'], ['w_mz', 'LOC_Z', 'v'], ['w_mr', 'SCALE_X', 'v*2.96'], ['w_ma', 'ROT_X', 'v'], ['w_mb', 'ROT_Y', 'v'], ['w_mc', 'ROT_Z', 'v']]) { const dr = S.driver_add(`["${k}"]`).driver; dr.type = 'SCRIPTED'; const v = dr.variables.new(); v.name = 'v'; v.type = 'TRANSFORMS'; const tg = v.targets[0]; tg.id = mo; tg.transform_type = type; tg.transform_space = 'WORLD_SPACE'; dr.expression = ex; }
+    K.key(S, '["w_mon"]', [[1, 1]]); return true; };
   if (opts.preview) await preview(K, root, opts);
-  return { root, mat, probe, contact };
+  return { root, mat, contact, mirror };
 }
 
 // Rounded wet mud lip along the road side of the water.
@@ -162,19 +204,15 @@ async function preview(K, root, o) {
     const cl = K.glowMat('#FFD9C0', 1, 'pvCloud'), cs = K.glowMat('#E889A8', 1, 'pvCloud2'); for (let i = 0; i < 26; i++) { const b = K.sphere('pvC' + i, 14 + rnd(i, 1) * 22, i % 3 ? cl : cs, null, 24, 12, [1.5, 1, .8]); b.location = [(rnd(i, 2) - .5) * 330, 300, 18 + rnd(i, 3) * 60]; } }
   if ((o.set || 'paddy') === 'paddy') { const moon = await K.asset(o.moon || 'moon', {}); moon.root.location = [0, 9, 1.7]; moon.root.rotation_euler = [0, 75 * Math.PI / 180, 0]; if (moon.face) moon.face(1, { lidL: 1, lidR: 1, mouth: .1, smile: 0, puff: 0, brow: 0, blush: 1 });
     const post = K.cyl('pvPost', .08, .08, 4, K.toon('wood'), null); post.location = [-6, 12, -.5]; const post2 = K.cyl('pvPost2', .08, .08, 3, K.toon('helmet'), null); post2.location = [5.5, 6, -.5]; }
-  if (o.test) await test(K);
   const mk = K.mesh('pvFrame', [[-4.45, 6, 2], [4.45, 6, 2]], [], null, root, false); mk.location = o.at || [0, 0, 0];
 }
 
-async function test(K) {
-  const S = K.scene(), D = K.D, say = x => K.problems.push('T ' + x), ev = S.eevee; S.frame_set(60);
-  say(`rt=${ev.use_raytracing} method=${ev.ray_tracing_method} scale=${ev.ray_tracing_options.resolution_scale} engine=${S.render.engine}`);
-  try { const d = await ba.schema.describe({ id: 'LightProbePlane' }); say(JSON.stringify(d).slice(0, 1500)); } catch (e) { say(e.message); }
-  try { const d = await ba.schema.describe({ id: 'SceneEEVEE' }); say(JSON.stringify((d.properties || d.props || []).map?.(p => p.name || p.identifier) || d).slice(0, 1500)); } catch (e) { say(e.message); }
-  K.camera([0, -8, 2.35], [0, 6, 2], 28); K.bpy.context.view_layer.update();
-  const shot = async (n, x = {}) => { try { const r = await ba.render.frame({ path: `look/water/t_${Date.now() % 1e6}_${n}.png`, percentage: 25, samples: 8, height: 1080, ...x }); say(`${n} ${r.path} ${r.render_ms} ${JSON.stringify(r.warnings || '')}`); } catch (e) { say(n + ' ' + e.message.slice(0, 300)); } };
-  await shot('asis'); await shot('full', { preset: 'eevee_full' });
-  const lp = D.objects.get('waterMirror'); lp.data.clip_end = 4000; try { lp.data.influence_distance = 1; } catch (e) { say(e.message); } await shot('clip');
-  const m = D.materials.new('tGloss'); m.use_nodes = true; const nt = m.node_tree; nt.nodes.clear(); const gl = nt.nodes.new('ShaderNodeBsdfAnisotropic'), out = nt.nodes.new('ShaderNodeOutputMaterial'); gl.inputs.get('Roughness').default_value = 0.05; nt.links.new(gl.outputs.get('BSDF'), out.inputs.get('Surface')); const w = D.objects.get('waterSurface'), old = w.data.materials[0]; w.data.materials[0] = m; await shot('plain');
-  lp.hide_render = true; await shot('noprobe'); ev.ray_tracing_method = 'PROBE'; await shot('probe'); w.data.materials[0] = old; lp.hide_render = false; ev.ray_tracing_method = 'SCREEN';
+// Asset preview only: this water inside the real paddy set, several cameras and hours in one go (small stills in look/water).
+async function full(K, o) {
+  const S = K.scene(), D = K.D, say = x => K.problems.push('T ' + x), root = K.empty('water_full'), fl = D.objects.get('floor'); if (fl) D.objects.remove(fl); const su = D.objects.get('sun'); if (su) D.objects.remove(su);
+  const set = await K.asset('paddy_set', {}), moon = await K.asset('moon', { asleep: true }, { location: [0, 9, 1.7], rotation: [0, 75 * Math.PI / 180, 0] }); const W = D.objects.get('waterSurface'), own = W.data.materials[0];
+  try { say('bound ' + set.water.mirror([moon])); } catch (e) { say('mirror ' + e.message); }
+  const cams = { a: [[.2, -2.4, 2.5], [0, 9, 1.95], 30], b: [[-6, -7, 5.2], [0, 9.5, .8], 34], c: [[.1, -14, 2.2], [0, 9, 2.4], 60] };
+  for (const [tag, cam, f, dusk, mode] of o.full) { try { K.setGlobals({ dusk, glow: dusk > .5 ? .7 : .35 }); W.data.materials[0] = mode ? material(K, 'paddy', {}, mode) : own; S.eevee.use_raytracing = mode === 'ssr'; K.camera(...cams[cam]); S.frame_set(f); const r = await ba.render.frame({ path: `look/water/f_${o.tag || 0}_${tag}.png`, percentage: o.pct || 35, samples: 12, frame: f }); say(`${tag} ${Math.round(r.render_ms)}ms luma ${Math.round((r.stats?.mean_luma ?? 0) * 100) / 100} m=${['w_mx', 'w_my', 'w_mz', 'w_mr', 'w_mb'].map(k => S[k].toFixed(2))}`); } catch (e) { say(tag + ' ' + e.message + (e.stack || '').slice(0, 300)); } }
+  K.mesh('pvFrame', [[-1, 6, 2], [1, 6, 2]], [], null, root, false); return { root };
 }

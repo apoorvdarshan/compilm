@@ -45,8 +45,8 @@ export async function build(K, o = {}) {
     const ob = lathe(name, prof, mat, parent, { seg: 24 }); ob.rotation_euler = [-Math.PI / 2, 0, 0]; return ob; };
   const ink = (ob, w = W) => K.ink(ob, w);
   // ---------- skeleton
-  const body = E('girl_body', root), breath = E('girl_breath', body), chest = E('girl_chest', breath, [0, 0, 0.04]), head = E('girl_head', chest, [0, 0, 0.35]), lookE = E('girl_look', head), skull = E('girl_skullE', lookE, [0, 0, 0.235]);
-  const side = { L: 1, R: -1 }, J = {};
+  const body = E('girl_body', root), breath = E('girl_breath', body), chest = E('girl_chest', breath, [0, 0, 0.04]), head = E('girl_head', chest, [0, 0, 0.335]), lookE = E('girl_look', head), skull = E('girl_skullE', lookE, [0, 0, 0.238]);
+  skull.scale = [1.06, 1.06, 1.06]; const side = { L: 1, R: -1 }, J = {};
   for (const s of ['L', 'R']) { const y = side[s];
     J['hand' + s] = E('girl_hand' + s, root); J['elbow' + s] = E('girl_elbow' + s, root); J['foot' + s] = E('girl_foot' + s, root); J['knee' + s] = E('girl_knee' + s, root);
     const bone = (n, parent, loc, target, L) => { const b = E('girl_' + n + s, parent, loc); const c = b.constraints.new('STRETCH_TO'); c.target = target; c.rest_length = L; c.volume = 'VOLUME_XZX'; c.keep_axis = 'SWING_Y'; return b; };
@@ -56,8 +56,8 @@ export async function build(K, o = {}) {
     ink(at(lathe('girl_cuff' + s, smoothProfile([[0.05, 0], [0.066, 0.008], [0.066, 0.04], [0.05, 0.048]], 3), M.rib, fa, { seg: 24 }), [0, ARM - 0.078, 0], [-Math.PI / 2, 0, 0]), W * 0.8);
     // legs, shorts, socks
     ink(limb('girl_thigh' + s, 0.058, 0.052, LEG, M.skin, th)); ink(limb('girl_shin' + s, 0.052, 0.05, LEG, M.skin, sh));
-    ink(at(lathe('girl_shorts' + s, smoothProfile([[0.084, -0.05], [0.09, 0], [0.094, 0.06], [0.097, 0.1], [0.09, 0.106], [0.06, 0.1]], 3), M.denim, th, { seg: 28 }), null, [-Math.PI / 2, 0, 0]));
-    ink(at(ring('girl_turnup' + s, 0.09, 0.013, M.cream, th, { h: 1.3, seg: 28 }), [0, 0.092, 0], [-Math.PI / 2, 0, 0]), W * 0.7);
+    ink(at(lathe('girl_shorts' + s, smoothProfile([[0.084, -0.05], [0.09, 0], [0.096, 0.06], [0.1, 0.112], [0.092, 0.118], [0.06, 0.112]], 3), M.denim, th, { seg: 28 }), null, [-Math.PI / 2, 0, 0]));
+    ink(at(ring('girl_turnup' + s, 0.093, 0.013, M.cream, th, { h: 1.3, seg: 28 }), [0, 0.104, 0], [-Math.PI / 2, 0, 0]), W * 0.7);
     ink(at(ring('girl_sock' + s, 0.052, 0.02, M.cream, sh, { h: 1.3, seg: 24 }), [0, 0.085, 0], [-Math.PI / 2, 0, 0]), W * 0.7);
     // boot: ankle at the origin, ground 0.11 below
     const F = J['foot' + s];
@@ -74,14 +74,14 @@ export async function build(K, o = {}) {
   }
   // ---------- body
   ink(lathe('girl_pelvis', smoothProfile([[0.05, -0.075], [0.125, -0.055], [0.15, 0], [0.145, 0.07], [0.1, 0.1]], 4), M.denim, body, { sx: 0.88, sy: 1.05 }));
-  const jp = smoothProfile([[0.12, -0.03], [0.165, -0.025], [0.185, 0.03], [0.19, 0.09], [0.178, 0.17], [0.152, 0.25], [0.112, 0.315], [0.06, 0.345]], 5);
+  const jp = smoothProfile([[0.12, 0.012], [0.166, 0.016], [0.188, 0.05], [0.19, 0.1], [0.178, 0.17], [0.152, 0.25], [0.112, 0.315], [0.06, 0.345]], 5);
   const JX = 0.9; ink(lathe('girl_jacket', jp, M.jacket, chest, { sx: JX, sy: 1.04, seg: 48 }));
-  ink(at(lathe('girl_hem', smoothProfile([[0.12, 0], [0.158, 0.004], [0.166, 0.022], [0.158, 0.042], [0.12, 0.046]], 3), M.rib, chest, { sx: JX, sy: 1.04, seg: 40 }), [0, 0, -0.055]), W * 0.8);
+  ink(at(lathe('girl_hem', smoothProfile([[0.12, 0], [0.158, 0.004], [0.166, 0.022], [0.158, 0.042], [0.12, 0.046]], 3), M.rib, chest, { sx: JX, sy: 1.04, seg: 40 }), [0, 0, -0.016]), W * 0.8);
   ink(at(lathe('girl_collar', smoothProfile([[0.07, 0], [0.116, 0.004], [0.128, 0.03], [0.118, 0.058], [0.07, 0.062]], 3), M.cream, chest, { seg: 36 }), [0, 0, 0.29], [0, 0.06, 0]), W * 0.8);
   const jr = z => { let k = 0; while (k < jp.length - 2 && jp[k + 1][1] < z) k++; const [a, b] = [jp[k], jp[k + 1]]; return lerp(a[0], b[0], clamp((z - a[1]) / ((b[1] - a[1]) || 1), 0, 1)); };
   const onJacket = (az, z, off) => { const r = jr(z) + off; return [r * cos(az) * JX, r * sin(az) * 1.04, z]; };
-  K.tube('girl_zip', Array.from({ length: 16 }, (_, i) => onJacket(0, lerp(-0.01, 0.29, i / 15), 0.001)), 0.006, M.rib, chest);
-  for (const y of [1, -1]) K.tube('girl_pocket' + y, [[0.42, 0.115], [0.62, 0.09], [0.86, 0.06]].map(([a, z]) => onJacket(y * a, z, 0.001)), 0.0055, M.rib, chest);
+  K.tube('girl_zip', Array.from({ length: 16 }, (_, i) => onJacket(0, lerp(0.025, 0.29, i / 15), 0.001)), 0.006, M.rib, chest);
+  for (const y of [1, -1]) K.tube('girl_pocket' + y, [[0.42, 0.13], [0.62, 0.108], [0.86, 0.082]].map(([a, z]) => onJacket(y * a, z, 0.001)), 0.0055, M.rib, chest);
   // patch helper: fan of rings on a surface fn(az, el, off); its own origin at the centre so it can scale (blink)
   const patch = (name, fn, az, el, haz, hel, mat, parent, off, shape) => { const c = fn(az, el, off), v = [[0, 0, 0]], f = [], R = 5, S = 28; for (let i = 1; i <= R; i++) for (let j = 0; j < S; j++) { const a = 2 * Math.PI * j / S, [x, y] = shape ? shape(a) : [cos(a), sin(a)]; v.push(sub(fn(az + haz * x * i / R, el + hel * y * i / R, off), c)); }
     for (let j = 0; j < S; j++) { f.push([0, 1 + j, 1 + (j + 1) % S]); for (let i = 0; i < R - 1; i++) f.push([1 + i * S + j, 1 + (i + 1) * S + j, 1 + (i + 1) * S + (j + 1) % S, 1 + i * S + (j + 1) % S]); } const ob = K.mesh(name, v, f, mat, parent); ob.location = c; return ob; };
@@ -94,7 +94,7 @@ export async function build(K, o = {}) {
   const eyes = {}, arcs = {}, brows = {};
   for (const s of ['L', 'R']) { const y = side[s], az = y * 23 * RAD, el = -9 * RAD;
     const e = eyes[s] = E('girl_eyeE' + s, skull, onSkull(az, el, 0.003)), loc = sub([0, 0, 0], onSkull(az, el, 0.003)), hold = eyes[s + 'b'] = E('girl_blinkE' + s, e);
-    const g = E('girl_eyeG' + s, hold, loc); patch('girl_eye' + s, onSkull, az, el, 6.6 * RAD, 10 * RAD, M.dark, g, 0.004); patch('girl_glint' + s, onSkull, az + 1.8 * RAD, el + 4.4 * RAD, 2.4 * RAD, 3 * RAD, M.white, g, 0.0065); patch('girl_glint2' + s, onSkull, az - 2.2 * RAD, el - 4.6 * RAD, 1.2 * RAD, 1.5 * RAD, M.white, g, 0.0065);
+    const g = E('girl_eyeG' + s, hold, loc); patch('girl_eye' + s, onSkull, az, el, 7.2 * RAD, 11 * RAD, M.dark, g, 0.004); patch('girl_glint' + s, onSkull, az + 1.8 * RAD, el + 4.4 * RAD, 2.4 * RAD, 3 * RAD, M.white, g, 0.0065); patch('girl_glint2' + s, onSkull, az - 2.2 * RAD, el - 4.6 * RAD, 1.2 * RAD, 1.5 * RAD, M.white, g, 0.0065);
     const a = arcs[s] = E('girl_arcE' + s, skull, onSkull(az, el, 0.003)); K.tube('girl_arc' + s, Array.from({ length: 13 }, (_, i) => { const t = i / 6 - 1; return sub(onSkull(az + t * 7.5 * RAD, el + (4.5 - 7.5 * t * t) * RAD, 0.004), onSkull(az, el, 0.003)); }), 0.0085, M.dark, a);
     const baz = y * 22 * RAD, bel = 9 * RAD, bc = onSkull(baz, bel, 0.012); brows[s] = E('girl_browE' + s, skull, bc); brows[s + 'loc'] = bc;
     K.tube('girl_brow' + s, Array.from({ length: 9 }, (_, i) => { const t = i / 4 - 1; return sub(onSkull(baz + t * 6 * RAD, bel + (1 - 2 * t * t) * RAD, 0.012), bc); }), 0.0075, M.hair, brows[s]);
@@ -103,7 +103,7 @@ export async function build(K, o = {}) {
   }
   at(K.sphere('girl_nose', 1, M.blush, skull, 16, 10, [0.014, 0.018, 0.013]), onSkull(0, -17 * RAD, 0.003));
   // mouth: one little patch, shape keys do the acting
-  const MOUTH = { smile: t => { const u = -1.2 + 3 * t * t; return [6.5, u, u - 1.9 * (1 - 0.7 * t * t)]; }, open: t => [9, 0.5 + 1.2 * t * t, 0.5 + 1.2 * t * t - 10.5 * Math.sqrt(max(0, 1 - t * t))], o: t => { const q = Math.sqrt(max(0, 1 - t * t)); return [3.6, 3 * q - 1, -4.2 * q - 1]; }, flat: t => { const u = 0.4 - 1.6 * t * t; return [5, u, u - 1.9 * (1 - 0.6 * t * t)]; } };
+  const MOUTH = { smile: t => { const u = -1.2 + 3 * t * t; return [8.5, u, u - 2.5 * (1 - 0.7 * t * t)]; }, open: t => [11, 1.5 + 1.2 * t * t, 1.5 + 1.2 * t * t - 12.5 * Math.sqrt(max(0, 1 - t * t))], o: t => { const q = Math.sqrt(max(0, 1 - t * t)); return [4.4, 3.8 * q - 1, -5 * q - 1]; }, flat: t => { const u = 0.4 - 1.6 * t * t; return [6.5, u, u - 2.5 * (1 - 0.6 * t * t)]; } };
   const mouthKeys = (name, mat, off, part) => { const N = 17, H = 5, co = sh => { const v = []; for (let j = 0; j < H; j++) for (let i = 0; i < N; i++) { const t = i / (N - 1) * 2 - 1; let [w, u, l] = MOUTH[sh](t); let ww = w; if (part) { const T = 0.62 * t; [w, u, l] = MOUTH[sh](T); const low = l + 0.9, top = sh === 'open' ? -4.6 - 1.4 * t * t : lerp(u, l, 0.5); u = max(low, top); l = low; if (sh !== 'open') { u = l = (u + l) / 2; } ww = 0.62 * w; } v.push(onSkull(t * ww * RAD, (-29 + lerp(u, l, j / (H - 1))) * RAD, off)); } return v; };
     const f = []; for (let j = 0; j < H - 1; j++) for (let i = 0; i < N - 1; i++) f.push([j * N + i, (j + 1) * N + i, (j + 1) * N + i + 1, j * N + i + 1]); const ob = K.mesh(name, co('smile'), f, mat, skull); ob.shape_key_add({ name: 'Basis' }); for (const sh of ['open', 'o', 'flat']) { const kb = ob.shape_key_add({ name: sh, from_mix: false }); kb.data.foreach_set('co', new Float32Array(co(sh).flat())); kb.value = 0; } return ob; };
   const mouths = [mouthKeys('girl_mouth', M.mouth, 0.004, false), mouthKeys('girl_tongue', M.tongue, 0.006, true)];
@@ -150,7 +150,7 @@ export async function build(K, o = {}) {
   const P = {
     stand: a => { const p = base(), s = 1 - a; p.hip = [0, 0, 0.475 - 0.02 * s]; p.ch = [0, -5 + 24 * s, 0]; p.hr = [0, 4 - 2 * s, 0]; p.hd = [0, 1 - 12 * s, 0]; if (s) { p.hR = lerp3(p.hR, [0.14, -0.17, 0.36], s); p.hL = lerp3(p.hL, [0.14, 0.17, 0.36], s); } p.f = { mouth: s > 0.5 ? 'flat' : 'smile', eyes: 'dot', brow: 0.15 }; return p; },
     ride: a => { const p = base(); p.hip = [seat[0] + 0.05 + 0.02 * a, 0, seat[2] + 0.07 - 0.012 * a]; p.hr = [0, 6 + 4 * a, 0]; p.ch = [0, 13 + 9 * a, 0]; p.hd = [0, -15 - 12 * a, 0]; p.sq = 1 - 0.04 * a; grips(p); p.eR = [-0.3, -0.8, -0.5]; p.eL = [-0.3, 0.8, -0.5]; p.fR = sole(footX, -0.105, 14, -10, floor); p.fL = sole(footX, 0.105, 14, 10, floor); p.kR = [1, -0.35, 0.5]; p.kL = [1, 0.35, 0.5]; p.hair = 0.55 + 0.25 * a; p.f = { mouth: 'smile', eyes: 'dot', brow: 0.1 }; return p; },
-    lean: a => { const p = base(); p.hip = [seat[0] - 0.02 + 0.06 * a, 0, seat[2] + 0.1 + 0.06 * a]; p.hr = [0, 20 + 8 * a, 0]; p.ch = [0, 22 + 14 * a, 0]; p.hd = [0, -34 - 14 * a, 0]; p.sq = 1 + 0.03 * a; grips(p); p.eR = [-0.35, -1, 0.25]; p.eL = [-0.35, 1, 0.25]; p.fR = sole(footX - 0.02, -0.11, 22, -12, floor); p.fL = sole(footX - 0.02, 0.11, 22, 12, floor); p.kR = [1, -0.6, 0.3]; p.kL = [1, 0.6, 0.3]; p.hair = 0.9; p.f = { mouth: 'flat', eyes: 'dot', brow: -1 }; return p; },
+    lean: a => { const p = base(); p.hip = [seat[0] + 0.07 + 0.05 * a, 0, seat[2] + 0.085 + 0.04 * a]; p.hr = [0, 14 + 8 * a, 0]; p.ch = [0, 18 + 10 * a, 0]; p.hd = [0, -36 - 16 * a, 0]; p.sq = 1 + 0.03 * a; grips(p); p.eR = [-0.35, -1, 0.25]; p.eL = [-0.35, 1, 0.25]; p.fR = sole(footX - 0.02, -0.11, 22, -12, floor); p.fL = sole(footX - 0.02, 0.11, 22, 12, floor); p.kR = [1, -0.6, 0.3]; p.kL = [1, 0.6, 0.3]; p.hair = 0.9; p.f = { mouth: 'flat', eyes: 'dot', brow: -1 }; return p; },
     prod: a => { const p = base(); p.fL = sole(0.2, 0.09, 0, 8); p.fR = sole(-0.21, -0.1, 12 + 18 * a, -30); p.hip = [-0.07 + 0.15 * a, 0, 0.415 - 0.025 * a]; p.hr = [0, 2 + 10 * a, -14 + 10 * a]; p.ch = [0, -4 + 22 * a, -20 + 14 * a]; p.hd = [0, 2 - 24 * a, 30 - 20 * a]; p.sq = 0.98 + 0.05 * a; const x = -0.1 + 0.27 * a, z = 0.57 + 0.05 * a; p.hR = [x, -0.13, z]; p.hL = [x + 0.32, -0.12, z + 0.045]; p.aim = [1, 0, 0.13]; p.eR = [-1, -0.7, 0.2]; p.eL = [0, 0.9, -0.6]; p.palmR = [1, 0.25, 0]; p.palmL = [0.5, -1, 0.2]; p.hair = 0.15 * a; p.f = { mouth: a > 0.5 ? 'o' : 'flat', eyes: 'dot', brow: -0.6 }; return p; },
     honk: a => { const p = base(); p.fL = sole(0.1, 0.1, 0, 12); p.fR = sole(-0.12, -0.1, 24 * a, -14); p.hip = [0.02 + 0.05 * a, 0, 0.465 - 0.035 * a]; p.hr = [0, 6 + 10 * a, 6]; p.ch = [0, 6 + 24 * a, 14]; p.hd = [0, -6 - 10 * a, -14]; p.sq = 1 - 0.06 * a; p.hR = [0.42, -0.12, 0.93 - 0.035 * a]; p.eR = [-0.3, -0.8, 0.5 * a - 0.2]; p.palmR = [0.6, 0, -1]; p.hL = [-0.08 - 0.12 * a, 0.27, 0.46 + 0.1 * a]; p.hair = 0.2 * a; p.f = { mouth: a > 0.5 ? 'open' : 'flat', eyes: a > 0.5 ? 'shut' : 'dot', brow: -0.8 * a }; return p; },
     tie: a => { const p = base(); p.fL = sole(0.12, 0.11, 0, 14); p.fR = sole(-0.24, -0.1, 52, -8); p.hip = [-0.09 - 0.04 * a, 0, 0.3]; p.hr = [0, 12 - 8 * a, 0]; p.ch = [0, 22 - 24 * a, 0]; p.hd = [0, 8 - 4 * a, 0]; p.sq = 0.97 + 0.06 * a; p.hR = [0.26 - 0.04 * a, -0.035 - 0.19 * a, 0.46 + 0.05 * a]; p.hL = [0.26 - 0.04 * a, 0.035 + 0.19 * a, 0.46 + 0.05 * a]; p.eR = [-0.3, -1, 0]; p.eL = [-0.3, 1, 0]; p.kL = [1, 0.35, 0.5]; p.kR = [1, -0.2, -0.6]; p.palmR = [1, 0.7 - 1.4 * a, 0]; p.palmL = [1, -0.7 + 1.4 * a, 0]; p.f = { mouth: 'flat', eyes: a > 0.6 ? 'shut' : 'dot', brow: -0.5 }; return p; },
@@ -189,5 +189,5 @@ export async function build(K, o = {}) {
 }
 // preview only: many poses in one picture (opts.sheet = list of [pose, amount, yaw, pitch])
 async function sheet(K, o) { const root = K.empty('girl_sheet'), L = o.sheet === true ? [['stand', 1], ['ride', 0], ['lean', 1], ['walkA', 1], ['prod', 0], ['prod', 1], ['honk', 1], ['tie', 0], ['tie', 1], ['wave', 0.5]] : o.sheet, C = o.cols || 5, dir = o.dir || [0.8, 0.6], gap = o.gap || 1.25;
-  for (let i = 0; i < L.length; i++) { const [p, a, y, q] = L[i], g = await build(K, { ...o, sheet: null, pose: p, amount: a, look: y != null ? [y, q || 0] : null }); g.root.parent = root; const c = i % C, r = Math.floor(i / C); g.root.location = [c * gap * dir[0] , c * gap * dir[1], -r * 1.95]; if (o.turn) g.root.rotation_euler = [0, 0, o.turn[i % o.turn.length]]; }
+  for (let i = 0; i < L.length; i++) { const [p, a, y, q] = L[i], g = await build(K, { ...o, sheet: null, pose: p, amount: a, look: y != null ? [y, q || 0] : null }); g.root.parent = root; const c = i % C, r = Math.floor(i / C); g.root.location = [c * gap * dir[0] , c * gap * dir[1], r * 1.95]; if ((p === 'ride' || p === 'lean') && o.scooter !== false) { const sc = await K.asset('scooter'); sc.root.parent = g.root; } if (o.turn) g.root.rotation_euler = [0, 0, o.turn[i % o.turn.length]]; }
   return { root }; }

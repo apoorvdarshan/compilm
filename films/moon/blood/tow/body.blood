@@ -24,7 +24,7 @@ pub fn Body.loll(mut b: Body, rest: V3, torque: V3, k: f64, c: f64, h: f64) {
 /// Jelly: `hold` > 0 presses the squash to `want`; otherwise it rings at about 3 Hz.
 pub fn Body.jelly(mut b: Body, want: f64, hold: bool, h: f64) {
     let k = if hold { 5200.0 } else { 380.0 }
-    let c = if hold { 110.0 } else { 7.0 }
+    let c = if hold { 140.0 } else { 7.0 }
     b.qv = b.qv + (k * (want - b.q) - c * b.qv) * h
     b.q = std.f64.clamp(b.q + b.qv * h, 0.58, 1.24)
 }
@@ -35,5 +35,5 @@ pub fn Body.tie(b: Body, centre: V3) -> V3 { centre.plus(euler_matrix(b.rot).on(
 pub fn rope_pull(gap: V3, apart: V3, k: f64, c: f64) -> f64 {
     let len = gap.size()
     if len <= ROPE { return 0.0 }
-    std.f64.max(0.0, k * (len - ROPE) + c * apart.dot(gap.unit()))
+    std.f64.clamp(k * (len - ROPE) + c * apart.dot(gap.unit()), 0.0, 45.0)
 }

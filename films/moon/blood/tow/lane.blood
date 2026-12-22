@@ -47,13 +47,14 @@ fn Tow.step(mut w: Tow, f: f64, c: Ctl) {
     let a = dir.times(0.0 - t)
     a.x = a.x - 0.4 * w.mv.x - float * 3.0 * w.m.x
     a.y = a.y - 0.4 * w.mv.y
-    a.z = a.z - g + float * (9.0 * (hover - w.m.z) + 1.2 * t * 0.6 - 2.0 * w.mv.z)
+    // the rope drags it along more than it drags it down, so the arcs stay round
+    a.z = a.z * 0.25 - g + float * (9.0 * (hover - w.m.z) - 2.0 * w.mv.z)
     let pen = 0.0
     if w.touch > 0.0 {
         pen = std.f64.max(0.0, c.zc - w.m.z)
         a.z = a.z + c.stiff * pen * (if w.mv.z > 0.0 { c.boost } else { 1.0 })
         a.x = a.x + c.push * std.f64.min(1.0, pen * 3.0)
-        a.y = a.y - 2.2 * w.mv.y
+        a.y = a.y - 3.6 * w.mv.y
     }
     w.mv = w.mv.plus(a.times(h))
     w.m = w.m.plus(w.mv.times(h))
@@ -68,10 +69,10 @@ fn Tow.step(mut w: Tow, f: f64, c: Ctl) {
     let v = 0.0 - w.sv.y
     let weave = 0.42 * (0.165 * (f - 577.0)).sin() + 0.16 * (0.39 * f).sin()
     let steer = 18.0 * (weave - w.s.x) - 6.0 * w.sv.x
-    let b = dir.times(t * 0.42)
+    let b = dir.times(t * 0.5)
     w.sv.x = w.sv.x + (steer + 0.5 * b.x) * h
     w.sv.y = w.sv.y + (b.y - std.f64.clamp(4.5 * (c.speed - v), -5.0, 7.0)) * h
-    w.sv.z = w.sv.z + (0.62 * b.z - 9.8) * h
+    w.sv.z = w.sv.z + (0.95 * b.z - 9.8) * h
     w.s = w.s.plus(w.sv.times(h))
     if w.s.z <= 0.0 {
         w.s.z = 0.0
@@ -79,7 +80,7 @@ fn Tow.step(mut w: Tow, f: f64, c: Ctl) {
     }
     let to = (w.sv.x / std.f64.max(v, 3.0)).atan() - HALF_PI
     w.head = w.head + (to - w.head) * std.f64.min(1.0, 12.0 * h)
-    let want = std.f64.clamp(0.0 - steer / 9.8, -0.3, 0.3)
+    let want = std.f64.clamp(0.0 - steer / 9.8, -0.24, 0.24)
     w.leanv = w.leanv + (90.0 * (want - w.lean) - 9.0 * w.leanv + 0.9 * b.x) * h
     w.lean = w.lean + w.leanv * h
     w.pitchv = w.pitchv + (1.5 * b.size() - 15.0) * h
@@ -101,28 +102,37 @@ fn trial(w0: Tow, c0: Ctl, launch: bool, a: f64, b: f64, from: u64, to: u64) -> 
     w
 }
 
-/// Shoot for the next landing: the moon must be at (x, z) on frame `to`.
+fn miss(o: Tow, x: f64, z: f64) -> f64 { (x - o.m.x).abs() + (z - o.m.z).abs() }
+
+/// Shoot for the next landing: the moon must be at (x, z) on frame `to`. Newton steps, halved until they help.
 fn aim(w: Tow, c: Ctl, launch: bool, from: u64, to: u64, x: f64, z: f64) -> (f64, f64) {
     let a = if launch { 9.0 } else { 1.0 }
     let b = 0.0
-    let da = 0.02
-    let db = 0.05
-    for i in 0..14 {
+    let da = 0.004
+    let db = 0.02
+    for i in 0..30 {
         let o = trial(w, c, launch, a, b, from, to)
-        let ex = x - o.m.x
-        let ez = z - o.m.z
-        if ex.abs() + ez.abs() < 0.0005 { break }
+        if miss(o, x, z) < 0.0005 { break }
         let p = trial(w, c, launch, a + da, b, from, to)
         let q = trial(w, c, launch, a, b + db, from, to)
+        let ex = x - o.m.x
+        let ez = z - o.m.z
         let j11 = (p.m.x - o.m.x) / da
         let j12 = (q.m.x - o.m.x) / db
         let j21 = (p.m.z - o.m.z) / da
         let j22 = (q.m.z - o.m.z) / db
         let det = j11 * j22 - j12 * j21
         if det.abs() < 0.0000001 { break }
-        let lim = if launch { 3.0 } else { 0.5 }
-        a = a + std.f64.clamp((j22 * ex - j12 * ez) / det, 0.0 - lim, lim)
-        b = b + std.f64.clamp((j11 * ez - j21 * ex) / det, -12.0, 12.0)
+        let lim = if launch { 3.0 } else { 0.4 }
+        let sa = std.f64.clamp((j22 * ex - j12 * ez) / det, 0.0 - lim, lim)
+        let sb = std.f64.clamp((j11 * ez - j21 * ex) / det, -12.0, 12.0)
+        let k = 1.0
+        for n in 0..8 {
+            if miss(trial(w, c, launch, a + k * sa, b + k * sb, from, to), x, z) < miss(o, x, z) { break }
+            k = k * 0.5
+        }
+        a = a + k * sa
+        b = b + k * sb
     }
     (a, b)
 }
@@ -131,7 +141,7 @@ pub struct Ride { pub rows: Vec<f64>, pub pitch: Vec<f64>, pub pull: Vec<f64>, e
 
 fn ride(speed: f64) -> Ride {
     let zero = v3(0.0, 0.0, 0.0)
-    let w = Tow { s: v3(0.0, 50.0, 0.0), sv: v3(0.2, 0.0 - speed, 0.0), head: 0.0 - HALF_PI, lean: 0.0, leanv: 0.0, pitch: 0.0, pitchv: 0.0, m: v3(1.1, 56.6, 8.5), mv: v3(0.0, 0.0 - speed, 0.0), body: Body { rot: v3(0.1, 0.12, 0.0), spin: zero, q: 1.08, qv: -0.6 }, touch: 0.0, pull: 0.0 }
+    let w = Tow { s: v3(0.0, 50.0, 0.0), sv: v3(0.2, 0.0 - speed, 0.0), head: 0.0 - HALF_PI, lean: 0.0, leanv: 0.0, pitch: 0.0, pitchv: 0.0, m: v3(1.1, 55.4, 8.4), mv: v3(0.0, 0.0 - speed, 0.0), body: Body { rot: v3(0.1, 0.12, 0.0), spin: zero, q: 1.08, qv: -0.6 }, touch: 0.0, pull: 0.0 }
     let c = Ctl { speed, boost: 1.0, push: 0.0, zc: 0.0, stiff: 175.0, flat: 1.35 }
     let hits: Vec<u64> = [596, 618, 639, 659, GRAB]
     let xs: Vec<f64> = [-1.45, 1.5, -1.6, 1.7, 0.1]

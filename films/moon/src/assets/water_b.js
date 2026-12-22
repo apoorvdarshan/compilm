@@ -2,7 +2,9 @@
 // copies of chosen objects laid flat on the surface (so nothing under z 0 can hide them), plus drawn rings and strokes.
 //   const w = await K.asset('water', { set: 'paddy' });   LAST line of a shot's build: w.mirror?.([moon, frog, pole])
 //   Without a handle: (await import('../assets/water_b.js')).mirror(K)   finds the moon and what stands by the channel.
-//   w.ring(frame, [x, y], { size: 1, life: 2.6 })   one more set of drawn rings.
+//   w.ring(frame, [x, y], 0.1)   one more set of drawn rings (strength in metres, 0.04 drip .. 0.5 plop).
+// Rings come from the event list in data/ripples.json (Blood), drawn 2-3 times larger than life. If the shot has a sky with a
+// `sky_dome` material, the water reflects exactly that sky; otherwise it paints its own.
 // opts: set 'paddy' | 'hill' | 'patch'; area [x0, y0, x1, y1]; z; moon: object to follow; rings: false; demo (preview scene)
 const D2R = Math.PI / 180;
 const hash = (a, b = 0) => { const s = Math.sin(a * 127.1 + b * 311.7 + 17.3) * 43758.5453; return s - Math.floor(s); };
@@ -49,21 +51,31 @@ function cloudImage(K) {
 }
 function ramp(K, w, fac, rows) { const r = w.n('ShaderNodeValToRGB'); w.put(r.inputs.get('Fac'), fac); const e = r.color_ramp.elements; while (e.length > 2) e.remove(e[1]); e[0].position = rows[0][0]; e[0].color = K.hex(rows[0][1]); e[1].position = rows.at(-1)[0]; e[1].color = K.hex(rows.at(-1)[1]); for (const [p, c] of rows.slice(1, -1)) { const q = e.new(p); q.color = K.hex(c); } return r.outputs.get('Color'); }
 
-// ---- one set of drawn rings: centre C, inner radius r0, age. Out: slope vector (xy), light line, dark line.
+// ---- one set of drawn rings. E = [x, y, start second], S = strength in metres (negative: starts at the moon's edge).
+const SLOTS = 14, SPEED = 2.7, EDGE = 2.62, lifeOf = s => Math.min(2.3, Math.max(0.8, 0.75 + 5 * Math.abs(s)));
 function ringGroup(K) {
   const had = K.D.node_groups.get('waterb_ring'); if (had) return had;
   const g = K.D.node_groups.new('waterb_ring', 'ShaderNodeTree'); const I = (name, t = 'NodeSocketFloat') => g.interface.new_socket({ name, in_out: 'INPUT', socket_type: t }), O = (name, t = 'NodeSocketFloat') => g.interface.new_socket({ name, in_out: 'OUTPUT', socket_type: t });
-  I('P', 'NodeSocketVector'); I('C', 'NodeSocketVector'); I('R0'); I('Age'); I('Life'); I('Size'); O('Slope', 'NodeSocketVector'); O('Light'); O('Dark');
-  const w = W(K, g), i = w.n('NodeGroupInput').outputs, o = w.n('NodeGroupOutput').inputs, { m, v, ss, mul, add, sub, inv, sin, cos } = w;
-  const flat = v('MULTIPLY', v('SUBTRACT', i.get('P'), i.get('C')), [1, 1, 0]), d = v('LENGTH', flat), dir = v('NORMALIZE', flat);
-  const u = m('DIVIDE', i.get('Age'), i.get('Life')), live = mul(m('GREATER_THAN', u, 0), ss(u, 0.35, 1, 1, 0));
-  const lam = mul(i.get('Size'), 0.62), front = add(i.get('R0'), mul(i.get('Size'), m('POWER', m('MAXIMUM', i.get('Age'), 0), 0.8), 1.5)), x = m('DIVIDE', sub(front, d), lam); // x: wavelengths behind the front
-  const win = mul(ss(x, 0, 0.35), ss(x, 1.6, 3.1, 1, 0), ss(d, i.get('R0'), add(i.get('R0'), 0.12)), live), ph = mul(x, 2 * Math.PI);
-  const thick = add(0.55, mul(u, 0.4)); // lines get thinner as they die
-  w.put(o.get('Light'), mul(ss(sin(ph), thick, add(thick, 0.07)), ss(win, 0.05, 0.16), ss(u, 0.55, 1, 1, 0)));
+  I('P', 'NodeSocketVector'); I('E', 'NodeSocketVector'); I('S'); I('T'); O('Slope', 'NodeSocketVector'); O('Light'); O('Dark');
+  const w = W(K, g), i = w.n('NodeGroupInput').outputs, o = w.n('NodeGroupOutput').inputs, { m, v, ss, mul, add, sub, sin, cos } = w;
+  const [ex, ey, t0] = w.sep(i.get('E')), S = m('ABSOLUTE', i.get('S')), r0 = mul(m('LESS_THAN', i.get('S'), 0), EDGE), age = sub(i.get('T'), t0), life = m('MINIMUM', m('MAXIMUM', add(0.75, mul(S, 5)), 0.8), 2.3);
+  const flat = v('MULTIPLY', v('SUBTRACT', i.get('P'), w.xyz(ex, ey, 0)), [1, 1, 0]), d = v('LENGTH', flat), dir = v('NORMALIZE', flat);
+  const u = m('DIVIDE', age, life), live = mul(m('GREATER_THAN', u, 0), m('GREATER_THAN', S, 0.001), ss(u, 0.35, 1, 1, 0));
+  const lam = m('MINIMUM', add(0.34, mul(S, 2.3)), 1.45), front = add(r0, mul(SPEED, m('MAXIMUM', age, 0))), x = m('DIVIDE', sub(front, d), lam); // x: wavelengths behind the front
+  const win = mul(ss(x, 0, 0.35), ss(x, 1.7, 3.1, 1, 0), ss(d, r0, add(r0, 0.15)), live), ph = mul(x, 2 * Math.PI);
+  const thick = add(0.5, mul(u, 0.45)); // lines get thinner as they die
+  w.put(o.get('Light'), mul(ss(sin(ph), thick, add(thick, 0.08)), ss(win, 0.05, 0.16), ss(u, 0.6, 1, 1, 0)));
   w.put(o.get('Dark'), mul(ss(sin(add(ph, -1.5)), add(thick, 0.12), add(thick, 0.2)), ss(win, 0.12, 0.25), ss(u, 0.3, 0.8, 1, 0)));
-  w.put(o.get('Slope'), v('SCALE', dir, undefined, mul(cos(ph), win, 0.11)));
+  w.put(o.get('Slope'), v('SCALE', dir, undefined, mul(cos(ph), win, m('MINIMUM', add(0.05, mul(S, 0.4)), 0.2))));
   return g;
+}
+// Pack the event list into slots that never overlap in time, strongest first; each slot is a keyed 4-vector on the object.
+function keySlots(K, obs, events) {
+  const slots = Array.from({ length: SLOTS }, () => []); let left = 0;
+  for (const e of [...events].sort((a, b) => b[3] - a[3])) { const a = e[2], b = a + lifeOf(e[3]), s = slots.find(q => q.every(k => b <= k[0] || a >= k[1])); if (s) s.push([a, b, e]); else left++; }
+  for (const ob of obs) slots.forEach((q, i) => { ob['r' + i] = [0.5, 0.5, 0.5, 0.5]; q.sort((a, b) => a[0] - b[0]);
+    K.key(ob, `["r${i}"]`, [[-20, [0, -50, -100, 0]], ...q.map(([a, , [x, y, t, s, moon]]) => [Math.max(-19, Math.floor(a * 24)), [x, y, t, moon ? -s : s]])], 'CONSTANT'); });
+  return left;
 }
 
 // ---- geometry nodes that hand the frame's time and the moon's place to the shaders, as plain attributes
@@ -78,25 +90,23 @@ function infoNodes(K, ob, moon) {
 }
 const attr = (w, name, out) => { const a = w.n('ShaderNodeAttribute', { attribute_type: 'GEOMETRY' }); a.attribute_name = name; return a.outputs.get(out); };
 
-// every ring source: [centre | 'moon', start second, life, size, repeat period or 0, last second]
-function sources(story, set) {
+function ringEvents(K, set) {
   if (set !== 'paddy') return [];
-  const C = story.CUES, hole = [0, 9, 0];
-  return [['moon', C.snore_out[0] - 0.1, 2.5, 1, 2.6, 10.4], ...C.prod.map(t => ['moon', t, 1.5, 0.55, 0, 99]), ['moon', C.roll_start + 0.1, 2.2, 1.2, 0, 99], ['moon', C.roll_end, 2.6, 1.5, 0, 99], ['moon', C.blanket + 0.3, 2.2, 0.8, 0, 99],
-    ['moon', C.rope_snap, 1.2, 0.6, 0, 99], [hole, C.plop, 2.2, 2.1, 0, 99], [hole, C.plop + 0.45, 2.2, 1.5, 0, 99],
-    [[-4.6, 5.0, 0], 0.7, 2.4, 0.42, 4.1, 99], [[4.4, 4.3, 0], 2.2, 2.4, 0.36, 5.3, 99], [[5.8, 10.5, 0], 1.4, 2.6, 0.5, 4.7, 99], [[-6.4, 12.6, 0], 3.1, 2.6, 0.55, 5.9, 99]];
+  let ev = null; try { ev = JSON.parse(fs.read('data/ripples.json')).events; } catch (e) { K.problems.push('water_b: no data/ripples.json, using the cue list'); }
+  if (ev) return ev.map(([t, x, y, r0, s]) => [x, y, t, s, r0 > 0]);
+  const C = K.story.CUES; return [...[0, 1, 2, 3, 6, 7].map(i => [0, 9, 0.4 + 2.6 * i, 0.06, true]), ...C.prod.map(t => [0, 9, t, 0.09, true]), [0, 9, C.roll_start, 0.17, true], [0, 9, C.roll_end, 0.2, true], [0, 9, C.plop, 0.3, false], [0, 9, C.plop + 0.34, 0.5, false]];
 }
-function ringField(K, w, P, t, moonPos, list) {
-  const g = ringGroup(K), [, , mz] = w.sep(moonPos); const edge = w.m('SQRT', w.max(0.01, w.sub(9, w.mul(mz, mz)))); let slope = null, light = null, dark = null;
-  for (const [c, t0, life, size, every, until] of list) {
-    const r = w.n('ShaderNodeGroup', { node_tree: g }), i = r.inputs; w.put(i.get('P'), P); w.put(i.get('C'), c === 'moon' ? moonPos : c); w.put(i.get('R0'), c === 'moon' ? w.sub(edge, 0.05) : 0.01);
-    const since = w.sub(t, t0); let age = every ? w.m('MODULO', since, every) : since; if (every || until < 99) age = w.sub(age, w.mul(w.max(w.m('LESS_THAN', since, 0), w.m('GREATER_THAN', t, until)), 100));
-    w.put(i.get('Age'), age); i.get('Life').default_value = life; i.get('Size').default_value = size; const o = r.outputs;
-    slope = slope ? w.v('ADD', slope, o.get('Slope')) : o.get('Slope'); light = light ? w.max(light, o.get('Light')) : o.get('Light'); dark = dark ? w.max(dark, o.get('Dark')) : o.get('Dark');
-  }
-  return { slope: slope || [0, 0, 0], light: light || 0, dark: dark || 0, edge };
+function ringField(K, w, P, t, moonPos, opt) {
+  const [, , mz] = w.sep(moonPos), edge = w.m('SQRT', w.max(0.01, w.sub(9, w.mul(mz, mz)))); if (opt.rings === false || opt.set !== 'paddy') return { slope: [0, 0, 0], light: w.add(0, 0), dark: w.add(0, 0), edge };
+  const g = ringGroup(K), [x, y] = w.sep(P), fade = w.mul(w.ss(w.m('ABSOLUTE', x), 6.6, 9, 1, 0), w.ss(y, 20, 24, 1, 0)); let slope = null, light = null, dark = null; // dies before the rice starts
+  // a group node's sockets are rebuilt when the tree updates: keep the nodes, never a socket, and fetch each one just before linking it
+  const rings = []; for (let k = 0; k < SLOTS; k++) rings.push(w.n('ShaderNodeGroup', { node_tree: g })); K.bpy.context.view_layer.update();
+  rings.forEach((r, k) => { const a = w.n('ShaderNodeAttribute', { attribute_type: 'OBJECT' }); a.attribute_name = 'r' + k; w.put(r.inputs.get('P'), P); w.put(r.inputs.get('T'), t); w.put(r.inputs.get('E'), a.outputs.get('Vector')); w.put(r.inputs.get('S'), a.outputs.get('Alpha')); });
+  for (const r of rings) { slope = w.v('ADD', slope || [0, 0, 0], r.outputs.get('Slope')); light = w.m('MAXIMUM', light || 0, r.outputs.get('Light')); dark = w.m('MAXIMUM', dark || 0, r.outputs.get('Dark')); }
+  return { slope: w.v('SCALE', slope, undefined, fade), light: w.mul(light, fade), dark: w.mul(dark, fade), edge };
 }
 
+const relink = (nt, from, to) => { for (const l of Array.from(nt.links)) if (l.from_socket.node.name === from.node.name && l.from_socket.identifier === from.identifier) { const s = l.to_socket; nt.links.remove(l); nt.links.new(to, s); } };
 // ---- the sky, painted, seen along direction R (sockets rx ry rz)
 function paintSky(K, w, [rx, ry, rz], dusk) {
   const { m, ss, mul, sub, mix } = w, up = m('MAXIMUM', rz, 0.002);
@@ -111,14 +121,18 @@ function paintSky(K, w, [rx, ry, rz], dusk) {
   return c;
 }
 
-function surface(K, ob, opt, list) {
-  const m0 = K.D.materials.new('waterb_surface'); m0.use_nodes = true; const nt = m0.node_tree; nt.nodes.clear(); const w = W(K, nt), { m, v, ss, mul, add, sub, mix } = w;
+function surface(K, ob, opt) {
+  const real = K.D.materials.get('sky_dome'), m0 = real ? real.copy() : K.D.materials.new('waterb_surface'); m0.name = 'waterb_surface'; m0.use_nodes = true; const nt = m0.node_tree; if (!real) nt.nodes.clear(); const w = W(K, nt), { m, v, ss, mul, add, sub, mix } = w;
   const geo = w.n('ShaderNodeNewGeometry'), P = geo.outputs.get('Position'), I = geo.outputs.get('Incoming'), [x, y] = w.sep(P), [, , iz] = w.sep(I), t = attr(w, 'wb_t', 'Fac'), mp = attr(w, 'wb_m', 'Vector'), dusk = K.globalNode(nt, 'dusk');
   const dist = w.n('ShaderNodeCameraData').outputs.get('View Distance'), calm = m('MINIMUM', 1, m('DIVIDE', 11, dist)); // far water lies still, so nothing shimmers
-  const rf = ringField(K, w, P, t, mp, list), wv = wave(w, x, y, t);
+  const rf = ringField(K, w, P, t, mp, opt), wv = wave(w, x, y, t);
   const slope = v('ADD', w.xyz(mul(wv, calm, 0.012), mul(wv, calm, 0.03), 0), v('SCALE', rf.slope, undefined, calm));
   const N = v('NORMALIZE', v('SUBTRACT', [0, 0, 1], slope)), R = v('REFLECT', v('SCALE', I, undefined, -1), N), r = w.sep(v('NORMALIZE', R));
-  let c = paintSky(K, w, r, dusk);
+  let c; if (!real) c = paintSky(K, w, r, dusk);
+  else { // the very same sky, looked up along the mirrored line of sight
+    const all = Array.from(nt.nodes), up = w.xyz(r[0], r[1], m('MAXIMUM', r[2], 0.004)); for (const q of all) if (q.type === 'TEX_COORD') relink(nt, q.outputs.get('Object'), up);
+    const em = all.find(q => q.type === 'EMISSION'); c = em.inputs.get('Color').links[0].from_socket; nt.nodes.remove(em); nt.nodes.remove(all.find(q => q.type === 'OUTPUT_MATERIAL'));
+  }
   // far hills, then the rice bank round the channel, both drawn where the mirrored line of sight would meet them
   const slopeUp = m('DIVIDE', r[2], m('MAXIMUM', m('SQRT', add(mul(r[0], r[0]), mul(r[1], r[1]))), 0.01)), az = m('ARCTAN2', r[0], r[1]);
   const ridge = add(0.05, mul(w.sin(add(mul(az, 7), 0.6)), 0.018), mul(w.sin(mul(az, 17)), 0.008));
@@ -130,15 +144,19 @@ function surface(K, ob, opt, list) {
     const green = mix(ss(hz, 0.28, 0.4), mix(dusk, K.hex('#3FA082'), K.hex('#2F6FC0')), mix(dusk, K.hex('#8FD067'), K.hex('#6FB4E8')));
     c = mix(mul(ss(sub(blades, hz), -0.02, 0.02), inside), c, green);
   }
+  if (opt.painted) { // no mirrored copy yet: a painted moon, so the pond is never empty under it
+    const to = v('SUBTRACT', mp, P), dir = w.xyz(...r), b = v('DOT_PRODUCT', to, dir), c2 = v('DOT_PRODUCT', to, to), dd = m('SQRT', m('MAXIMUM', sub(c2, mul(b, b)), 0)), front = m('GREATER_THAN', b, 0), hz = mul(b, r[2]);
+    const body = mix(ss(hz, 0.6, 1.5), K.hex('#F2A9A0'), K.hex('#FFE9BC')); c = mix(mul(ss(dd, 2.97, 3.02, 1, 0), front), c, K.hex('#7A4A78')); c = mix(mul(ss(dd, 2.9, 2.95, 1, 0), front), c, mix(dusk, body, K.hex('#DCE6FF')));
+  }
   // looking down you see a little of the water itself
   c = mix(ss(iz, 0.25, 0.95, 0, 0.5), c, mix(dusk, K.hex('#54B6D6'), K.hex('#3F78E0')));
   const e = w.n('ShaderNodeEmission'); w.put(e.inputs.get('Color'), c); const out = w.n('ShaderNodeOutputMaterial'); nt.links.new(e.outputs[0], out.inputs.get('Surface')); ob.data.materials.append(m0); return m0;
 }
 
-function strokes(K, ob, opt, list) {
+function strokes(K, ob, opt) {
   const m0 = K.D.materials.new('waterb_strokes'); m0.use_nodes = true; m0.surface_render_method = 'BLENDED'; const nt = m0.node_tree; nt.nodes.clear(); const w = W(K, nt), { m, v, ss, mul, add, sub, mix, max } = w;
   const geo = w.n('ShaderNodeNewGeometry'), P = geo.outputs.get('Position'), [x, y] = w.sep(P), t = attr(w, 'wb_t', 'Fac'), mp = attr(w, 'wb_m', 'Vector'), dusk = K.globalNode(nt, 'dusk'), dist = w.n('ShaderNodeCameraData').outputs.get('View Distance');
-  const rf = ringField(K, w, P, t, mp, list); let light = rf.light, dark = mul(rf.dark, 0.5);
+  const rf = ringField(K, w, P, t, mp, opt); let light = rf.light, dark = mul(rf.dark, 0.5);
   // lens-shaped dashes on a brick grid; each one opens, slides and closes in its own time
   const dashes = (cw, ch, seed, dens, speed) => { const row = m('FLOOR', m('DIVIDE', y, ch)), sx = add(m('DIVIDE', x, cw), mul(row, 0.37), mul(t, speed)), col = m('FLOOR', sx), wn = w.n('ShaderNodeTexWhiteNoise', { noise_dimensions: '3D' }); w.put(wn.inputs.get('Vector'), w.xyz(col, row, seed));
     const q = w.n('ShaderNodeSeparateColor'); w.put(q.inputs[0], wn.outputs.get('Color')); const [a, b, c] = [0, 1, 2].map(i => q.outputs[i]); const life = m('MAXIMUM', w.sin(add(mul(a, 6.283), mul(t, add(1.1, mul(b, 0.9))))), 0);
@@ -161,12 +179,12 @@ function strokes(K, ob, opt, list) {
 // A cel material whose light is worked out from the real object's normal, so the copy is lit like the thing it mirrors.
 function mirrorMat(K, src) {
   const key = 'wbm_' + src.name, had = K.D.materials.get(key); if (had) return had; const mt = src.copy(); mt.name = key; if (!mt.node_tree) return mt; const nt = mt.node_tree, w = W(K, nt), { m, v, mul, add, mix } = w;
-  const N = attr(w, 'wb_n', 'Vector'), relink = (from, to) => { for (const l of Array.from(nt.links)) if (l.from_socket.node.name === from.node.name && l.from_socket.identifier === from.identifier) { const s = l.to_socket; nt.links.remove(l); nt.links.new(to, s); } };
+  const N = attr(w, 'wb_n', 'Vector'), swap = (a, b) => relink(nt, a, b);
   for (const nd of Array.from(nt.nodes)) {
-    if (nd.type === 'SHADERTORGB') { const key1 = m('MAXIMUM', v('DOT_PRODUCT', N, [-0.36, -0.8, 0.48]), 0), back = m('MAXIMUM', v('DOT_PRODUCT', N, [0.45, 0.62, 0.64]), 0), e = add(0.17, mul(key1, 0.5), mul(back, 0.5)); relink(nd.outputs.get('Color'), w.xyz(e, mul(e, 0.93), mul(e, 0.95))); }
+    if (nd.type === 'SHADERTORGB') { const key1 = m('MAXIMUM', v('DOT_PRODUCT', N, [-0.36, -0.8, 0.48]), 0), back = m('MAXIMUM', v('DOT_PRODUCT', N, [0.45, 0.62, 0.64]), 0), e = add(0.17, mul(key1, 0.5), mul(back, 0.5)); swap(nd.outputs.get('Color'), w.xyz(e, mul(e, 0.93), mul(e, 0.95))); }
     if (nd.type === 'LAYER_WEIGHT' && !nd.inputs.get('Normal').is_linked) w.put(nd.inputs.get('Normal'), v('MULTIPLY', N, [1, 1, -1]));
-    if (nd.type === 'TEX_COORD') { relink(nd.outputs.get('Object'), attr(w, 'wb_p', 'Vector')); relink(nd.outputs.get('Normal'), N); }
-    if (nd.type === 'NEW_GEOMETRY') { relink(nd.outputs.get('Position'), attr(w, 'wb_w', 'Vector')); relink(nd.outputs.get('Normal'), N); }
+    if (nd.type === 'TEX_COORD') { swap(nd.outputs.get('Generated'), attr(w, 'wb_g', 'Vector')); swap(nd.outputs.get('Object'), attr(w, 'wb_p', 'Vector')); swap(nd.outputs.get('Normal'), N); }
+    if (nd.type === 'NEW_GEOMETRY') { swap(nd.outputs.get('Position'), attr(w, 'wb_w', 'Vector')); swap(nd.outputs.get('Normal'), N); }
   }
   // seen in water: a touch cooler and softer
   const em = Array.from(nt.nodes).find(q => q.type === 'EMISSION'); if (em) { const s = em.inputs.get('Color'), l = s.is_linked ? s.links[0] : null; let c = l ? l.from_socket : Array.from(s.default_value); if (l) nt.links.remove(l); const dusk = K.globalNode(nt, 'dusk'); c = mix(1, c, [0.93, 0.86, 1, 1], 'MULTIPLY'); w.put(s, mix(0.16, c, mix(dusk, K.hex('#F08FB4'), K.hex('#5F8CF0')))); }
@@ -180,6 +198,7 @@ export function mirror(K, what) {
   else { K.bpy.context.view_layer.update(); obs = Array.from(K.scene().objects).filter(drawn).filter(o => { let lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (const c of o.bound_box) { const q = o.matrix_world.matmul(K.Vector(Array.from(c))).toArray(); q.forEach((e, i) => { lo[i] = Math.min(lo[i], e); hi[i] = Math.max(hi[i], e); }); } return hi[2] > 0.15 && hi[1] > 3 && lo[1] < 30 && lo[0] < 12 && hi[0] > -12 && Math.max(...hi.map((h, i) => h - lo[i])) < 16; }); }
   const moon = obs.map(o => { let p = o; while (p.parent) p = p.parent; return p; }).find(p => /^moon/i.test(p.name)) || findMoon(K);
   for (const n of ['waterb_top', 'waterb_lines']) { const o = D.objects.get(n); if (moon && o) { o.modifiers.clear(); infoNodes(K, o, moon); } }
+  if (moon && PAINT.get('now')) PAINT.get('now')(false);
   const old = D.objects.get('waterb_mirror'); if (old) D.objects.remove(old); if (!obs.length) return null;
   const g = D.node_groups.new('waterb_mirror', 'GeometryNodeTree'); g.is_modifier = true; g.interface.new_socket({ name: 'Geometry', in_out: 'OUTPUT', socket_type: 'NodeSocketGeometry' });
   const w = W(K, g), { m, v, mul, add, sub } = w, join = w.n('GeometryNodeJoinGeometry'), pos = () => w.n('GeometryNodeInputPosition').outputs[0];
@@ -187,7 +206,8 @@ export function mirror(K, what) {
   const mats = new Map();
   for (const o of obs) { const oi = w.n('GeometryNodeObjectInfo', { transform_space: 'RELATIVE' }); oi.inputs.get('Object').default_value = o; const im = w.n('FunctionNodeInvertMatrix'), tp = w.n('FunctionNodeTransformPoint'); w.put(im.inputs[0], oi.outputs.get('Transform')); w.put(tp.inputs.get('Vector'), pos()); w.put(tp.inputs.get('Transform'), im.outputs[0]);
     let geo = oi.outputs.get('Geometry'); if (o.type === 'MESH' && o.data.vertices.length < 6000) { const sd = w.n('GeometryNodeSubdivideMesh'); w.put(sd.inputs.get('Mesh'), geo); sd.inputs.get('Level').default_value = Math.max(...o.dimensions.toArray()) > 1 ? 2 : 1; geo = sd.outputs[0]; }
-    geo = store(geo, 'wb_n', 'CORNER', w.n('GeometryNodeInputNormal').outputs[0]); g.links.new(store(geo, 'wb_p', 'POINT', tp.outputs[0]), join.inputs[0]);
+    geo = store(geo, 'wb_n', 'CORNER', w.n('GeometryNodeInputNormal').outputs[0]); geo = store(geo, 'wb_p', 'POINT', tp.outputs[0]);
+    if (o.type === 'MESH') { const lo = o.data.texspace_location.toArray(), sz = o.data.texspace_size.toArray(); geo = store(geo, 'wb_g', 'POINT', v('DIVIDE', v('SUBTRACT', tp.outputs[0], lo.map((a, i) => a - sz[i])), sz.map(a => 2 * a || 1))); } g.links.new(geo, join.inputs[0]);
     for (const s of o.material_slots) if (s.material) mats.set(s.material.name, s.material); }
   let geo = store(join.outputs[0], 'wb_w', 'POINT', pos());
   for (const mt of mats.values()) { const r = w.n('GeometryNodeReplaceMaterial'); w.put(r.inputs.get('Geometry'), geo); r.inputs.get('Old').default_value = mt; r.inputs.get('New').default_value = mirrorMat(K, mt); geo = r.outputs[0]; }
@@ -197,23 +217,33 @@ export function mirror(K, what) {
   const depth = v('LENGTH', v('SUBTRACT', w.xyz(px, py, mul(pz, -1)), ci.outputs.get('Location'))), st = w.n('GeometryNodeAttributeStatistic', { data_type: 'FLOAT', domain: 'POINT' }); w.put(st.inputs.get('Geometry'), geo); w.put(st.inputs.get('Attribute'), depth);
   const dn = m('DIVIDE', sub(depth, st.outputs.get('Min')), m('MAXIMUM', st.outputs.get('Range'), 0.01)), sp = w.n('GeometryNodeSetPosition'); w.put(sp.inputs.get('Geometry'), geo); w.put(sp.inputs.get('Position'), w.xyz(nx, ny, sub(0.06, mul(dn, 0.05))));
   const fl = w.n('GeometryNodeFlipFaces'); w.put(fl.inputs[0], sp.outputs[0]); const out = w.n('NodeGroupOutput'); w.put(out.inputs.get('Geometry'), fl.outputs[0]);
-  const ob = K.mesh('waterb_mirror', [[0, 0, -0.2]], [], null, D.objects.get('water_b')); ob.modifiers.new('mirror', 'NODES').node_group = g; ob.visible_shadow = false; return ob;
+  const ob = K.mesh('waterb_mirror', [[0, 0, -0.2]], [], null, D.objects.get('water_b')); ob.modifiers.new('mirror', 'NODES').node_group = g; ob.visible_shadow = false;
+  // values the originals carry as object properties (blush and friends) follow along by driver
+  for (const mt of mats.values()) for (const nd of Array.from(mt.node_tree ? mt.node_tree.nodes : [])) if (nd.type === 'ATTRIBUTE' && nd.attribute_type === 'OBJECT') { const k = nd.attribute_name, o = obs.find(q => Array.from(q.keys()).includes(k)); if (!o || Array.from(ob.keys()).includes(k) || typeof o[k] !== 'number') continue;
+    ob[k] = 0.503; const dr = ob.driver_add(`["${k}"]`).driver; dr.type = 'SCRIPTED'; const q = dr.variables.new(); q.name = 'q'; q.type = 'SINGLE_PROP'; q.targets[0].id = o; q.targets[0].data_path = `["${k}"]`; dr.expression = 'q'; }
+  return ob;
 }
+const PAINT = new Map();
 function findMoon(K) { return Array.from(K.scene().objects).find(o => !o.parent && /^moon/i.test(o.name)) || null; }
 
 export async function build(K, opts = {}) {
   const opt = { set: 'paddy', ...opts }, root = K.empty('water_b'), z = opt.z ?? (opt.set === 'hill' ? -25 : 0), [x0, y0, x1, y1] = opt.area || (opt.set === 'paddy' ? [-90, 2.6, 90, 90] : opt.set === 'hill' ? [-70, 20, 70, 160] : [-1, -1, 1, 1]);
-  const list = opt.rings === false ? [] : sources(K.story, opt.set), moon = opt.moon ? (opt.moon.root || opt.moon) : findMoon(K);
+  const moon = opt.moon ? (opt.moon.root || opt.moon) : findMoon(K);
   const quad = (name, dz) => { const o = K.mesh(name, [[x0, y0, z + dz], [x1, y0, z + dz], [x1, y1, z + dz], [x0, y1, z + dz]], [[0, 1, 2, 3]], null, root, false); infoNodes(K, o, moon); o.visible_shadow = false; return o; };
   const top = quad('waterb_top', 0), lines = quad('waterb_lines', 0.07);
-  const extra = [], paint = () => { for (const [o, f] of [[top, surface], [lines, strokes]]) { const m0 = o.data.materials[0]; o.data.materials.clear(); if (m0) K.D.materials.remove(m0); f(K, o, opt, [...list, ...extra]); } }; paint();
-  const api = { root, top, lines, mirror: what => mirror(K, what), ring: (frame, at, o = {}) => { extra.push([[at[0], at[1], 0], (frame - 1) / 24, o.life ?? 2.4, o.size ?? 0.7, 0, 99]); paint(); } };
+  const events = ringEvents(K, opt.set), rekey = () => events.length ? keySlots(K, [top, lines], events) : 0; root['rings_left_out'] = rekey();
+  const paint = painted => { for (const [o, f] of [[top, surface], [lines, strokes]]) { const m0 = o.data.materials[0]; o.data.materials.clear(); if (m0) K.D.materials.remove(m0); f(K, o, { ...opt, painted }); } }; paint(opt.set === 'paddy');
+  PAINT.set('now', paint);
+  const api = { root, top, lines, mirror: what => mirror(K, what), ring: (frame, at, strength = 0.1) => { events.push([at[0], at[1], (frame - 1) / 24, strength, false]); rekey(); } };
   if (!opt.demo) return api;
-  // preview: `tools/bk asset water_b --opts '{"demo":1}' --views front --lens 35 --z 0.35 --frame 60`
-  const D = K.D, fl = D.objects.get('floor'); if (fl) fl.hide_render = true; const show = K.empty('demo'); K.setGlobals({ dusk: opt.dusk ?? 0.1, glow: opt.dusk > 0.5 ? 0.8 : 0.35 });
-  await K.asset('sky', { set: 'paddy' }); const mo = await K.asset('moon', {}, { location: [0, 9, 1.7], rotation: [0, 75 * D2R, 0] });
-  if (mo.standin) { const e = [[-1.1, -2.75, 0.5], [1.1, -2.75, 0.5]]; for (const [i, p] of e.entries()) { const b = K.sphere('moon_eye' + i, 0.32, K.toon('ink'), mo.root); b.location = p; b.scale = [1, 0.4, 0.35]; } const b = K.sphere('moon_mouth', 0.2, K.toon('moonBlush'), mo.root); b.location = [0, -2.95, -0.6]; }
-  if (opt.rice) await K.asset('rice', { set: 'paddy' });
-  const bank = K.box('demo_bank', 60, 3.6, 0.9, K.toon('grass'), show, 0.2); bank.location = [0, 0.9, 0.05]; bank.parent = null; api.mirror([mo]);
-  const f = K.mesh('demo_frame', [[-3.2, 9, 1.4], [3.2, 9, 1.4]], [], null, show); return { ...api, root: show, keep: f };
+  // preview: `tools/bk asset water_b --opts '{"demo":1}' --views front --lens 35 --z 0.1 --frame 60`; the real field, seen like s03
+  const D = K.D, fl = D.objects.get('floor'), st = D.objects.get('sun'), show = K.empty('demo'), say = (what, e) => K.problems.push(`water_b ${what}: ${String(e && e.message || e).slice(0, 160)} ${String(e && e.stack || '').slice(0, 400)}`);
+  if (fl) fl.hide_render = true; if (st) D.objects.remove(st); K.setGlobals({ dusk: opt.dusk ?? 0.1, glow: (opt.dusk ?? 0) > 0.5 ? 0.8 : 0.35 });
+  for (const n of [top, lines]) D.objects.remove(n); D.objects.remove(root); let mine = null; // the set brings its own copy of this water
+  const K2 = { ...K, asset: async (n, o, tf) => { if (n !== 'water') return K.asset(n, o, tf); try { mine = await build(K, { ...o, demo: undefined, painted: opt.painted }); return mine; } catch (e) { say('build', e); return { root: K.empty('water_lost'), standin: true }; } } };
+  try { await (await import('./paddy_set.js')).build(K2, {}); } catch (e) { say('set', e); }
+  const mo = await K.asset(opt.moon_b ? 'moon_b' : 'moon', { bubble: true }, { location: [0, 9, 1.7], rotation: [0, 75 * D2R, 0] });
+  if (mo.face) mo.face(1, { lidL: 1, lidR: 1, mouth: 0.15, smile: 0.2, puff: 0.3, brow: 0, blush: 0.8 }); if (opt.gone) K.key(mo.root, 'location', [[540, [0, 9, 1.7]], [555, [0, 9, 7.5]]]);
+  if (mine && !opt.painted) try { mine.mirror([mo]); } catch (e) { say('mirror', e); }
+  K.mesh('demo_frame', [[-4.06, 9, 1.9], [4.06, 9, 1.9]], [], null, show); return { root: show };
 }

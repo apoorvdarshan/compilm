@@ -32,9 +32,11 @@ export async function build(K) {
   const cl = [-1.62, -2.32, -0.92], cn = Math.hypot(...cl), CL = cl.map(v => v / cn * 3.03), NL = cl.map(v => v / cn);
   const toWorld = (p, f) => { const a = TILT + rock(f), c = Math.cos(a), s = Math.sin(a); return [M[0] + p[0] * c + p[2] * s, M[1] + nudge(f) + p[1], M[2] + 0.05 * breath(f) - p[0] * s + p[2] * c]; };
   // The jelly: two Warp modifiers on every piece of the moon (body, blush, lids move together), one sharp, one broad and late.
-  const warp = (name, rad, amt) => { const a = K.empty(name + '_from', moon.root), b = K.empty(name + '_to', moon.root); a.location = CL; b.location = CL;
+  const warp = (name, rad, amt, CL_ = CL, NL_ = NL) => { const CL = CL_, NL = NL_; const a = K.empty(name + '_from', moon.root), b = K.empty(name + '_to', moon.root); a.location = CL; b.location = CL;
     K.key(b, 'location', frames.map(f => [f, CL.map((v, i) => v - NL[i] * amt(f))]), 'LINEAR'); return { name, rad, a, b }; };
-  const warps = [warp('dent', 1.45, dent), warp('sag', 3.1, wide)];
+  // a third one squeezes the flesh out at the rim of the moon, so the wobble also shows in the silhouette
+  const bl = [-0.79, -0.21, -0.57], bn = Math.hypot(...bl), BN = bl.map(v => v / bn), BL = BN.map(v => v * 3);
+  const warps = [warp('dent', 1.45, dent), warp('sag', 3.1, wide), warp('bulge', 2.0, f => -0.5 * dent(f - 1), BL, BN)];
   bpyUpdate(K);
   const pieces = []; const walk = o => { for (const c of o.children) { if (['MESH', 'CURVE'].includes(c.type)) pieces.push(c); walk(c); } }; walk(moon.root);
   for (const ob of pieces) { const s = ob.matrix_world.to_scale(), k = (Math.abs(s.x) + Math.abs(s.y) + Math.abs(s.z)) / 3 || 1; if (/halo|glow/i.test(ob.name)) continue;
@@ -42,6 +44,16 @@ export async function build(K) {
     for (const w of warps) { const m = ob.modifiers.new('s05_' + w.name, 'WARP'); m.object_from = w.a; m.object_to = w.b; m.falloff_type = 'SMOOTH'; m.falloff_radius = w.rad / k; m.strength = 1;
       if (slot >= 0) ob.modifiers.move(ob.modifiers.length - 1, slot++); } }
   for (const f of frames) if ((f - F0) % 2 === 0) { const d = dent(f), w = f < CUT && gap(f) < 0 ? clamp(d) : 0; call(moon, 'face', f, { lidL: 1, lidR: 1, mouth: clamp(0.1 + 0.34 * fill(f) + 0.45 * w + 0.12 * Math.max(0, -d), 0, 0.9), smile: 0.15 - 0.5 * w, puff: 0.15, brow: -0.25 * w, blush: 0.8 }); }
+
+  // the drawn part of the dent: a soft shadow and an ink crescent that hug the pushed-in skin
+  if (moon.body) { const qn = Vector(NL).to_track_quat('Z', 'Y').to_euler(), hug = (ob, lift, k) => { ob.location = CL.map((v, i) => v + NL[i] * 1.6); ob.rotation_euler = qn; const s = ob.modifiers.new('hug', 'SHRINKWRAP'); s.target = moon.body; s.wrap_method = 'PROJECT'; s.wrap_mode = 'ABOVE_SURFACE'; s.use_project_x = false; s.use_project_y = false; s.use_project_z = true; s.use_negative_direction = true; s.use_positive_direction = false; s.offset = lift;
+      K.key(ob, 'scale', frames.map(f => { const a = Math.max(0.001, clamp(dent(f) * 0.95) ** 0.6 * k); return [f, [a, a, 1]]; }), 'LINEAR'); ob.visible_shadow = false; };
+    const S = 40, disc = [[0, 0, 0]], df = []; for (let q = 1; q <= 6; q++) for (let j = 0; j < S; j++) { const a = 2 * Math.PI * j / S; disc.push([q / 6 * Math.cos(a), q / 6 * Math.sin(a), 0]); }
+    for (let j = 0; j < S; j++) { const k = (j + 1) % S; df.push([0, 1 + j, 1 + k]); for (let q = 0; q < 5; q++) df.push([1 + q * S + j, 1 + (q + 1) * S + j, 1 + (q + 1) * S + k, 1 + q * S + k]); }
+    hug(K.mesh('s05_dimple', disc, df, K.glowMat('#F39A84', 1, 's05_dimple'), moon.root), 0.024, 0.62);
+    hug(K.mesh('s05_dimple2', disc, df, K.glowMat('#DE7A7C', 1, 's05_dimple2'), moon.root), 0.032, 0.34);
+    for (const [i, a0, span] of [[0, 0.2, 2.6], [1, 3.6, 1.7]]) { const v = [], q = []; for (let j = 0; j <= 30; j++) { const u = j / 30, a = a0 + span * u, w = 0.075 * Math.sin(Math.PI * u) ** 0.7 + 0.004; for (const d of [-w, w]) v.push([(1 + d) * Math.cos(a), (1 + d) * Math.sin(a), 0]); if (j) q.push([2 * j - 2, 2 * j - 1, 2 * j + 1, 2 * j]); }
+      hug(K.mesh('s05_crease' + i, v, q, K.glowMat('#8A4470', 1, 's05_crease'), moon.root), 0.04, 0.78); } }
 
   // ---- girl, first pass alone so her hands can be sampled cheaply ------------------------------------------------------
   const girl = await K.asset('girl');

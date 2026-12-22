@@ -1,7 +1,7 @@
 // s04, frames 205-240: the frog on top of the sleeping moon. It stares. One slow blink. Croak.
 export async function build(K) {
   const { fr, CUES, SHOTS } = K.story, [A, B] = SHOTS.s04, a = A - 6, b = B + 6, S = K.scene();
-  K.setGlobals({ dusk: 0.12, glow: 0.35 });
+  K.setGlobals({ dusk: 0.25, glow: 0.35 });
   // the moon first and alone, so its top can be measured by ray at every breath
   const moon = await K.asset('moon', {}, { location: [0, 9, 1.7], rotation: [0, 75 * Math.PI / 180, 0] });
   if (!moon.standin) { try { moon.face(a, { lidL: 1, lidR: 1, mouth: 0.15, smile: 0.1, puff: 0.3, brow: 0, blush: 0.6 }); } catch (e) { K.problems.push('s04 face: ' + e.message); } }
@@ -22,7 +22,7 @@ export async function build(K) {
   await K.asset('distance', { set: 'paddy' }, {});
   // drifting seed fluff, always moving
   const h = i => { const x = Math.sin(i * 127.1 + 3.7) * 43758.5453; return x - Math.floor(x); }, fluff = K.glowMat('#FFF1C9', 1.2, 's04_fluff');
-  for (let i = 0; i < 14; i++) { const x = (h(i + 40) - 0.5) * 1.3, y = 8 + 1.6 * h(i), z = z0 + 1.1 * h(i + 80), o = K.sphere('s04_f' + i, 0.003 + 0.004 * h(i + 20), fluff, null, 10, 6), rows = [];
+  for (let i = 0; i < 9; i++) { const x = (h(i + 40) - 0.5) * 1.3, y = 8 + 1.6 * h(i), z = z0 + 1.1 * h(i + 80), o = K.sphere('s04_f' + i, 0.0025 + 0.002 * h(i + 20), fluff, null, 10, 6), rows = [];
     for (let f = a; f <= b; f += 8) { const t = (f - A) / 24; rows.push([f, [x + 0.22 * t + 0.04 * Math.sin(t * 3 + i), y, z + 0.1 * t + 0.03 * Math.sin(t * 4 + i * 2)]]); } K.key(o, 'location', rows); }
   // a red dragonfly parks on its eye; the frog could not care less; the croak fires it off
   const bl = fr(CUES.frog_blink), c = fr(CUES.croak), zAt = f => { const k = tops.findIndex(r => r[0] >= f), q = tops[k < 0 ? tops.length - 1 : k], w = tops[Math.max(k - 1, 0)] || q; return q[0] === w[0] ? q[1] : w[1] + (q[1] - w[1]) * (f - w[0]) / (q[0] - w[0]); };
@@ -31,7 +31,7 @@ export async function build(K) {
   const rot = (f, x, y, z) => [f, [x, y, z]]; K.key(fly.root, 'rotation_euler', [rot(a, 0.5, 0.1, 3.5), rot(A + 6, 0.6, -0.1, 3.6), rot(A + 10, 0.55, 0.35, 5.7), rot(A + 12, 0.5, 0.42, 5.8), rot(c - 1, 0.5, 0.36, 5.75), rot(c + 3, 0.9, -1.6, 4.4), rot(c + 7, 0.4, -5.4, 3.6), rot(b, 0.6, -6.1, 3.5)]);
   for (let f = a, i = 0; f <= b; f += (f >= A + 12 && f < c - 1) ? 5 : 1, i++) fly.flap(f, (f >= A + 12 && f < c - 1) ? (i % 2 ? 0.1 : 0.42) : [0.75, 0.1, -0.35, 0.2][i % 4]);
   // low, level, patient: a quick settle in, then a creep, then a kick back when the sac pops out
-  const T = z => [0, 8.55, z0 + z]; K.cameraMove([[a, [0.12, 5.55, z0 + 0.1], T(0.42), 50], [A + 11, [0.05, 6.2, z0 + 0.07], T(0.39), 50], [c - 1, [0.0, 6.48, z0 + 0.06], T(0.38), 50], [c + 3, [0.0, 6.28, z0 + 0.06], T(0.375), 50], [b, [0.0, 6.36, z0 + 0.06], T(0.38), 50]]);
+  const T = z => [0, 8.55, z0 + z]; K.cameraMove([[a, [0.12, 5.1, z0 + 0.1], T(0.42), 50], [A + 11, [0.05, 5.8, z0 + 0.07], T(0.39), 50], [c - 1, [0.0, 6.08, z0 + 0.06], T(0.37), 50], [c + 3, [0.0, 5.86, z0 + 0.06], T(0.365), 50], [b, [0.0, 5.96, z0 + 0.06], T(0.37), 50]]);
   S.frame_set(A);
 }
 

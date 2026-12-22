@@ -65,10 +65,10 @@ const petalHi = K => K.toon(['#FFFFFF', '#8888CC'], { name: 'tree_petal_hi', sof
 // Puff: a ball of rounded bumps with a flat-ish belly, chunky leaves laid over it like shingles. Radius 1.
 function puff(K, name, o) {
   return cached(K, name, () => {
-    const R = rng(o.seed), B = new Build(), seg = o.seg || 44, rings = o.rings || 24, nb = o.bumps || 24, h = o.h ?? 0.2, w = 2.35 / Math.sqrt(nb), belly = o.belly ?? 0.62, flat = o.flat ?? 1;
+    const R = rng(o.seed), B = new Build(), seg = o.seg || 44, rings = o.rings || 24, nb = o.bumps || 24, h = o.h ?? 0.28, w = 2.35 / Math.sqrt(nb), belly = o.belly ?? 0.62, flat = o.flat ?? 1;
     const cs = Array.from({ length: nb }, (_, i) => { const c = fib(nb, i); return { d: unit([c[0] + (R() - 0.5) * 0.34, c[1] + (R() - 0.5) * 0.34, c[2] + (R() - 0.5) * 0.34]), s: 0.85 + R() * 0.3 }; });
     const surf = d => { let best = -1, c = null; for (const b of cs) { const a = Math.acos(clamp(dot(d, b.d), -1, 1)) / (w * b.s), q = a < 1 ? Math.sqrt(1 - a * a) * b.s : 0; if (q > best) { best = q; c = b; } }
-      const r = 1 - h + h * best, k = d[2] < 0 ? belly : 1; const p = [d[0] * r, d[1] * r, d[2] * r * k * flat]; const nn = unit(add(mul(d, r), c.d, -0.55)); return { p, n: unit([lerp(d[0], nn[0], 0.62), lerp(d[1], nn[1], 0.62), lerp(d[2], nn[2], 0.62) / Math.max(0.5, flat)]) }; };
+      const r = 1 - h + h * best, k = d[2] < 0 ? belly : 1; const p = [d[0] * r, d[1] * r, d[2] * r * k * flat]; const nn = unit(add(mul(d, r), c.d, -0.55)); return { p, n: unit([lerp(d[0], nn[0], 0.8), lerp(d[1], nn[1], 0.8), lerp(d[2], nn[2], 0.8) / Math.max(0.5, flat)]) }; };
     const top = surf([0, 0, 1]), ids = [[B.vert(top.p, top.n)]];
     for (let i = 1; i < rings; i++) { const row = []; for (let j = 0; j < seg; j++) { const a = Math.PI * i / rings, b = TAU * j / seg, s = surf([Math.sin(a) * Math.cos(b), Math.sin(a) * Math.sin(b), Math.cos(a)]); row.push(B.vert(s.p, s.n)); } ids.push(row); }
     const bot = surf([0, 0, -1]); ids.push([B.vert(bot.p, bot.n)]);
@@ -79,7 +79,7 @@ function puff(K, name, o) {
       let t = add([(R() - 0.5) * 1.1, (R() - 0.5) * 1.1, o.up ? 0.9 : -0.8], mul(d, 0.2)); t = unit(add(t, d, -dot(t, d))); const lift = o.lift ?? 0.4, T = unit(add(mul(t, Math.cos(lift)), d, Math.sin(lift))), S = unit(cross(T, d)), l = len * (0.75 + R() * 0.5);
       if (o.style === 'blossom') blossom(B, add(s.p, d, 0.035), d, l * 0.62, R() * TAU, 1, 3, s.n);
       else if (o.style === 'needle') { const n = 5; for (let q = 0; q < n; q++) { const a = (q / (n - 1) - 0.5) * 1.9, dir = unit(add(mul(T, Math.cos(a)), S, Math.sin(a))); leaf(B, add(s.p, d, -0.01), dir, unit(cross(dir, d)), d, l, l * wid, q % 2 ? 0 : 1, 3, s.n); } }
-      else leaf(B, add(s.p, d, 0.004), T, S, d, l, l * wid, R() < 0.45 ? 1 : 0, 3, s.n); }
+      else { const lite = R() < 0.5 ? 1 : 0; for (const [a, k] of [[-0.75, 0.8], [0.75, 0.8], [0, 1.08]]) { const dir = unit(add(mul(T, Math.cos(a)), S, Math.sin(a))); leaf(B, add(add(s.p, d, 0.004 + k * 0.012), dir, l * 0.1), dir, unit(cross(dir, d)), d, l * k, l * k * wid, lite, 3, s.n); } } }
     return B.done(K, name, o.mats);
   });
 }
@@ -120,7 +120,14 @@ function sway(K, ob, phase, amp, shift) {
   K.key(ob, 'delta_rotation_euler', rot); K.key(ob, 'delta_location', loc); return ob;
 }
 
+// Preview only: every kind side by side ({kind:'lineup', set:'tall'|'small'}).
+function lineup(K, o) {
+  const root = K.empty('tree_lineup'), rows = o.set === 'small' ? [['hydrangea', 0, -2.6], ['reeds', 0, -1.2], ['sunflower', 0, 0, { count: 3 }], ['reeds', 1, 1.2], ['bush', 0, 2.5, { flowers: true }]] : [['pine', 0, -8.6], ['cherry', 0, -2.9], ['round', 0, 3.2], ['pine', 1, 7.6], ['round', 1, 10.8]];
+  for (const [kind, variant, x, more] of rows) { const r = build(K, { kind, variant, ...more }); r.root.parent = root; r.root.location = [x, 0, 0]; } return { root };
+}
+
 export function build(K, opts = {}) {
+  if (opts.kind === 'lineup') return lineup(K, opts);
   const kind = opts.kind || 'round', variant = opts.variant ?? 0, seed = opts.seed ?? 1, detail = opts.detail ?? 1, wind = opts.sway ?? 1, R = rng(seed * 131 + variant * 17 + kind.length * 7), ink = inkMat(K), tag = `tree_${kind}_${variant}_${seed}_${detail}`;
   const root = K.empty(tag), bend = K.empty(tag + '_bend', root); sway(K, bend, Math.floor(R() * 8), 0.012 * wind, 0);
   const rnd = (a, b) => a + (b - a) * R();
@@ -132,7 +139,7 @@ export function build(K, opts = {}) {
     put(me, [x, y, z], { rot: [rnd(-0.12, 0.12), rnd(-0.12, 0.12), rnd(0, TAU)], scale: [r, r, r * (o.sz ?? 0.88)], color: [clamp(t), R(), 0, 1], amp: o.amp ?? 0.05, shift: (o.shift ?? 0.05) * (0.4 + z / 6) }); }); };
   const trunkMesh = (name, limbs, mat) => cached(K, name, () => { const B = new Build(); limbs.forEach((L, i) => limb(B, spline(L), low ? 8 : 12, 0, 0.022, 1, { flare: i === 0 })); return B.done(K, name, [mat, ink]); });
   const bark = K.toon(['#C98560', '#80486A'], { name: 'tree_bark', rim: 0.3, at: 0.25 }), barkDark = K.toon(['#A8627A', '#5E3A6C'], { name: 'tree_bark_dark', rim: 0.3, at: 0.25 }), stalk = K.toon(['#8FD257', '#2F9470'], { name: 'tree_stalk', rim: 0.2, at: 0.22 });
-  const LEAFY = { name: 'leafy', bumps: 24, h: 0.2, leaves: 84, len: 0.3, wid: 0.56, ink: 0.026 };
+  const LEAFY = { name: 'leafy', bumps: 20, h: 0.3, leaves: 44, len: 0.27, wid: 0.58, ink: 0.026 };
   let height = 1;
 
   if (kind === 'round') {
@@ -142,18 +149,18 @@ export function build(K, opts = {}) {
       const L = []; [[2.5, 1.0, 5, 0.2], [3.7, 1.25, 6, 0.4], [5.0, 1.05, 5, 0.62], [6.2, 0.7, 4, 0.8]].forEach(([z, rr, n, t], q) => { for (let i = 0; i < n; i++) { const a = TAU * (i + q * 0.5) / n + rnd(-0.2, 0.2); L.push([Math.cos(a) * rr, Math.sin(a) * rr, z + rnd(-0.25, 0.25), rnd(0.95, 1.2) * (q === 3 ? 0.85 : 1), t + rnd(-0.12, 0.12)]); } }); L.push([0, 0, 7.4, 1.0, 1], [0, 0, 4.5, 1.5, 0.3]); crown('garden', LEAFY, L);
     } else { const s = variant === 2 ? 0.48 : 1;
       put(trunkMesh(tag + '_t', [[[0, 0, -0.1, 0.62], [0.06, 0, 0.7, 0.4], [-0.1, 0, 1.8, 0.33], [0.05, 0, 3.2, 0.24], [0.1, 0, 4.6, 0.12]], [[-0.08, 0, 1.75, 0.22], [-0.8, -0.15, 2.7, 0.17], [-1.7, -0.3, 3.4, 0.1]], [[0, 0, 2.1, 0.2], [0.8, -0.2, 2.9, 0.15], [1.8, -0.2, 3.7, 0.08]], [[0, 0, 2.3, 0.16], [0.2, 0.7, 3.2, 0.12], [0.3, 1.5, 3.9, 0.08]]].map(l => l.map(p => p.map(v => v * s))), bark), [0, 0, 0], { amp: 0 });
-      const L = [[0, 0, 4.4, 1.9, 0.25], [0.1, 0, 6.0, 1.25, 1]]; for (let i = 0; i < 7; i++) { const a = TAU * i / 7 + rnd(-0.18, 0.18); L.push([Math.cos(a) * 2.25, Math.sin(a) * 2.0, 3.65 + rnd(-0.3, 0.35), rnd(1.05, 1.35), rnd(0.1, 0.45)]); }
-      for (let i = 0; i < 5; i++) { const a = TAU * (i + 0.4) / 5 + rnd(-0.2, 0.2); L.push([Math.cos(a) * 1.45, Math.sin(a) * 1.35, 5.0 + rnd(-0.2, 0.25), rnd(1.05, 1.3), rnd(0.55, 0.9)]); }
+      const L = [[0, 0.1, 4.75, 1.75, 0.2], [0.35, 0, 6.15, 1.2, 1]]; for (let i = 0; i < 8; i++) { const a = TAU * i / 8 + rnd(-0.16, 0.16), big = i % 2; L.push([Math.cos(a) * (big ? 2.1 : 2.65), Math.sin(a) * (big ? 1.9 : 2.2), (big ? 4.35 : 3.75) + rnd(-0.2, 0.25), big ? rnd(1.15, 1.4) : rnd(0.78, 0.98), rnd(0.12, 0.45)]); }
+      for (let i = 0; i < 5; i++) { const a = TAU * (i + 0.4) / 5 + rnd(-0.2, 0.2); L.push([Math.cos(a) * 1.5, Math.sin(a) * 1.4, 5.25 + rnd(-0.25, 0.3), rnd(0.9, 1.25), rnd(0.55, 0.9)]); }
       crown(variant === 2 ? 'garden' : 'round', LEAFY, L.map(p => [p[0] * s, p[1] * s, p[2] * s, p[3] * s, p[4]])); }
   } else if (kind === 'cherry') {
     height = 5;
     put(trunkMesh(tag + '_t', [[[0, 0, -0.1, 0.48], [0.1, 0, 0.5, 0.3], [-0.12, 0, 1.3, 0.25], [0.15, 0, 2.2, 0.18], [0.3, 0, 3.4, 0.08]], [[-0.1, 0, 1.2, 0.18], [-0.8, -0.15, 1.9, 0.14], [-1.5, -0.1, 2.7, 0.09], [-2.1, 0, 3.1, 0.05]], [[0.1, 0, 1.9, 0.15], [0.9, -0.2, 2.5, 0.12], [1.9, -0.25, 3.0, 0.05]], [[0, 0, 1.7, 0.13], [0.1, 0.7, 2.4, 0.1], [0, 1.4, 3, 0.05]]], barkDark), [0, 0, 0], { amp: 0 });
     const L = [[0.1, 0, 3.45, 1.45, 0.35], [0.15, 0, 4.25, 0.95, 1]]; for (let i = 0; i < 9; i++) { const a = TAU * i / 9 + rnd(-0.15, 0.15), far = i % 2 ? 2.35 : 1.95; L.push([Math.cos(a) * far, Math.sin(a) * far * 0.85, 2.95 + rnd(-0.3, 0.25), rnd(0.72, 0.98), rnd(0.1, 0.5)]); } for (let i = 0; i < 5; i++) { const a = TAU * (i + 0.3) / 5; L.push([Math.cos(a) * 1.2, Math.sin(a) * 1.1, 3.75 + rnd(-0.15, 0.2), rnd(0.8, 1.0), rnd(0.6, 0.95)]); }
-    crown('cherry', { name: 'bloom', style: 'blossom', bumps: 30, h: 0.2, leaves: 80, len: 0.24, ink: 0.026 }, L);
+    crown('cherry', { name: 'bloom', style: 'blossom', bumps: 24, h: 0.3, leaves: 80, len: 0.24, ink: 0.026 }, L);
     const n = opts.petals ?? 10, pm = cached(K, 'tree_petal_one', () => { const B = new Build(); leaf(B, [0, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1], 0.12, 0.09, 0, undefined, [0, 0, 1]); return B.done(K, 'tree_petal_one', [K.toon(['#FFD3E4', '#E79BD6'], { name: 'tree_petal_fall', rim: 0, glow: 0.15 })]); });
     for (let i = 0; i < n; i++) { const ob = K.link(K.D.objects.new(`${tag}_petal${i}`, pm), root), T = Math.round(rnd(110, 190)), loc = [], rot = []; let f = 1 - Math.round(rnd(0, T)); while (f < 1210) { const x = rnd(-2.2, 1.6), y = rnd(-2, 1.4); for (let q = 0; q <= 6; q++) { const u = q / 6; loc.push([f + Math.round(u * (T - 1)), [x + u * 1.5 + Math.sin(u * 9 + i) * 0.28, y + Math.cos(u * 7 + i) * 0.2, 2.8 * (1 - u) + 0.03]]); rot.push([f + Math.round(u * (T - 1)), [Math.sin(u * 11 + i) * 0.9, u * 7, u * 4]]); } f += T; } K.key(ob, 'location', loc, 'LINEAR'); K.key(ob, 'rotation_euler', rot, 'LINEAR'); }
   } else if (kind === 'pine') {
-    const PAD = { name: 'pad', style: 'needle', bumps: 22, h: 0.2, leaves: 62, len: 0.3, wid: 0.2, lift: 0.75, up: true, flat: 0.62, belly: 0.35, ink: 0.024 };
+    const PAD = { name: 'pad', style: 'needle', bumps: 20, h: 0.26, leaves: 62, len: 0.3, wid: 0.2, lift: 0.75, up: true, flat: 0.62, belly: 0.35, ink: 0.024 };
     if (variant === 1) { height = 8; put(trunkMesh(tag + '_t', [[[0, 0, -0.1, 0.4], [0, 0, 0.7, 0.24], [0, 0, 3, 0.2], [0, 0, 7, 0.08]]], bark), [0, 0, 0], { amp: 0 });
       const L = []; [[1.5, 1.05, 6, 0.1], [2.6, 0.9, 6, 0.3], [3.7, 0.75, 5, 0.45], [4.8, 0.55, 5, 0.6], [5.8, 0.36, 4, 0.8]].forEach(([z, rr, n, t], q) => { for (let i = 0; i < n; i++) { const a = TAU * (i + q * 0.5) / n; L.push([Math.cos(a) * rr, Math.sin(a) * rr, z + rnd(-0.15, 0.15), 0.55 + rr * 0.48, t + rnd(-0.1, 0.15)]); } }); L.push([0, 0, 6.9, 0.62, 0.95], [0, 0, 7.6, 0.4, 1]); crown('pine', PAD, L, { sz: 1.35 });
     } else { height = variant === 2 ? 2.8 : 6; const s = variant === 2 ? 0.62 : 1, sx = variant === 2 ? 1.35 : 1, sz = variant === 2 ? 0.72 : 1, m = p => [p[0] * s * sx, p[1] * s, p[2] * s * sz];
@@ -163,7 +170,7 @@ export function build(K, opts = {}) {
       crown('pine', PAD, L.map(p => [...m([p[0] + rnd(-0.1, 0.1), p[1], p[2] + rnd(-0.08, 0.08)]), p[3] * s * (variant === 2 ? 1.1 : 1), p[4]])); }
   } else if (kind === 'bush') {
     height = 1; const L = variant === 1 ? [[-1.0, 0, 0.42, 0.52, 0.35], [-0.35, -0.08, 0.55, 0.6, 0.7], [0.35, 0.05, 0.5, 0.58, 0.5], [1.0, -0.03, 0.44, 0.52, 0.65], [0, 0.25, 0.4, 0.55, 0.2]] : [[-0.45, 0, 0.36, 0.46, 0.35], [0.42, -0.05, 0.38, 0.48, 0.5], [0, 0.12, 0.6, 0.55, 0.9], [0.05, -0.36, 0.28, 0.38, 0.6]];
-    crown('bush', { ...LEAFY, name: 'bushy', leaves: 64, len: 0.36, bumps: 18, ink: 0.032 }, L, { amp: 0.035, shift: 0.02 });
+    crown('bush', { ...LEAFY, name: 'bushy', leaves: 34, len: 0.33, bumps: 16, ink: 0.034 }, L, { amp: 0.035, shift: 0.02 });
     if (opts.flowers) { const B = new Build(); const me = cached(K, 'tree_bush_flower', () => { blossom(B, [0, 0, 0], [0, 0, 1], 0.075, 0, 0, 1, [0, 0, 1]); return B.done(K, 'tree_bush_flower', [petalHi(K), petalMat(K)]); }); const col = K.hex(opts.color || '#FF8FB4');
       for (let i = 0; i < 16; i++) { const c = L[i % L.length], d = unit([rnd(-1, 1), rnd(-1.2, 0.5), rnd(0.1, 1)]); put(me, [c[0] + d[0] * c[3] * 1.02, c[1] + d[1] * c[3] * 1.02, c[2] + d[2] * c[3] * 0.92], { rot: Array.from(K.Vector(d).to_track_quat('Z', 'Y').to_euler()), color: col, amp: 0.035, shift: 0.02 }); } }
   } else if (kind === 'hydrangea') {

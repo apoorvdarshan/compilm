@@ -1,15 +1,21 @@
 namespace mixer
 
-// Mixes every stem in ../../sound/stems into ../../out/mix.wav (24-bit, 48 kHz, 50.000 s).
-//   ./mix              music.wav is the score; if music_b.wav exists too, it goes into out/mix_b.wav
-//   ./mix music_b      the rival is the score of out/mix.wav
-//   ./mix test         writes test tones into ./tones and mixes those instead
+// Mixes the stems in ../../sound/stems into 24-bit, 48 kHz, 50.000 s files. Two versions, because the two
+// scores are in different keys and the moon hums along:
+//   ./mix          both versions
+//   ./mix a        out/mix_a.wav = music.wav   + moonvoice.wav   (D major)
+//   ./mix b        out/mix_b.wav = music_b.wav + moonvoice_b.wav (E major)
+//   ./mix test     writes test tones into ./tones and mixes those instead
 // Steps: level each stem, shot gains and moves (plan.blood), ducking, limiter to about -14 LUFS.
 
 const STEP: u64 = 48
 const TICKS: u64 = 50000
 
-fn names(score: str) -> Vec<str> { [score.clone(), "moonvoice", "scooter", "ambience", "foley"] }
+/// The five stems of a version. The score and the voice always change together: the wrong pair clashes.
+fn names(version: str) -> Vec<str> {
+    if version == "b" { return ["music_b", "moonvoice_b", "scooter", "ambience", "foley"] }
+    ["music", "moonvoice", "scooter", "ambience", "foley"]
+}
 
 /// One decimal, padded on the left to `width`.
 fn d1(x: f64, width: u64) -> str {
@@ -52,18 +58,18 @@ fn nothing() -> Stem { Stem { audio: Stereo { l: [], r: [] }, there: false } }
 fn load(dir: str, name: str, slot: u64) -> Stem needs { std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError } {
     let path = "$dir/$name.wav"
     if !std.sys.Fs.exists(path)? {
-        say("  ${pad(name, 10)} MISSING")?
+        say("  ${pad(name, 11)} MISSING")?
         return nothing()
     }
     let bytes = std.sys.Fs.read(path)?
     let got = try { decode(bytes)? } catch {
         BadWav { why } => {
-            say("  ${pad(name, 10)} SKIPPED: $why")?
+            say("  ${pad(name, 11)} SKIPPED: $why")?
             return nothing()
         }
     }
     if got.rate != RATE {
-        say("  ${pad(name, 10)} SKIPPED: ${got.rate} Hz, the contract says 48000")?
+        say("  ${pad(name, 11)} SKIPPED: ${got.rate} Hz, the contract says 48000")?
         return nothing()
     }
     let notes = ""
@@ -86,14 +92,14 @@ fn load(dir: str, name: str, slot: u64) -> Stem needs { std.sys.Fs, std.sys.Stdi
     }
     let level = lufs(hops(a, 1.0, []))
     if level < -119.0 {
-        say("  ${pad(name, 10)} SILENT$notes")?
+        say("  ${pad(name, 11)} SILENT$notes")?
         return nothing()
     }
     let trim = std.f64.clamp(LEVEL[slot] - level, 0.0 - MAX_TRIM, MAX_TRIM)
     if std.f64.abs(LEVEL[slot] - level) > MAX_TRIM { notes.push("  ! trim is at its limit") }
     let small = bass_loss(a)
     if small < -6.0 { notes.push("  ! mostly bass: a phone speaker loses ${d1(0.0 - small, 0)} dB of it") }
-    say("  ${pad(name, 10)} peak ${d1(db(top), 6)} dBFS  ${d1(level, 6)} LUFS  trim ${d1(trim, 5)} dB$notes")?
+    say("  ${pad(name, 11)} peak ${d1(db(top), 6)} dBFS  ${d1(level, 6)} LUFS  trim ${d1(trim, 5)} dB$notes")?
     Stem { audio: move a, there: true, trim }
 }
 
@@ -200,9 +206,9 @@ fn level_between(pow: [f64], gain: [f64], from: u64, to: u64, drive: f64) -> f64
 }
 
 /// The whole mix of one set of stems.
-fn mix(dir: str, score: str, out: str) -> bool needs { std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError } {
-    say("\n$out  (score: $score)")?
-    let who = names(score)
+fn mix(dir: str, version: str, out: str) -> bool needs { std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError } {
+    let who = names(version)
+    say("\n$out  (${who[0]} + ${who[1]})")?
     let stems: Vec<Stem> = []
     let found: u64 = 0
     for s in 0..N {
@@ -210,8 +216,9 @@ fn mix(dir: str, score: str, out: str) -> bool needs { std.sys.Fs, std.sys.Stdio
         if stems[s].there { found += 1 }
     }
     for f in std.sys.Fs.list(dir)? {
-        let known = f.name == "mix.wav" || f.name == "music.wav" || f.name == "music_b.wav"
-        for w in who { known = known || f.name == "$w.wav" }
+        let known = f.name == "mix.wav"
+        for w in names("a") { known = known || f.name == "$w.wav" }
+        for w in names("b") { known = known || f.name == "$w.wav" }
         if f.name.ends_with(".wav") && !known { say("  ${f.name} is not in the plan: left out")? }
     }
     if found == 0 {
@@ -334,25 +341,21 @@ fn mix(dir: str, score: str, out: str) -> bool needs { std.sys.Fs, std.sys.Stdio
 
 pub fn main() -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env } {
     let args = std.os.args()
-    let word = if args.len() > 0 { args[0].clone() } else { "music" }
+    let word = if args.len() > 0 { args[0].clone() } else { "both" }
     try {
         if word == "test" {
             write_tones("tones")?
-            return if mix("tones", "music", "tones/mix.wav")? { 0 } else { 1 }
+            return if mix("tones", "a", "tones/mix.wav")? { 0 } else { 1 }
         }
-        if word != "music" && word != "music_b" {
-            say("usage: ./mix [music | music_b | test]")?
+        if word != "both" && word != "a" && word != "b" {
+            say("usage: ./mix [a | b | test]")?
             return 2
         }
-        let dir = "../../sound/stems"
         std.sys.Fs.make_dir_all("../../out")?
-        let rival = if word == "music" { "music_b" } else { "music" }
-        let have = std.sys.Fs.exists("$dir/$word.wav")?
-        let other = std.sys.Fs.exists("$dir/$rival.wav")?
-        // the score that exists wins if the wanted one is not there yet
-        let score = if !have && other { rival.clone() } else { word.clone() }
-        let ok = mix(dir, score, "../../out/mix.wav")?
-        if have && other { let _ = mix(dir, rival, "../../out/mix_${if rival == "music" { "a" } else { "b" }}.wav")? }
+        let ok = true
+        for v in ["a", "b"] {
+            if word == "both" || word == v { ok = mix("../../sound/stems", v, "../../out/mix_$v.wav")? && ok }
+        }
         if ok { 0 } else { 1 }
     } catch {
         std.sys.IoError { .. } => {

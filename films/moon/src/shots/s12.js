@@ -20,13 +20,15 @@ export async function build(K) {
     const u = uAt(f), p = road(u), b = road(Math.max(0, u - 0.17)), bob = Math.abs(Math.sin((f - A) * 0.16));
     return { s: p.slice(0, 3), h: p[3], m: [b[0], b[1], b[2] + 3.1 + 0.9 * bob], r: [0.1 * Math.sin(f * 0.1), 0.5 + 0.1 * Math.sin(f * 0.16), 0.3], q: 1 - 0.1 * (1 - bob), lean: 0, v: (uAt(f + 1) - uAt(f)) * 43 * 24, c: bob < 0.15 ? 1 : 0 };
   };
-  const S = [], N = B - A + 1; for (let f = A; f <= B; f++) S.push(at(f));
+  // the sim cuts away at 889 and starts at 793: carry the end speeds on for the handles
+  const S = [], ext = (f, e, k) => { const p = at(e), q = at(e - k), n = (f - e) / k, go = (x, y) => x.map((v, i) => v + (v - y[i]) * n); return { ...p, s: go(p.s, q.s), m: go(p.m, q.m), r: go(p.r, q.r) }; };
+  for (let f = A; f <= B; f++) S.push(!D ? at(f) : f < F0 ? ext(f, F0, -3) : f > F1 ? ext(f, F1, 3) : at(f));
   const g = f => S[cl(Math.round(f), A, B) - A];
 
   // ---- rig: slope pitch on the outer empty, wheelie about the rear tyre on the inner one
-  const rig = K.empty('s12_rig'), wheel = K.empty('s12_wheelie', rig); wheel.location = [-0.6, 0, 0];
+  const rig = K.empty('s12_rig'), wheel = K.empty('s12_wheelie', rig); wheel.location = [-0.57, 0, 0];
   const scooter = await K.asset('scooter', {}), girl = await K.asset('girl', {}), moon = await K.asset('moon', { bubble: true });
-  for (const a of [scooter, girl]) { a.root.parent = wheel; a.root.location = [0.6, 0, 0]; }
+  for (const a of [scooter, girl]) { a.root.parent = wheel; a.root.location = [0.57, 0, 0]; }
   const pitch = f => { const a = g(f - 5).s, b = g(f + 5).s; const d = Math.hypot(b[0] - a[0], b[1] - a[1]); return d > 0.05 ? Math.atan2(b[2] - a[2], d) : null; };
   let last = 0.38; const P = []; for (let f = A; f <= B; f++) { const p = pitch(f); if (p !== null && Math.abs(p) < 0.9) last = p; P.push(last); }
   const strain = f => ss(TIGHT - 18, TIGHT, f) * (1 - 0.6 * ss(TIGHT + 26, TIGHT + 40, f));
@@ -39,27 +41,30 @@ export async function build(K) {
   K.key(moon.root, 'location', ML, 'LINEAR'); K.key(moon.root, 'rotation_euler', MR, 'LINEAR');
   let roll = 0; for (let f = A; f <= B; f++) { const t = f - TIGHT; roll += Math.max(g(f).v || 0, 0) / 24 + (t > 0 && t < 26 ? 0.22 : 0); scooter.roll?.(f, roll); }
   for (let f = A; f <= B; f++) if (moon.squash) moon.squash(f, g(f).q);
-  scooter.light?.(A, 1);
+  scooter.light?.(A, 1); scooter.putter?.(A, B, 1);
   girl.pose?.(A, 'lean', 0.7); girl.pose?.(TIGHT - 14, 'lean', 0.8); girl.pose?.(TIGHT + 4, 'lean', 1); girl.pose?.(B, 'lean', 1);
   girl.look?.(A, 0, 0.1); girl.look?.(TIGHT, 0, 0.1); girl.look?.(TIGHT + 8, 0.9, 0); girl.look?.(TIGHT + 18, 0.9, 0); girl.look?.(TIGHT + 26, 0, 0.1);
   if (moon.face) for (let f = A; f <= B + 12; f += 12) { const i = (f - A) / 12, near = Math.abs(f - TIGHT - 4) < 8; moon.face(f, { lidL: 1, lidR: 1, mouth: near ? 0.05 : i % 2 ? 0.35 : 0.08, smile: near ? -0.5 : 0.15, puff: i % 2 ? 0 : 0.8, brow: near ? -0.8 : 0, blush: 0.8 }); }
 
-  await rope(K, { rig, wheel, scooter, moon, g, A, B });
+  const r = await K.asset('rope', { data: 'rope_climb', from: scooter.sockets?.hitch, to: moon.sockets?.tie, moon: moon.root });
+  if (r.standin) await rope(K, { rig, wheel, scooter, moon, g, A, B });
+  if (r.wiggle) for (let i = 0; i < 6; i++) r.wiggle(TIGHT + i * 4, i ? (i % 2 ? 1 : -1) * 0.8 ** i : 0);
   puffs(K, { g, A, B, P, TIGHT, wheelie, strain });
   cam(K, { g, A, B, TIGHT });
 }
 
-// Camera: beside and a little below, valley side open behind them; slides ahead and lifts as the valley opens up.
+// Camera: beside and a little below at first, then it swings ahead of her and lifts, so the whole valley opens up behind them.
 function cam(K, { g, A, B, TIGHT }) {
   const sm = (f, k) => { let w = 0, o = [0, 0, 0]; for (let d = -18; d <= 18; d += 3) { const e = Math.exp(-d * d / 130), v = g(f + d)[k]; w += e; o = o.map((x, i) => x + v[i] * e); } return o.map(x => x / w); };
-  const rows = []; for (let f = A; f <= B; f += 3) {
-    const s = sm(f, 's'), m = sm(f, 'm'), t = (f - A) / (B - A), e = ss(0, 1, t), c = mix3(s, m, 0.45), k = f > TIGHT ? 0.10 * Math.exp(-(f - TIGHT) / 4) * Math.sin((f - TIGHT) * 1.7) : 0;
-    rows.push([f, [c[0] + lerp(5, 9, e), c[1] - lerp(17, 16, e), c[2] + lerp(-1.0, 4.5, e) + k], [c[0], c[1], c[2] + lerp(1.2, 0.2, e) + k], lerp(33, 32, e)]);
+  const rows = []; for (let f = A; f <= B; f += 2) {
+    const s = sm(f, 's'), m = sm(f, 'm'), e = ss(0, 1, (f - A) / (B - A)), c = mix3(s, m, 0.5), az = lerp(-100, -48, e) * Math.PI / 180, d = lerp(8.4, 9.6, e);
+    const k = f > TIGHT ? 0.11 * Math.exp(-(f - TIGHT) / 5) * Math.sin((f - TIGHT) * 1.3) : 0; // the jerk of the rope
+    rows.push([f, [s[0] + d * Math.cos(az), s[1] + d * Math.sin(az), s[2] + lerp(2.4, 4.6, e) + k], [c[0], c[1], c[2] - lerp(0.6, 1.2, e) + k], lerp(24, 26, e)]);
   }
   K.cameraMove(rows, 'BEZIER');
 }
 
-// Rope: a straight tight line that twangs, from the real hitch to the real knot.
+// Stand-in rope: a straight line from the real hitch to the real knot.
 async function rope(K, { rig, wheel, scooter, moon, g, A, B }) {
   const r = K.cyl('s12_rope', 0.045, 0.045, 1, K.toon('rope'), null, 10), sc = K.scene();
   const h = scooter.sockets?.hitch, k = moon.sockets?.tie, L = [], Q = [], Z = [];

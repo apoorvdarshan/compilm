@@ -5,7 +5,7 @@
 //                           overshoots and settles by itself. granny shades her eyes, shopkeeper scratches his head,
 //                           kid goes on tiptoe and lifts the lantern, tall catches the hat that slides off.
 //   g.turn(frame, yaw)      head yaw in radians (+ = their left), to glance at each other.
-//   opts: who, phase (0..1 idle offset), who:'all' = line-up along Y, 0.95 m apart (lookUp/turn drive everybody).
+//   opts: who, phase (0..1 idle offset), up (static 0..1), keys [[frame, 0..1], ..] (same as calling lookUp), who:'all' = line-up along Y, 0.95 m apart (lookUp/turn drive everybody).
 // They always breathe and sway, frames 1..1200.
 const R = Math.PI / 180;
 const add = (a, b) => a.map((x, i) => x + b[i]), sub = (a, b) => a.map((x, i) => x - b[i]), mul = (a, s) => a.map(x => x * s);
@@ -49,14 +49,14 @@ function maker(K, tag) {
     return put(name, v, f, m, nd, o.ink); };
   const disc = (name, S, z, a, r, m, nd, off = 0.006, pet = 0) => { const v = [S(z, a, off)], f = [], q = S(z, a), R0 = Math.hypot(q[0], q[1]) || 0.1, N = 20; for (let j = 0; j < N; j++) { const b = 2 * Math.PI * j / N, rr = r * (1 + pet * Math.cos(5 * b)); v.push(S(z + rr * Math.sin(b), a + rr * Math.cos(b) / R0 / R, off)); } for (let j = 0; j < N; j++) f.push([0, 1 + j, 1 + (j + 1) % N]); return put(name, v, f, m, nd, 0); };
   // Swept tube. pts: figure space, rad: number | [r..] | fn(t) -> r or [side, normal]; up: vector or per-point vectors
-  const sweep = (name, pts, rad, m, nd, o = {}) => { const N = o.n || Math.max(8, (pts.length - 1) * 6), seg = o.seg || 16, P = [], U = []; for (let i = 0; i <= N; i++) { const u = i / N * (pts.length - 1); P.push(cat(pts, u)); U.push(Array.isArray((o.up || [0, 0, 1])[0]) ? cat(o.up, u) : (o.up || [0, 0, 1])); }
+  const sweep = (name, pts, rad, m, nd, o = {}) => { const N = o.n || Math.max(8, (pts.length - 1) * 6), seg = o.seg || 16, P = [], U = [], ud = Math.abs(norm(sub(pts[pts.length - 1], pts[0]))[2]) > 0.8 ? [1, 0, 0] : [0, 0, 1]; for (let i = 0; i <= N; i++) { const u = i / N * (pts.length - 1); P.push(cat(pts, u)); U.push(Array.isArray((o.up || ud)[0]) ? cat(o.up, u) : (o.up || ud)); }
     const RR = t => { const q = typeof rad === 'function' ? rad(t) : Array.isArray(rad) ? cat(rad.map(x => [x]), t * (rad.length - 1))[0] : rad; return Array.isArray(q) ? q : [q, q]; };
     const rings = []; const cap = o.round === false ? 1 : 4; const T = i => norm(sub(P[Math.min(N, i + 1)], P[Math.max(0, i - 1)]));
     const ring = (p, t, u, r, k) => { let s = cross(t, u); if (len(s) < 1e-3) s = cross(t, [0.3, 1, 0.2]); s = norm(s); const w = norm(cross(s, t)); return Array.from({ length: seg }, (_, j) => { const b = 2 * Math.PI * j / seg; return add(p, add(mul(s, r[0] * k * Math.cos(b)), mul(w, r[1] * k * Math.sin(b)))); }); };
     for (let c = 0; c < cap; c++) { const a = c / cap * Math.PI / 2, r = RR(0); rings.push(ring(sub(P[0], mul(T(0), Math.min(...r) * (cap > 1 ? Math.cos(a) : 0))), T(0), U[0], r, cap > 1 ? Math.max(0.05, Math.sin(a)) : 1)); }
     for (let i = 0; i <= N; i++) rings.push(ring(P[i], T(i), U[i], RR(i / N), 1));
     if (cap > 1) for (let c = cap - 1; c >= 0; c--) { const a = c / cap * Math.PI / 2, r = RR(1); rings.push(ring(add(P[N], mul(T(N), Math.min(...r) * Math.cos(a))), T(N), U[N], r, Math.max(0.05, Math.sin(a)))); }
-    const [v, f] = loft(rings, seg); return put(name, v, f, m, nd, o.ink); };
+    const [v, f] = loft(rings, seg); return put(name, v, f.map(q => q.slice().reverse()), m, nd, o.ink); };
   const blob = (name, c, fn, m, nd, o = {}) => { const seg = o.seg || 40, N = o.rings || 26, rings = []; for (let i = 1; i < N; i++) { const el = 90 - 180 * i / N; rings.push(Array.from({ length: seg }, (_, j) => { const az = -360 * j / seg, d = dirOf(az, el), r = typeof fn === 'function' ? fn(((az % 360) + 540) % 360 - 180, el) : fn; return add(c, Array.isArray(r) ? d.map((x, k) => x * r[k]) : mul(d, r)); })); }
     return put(name, ...loft(rings, seg), m, nd, o.ink); };
   // Oriented flat bead on a surface point (eyes, mouth, buttons): w sideways, h up, d along the normal
@@ -75,7 +75,7 @@ function figure(K, who, o = {}) {
   const F = { granny: { hip: [-0.02, 0, 0.56], neck: [0.08, 0, 0.94], head: [0.12, 0, 1.115], r: [0.2, 0.212, 0.19], pitch: [0.14, -0.62], lean: [0.02, -0.16] },
     shopkeeper: { hip: [0, 0, 0.52], neck: [0, 0, 1.2], head: [0.04, 0, 1.4], r: [0.215, 0.232, 0.212], pitch: [0.05, -0.66], lean: [0, -0.13] },
     kid: { hip: [0, 0, 0.36], neck: [0, 0, 0.635], head: [0.02, 0, 0.8], r: [0.19, 0.205, 0.18], pitch: [0.04, -0.6], lean: [0, -0.14] },
-    tall: { hip: [0, 0, 0.92], neck: [0.0, 0, 1.6], head: [0.03, 0, 1.775], r: [0.165, 0.165, 0.185], pitch: [0.16, -0.68], lean: [0.03, -0.12] } }[who];
+    tall: { hip: [0, 0, 0.92], neck: [0.0, 0, 1.6], head: [0.03, 0, 1.785], r: [0.18, 0.18, 0.198], pitch: [0.16, -0.68], lean: [0.03, -0.12] } }[who];
   const hips = node('hips', idle, F.hip), chest = node('chest', hips, F.hip), neck = node('neck', chest, F.neck), head = node('head', neck, F.neck);
   const H = (az, el, off = 0) => { const d = dirOf(az, el); return add(F.head, d.map((x, i) => x * (F.r[i] + off))); };
   // ---- head shared by everybody
@@ -94,10 +94,10 @@ function figure(K, who, o = {}) {
   const arm = (side, a) => { const up = node('upper' + side, chest, a.S), fo = node('fore' + side, chest, a.S), ha = node('hand' + side, chest, a.S);
     const z = node; const Z = { e: up.e, p: [0, 0, 0] }, Zf = { e: fo.e, p: [0, 0, 0] }, Zh = { e: ha.e, p: [0, 0, 0] };
     sweep('upper' + side, [[0, 0, 0], [0, 0, a.L1]], [a.r[0], a.r[1]], a.mUp, Z, { up: [1, 0, 0] });
-    sweep('fore' + side, [[0, 0, 0], [0, 0, a.L2 * (a.cuff ? 1 : 0.98)]], [a.r[1] * (a.puff || 0.98), a.r[2]], a.mFo, Zf, { up: [1, 0, 0] });
+    sweep('fore' + side, [[0, 0, 0], [0, 0, a.L2 - a.r[2] - 0.022]], [a.r[1] * (a.puff || 0.98), a.r[2]], a.mFo, Zf, { up: [1, 0, 0] });
     if (a.cuff) sweep('cuff' + side, [[0, 0, a.L2 * a.cuff[0]], [0, 0, a.L2 * a.cuff[1]]], a.cuff[2], a.mCuff, Zf, { up: [1, 0, 0], round: false });
     blob('hand' + side, [0, 0, 0], a.hand || [0.045, 0.045, 0.05], skin, Zh, { seg: 20, rings: 12 }); L[side] = { ...a, up, fo, ha, Zh }; return Zh; };
-  const shoe = (x, y, m, sole, l = 0.13, w = 0.062, h = 0.06, nd = idle) => { blob('shoe', [x + 0.035, y, h * 0.62], [l, w, h], m, nd, { seg: 24, rings: 14 }); if (sole) sweep('sole', [[x - l * 0.62, y, 0.018], [x + l * 1.02, y, 0.018]], [[w * 1.0], [w * 1.0]].length ? () => [w * 0.98, 0.02] : 0, sole, nd); };
+  const shoe = (x, y, m, sole, l = 0.13, w = 0.062, h = 0.06, nd = idle) => { blob('shoe', [x + 0.035, y, h * 0.62], [l, w, h], m, nd, { seg: 24, rings: 14 }); if (sole) sweep('sole', [[x + 0.035 - l * 0.8, y, 0.014], [x + 0.035 + l * 0.8, y, 0.014]], t => [w * (0.62 + 0.36 * Math.sin(Math.PI * (0.12 + 0.76 * t))), 0.014], sole, nd, { up: [0, 0, 1] }); };
   const extra = []; // functions (v, f) -> [[ob, path, value], ...]
   let tip = 0;
 
@@ -106,20 +106,21 @@ function figure(K, who, o = {}) {
     const S = shape([[0.045, 0.185, 0.215, 0], [0.12, 0.205, 0.24, 0], [0.34, 0.2, 0.238, -0.01], [0.56, 0.185, 0.222, -0.03], [0.7, 0.192, 0.228, -0.02], [0.82, 0.17, 0.212, 0.02], [0.9, 0.118, 0.152, 0.06], [0.96, 0.06, 0.07, 0.085]]);
     body('robe', S, 0.045, 0.62, kim, idle, { fold: 0.012, folds: 11 }); body('top', S, 0.5, 0.96, kim, chest);
     for (const [z, a] of [[0.1, 180], [0.13, 150], [0.12, 212], [0.24, 168], [0.25, 196], [0.36, 182], [0.12, 115], [0.12, 245], [0.11, 80], [0.12, 40], [0.1, 0], [0.12, 320], [0.12, 283]]) disc('dot', S, z, a, 0.022, dot1, idle, 0.017, 0.28);
-    patch('smockLow', S, 0.17, 0.6, -152, 152, 0.012, 0.014, sm, idle, { flare: 0.022, nu: 48 }); patch('smockTop', S, 0.5, 0.925, t => lerp(-152, -164, t), t => lerp(152, 164, t), 0.012, 0.014, sm, chest, { nu: 48 });
-    patch('collar', S, 0.885, 0.95, -178, 178, 0.004, 0.018, mat('teal'), chest, { nu: 40, nv: 4 }); patch('pocket', S, 0.33, 0.47, 18, 62, 0.032, 0.01, sm, idle, { nv: 5, nu: 8 });
-    patch('sash', S, 0.535, 0.585, -178, 178, 0.024, 0.012, sm, idle, { nu: 48, nv: 4 }); bow(S(0.565, 180, 0.045), [-1, 0, 0], 0.13, sm, idle, 1.5);
+    patch('smockLow', S, 0.17, 0.6, -152, 152, 0.012, 0.014, sm, idle, { flare: 0.022, nu: 48 }); patch('smockTop', S, 0.5, u => 0.925 - 0.15 * Math.exp(-(((u - 0.5) / 0.1) ** 2)), t => lerp(-152, -164, t), t => lerp(152, 164, t), 0.012, 0.014, sm, chest, { nu: 48 });
+    patch('collar', S, 0.885, 0.95, -178, 178, 0.004, 0.018, mat('teal'), chest, { nu: 40, nv: 4 }); for (const s of [-1, 1]) sweep('lapel', [S(0.93, 62 * s, 0.014), S(0.875, 26 * s, 0.014), S(0.775, -7 * s, s > 0 ? 0.012 : 0.006)], () => [0.019, 0.008], mat('sock'), chest, { up: [1, 0, 0.3], ink: 0.006 });
+    for (const s of [-1, 1]) { patch('pocket', S, 0.3, 0.44, 22 * s - 17, 22 * s + 17, 0.036, 0.008, mat('teal'), idle, { nv: 6, nu: 8 }); disc('pflower', S, 0.368, 22 * s, 0.036, dot1, idle, 0.05, 0.3); }
+    patch('sash', S, 0.53, 0.59, -178, 178, 0.024, 0.012, mat('teal'), idle, { nu: 48, nv: 4 }); bow(S(0.565, 180, 0.045), [-1, 0, 0], 0.13, mat('teal'), idle, 1.5);
     for (const s of [-1, 1]) { shoe(0.03, 0.085 * s, mat('sock'), mat('coral'), 0.115, 0.058, 0.055); }
     hair(sil, { az: 72, h: 30, part: -9, k: 2.4, nape: -44 }); const b = add(F.head, [-0.165, 0, 0.17]); blob('bun', b, (az, el) => 0.098 * (1 + 0.035 * Math.cos(5 * (az + el) * R)), sil, head); sweep('bunband', Array.from({ length: 13 }, (_, i) => { const a = i / 12 * 2 * Math.PI, u = [0.7, 0, 0.71], w = [0, 1, 0]; return add(add(F.head, [-0.112, 0, 0.115]), add(mul(u, 0.078 * Math.cos(a)), mul(w, 0.078 * Math.sin(a)))); }), 0.016, mat('coral'), head, { up: [-0.7, 0, 0.7] });
     sweep('pin', [add(b, [0.02, 0.15, 0.06]), add(b, [-0.01, -0.13, -0.03])], 0.009, mat('straw'), head); blob('pinball', add(b, [0.022, 0.16, 0.063]), 0.026, mat('coral'), head, { seg: 18, rings: 10 });
     for (const s of [-1, 1]) sweep('glass', Array.from({ length: 17 }, (_, i) => { const a = i / 16 * 2 * Math.PI; return H(24 * s + 13.5 * Math.cos(a), -5 + 14 * Math.sin(a), 0.014); }), 0.0055, mat('coral'), head, { ink: 0, up: [1, 0, 0] });
-    const a = { r: [0.066, 0.07, 0.05], mUp: sm, mFo: sm, puff: 1.12, L1: 0.2, L2: 0.2, cuff: [0.86, 0.98, 0.05], mCuff: kim, hand: [0.042, 0.042, 0.046] };
+    const a = { r: [0.066, 0.07, 0.05], mUp: sm, mFo: sm, puff: 1.12, L1: 0.2, L2: 0.2, cuff: [0.6, 0.76, 0.056], mCuff: kim, hand: [0.046, 0.046, 0.052] };
     arm('L', { ...a, S: [0.02, 0.185, 0.815], H: () => [-0.275, 0.045, 0.56], pole: () => [-0.3, 1, 0.1], rot: () => [0, 0, 0] });
-    const brow = add(H(-28, 22, 0.03), [0.03, 0, 0]);
-    arm('R', { ...a, S: [0.02, -0.185, 0.815], H: (v, f, p) => add(lerp([-0.28, -0.03, 0.59], rotY(brow, F.neck, p), v), mul([0.1, -0.24, 0], Math.sin(Math.PI * Math.min(1, Math.max(0, v))))), pole: v => lerp([-0.3, -1, 0.1], [0, -1, -0.15], v), rot: v => [0, lerp(0, 0.9, v), 0] });
+    const brow = add(H(-34, 17, 0.03), [0.03, -0.01, 0]);
+    arm('R', { ...a, S: [0.02, -0.185, 0.815], H: (v, f, p) => add(lerp([-0.28, -0.03, 0.59], rotY(brow, F.neck, p), v), mul([0.1, -0.24, 0], Math.sin(Math.PI * Math.min(1, Math.max(0, v))))), pole: v => lerp([-0.3, -1, 0.1], [-0.1, -1, -0.5], v), rot: v => [0, lerp(0, 0.9, v), 0] });
     // round paper fan behind her back
     const fan = node('fan', { e: L.L.ha.e, p: [0, 0, 0] }, [0, 0, 0]), Z = { e: fan.e, p: [0, 0, 0] }; const face = (r, x, m, ink) => { const N = 28, v = [], f = []; for (const xx of [x - 0.007, x + 0.007]) for (let j = 0; j < N; j++) { const t = 2 * Math.PI * j / N; v.push([xx, r * 1.05 * Math.sin(t), 0.215 + r * Math.cos(t)]); } f.push(Array.from({ length: N }, (_, j) => j)); f.push(Array.from({ length: N }, (_, j) => 2 * N - 1 - j)); for (let j = 0; j < N; j++) f.push([j, N + j, N + (j + 1) % N, (j + 1) % N]); return M.put('fan', v, f, m, Z, ink); };
-    sweep('fanstick', [[0, 0, -0.06], [0, 0, 0.2]], 0.01, mat('wood'), Z); face(0.125, 0, mat('teal'), 0.01); face(0.062, -0.008, flat('#FFF0B8'), 0);
+    sweep('fanstick', [[0, 0, -0.06], [0, 0, 0.2]], 0.01, mat('wood'), Z); face(0.125, 0, mat('straw'), 0.01); face(0.066, -0.008, mat('coral'), 0);
     fan.e.location = [-0.03, 0.01, 0]; K.key(fan.e, 'rotation_euler', wave(26, phase, s => [0.62 + 0.16 * s, -0.12, 0]));
   }
   if (who === 'shopkeeper') {
@@ -134,6 +135,7 @@ function figure(K, who, o = {}) {
     patch('collar', S, 1.15, 1.215, -165, 165, 0.004, 0.018, sh, chest, { nu: 32, nv: 4 });
     { const y = 0.19, m = mat('coral'); sweep('towel', [[-0.235, y + 0.02, 0.82], [-0.225, y, 0.98], [-0.13, y - 0.005, 1.135], [0.0, y, 1.165], [0.13, y, 1.115], [0.235, y + 0.01, 0.95]], () => [0.068, 0.017], m, chest, { up: [[-1, 0, 0.05], [-1, 0, 0.3], [-0.6, 0, 1], [0, 0, 1], [0.6, 0, 1], [1, 0, 0.2]], n: 36, round: false }); sweep('towelstripe', [[-0.258, y - 0.045, 0.86], [-0.258, y + 0.085, 0.862]], () => [0.012, 0.006], flat('#FFF3D6'), chest, { up: [-1, 0, 0], ink: 0 }); }
     hair(mat('hair'), { az: 82, h: 34, nape: -30, fat: 1.06, jag: 7 });
+    bead('bald', H(180, 80, 0.012), dirOf(180, 80), 0.075, 0.066, 0.014, skin, head, 0.006); for (const s of [-1, 0, 1]) sweep('lasthair', [H(180 + 8 * s, 80, 0.022), H(180 + 30 * s, 79, 0.045), H(180 + 60 * s, 77, 0.055)], 0.0045, dark, head, { ink: 0 });
     const band = Array.from({ length: 41 }, (_, i) => { const az = 360 * i / 40; return H(az, 24 - 6 * Math.cos((az - 180) * R), 0.02); }); sweep('band', band, t => 0.026 * (1 + 0.16 * Math.sin(t * 2 * Math.PI * 13)), mat('sock'), head, { n: 160 });
     bead('bandknot', H(180, 18, 0.045), [-1, 0, 0.2], 0.042, 0.04, 0.035, mat('sock'), head, M.W); for (const s of [-1, 1]) sweep('bandtail', [H(180, 18, 0.05), add(H(180, 16, 0.07), [-0.02, 0.07 * s, 0.03]), add(H(180, 10, 0.07), [-0.03, 0.13 * s, 0.0 - 0.03 * s])], t => [0.012 + 0.022 * t, 0.011], mat('sock'), head, { up: [-1, 0, 0] });
     for (const s of [-1, 1]) sweep('brow', [H(16 * s, 10, 0.004), H(24 * s, 13, 0.006), H(33 * s, 10, 0.004)], 0.0085, mat('hair'), head, { ink: 0 }); sweep('tash', [H(-13, -20, 0.006), H(-6, -17.5, 0.012), H(0, -19, 0.012), H(6, -17.5, 0.012), H(13, -20, 0.006)], t => 0.004 + 0.011 * Math.sin(Math.PI * t), mat('hair'), head, { ink: 0 });
@@ -147,7 +149,7 @@ function figure(K, who, o = {}) {
     const S = shape([[0.27, 0.12, 0.145, 0], [0.33, 0.142, 0.17, 0.005], [0.43, 0.14, 0.165, 0.01], [0.54, 0.118, 0.15, 0.0], [0.61, 0.08, 0.1, 0], [0.66, 0.05, 0.055, 0]]);
     body('hips', S, 0.27, 0.4, so, idle); body('tee', S, 0.355, 0.65, te, chest); for (const z of [0.4, 0.465, 0.53]) patch('stripe', S, z, z + 0.026, -179, 179, 0.0, 0.006, mat('sock'), chest, { nu: 40, nv: 2, ink: 0 });
     for (const s of [-1, 1]) { sweep('short', [[0, 0.075 * s, 0.33], [0, 0.085 * s, 0.215]], [0.075, 0.083], so, idle, { round: false }); const ft = node('foot' + s, idle, [0.1, 0.085 * s, 0.0]);
-      sweep('leg', [[0, 0.083 * s, 0.26], [0, 0.083 * s, 0.13]], 0.042, skin, idle); sweep('sock', [[0, 0.083 * s, 0.155], [0, 0.083 * s, 0.06]], 0.046, mat('sock'), idle); shoe(-0.005, 0.085 * s, mat('coral'), mat('sock'), 0.088, 0.055, 0.052, ft); extra.push(v => [[ft.e, 'rotation_euler', [0, 0.42 * v, 0]]]); }
+      sweep('leg', [[0, 0.083 * s, 0.26], [0, 0.083 * s, 0.13]], 0.042, skin, idle); sweep('sock', [[0, 0.083 * s, 0.16], [0, 0.083 * s, 0.105]], 0.046, mat('sock'), idle); shoe(-0.005, 0.085 * s, mat('coral'), mat('sock'), 0.088, 0.055, 0.052, ft); extra.push(v => [[ft.e, 'rotation_euler', [0, 0.42 * Math.max(0, v), 0]], [ft.e, 'location', add(ft.p, [0, 0, -0.045 * Math.max(0, v)])]]); }
     tip = 0.045;
     // school bag
     { const m = [-0.215, 0, 0.475], b = K.box('kid_bag', 0.17, 0.27, 0.27, bg, chest.e, 0.05); b.location = sub(m, chest.p); b.data.shade_smooth(); K.ink(b, 0.011);
@@ -157,7 +159,7 @@ function figure(K, who, o = {}) {
       for (const s of [-1, 1]) sweep('shoulder', [[-0.13, 0.085 * s, 0.6], [-0.03, 0.095 * s, 0.63], [0.09, 0.09 * s, 0.575], [0.145, 0.09 * s, 0.47], [0.1, 0.12 * s, 0.38], [-0.1, 0.14 * s, 0.37]], () => [0.02, 0.01], bg, chest, { up: [[0, 0, 1], [0, 0, 1], [1, 0, 0.6], [1, 0, 0], [1, 0.4 * s, -0.4], [0, s, 0]], n: 30 });
       const ch = node('charm', chest, [-0.22, -0.145, 0.44]); sweep('charmstring', [[-0.22, -0.145, 0.44], [-0.22, -0.158, 0.38]], 0.005, dark, ch, { ink: 0 }); blob('charm', [-0.22, -0.162, 0.35], [0.03, 0.03, 0.033], hm, ch, { seg: 18, rings: 12 }); K.key(ch.e, 'rotation_euler', wave(17, phase, s => [0.1, 0.32 * s, 0])); }
     hair(hr, { az: 64, h: 14, nape: -46, fat: 1.1, jag: 9 });
-    const hat = node('hat', head, add(F.head, [-0.02, 0, 0.06])), hc = add(F.head, [-0.012, 0, 0.045]);
+    const hat = node('hat', head, add(F.head, [-0.02, 0, 0.06])), hc = add(F.head, [-0.022, 0, 0.066]);
     const HS = shape([[hc[2] - 0.035, 0.31, 0.325, hc[0]], [hc[2] - 0.012, 0.275, 0.29, hc[0]], [hc[2] + 0.012, 0.226, 0.241, hc[0]], [hc[2] + 0.06, 0.216, 0.231, hc[0]], [hc[2] + 0.12, 0.185, 0.198, hc[0]], [hc[2] + 0.165, 0.12, 0.13, hc[0]], [hc[2] + 0.188, 0.03, 0.03, hc[0]]]);
     body('hat', HS, hc[2] - 0.035, hc[2] + 0.188, hm, hat, { n: 34 }); patch('ribbon', HS, hc[2] + 0.02, hc[2] + 0.062, -179.5, 179.5, 0.001, 0.008, mat('coral'), hat, { nu: 48, nv: 3, ink: 0.007 }); blob('button', [hc[0], 0, hc[2] + 0.193], [0.022, 0.022, 0.014], hm, hat, { seg: 16, rings: 8 });
     for (const s of [-1, 1]) sweep('hatband', [add(hc, [-0.215, 0.012 * s, 0.03]), add(hc, [-0.27, 0.045 * s, 0.0]), add(hc, [-0.32, 0.055 * s, -0.075])], t => [0.012 + 0.012 * t, 0.006], mat('coral'), hat, { up: [-1, 0, 0.4], ink: 0.007 });
@@ -186,7 +188,7 @@ function figure(K, who, o = {}) {
     body('boater', HS, hz, hz + 0.134, stw, hat, { n: 40 }); patch('hatribbon', HS, hz + 0.036, hz + 0.082, -179.5, 179.5, 0.001, 0.007, mat('coral'), hat, { nu: 48, nv: 3, ink: 0.007 });
     extra.push((v, f, V) => { const s = Math.max(0, V(f - 4)); return [[hat.e, 'rotation_euler', [0.0, -0.34 * s, 0]], [hat.e, 'location', add(sub(hat.p, head.p), [-0.05 * s, 0, -0.012 * s])]]; });
     for (const s of [-1, 1]) sweep('brow', [H(15 * s, 12, 0.004), H(24 * s, 16, 0.006), H(34 * s, 12, 0.004)], 0.006, mat(['#A85B4A', '#5E2F55']), head, { ink: 0 });
-    const a = { r: [0.056, 0.05, 0.047], mUp: su, mFo: su, puff: 1, L1: 0.31, L2: 0.31, cuff: [0.88, 1.0, 0.044], mCuff: mat('sock'), hand: [0.042, 0.042, 0.05] };
+    const a = { r: [0.056, 0.05, 0.047], mUp: su, mFo: su, puff: 1, L1: 0.31, L2: 0.31, cuff: [0.8, 0.88, 0.046], mCuff: mat('sock'), hand: [0.046, 0.046, 0.056] };
     const h = arm('L', { ...a, S: [-0.005, 0.18, 1.42], H: v => lerp([0.05, 0.27, 0.84], [0.0, 0.29, 0.86], v), pole: () => [-1, 0.4, 0], rot: () => [0, 0, 0] });
     { const c = node('case', h, [0, 0, 0]), Z = { e: c.e, p: [0, 0, 0] }; const b = K.box('tall_case', 0.36, 0.1, 0.25, mat('leather'), c.e, 0.03); b.location = [0, 0, -0.19]; K.ink(b, 0.011); sweep('handle', [[-0.06, 0, -0.06], [-0.045, 0, -0.012], [0.045, 0, -0.012], [0.06, 0, -0.06]], 0.011, mat('leather'), Z); for (const x of [-0.1, 0.1]) { const q = K.box('tall_clasp', 0.045, 0.108, 0.05, stw, c.e, 0.008); q.location = [x, 0, -0.1]; } K.key(c.e, 'rotation_euler', wave(24, phase, s => [0.03 * s, 0.09 * s, 0.12])); }
     const grip = add(p0, [-0.03, -0.15, 0.135]);
@@ -203,7 +205,7 @@ function figure(K, who, o = {}) {
   const curve = list => f => { if (!list.length) return 0; let x = list[0][1]; for (let i = 1; i < list.length; i++) { const [f0, a] = list[i - 1], [f1, b] = list[i]; if (f >= f1) x = b; else if (f > f0) { x = lerp(a, b, ss(0, 1, (f - f0) / (f1 - f0))); break; } else break; }
     for (let i = 1; i < list.length; i++) { const t = f - list[i][0]; if (t > 0) x += (list[i][1] - list[i - 1][1]) * 0.1 * Math.exp(-t / 6) * Math.sin(t * 0.52); } return x; };
   const quat = d => { const q = K.Vector(d).to_track_quat('Z', 'Y'); return [q.w, q.x, q.y, q.z]; };
-  function pose(f) { const V = curve(rows), v = V(f), vb = V(f - 2), va = V(f - 1), out = [], pitch = lerp(F.pitch[0], F.pitch[1], v);
+  function pose(f) { const V = curve(rows), v = V(f), vb = V(f - 2), vq = V(f - 1), va = vq > 1 ? 1 + (vq - 1) * 0.3 : vq < 0 ? vq * 0.3 : vq, out = [], pitch = lerp(F.pitch[0], F.pitch[1], v);
     out.push([head.e, 'rotation_euler', [0, pitch, 0]], [chest.e, 'rotation_euler', [0, lerp(F.lean[0], F.lean[1], vb), 0]], [neck.e, 'rotation_euler', [0, 0, curve(yaws)(f)]], [mouthN.e, 'scale', [1, lerp(1.1, 0.95, v), lerp(0.22, 1.1, Math.max(0, v))]]);
     if (tip) out.push([idle.e, 'location', [0, 0, tip * Math.max(0, v)]]);
     for (const k of Object.keys(L)) { const a = L[k], S = a.S, h = a.H(va, f, lerp(F.pitch[0], F.pitch[1], va)), dv = sub(h, S), d = Math.max(0.03, len(dv)), n = mul(dv, 1 / d); let l1 = a.L1, l2 = a.L2; const m = 0.985 * (l1 + l2), st = d > m ? d / m : 1; l1 *= st; l2 *= st;
@@ -229,7 +231,7 @@ function paper(K) { const had = K.D.materials.get('kid_paper'); if (had) return 
 
 export function build(K, opts = {}) {
   const who = opts.who || 'granny';
-  if (who !== 'all') { const g = figure(K, who, opts); if (opts.up !== undefined) g.lookUp(1, opts.up); return g; }
+  if (who !== 'all') { const g = figure(K, who, opts); if (opts.up !== undefined) g.lookUp(1, opts.up); for (const [f, v] of opts.keys || []) g.lookUp(f, v); return g; }
   const root = K.empty('villagers_all'), members = ['tall', 'granny', 'shopkeeper', 'kid'].map((w, i) => { const g = figure(K, w, opts); g.root.parent = root; g.root.location = [0, (1.5 - i) * 0.95, 0]; return g; });
-  const all = { root, members, lookUp: (f, v) => members.forEach(m => m.lookUp(f, v)), turn: (f, y) => members.forEach(m => m.turn(f, y)) }; if (opts.up !== undefined) all.lookUp(1, opts.up); return all;
+  const all = { root, members, lookUp: (f, v) => members.forEach(m => m.lookUp(f, v)), turn: (f, y) => members.forEach(m => m.turn(f, y)) }; if (opts.up !== undefined) all.lookUp(1, opts.up); for (const [f, v] of opts.keys || []) all.lookUp(f, v); return all;
 }

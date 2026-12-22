@@ -1,7 +1,9 @@
 // SKY RIVAL: gradient dome + modelled cel cumulus + the light rig. Everything follows the scene globals "dusk" (0 sunset .. 0.6 twilight .. 1 night).
 // opts: set 'paddy'|'village'|'hill' (cloud composition, key angle)
+//       key / back: light gains, dome:false = lights only, drift = cloud speed gain (same names as sky.js, so PICKS can swap them)
 //       yaw radians, turns the sunset AND the rig: 0 = camera looks +Y (default), Math.PI/2 = camera looks -X (s10), -Math.PI/2 = looks +X.
-// Returns { root, frame (yawed empty, sunset at its +Y), lights: {key, back, moon}, gradient: node group 'SkyB' (Dir in sky frame -> Color) }.
+// Returns { root, back, front, dome, frame (yawed empty, sunset at its +Y), lights: {key, back, moon}, gradient: node group 'SkyB' (Dir in sky frame -> Color) }.
+// The dome material is called 'sky_dome' (TexCoord Object -> group -> Emission) so water_b can reflect this very sky.
 // Preview: tools/bk asset sky_b --views front --lens 24 --z -0.35 --opts '{"preview":1,"dusk":0}'
 const RAD = Math.PI / 180, FAR = 1900, DOME = 2300;
 const rng = s => () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -9,15 +11,15 @@ const rng = s => () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 
 // ---------- colour keys: sunset, twilight, night ----------
 const DOME_NEAR = [
   [[0, '#FFE08A'], [3, '#FFC06A'], [8, '#FF9468'], [15, '#FF7896'], [25, '#D270D2'], [37, '#8676EC'], [54, '#4870E4'], [90, '#224CC2']],
-  [[0, '#FFD08A'], [4, '#FF9F84'], [10, '#F47BAE'], [20, '#B56BDC'], [33, '#7166E2'], [52, '#4560D6'], [90, '#2B44B8']],
-  [[0, '#D8F1FF'], [5, '#B0DAFF'], [14, '#7FB2FA'], [30, '#5285EC'], [52, '#3A66D4'], [90, '#2A4CB6']]];
+  [[0, '#FFD08A'], [4, '#FF9F84'], [10, '#F47BAE'], [20, '#B56BDC'], [33, '#7166E2'], [52, '#4058CE'], [90, '#263CA8']],
+  [[0, '#BCDCFF'], [3.5, '#8DB6F8'], [10, '#5C85E8'], [22, '#3C5FD0'], [44, '#2944AC'], [90, '#1B2E86']]];
 const DOME_AWAY = [
   [[0, '#FFB9A2'], [7, '#F996B6'], [17, '#C08CE4'], [32, '#7790F2'], [56, '#4470E2'], [90, '#224CC2']],
-  [[0, '#E3A6DC'], [9, '#B78CE6'], [22, '#7E7AE6'], [46, '#4C64D8'], [90, '#2B44B8']],
-  [[0, '#B9DEFF'], [8, '#8FC0FC'], [20, '#6496F2'], [44, '#416EDA'], [90, '#2A4CB6']]];
+  [[0, '#E3A6DC'], [9, '#B78CE6'], [22, '#7E7AE6'], [46, '#465CCE'], [90, '#263CA8']],
+  [[0, '#93B9F7'], [7, '#668CE8'], [19, '#4264D0'], [44, '#2A46AE'], [90, '#1B2E86']]];
 const CLOUD = { //  sunset     twilight   night
-  lit: ['#FFF4D2', '#FFC9C4', '#EFF8FF'], mid: ['#FFBCA0', '#E695CF', '#AECBFA'],
-  shade: ['#D48BCB', '#9272D6', '#7199EA'], base: ['#9C7FDC', '#6A63CC', '#4F78D4'], rim: ['#FFE27E', '#FFB98C', '#FFFFFF'] };
+  lit: ['#FFF4D2', '#FFC9C4', '#CFE1FF'], mid: ['#FFBCA0', '#E695CF', '#7F9FEE'],
+  shade: ['#D48BCB', '#9272D6', '#5270D2'], base: ['#9C7FDC', '#6A63CC', '#435CBE'], rim: ['#FFE27E', '#FFB98C', '#F6FAFF'] };
 
 // ---------- cumulus geometry: balls on balls, front half only, shaded by one smooth normal field ----------
 export function cumulusData(seed, bumps, o = {}) {
@@ -84,8 +86,8 @@ export async function build(K, opts = {}) {
   const bare = name => { const m = D.materials.new(name); m.use_nodes = true; m.node_tree.nodes.clear(); return m; };
   const quiet = ob => { ob.visible_shadow = false; return ob; };
 
-  const mDome = bare('sky_b_dome'); emit(mDome.node_tree, skyCol(mDome.node_tree, skyDir(mDome.node_tree)));
-  quiet(K.sphere('sky_b_dome', DOME, mDome, frame, 64, 48));
+  const mDome = bare('sky_dome'); emit(mDome.node_tree, skyCol(mDome.node_tree, skyDir(mDome.node_tree)));
+  const picture = opts.dome !== false, dome = picture ? quiet(K.sphere('sky_b_dome', DOME, mDome, frame, 64, 48)) : null; if (dome) dome.visible_volume_scatter = false;
 
   // ---------- cloud material. ob.color = light direction in the cloud's own space (rgb, packed 0..1) and haze (alpha) ----------
   const mc = bare('sky_b_cloud'); { const nt = mc.node_tree, ph = phases(nt);
@@ -95,7 +97,7 @@ export async function build(K, opts = {}) {
     const C = {}; for (const k in CLOUD) C[k] = three(nt, ph, CLOUD[k].map(hex));
     let c = mix(nt, step(nt, h, 0.02, 0.5), C.base, C.shade);
     c = mix(nt, step(nt, d, 0.16, 0.23), c, C.mid);
-    c = mix(nt, step(nt, d, 0.56, 0.64), c, C.lit);
+    c = mix(nt, step(nt, math(nt, 'SUBTRACT', d, math(nt, 'MULTIPLY', ph[1], 0.13)), 0.56, 0.64), c, C.lit);
     // hot rim: outer edge on the lit side
     c = mix(nt, math(nt, 'MULTIPLY', step(nt, ny, -0.42, -0.3), step(nt, d, 0.12, 0.4)), c, C.rim);
     const haze = math(nt, 'MAXIMUM', step(nt, h, 0.3, -0.03, 0, 0.92), info.outputs.get('Alpha'));
@@ -104,18 +106,18 @@ export async function build(K, opts = {}) {
   const cumulus = (name, seed, bumps, o) => { const { V, F, N, H, top } = cumulusData(seed, bumps, o), me = D.meshes.new(name); me.from_pydata(V, [], F); me.update(); me.materials.append(mc);
     me.attributes.new({ name: 'soft_n', type: 'FLOAT_VECTOR', domain: 'POINT' }).data.foreach_set('vector', new Float32Array(N)); me.attributes.new({ name: 'soft_h', type: 'FLOAT', domain: 'POINT' }).data.foreach_set('value', new Float32Array(H));
     return { me, top }; };
-  const KIND = {}; for (const k in KINDS) KIND[k] = cumulus('sky_b_' + k, ...KINDS[k]);
+  const KIND = {}; if (picture) for (const k in KINDS) KIND[k] = cumulus('sky_b_' + k, ...KINDS[k]);
 
   // ---------- placing: az (deg, + = right of the sunset), el (deg, base), half width (deg) ----------
   const span = { paddy: [1, 576], village: [409, 792], hill: [793, 1200] }[set] || [1, 1200], mid = (span[0] + span[1]) / 2;
-  const layers = [0.11, 0.2, 0.34].map((rate, i) => { const e = K.empty('sky_b_drift' + i, frame), rr = rate * RAD / 24; key(e, 'rotation_euler', [[-20, [0, 0, -rr * (-20 - mid)]], [1240, [0, 0, -rr * (1240 - mid)]]], 'LINEAR'); return e; });
-  let count = 0; const cloud = (kind, az, el, w, layer = 1, haze = 0, flip = 1) => { const k = KIND[kind], a = az * RAD, e = el * RAD, dist = FAR + 60 * (1 - layer) + (count % 7) * 9, s = dist * Math.tan(w * RAD), i = count++;
+  const layers = [0.11, 0.2, 0.34].map((rate, i) => { const e = K.empty('sky_b_drift' + i, frame), rr = rate * (opts.drift ?? 1) * RAD / 24; key(e, 'rotation_euler', [[-20, [0, 0, -rr * (-20 - mid)]], [1240, [0, 0, -rr * (1240 - mid)]]], 'LINEAR'); return e; });
+  let count = 0; const cloud = (kind, az, el, w, layer = 1, haze = 0, flip = 1) => { if (!picture) return; const k = KIND[kind], a = az * RAD, e = el * RAD, dist = FAR + 60 * (1 - layer) + (count % 7) * 9, s = dist * Math.tan(w * RAD), i = count++;
     const ob = quiet(K.link(D.objects.new('sky_b_c' + i, k.me), layers[layer])); ob.location = [Math.sin(a) * Math.cos(e) * dist, Math.cos(a) * Math.cos(e) * dist, Math.sin(e) * dist]; const axis = Math.round(az / 90) * 90; ob.rotation_euler = [0, 0, -(Math.abs(az - axis) < 26 ? axis : az) * RAD];
     const side = az === 0 ? 1 : -Math.sign(Math.sin(a) || 1) * Math.min(1, 0.45 + Math.abs(Math.sin(a)) * 1.2), L = [side * 0.55 * flip, -0.3 - 0.25 * (1 - Math.cos(a)), 0.84], l = Math.hypot(...L); ob.color = [...L.map(v => v / l * 0.5 + 0.5), haze];
     const rows = []; for (let f = -20, n = i * 1.7; f <= 1240; f += 60, n += 0.8) rows.push([f, [s * flip * (1 + 0.012 * Math.sin(n * 0.7)), s, s * (1 + 0.035 * Math.sin(n))]]); key(ob, 'scale', rows); return ob; };
   const HERO = {
     paddy: [['tower', 13.5, 0.3, 15, 1, 0.02, 1], ['tower2', -15.5, 0.3, 12.5, 1, 0.05, 1], ['bank', -3, 0.2, 7, 0, 0.4, 1], ['bank', 4, 0.2, 6, 0, 0.48, -1], ['puff', -9, 29, 6.5, 2, 0, 1], ['puff', 4, 41, 4, 2, 0.08, -1], ['bar', -3, 17, 6, 2, 0.05, 1], ['bar', 0, 24, 3.5, 2, 0.2, -1], ['puff', -16, 45, 5.5, 2, 0.05, -1]],
-    village: [['tower2', 9, 2, 14, 1, 0.02, -1], ['tower', -14, 1, 11, 1, 0.06, -1], ['bank', -3, 2, 8, 0, 0.35, 1], ['puff', -5, 27, 6, 2, 0, -1], ['bar', 5, 36, 6, 2, 0.1, 1], ['puff', 11, 44, 5, 2, 0.05, 1], ['bar', -12, 38, 5, 2, 0.1, -1]],
+    village: [['tower2', 9, 2, 14, 1, 0.02, -1], ['tower', -14, 1, 11, 1, 0.06, -1], ['bank', -3, 2, 8, 0, 0.35, 1], ['puff', -7, 28, 9, 2, 0, -1], ['bar', 5, 37, 7, 2, 0.1, 1], ['puff', 10, 46, 8, 2, 0.05, 1], ['bar', -12, 38, 5, 2, 0.1, -1]],
     hill: [['tower', -15, -1.5, 12, 1, 0.05, -1], ['tower2', 16, -1.5, 11, 1, 0.08, 1], ['bank', -4, -0.8, 8, 0, 0.35, 1], ['bank', 6, -0.8, 7, 0, 0.42, -1], ['bar', -10, 23, 7, 2, 0.05, 1], ['bar', 10, 30, 6, 2, 0.1, -1], ['puff', -15, 37, 4.5, 2, 0.05, 1]] };
   for (const c of HERO[set] || HERO.paddy) cloud(...c);
   // the rest of the ring, so any other camera direction is covered too
@@ -126,14 +128,14 @@ export async function build(K, opts = {}) {
   const drive = (id, path, i, [a, b, c]) => { const fc = i === null ? id.driver_add(path) : id.driver_add(path, i), dr = fc.driver; dr.type = 'SCRIPTED'; const v = dr.variables.new(); v.name = 'd'; v.type = 'SINGLE_PROP'; const t = v.targets[0]; t.id_type = 'SCENE'; t.id = scn; t.data_path = '["dusk"]'; const n = x => x.toFixed(4); dr.expression = `${n(a)}+(${n(b - a)})*min(d/0.6,1)+(${n(c - b)})*max((d-0.6)/0.4,0)`; };
   const beam = (name, dir, energy, colors, angle) => { const ob = K.sun({ energy: energy[0], color: colors[0], dir, angle }); ob.name = name; ob.parent = frame; const c = colors.map(hex); drive(ob.data, 'energy', null, energy); for (let i = 0; i < 3; i++) drive(ob.data, 'color', i, c.map(v => v[i])); return ob; };
   const keyDir = { paddy: [0.55, 0.72, -0.55], village: [0.14, 0.85, -0.55], hill: [0.5, 0.75, -0.55] }[set] || [0.5, 0.7, -0.55];
-  const lights = { key: beam('sky_b_key', keyDir, [2.35, 2.35, 2.2], ['#FFD6B0', '#F0BCE6', '#C4DAFF'], 0.12),
-    back: beam('sky_b_back', [-0.22, -0.95, -0.24], [4.6, 2.6, 0], ['#FF9A52', '#FF86A4', '#FF86A4'], 0.05),
-    moon: beam('sky_b_moon', [-0.12, -0.6, -0.8], [0, 0.9, 3], ['#CFE4FF', '#CFE4FF', '#D8EAFF'], 0.05) };
+  const lights = { key: beam('sky_b_key', keyDir, [2.35, 2.35, 2.2].map(e => e * (opts.key ?? 1)), ['#FFD6B0', '#F0BCE6', '#C4DAFF'], 0.12),
+    back: beam('sky_b_back', [-0.22, -0.95, -0.24], [4.6, 2.6, 0].map(e => e * (opts.back ?? 1)), ['#FF9A52', '#FF86A4', '#FF86A4'], 0.05),
+    moon: beam('sky_b_moon', [-0.12, -0.6, -0.8], [0, 0.9, 3].map(e => e * (opts.back ?? 1)), ['#CFE4FF', '#CFE4FF', '#D8EAFF'], 0.05) };
   // violet fill lives in the world
   const w = scn.world; if (w) { w.use_nodes = true; const nt = w.node_tree; nt.nodes.clear(); const bg = nt.nodes.new('ShaderNodeBackground'), out = nt.nodes.new('ShaderNodeOutputWorld'); nt.links.new(three(nt, phases(nt), ['#C493DC', '#9F8CE6', '#86A6F2'].map(hex)), bg.inputs.get('Color')); bg.inputs.get('Strength').default_value = 0.35; nt.links.new(bg.outputs.get('Background'), out.inputs.get('Surface')); }
 
   if (pre) preview(K, root, opts);
-  return { root, frame, lights, gradient: g };
+  return { root, back: lights.back, front: lights.key, dome, frame, lights, gradient: g };
 }
 
 // Only for tools/bk asset previews: a proxy moon, girl, road and mirror under the sky, camera on the road.

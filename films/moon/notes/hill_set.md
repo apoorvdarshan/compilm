@@ -10,3 +10,6 @@
     dy/du = 36 u (1-u) + 8 (2 pi cos(2 pi u) sin(pi u) + pi sin(2 pi u) cos(pi u))
 
 u = 1 is the middle of the lookout (0, 0, 0), facing +X. Lookout is flat for |x| < 4, |y| < 4. `hill.road(u)` gives the same.
+
+Update: the flat top now runs on to x = 9 (grass, tree at (8.2, 0.6), swing at x 5.7). Bench and lamp are at (-2.4, -2.8) and (-3.5, -3.3).
+Rail only on the valley side (y = 3.9). The camera side of the road falls away at once. `hill.ground(x, y)` gives the ground height: use it to keep cameras above it.

@@ -204,7 +204,7 @@ fn paddy(mut b: Bus) {
     let when: Vec<f64> = [10.6, 11.2, 11.8]
     let pitch: Vec<f64> = [233.1, 261.6, 174.6]
     let long: Vec<f64> = [0.42, 0.42, 0.68]
-    let loud: Vec<f64> = [-13.0, -12.0, -8.5]
+    let loud: Vec<f64> = [-10.5, -9.5, -7.0]
     for i in 0..when.len() {
         b.at(prod(pitch[i], long[i]), when[i], db(loud[i]), 0.12, 0.12)
         b.at(clink(60 + i, 760.0 + 60.0 * i.to_f64(), 0.09), when[i], db(-23.0), -0.25, 0.15)
@@ -234,12 +234,6 @@ fn paddy(mut b: Bus) {
     b.at(splat(1550, 1500.0, 0.17), 16.44, db(-13.0), -0.2, 0.15)
     b.at(splat(1551, 1250.0, 0.20), 16.64, db(-12.0), 0.2, 0.15)
     b.at(bubble(900.0, 1750.0, 0.06), 16.90, db(-18.0), 0.3, 0.4)
-    // s07: a lamp gives up, tries again
-    let zap: Vec<f64> = [18.4, 18.78, 19.16]
-    for i in 0..zap.len() {
-        b.at(clink(180 + i, 3900.0 + 350.0 * i.to_f64(), 0.09), zap[i], db(-25.0), 0.45, 0.3)
-        b.at(creak(184 + i, 0.16, 100.0, 100.0, 1100.0, 1.0), zap[i] + 0.01, db(-28.0), 0.45, 0.2)
-    }
 }
 
 fn rope(mut b: Bus) {
@@ -274,15 +268,15 @@ fn rope(mut b: Bus) {
 fn village(mut b: Bus) {
     // s09: four roofs, each a tone higher, tiles chattering after
     let when: Vec<f64> = [24.8, 25.7, 26.6, 27.4]
-    let pitch: Vec<f64> = [130.8, 146.8, 164.8, 196.0]
+    let pitch: Vec<f64> = [130.8, 146.8, 164.8, 174.6]
     let side: Vec<f64> = [-0.45, 0.45, -0.35, 0.3]
     let r = Rng.new(2480)
     for i in 0..when.len() {
         let t = when[i]
         let p = side[i]
         b.at(swish(2481 + i, 0.30, 1300.0, 380.0, 1.8, 0.85), t - 0.28, db(-23.0), p, 0.15)
-        b.at(boing(pitch[i], 0.80, 0.20), t, db(-4.5), p * 0.6, 0.20)
-        b.at(thump(66.0 + 5.0 * i.to_f64(), 0.32), t, db(-6.5), p * 0.4, 0.10)
+        b.at(boing(pitch[i], 0.84, 0.20), t, db(-4.0), p * 0.6, 0.20)
+        b.at(thump(66.0 + 5.0 * i.to_f64(), 0.32), t, db(-8.0), p * 0.4, 0.10)
         // wooden house takes the weight
         b.at(clink(2490 + i, 310.0 + 25.0 * i.to_f64(), 0.14), t + 0.004, db(-12.0), p, 0.25)
         let tiles: u64 = 6 + i
@@ -301,10 +295,10 @@ fn village(mut b: Bus) {
         b.at(clink(2900 + i, 900.0 * std.f64.pow(1.9, x), 0.06), 28.97 + 0.40 * x, db(-14.0), -0.7 + 1.4 * x, 0.25)
     }
     // sheets behind the moon, through s10 and closer in s11
-    b.put(flaps(2920, 2.05, 7.5), 29.0, db(-14.5), -0.6, 0.0, 0.1)
-    b.put(flaps(2921, 2.05, 6.5), 29.06, db(-14.5), 0.0, 0.7, 0.1)
-    b.at(flaps(2922, 1.95, 6.0), 31.04, db(-18.0), -0.5, 0.08)
-    b.at(flaps(2923, 1.95, 7.0), 31.02, db(-18.0), 0.5, 0.08)
+    b.put(flaps(2920, 2.05, 7.5), 29.0, db(-11.5), -0.6, 0.0, 0.1)
+    b.put(flaps(2921, 2.05, 6.5), 29.06, db(-11.5), 0.0, 0.7, 0.1)
+    b.at(flaps(2922, 1.95, 6.0), 31.04, db(-15.5), -0.5, 0.08)
+    b.at(flaps(2923, 1.95, 7.0), 31.02, db(-15.5), 0.5, 0.08)
     // the cat arrives and comments
     b.at(boing(233.1, 0.42, 0.14), 30.0, db(-10.5), 0.12, 0.12)
     b.at(thump(92.0, 0.20), 30.0, db(-11.0), 0.12, 0.08)
@@ -317,12 +311,12 @@ fn hill_top(mut b: Bus) {
     let r = Rng.new(3300)
     for i in 0..when.len() {
         let k = i.to_f64()
-        b.at(creak(3301 + i, 0.42 - 0.03 * k, 20.0 + 5.0 * k, 34.0 + 10.0 * k, 260.0 + 30.0 * k, 1.35), when[i], db(-17.5 + 1.2 * k), 0.25 - 0.15 * k, 0.12)
+        b.at(creak(3301 + i, 0.42 - 0.03 * k, 20.0 + 5.0 * k, 34.0 + 10.0 * k, 260.0 + 30.0 * k, 1.35), when[i], db(-14.5 + 1.2 * k), 0.25 - 0.15 * k, 0.12)
     }
     b.at(clink(3520, 520.0, 0.10), 35.2, db(-12.0), 0.0, 0.2)
-    b.at(twang(123.5, 0.8, 0.16, 0.03), 35.2, db(-10.5), 0.0, 0.2)
-    b.at(creak(3530, 0.75, 38.0, 88.0, 380.0, 1.5), 35.42, db(-14.5), 0.15, 0.12)
-    b.at(creak(3531, 0.70, 60.0, 118.0, 450.0, 1.55), 36.22, db(-14.0), -0.15, 0.12)
+    b.at(twang(130.8, 0.8, 0.16, 0.03), 35.2, db(-8.0), 0.0, 0.2)
+    b.at(creak(3530, 0.75, 38.0, 88.0, 380.0, 1.5), 35.42, db(-12.0), 0.15, 0.12)
+    b.at(creak(3531, 0.70, 60.0, 118.0, 450.0, 1.55), 36.22, db(-11.5), -0.15, 0.12)
     for i in 0..16 {
         b.at(clink(3540 + i, r.range(1500.0, 3600.0), 0.035), 33.2 + 3.6 * r.u(), db(r.range(-30.0, -24.0)), r.range(-0.7, 0.7), 0.1)
     }
@@ -334,40 +328,31 @@ fn hill_top(mut b: Bus) {
     b.at(thump(74.0, 0.45), 39.5, db(-15.0), 0.0, 0.2)
     b.put(swish(3950, 1.7, 260.0, 2600.0, 1.3, 0.62), 39.42, db(-17.0), -0.5, 0.5, 0.35)
     b.put(swish(3951, 1.7, 240.0, 2300.0, 1.3, 0.66), 39.45, db(-17.0), 0.5, -0.5, 0.35)
-    let scale: Vec<f64> = [523.25, 587.33, 659.26, 783.99, 880.0]
+    let scale: Vec<f64> = [587.33, 659.26, 739.99, 880.0, 987.77]
     for i in 0..22 {
         let x = i.to_f64() / 22.0
         let octave: u64 = if i < 10 { i / 5 } else { 1 + (i - 10) / 6 }
         let f = scale[i % 5] * std.f64.exp2(octave.to_f64())
         b.at(bell(f, 0.9 + 0.5 * x), 39.52 + 1.25 * std.f64.pow(x, 0.8), db(-21.0 + 3.0 * hill(x, -0.2, 0.7, 1.4)), 0.75 * sn(0.31 * i.to_f64()), 0.55)
     }
-    // the silver wave: a breath that opens over the fields, passes and runs for the mountains
-    b.put(swish(4040, 2.7, 700.0, 3400.0, 0.9, 0.34), 40.28, db(-13.5), -0.95, -0.25, 0.4)
-    b.put(swish(4041, 2.7, 650.0, 3000.0, 0.9, 0.38), 40.32, db(-13.5), 0.95, 0.25, 0.4)
-    b.put(swish(4042, 2.3, 190.0, 520.0, 1.2, 0.36), 40.30, db(-16.0), 0.0, 0.0, 0.2)
-    let s = Rng.new(4050)
-    for i in 0..46 {
-        let x = i.to_f64() / 46.0
-        let f = scale[(s.u() * 4.99).to_u64()] * (if s.u() < 0.55 { 4.0 } else { 2.0 })
-        b.at(bell(f, s.range(0.35, 0.8)), 40.45 + 2.1 * x + s.range(0.0, 0.04), db(-22.0 - 11.0 * x + 3.0 * s.bi()), s.range(-1.0, 1.0) * (1.0 - 0.7 * x), 0.6)
-    }
-    // s15: air falling away below as we go straight up
-    b.put(swish(4280, 2.3, 300.0, 1100.0, 0.8, 0.35), 42.75, db(-25.0), -0.6, 0.6, 0.4)
+    // the silver wave itself is in the ambience stem; this is only its weight, a low breath over the valley
+    b.put(swish(4042, 2.4, 190.0, 560.0, 1.2, 0.36), 40.26, db(-13.0), -0.35, 0.35, 0.25)
+    b.put(swish(4043, 2.4, 210.0, 480.0, 1.2, 0.40), 40.29, db(-13.0), 0.35, -0.35, 0.25)
     // s16: sleeve swishing as she waves
     for i in 0..4 {
         let k = i.to_f64()
-        b.at(swish(4620 + i, 0.17, 1500.0, 2900.0, 1.2, 0.5), 46.12 + 0.24 * k, db(-25.0), if i % 2 == 0 { 0.25 } else { -0.25 }, 0.1)
+        b.at(swish(4620 + i, 0.17, 1500.0, 2900.0, 1.2, 0.5), 46.12 + 0.24 * k, db(-21.0), if i % 2 == 0 { 0.25 } else { -0.25 }, 0.1)
     }
     // the joke: a hinge, high up, going eee ... ooo
-    b.put(creak(4760, 0.42, 150.0, 235.0, 760.0, 1.22), 47.46, db(-9.5), -0.3, 0.25, 0.4)
-    b.put(creak(4761, 0.46, 190.0, 120.0, 640.0, 0.82), 48.10, db(-12.0), 0.3, -0.25, 0.4)
+    b.put(creak(4760, 0.42, 150.0, 235.0, 760.0, 1.22), 47.46, db(-6.5), -0.3, 0.25, 0.4)
+    b.put(creak(4761, 0.46, 190.0, 120.0, 640.0, 0.82), 48.10, db(-8.5), 0.3, -0.25, 0.4)
     b.put(creak(4762, 0.40, 150.0, 215.0, 740.0, 1.2), 48.84, db(-20.0), -0.2, 0.2, 0.5)
     b.put(creak(4763, 0.40, 175.0, 120.0, 640.0, 0.85), 49.46, db(-22.0), 0.2, -0.2, 0.5)
     // s17: walking home
     let steps: Vec<f64> = [48.58, 48.98, 49.38, 49.74]
     for i in 0..steps.len() {
         let k = i.to_f64()
-        b.at(step(4860 + i), steps[i], db(-13.0 - 1.3 * k), if i % 2 == 0 { -0.12 } else { 0.12 }, 0.12)
+        b.at(step(4860 + i), steps[i], db(-10.5 - 1.3 * k), if i % 2 == 0 { -0.12 } else { 0.12 }, 0.12)
     }
 }
 

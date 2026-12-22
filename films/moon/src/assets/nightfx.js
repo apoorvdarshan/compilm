@@ -3,7 +3,7 @@
 //  stars      pop on in a ring spreading from the moon at CUES.stars_on. opts: radius (dome, 700), always (all on already), count
 //  fireflies  120 breathing lights. opts: center [0,0,0], size 1, count
 //  silver     ring of silver light running over the fields at CUES.silver_wave. opts: center (under the moon), reach (m), drape
-//  moonbeams  slow soft rays round the moon. opts: moon (its root, or [x,y,z]; else follows Blood `rise`), radius 24, power 1
+//  moonbeams  slow soft rays round the moon. opts: moon (its root, or [x,y,z]; else follows Blood `rise`), radius 14, power 1
 //  dust       golden motes for sunset. opts: area [x0,x1,y0,y1,z0,z1], count 90, color, from, to
 // Everything is one shader clock (scene property nfx_t = frame), so nothing recompiles per frame.
 const rnd = s => { let a = s | 0; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
@@ -71,12 +71,12 @@ const cam = K => K.D.objects.get('CAM') || K.camera([0, -10, 3], [0, 0, 3]);
 const make = {
   stars(K, o, root) {
     const R = o.radius ?? 700, eye = o.eye || [0, 0, 2], [t0, t1] = K.story.CUES.stars_on.map(K.story.fr), mp = moonAt(K, (t0 + t1) / 2), md = norm(mp.map((v, i) => v - eye[i])), r = rnd(301), rows = [];
-    const d = o.count ? null : K.blood('stars'), n = d ? d.count || Math.floor(d.f32.length / d.stride) : o.count || 1500; if (!d) K.problems.splice(K.problems.findIndex(p => p.startsWith('blood stars')) >>> 0, 1);
+    const d = o.count ? null : K.blood('stars'), n = d ? d.count || Math.floor(d.f32.length / (d.fields || 8)) : o.count || 1500; if (!d) K.problems.splice(K.problems.findIndex(p => p.startsWith('blood stars')) >>> 0, 1);
     // Blood spreads the stars from its own moon_dir: turn the set so they spread from where the moon really is
     const from = norm((d && d.moon_dir) || md), ax = cross(from, md), sn = Math.hypot(...ax), cs = from.reduce((q, v, i) => q + v * md[i], 0), ux = sn > 1e-5 ? ax.map(v => v / sn) : [1, 0, 0];
     const turn = v => { const c = cross(ux, v), k = ux.reduce((q, a, i) => q + a * v[i], 0) * (1 - cs); return v.map((a, i) => a * cs + c[i] * sn + ux[i] * k); };
     for (let i = 0; i < n; i++) { let dir, size, hue, on, ph = r() * 6.283, w = lerp(0.1, 0.3, r());
-      if (d) { const k = i * d.stride; dir = [d.f32[k], d.f32[k + 1], d.f32[k + 2]]; dir = turn(dir); size = d.f32[k + 3]; hue = 1 - d.f32[k + 4]; on = d.f32[k + 5]; ph = d.f32[k + 6] * 6.283; w = d.f32[k + 7] * 6.283 / 24; }
+      if (d) { const k = i * (d.fields || 8); dir = [d.f32[k], d.f32[k + 1], d.f32[k + 2]]; dir = turn(dir); size = d.f32[k + 3]; hue = 1 - d.f32[k + 4]; on = d.f32[k + 5]; ph = d.f32[k + 6] * 6.283; w = d.f32[k + 7] * 6.283 / 24; }
       else { const z = lerp(0.03, 1, r()), a = r() * 2 * Math.PI, q = Math.sqrt(1 - z * z); dir = [q * Math.cos(a), q * Math.sin(a), z]; size = r() ** 5; hue = r() < 0.25 ? 0.6 + 0.4 * r() : 0.25 * r();
         const ang = Math.acos(clamp(dir[0] * md[0] + dir[1] * md[1] + dir[2] * md[2], -1, 1)); on = t0 + (t1 - t0) * clamp(ang / 1.3, 0, 1) ** 0.8 + (r() - 0.5) * 8; }
       if (o.always) on = -40; if (dir[2] < 0.02) continue; const big = d ? i < 24 : size > 0.6, mid = d ? i < 204 : size > 0.25;
@@ -91,6 +91,7 @@ const make = {
         if (d) { const k = clamp(Math.floor((f - d.first) / d.step), 0, d.frames - 1) * d.stride + i * st; [x, y, z, g] = [d.f32[k], d.f32[k + 1], d.f32[k + 2], d.f32[k + 3]]; }
         else { const t = (f - 1027) / 24; x = Math.cos(a + t * 0.12) * rad + 0.6 * Math.sin(t * 1.3 + h[2] * 9); y = Math.sin(a + t * 0.12) * rad + 0.6 * Math.cos(t * 1.1 + h[3] * 9); z = 0.3 + 5 * h[4] + t * (0.25 + 0.8 * h[5]) + 0.25 * Math.sin(t * 2 + h[2] * 7); g = 0.55 + 0.45 * Math.sin(t * (1.8 + h[3]) + h[0] * 20); }
         P.push([f, [c[0] + x, c[1] + y, c[2] + z]]); C.push([f, [clamp(g, 0, 1), 0, 0, 1]]); const s = sz * (0.45 + 0.55 * clamp(g, 0, 1)); S.push([f, [s, s, s]]); }
+      C.unshift([f0 - 6, [0, 0, 0, 1]]);
       K.key(ob, 'location', P); K.key(ob, 'color', C); K.key(ob, 'scale', S); obs.push(ob); }
     return { flies: obs };
   },
@@ -110,16 +111,17 @@ const make = {
       const lines = m('ADD', band(0.9, 1.1, 0.75), m('ADD', band(5, 0.7, 0.3), band(8.5, 0.5, 0.18))), glaze = m('MULTIPLY', sat(a, 0, 14), 0.085);
       return [K.mixRGB(nt, 'MIX', m('MINIMUM', m('ADD', lines, m('MULTIPLY', front, 0.4)), 1), K.hex('#8FB4FF'), K.hex('#F2F6FF')), m('MULTIPLY', at('edge'), m('ADD', glaze, m('ADD', lines, m('MULTIPLY', front, 0.5))))]; });
     const ob = noShadow(K.mesh('nfx_silver', V, F, mat, root)); for (const [k, v] of [['on', on], ['edge', edge]]) ob.data.attributes.new({ name: k, type: 'FLOAT', domain: 'POINT' }).data.foreach_set('value', new Float32Array(v));
-    const rows = []; for (let i = 0; i < 1100; i++) { const q = reach * 0.9 * Math.sqrt(r()), a = r() * 6.283, x = C[0] + q * Math.cos(a), y = C[1] + q * Math.sin(a); if (y < 6 || ground(x, y) > base + 12) continue; const sz = lerp(0.5, 1.5, r() ** 3) * (0.6 + y / 90);
+    const rows = []; for (let i = 0; i < 1100; i++) { const q = reach * 0.9 * Math.sqrt(r()), a = r() * 6.283, x = C[0] + q * Math.cos(a), y = C[1] + q * Math.sin(a); if (y < 6 || ground(x, y) > base + 12) continue; const sz = lerp(0.65, 1.9, r() ** 2.5) * (0.6 + y / 90);
       rows.push({ p: [x, y, ground(x, y) + 0.5 + sz * 0.6], n: norm([-x, -y, 14]), size: sz, on: arrive(q) + r() * 5, life: lerp(16, 46, r()), kind: r() < 0.5 ? 1 : 0, hue: r() < 0.15 ? 0.8 : 0.1, ph: r() * 6.283, w: 0.3 }); }
     return { wave: ob, glints: sparks(K, 'nfx_glints', rows, root, 1.15), arrive };
   },
   moonbeams(K, o, root) {
-    const R = o.radius ?? 24, V = [[0, 0, 0]], Q = [0, 0, 0], F = [], N = 64; for (let j = 0; j < N; j++) { const a = 2 * Math.PI * j / N; V.push([R * Math.cos(a), R * Math.sin(a), 0]); Q.push(Math.cos(a), Math.sin(a), 0); F.push([0, 1 + j, 1 + (j + 1) % N]); }
+    const R = o.radius ?? 14, V = [[0, 0, 0]], Q = [0, 0, 0], F = [], N = 64; for (let j = 0; j < N; j++) { const a = 2 * Math.PI * j / N; V.push([R * Math.cos(a), R * Math.sin(a), 0]); Q.push(Math.cos(a), Math.sin(a), 0); F.push([0, 1 + j, 1 + (j + 1) % N]); }
     const mat = lightMat(K, 'nfx_beams', (nt, { m, sat, at, xyz }) => { const [x, y] = xyz(at('q', 'Vector')), t = K.globalNode(nt, 'nfx_t'), th = m('ARCTAN2', y, x), r = m('SQRT', m('ADD', m('MULTIPLY', x, x), m('MULTIPLY', y, y)));
-      const w = (n, sp, ph) => m('SINE', m('ADD', m('MULTIPLY', th, n), m('ADD', m('MULTIPLY', t, sp), ph))), rays = sat(m('ADD', w(9, 0.018, 0), m('ADD', w(5, -0.013, 1.7), m('MULTIPLY', w(14, 0.01, 4), 0.6))), -1.4, 2.4), hoop = m('SUBTRACT', 1, sat(m('ABSOLUTE', m('SUBTRACT', r, 0.52)), 0.004, 0.035));
+      const w = (n, sp, ph) => m('SINE', m('ADD', m('MULTIPLY', th, n), m('ADD', m('MULTIPLY', t, sp), ph))), rays = sat(m('ADD', w(9, 0.018, 0), m('ADD', w(5, -0.013, 1.7), m('MULTIPLY', w(14, 0.01, 4), 0.6))), -1.4, 2.4), hoop = m('SUBTRACT', 1, sat(m('ABSOLUTE', m('SUBTRACT', r, 0.43)), 0.003, 0.024));
+      const gp = nt.nodes.new('ShaderNodeNewGeometry'), low = sat(xyz(gp.outputs.get('Position'))[2], -2, 6);
       const inv = m('MAXIMUM', m('SUBTRACT', 1, r), 0), halo = m('MULTIPLY', m('POWER', inv, 4), 0.62), shaft = m('MULTIPLY', m('MULTIPLY', rays, m('POWER', inv, 2)), 0.3);
-      return [K.mixRGB(nt, 'MIX', inv, K.hex('#8FB0FF'), K.hex('#F3ECFF')), m('MULTIPLY', m('ADD', m('MULTIPLY', hoop, 0.13), m('ADD', halo, shaft)), m('MULTIPLY', K.globalNode(nt, 'glow'), o.power ?? 1))]; });
+      return [K.mixRGB(nt, 'MIX', inv, K.hex('#8FB0FF'), K.hex('#F3ECFF')), m('MULTIPLY', m('ADD', m('MULTIPLY', hoop, 0.13), m('ADD', halo, shaft)), m('MULTIPLY', low, m('MULTIPLY', K.globalNode(nt, 'glow'), o.power ?? 1)))]; });
     const ob = noShadow(K.mesh('nfx_beams', V, F, mat, root)); ob.data.attributes.new({ name: 'q', type: 'FLOAT_VECTOR', domain: 'POINT' }).data.foreach_set('vector', new Float32Array(Q));
     if (Array.isArray(o.moon)) ob.location = o.moon; else if (o.moon) { const c = ob.constraints.new('COPY_LOCATION'); c.target = o.moon; } else { const P = []; for (let f = 955; f <= 1206; f += 3) P.push([f, moonAt(K, f)]); K.key(ob, 'location', P); }
     const c = ob.constraints.new('DAMPED_TRACK'); c.target = cam(K); c.track_axis = 'TRACK_Z'; return { beams: ob };

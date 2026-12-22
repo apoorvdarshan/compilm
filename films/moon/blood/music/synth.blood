@@ -142,7 +142,7 @@ pub fn tone(mut b: Bus, n: Note, amps: [f64], s: Shape) {
             semis += s.drop * late * late
             inc = f * std.f64.pow(2.0, semis / 12.0) / SR
             sw = if s.swell >= 0.0 { 1.0 - s.swell * (1.0 - u) } else { 1.0 + s.swell * u }
-            q = 0.7 + 0.3 * std.f64.min(1.0, env * sw)
+            q = 0.7 + 0.26 * std.f64.min(1.0, env * sw)
         }
         if i < on { env += (1.0 - env) * ka } else { env -= env * kr }
         ph += inc

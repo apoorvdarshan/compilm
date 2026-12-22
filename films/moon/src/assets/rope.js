@@ -2,7 +2,7 @@
 // const rope = await K.asset('rope', { data: 'rope_tow', from: scooter.sockets.hitch, to: moon.sockets.tie });
 //   data   rope_s08 | rope_tow | rope_climb | rope_rise (default rope_s08); without the file a sagging line between from and to
 //   from, to  empties the ends are glued to, LIVE (geometry nodes): move or re-key them whenever you like, the bend stays Blood's
-//   moon   optional moon root: the rope is kept outside its 3 m ball      radius 0.055      bow, hitch: false leaves that knot out
+//   demo true: both knots close up, 'tow': with moon and scooter      moon   optional moon root: the rope is kept outside its 3 m ball      radius 0.055      bow, hitch: false leaves that knot out
 //   belt   true also ties the moon up like a parcel (rope round it, behind the face)      twist  metres per strand turn
 // returns { root, rope, bow, hitch, belt, data, wiggle(frame, x) }  wiggle keys an extra kick of the bow, x about -1..1
 const TAU = Math.PI * 2, lerp = (a, b, t) => a + (b - a) * t, clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
@@ -57,6 +57,12 @@ export async function build(K, opts = {}) {
   const D = K.D, root = K.empty('rope_root'), r = opts.radius ?? 0.055, name = opts.data || 'rope_s08'; let d = K.blood(name);
   // no data: a plain sag of 40 points, one frame, still glued to its ends
   if (!d) d = { first: 1, frames: 1, stride: 120, step: 1, tension: [0], missing: true, f32: Float32Array.from(path(40, t => [2 - 2 * t, 6 * t, 0.9 - 3 * t * (1 - t)]).flat()) };
+  // preview only: the real moon and scooter driven by the same Blood frames, rope glued between them
+  if (opts.demo === 'tow') { const src = K.blood(name.replace('rope_', '')), hang = name === 'rope_rise', sc = await K.asset('scooter'), mo = await K.asset('moon', { halo: false }), R = f => src.f32.subarray((f - src.first) * 14, (f - src.first) * 14 + 14); sc.root.parent = root; mo.root.parent = root;
+    const fs = Array.from({ length: src.frames }, (_, k) => src.first + k), put = (o, p, i) => K.key(o.root, p, fs.map(f => [f, Array.from(R(f).subarray(i, i + 3))]), 'LINEAR'); if (hang) { put(mo, 'location', 0); put(mo, 'rotation_euler', 3); put(sc, 'location', 7); put(sc, 'rotation_euler', 10); }
+    else { put(sc, 'location', 0); K.key(sc.root, 'rotation_euler', fs.map(f => [f, [0, 0, R(f)[3]]]), 'LINEAR'); put(mo, 'location', 4); put(mo, 'rotation_euler', 7); } opts = { ...opts, demo: false, from: sc.sockets?.hitch, to: mo.sockets?.tie }; }
+  // preview only: both knots close together on a short sagging piece
+  if (opts.demo) d = { first: 1, frames: 1, stride: 120, step: 1, tension: [0], length: 2, f32: Float32Array.from(path(40, t => [0.95 - 1.75 * t, 0, 0.55 - 1.5 * t * (1 - t) + 0.5 * t * t]).flat()) };
   const F = Math.floor(d.f32.length / 120), step = d.step || 1, P = (f, i) => { const k = clamp(Math.round((f - d.first) / step), 0, F - 1) * 120 + i * 3; return [d.f32[k], d.f32[k + 1], d.f32[k + 2]]; };
 
   // every frame of every point sits in one loose mesh; the node tree looks the current frame up
@@ -73,10 +79,11 @@ export async function build(K, opts = {}) {
   const look = (f, k) => { const s = n('GeometryNodeSampleIndex', { data_type: 'FLOAT_VECTOR', domain: 'POINT' }); put(s.inputs.get('Geometry'), inp); put(s.inputs.get('Value'), pos); put(s.inputs.get('Index'), m('ADD', m('MULTIPLY', f, 40), k)); return s.outputs[0]; };
   const at = k => { const a = look(f0, k), b = look(f1, k); return v('ADD', a, v('SCALE', v('SUBTRACT', b, a), ft)); };
   const where = ob => { const o = n('GeometryNodeObjectInfo', { transform_space: 'RELATIVE' }); o.inputs.get('Object').default_value = ob; return o.outputs.get('Location'); };
+  const big = ob => { const o = n('GeometryNodeObjectInfo', { transform_space: 'RELATIVE' }); o.inputs.get('Object').default_value = ob; return v('DOT_PRODUCT', o.outputs.get('Scale'), [1 / 3, 1 / 3, 1 / 3], 'Value'); }; // a scaled moon keeps its own skin
   let p = at(i);
   if (opts.from) p = v('ADD', p, v('SCALE', v('SUBTRACT', where(opts.from), at(0)), m('SUBTRACT', 1, t)));
   if (opts.to) p = v('ADD', p, v('SCALE', v('SUBTRACT', where(opts.to), at(39)), t));
-  if (opts.moon) { const c = where(opts.moon), o = v('SUBTRACT', p, c), l = v('LENGTH', o, undefined, 'Value'), k = m('MAXIMUM', 1, m('DIVIDE', m('MULTIPLY', 3.0 + r, m('LESS_THAN', t, 0.96)), l)); p = v('ADD', c, v('SCALE', o, k)); }
+  if (opts.moon) { const c = where(opts.moon), o = v('SUBTRACT', p, c), l = v('LENGTH', o, undefined, 'Value'), k = m('MAXIMUM', 1, m('DIVIDE', m('MULTIPLY', m('MULTIPLY', big(opts.moon), 3.0 + r), m('LESS_THAN', t, 0.96)), l)); p = v('ADD', c, v('SCALE', o, k)); }
   const line = n('GeometryNodeMeshLine'); put(line.inputs.get('Count'), 40);
   const toC = n('GeometryNodeMeshToCurve'); put(toC.inputs.get('Mesh'), line.outputs[0]);
   const sp = n('GeometryNodeSetPosition'); put(sp.inputs.get('Geometry'), toC.outputs[0]); put(sp.inputs.get('Position'), p);
@@ -98,11 +105,11 @@ export async function build(K, opts = {}) {
 
   // ---- knots. The bow stands on the moon's skin (the socket's place in moon space gives the way out)
   const last = d.first + (F - 1) * step, frames = Array.from({ length: F }, (_, k) => d.first + k * step), res = { root, rope, data: d };
-  const stand = (e, out, side) => { const z = unit(out), x = unit(sub(side, mul(z, dot(side, z)))), y = cross(z, x); e.rotation_mode = 'QUATERNION'; e.rotation_quaternion = K.bpy.mathutils ? [1, 0, 0, 0] : [1, 0, 0, 0]; e.rotation_quaternion = quat(x, y, z); };
+  const stand = (e, out, side) => { const z = unit(out), x = unit(sub(side, mul(z, dot(side, z)))), y = cross(z, x); e.rotation_mode = 'QUATERNION'; e.rotation_quaternion = quat(x, y, z); };
   if (opts.bow !== false) {
     const bow = res.bow = makeBow(K, opts.knotRadius ?? r, opts.to || root);
     if (opts.to) { const l = opts.to.location.toArray(); stand(bow.root, len(l) > 0.5 ? l : [0, -0.25, -1], [1, 0, 0]); }
-    else { stand(bow.root, sub(P(d.first, 34), P(d.first, 39)), [1, 0, 0]); K.key(bow.root, 'location', frames.map(f => [f, P(f, 39)]), 'LINEAR'); }
+    else { stand(bow.root, opts.demo ? [0.35, -0.25, -1] : sub(P(d.first, 34), P(d.first, 39)), [1, 0, 0]); K.key(bow.root, 'location', frames.map(f => [f, P(f, 39)]), 'LINEAR'); }
     // loops and tails lag behind the tie point: a light spring, driven by how the knot is thrown about
     let a = 0, w = 0, b = 0, wb = 0; const rows = { a: [], b: [] }, acc = f => { const q = sub(add(P(f + 1, 39), P(f - 1, 39)), mul(P(f, 39), 2)); return [q[0], q[2] + q[1] * 0.5]; };
     for (const f of frames) { const [ax1, az1] = acc(f), snap = d.snap && f >= d.snap ? Math.exp(-(f - d.snap) / 5) * Math.cos((f - d.snap) * 1.5) * 0.5 : 0; w += (-a * 0.42 - clamp(ax1 * 5, -0.35, 0.35)) - w * 0.24; a = clamp(a + w, -0.9, 0.9); wb += (-b * 0.5 + clamp(az1 * 5, -0.35, 0.35)) - wb * 0.22; b = clamp(b + wb, -0.7, 0.7);

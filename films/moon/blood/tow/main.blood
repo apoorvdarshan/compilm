@@ -12,4 +12,16 @@ pub fn main() needs { std.sys.Host } fails { std.sys.IoError } {
         say("tow cue $f: moon x ${n2(s.at(f, 4))} z ${n2(s.at(f, 6))} contact ${n2(s.at(f - 1, 13))}->${n2(s.at(f, 13))} flattest ${n2(low)}\n")?
     }
     say("tow end y ${n2(s.at(LANE_LAST, 1))}\n")?
+
+    let c = climb()
+    let k = Sheet { name: "climb", first: CLIMB_FIRST, rows: c.rows.clone(), extra: "\"cut\": 889, \"pitch\": ${list(c.pitch)}, \"pull\": ${list(c.pull)}, \"u\": ${list(c.u)}, ", about: "same 14 columns as tow. 793..888 on hill_set road(u); CUT at 889 (reset any rope or cloth there): 889..960 moon dozing against the lookout, scooter parked, lift-off 949. Header extras per frame: pitch = wheelie rad on top of the road slope, pull = rope tension (0 slack), u = road parameter" }
+    k.save()?
+    let tight = CLIMB_FIRST
+    while tight < TOP && c.pull[tight - CLIMB_FIRST] <= 0.0 { tight += 1 }
+    say("climb: first rope pull on frame $tight (cue ${TIGHT}), drift ${n2(c.drift)}, u ${n2(c.u[0])} -> ${n2(c.u[95])}, moon z ${n2(k.at(948, 6))} at 948 -> ${n2(k.at(960, 6))} at 960\n")?
+
+    let u = rise(c.last)
+    let q = Sheet { name: "rise", first: RISE_FIRST, rows: u.rows.clone(), extra: "\"lifted\": ${u.off}, \"pull\": ${list(u.pull)}, ", about: "per frame: moon x,y,z, euler rx,ry,rz, squash, hanging scooter x,y,z (its own origin), euler rx,ry,rz, 0. lifted = frame the scooter leaves the ground; pull = rope tension" }
+    q.save()?
+    say("rise: scooter off the ground on ${u.off}, moon z ${n2(q.at(961, 2))} ${n2(q.at(1032, 2))} ${n2(q.at(1104, 2))} ${n2(q.at(1164, 2))} ${n2(q.at(1200, 2))}, scooter z at 1143 ${n2(q.at(1143, 9))}\n")?
 }

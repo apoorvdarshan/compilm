@@ -10,9 +10,9 @@ p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDes
 p.add_argument('kind', choices=['asset', 'shot', 'render']); p.add_argument('name')
 p.add_argument('--opts', default='{}'); p.add_argument('--views', default='q,front'); p.add_argument('--frame', type=int, default=1); p.add_argument('--frames'); p.add_argument('--range')
 p.add_argument('--dist', type=float, default=1.0); p.add_argument('--lens', type=float, default=50); p.add_argument('--z', type=float, default=0.5)
-p.add_argument('--pct', type=int); p.add_argument('--samples', type=int); a = p.parse_args()
+p.add_argument('--picks', default='', help='try rivals: water=water_b,girl=girl_b'); p.add_argument('--pct', type=int); p.add_argument('--samples', type=int); a = p.parse_args()
 stamp = time.strftime('%H%M%S') + f'_{os.getpid() % 1000:03d}'; look = f'{F}/look/{a.name}'; os.makedirs(look, exist_ok=True)
-P = dict(kind=a.kind, name=a.name, opts=json.loads(a.opts), views=a.views.split(','), frame=a.frame, frames=[int(x) for x in a.frames.split(',')] if a.frames else None, dist=a.dist, lens=a.lens, z=a.z, look=look, stamp=stamp, pct=a.pct or (45 if a.kind == 'asset' else 50), samples=a.samples or 12)
+P = dict(picks=dict(x.split('=') for x in a.picks.split(',') if x), kind=a.kind, name=a.name, opts=json.loads(a.opts), views=a.views.split(','), frame=a.frame, frames=[int(x) for x in a.frames.split(',')] if a.frames else None, dist=a.dist, lens=a.lens, z=a.z, look=look, stamp=stamp, pct=a.pct or (45 if a.kind == 'asset' else 50), samples=a.samples or 12)
 BOSS = os.environ.get('MOON_DIRECTOR') == '1'
 if not BOSS:  # keep previews small so 50 people can share three workers
     P['pct'] = min(P['pct'], 45); P['samples'] = min(P['samples'], 10)
@@ -38,6 +38,9 @@ os.unlink(f'{Q}/{me}')
 wait = time.time() - t0; S = f'moon-w{held[0]}'
 def ba(*args): return subprocess.run(['ba', '--session', S, *args], cwd=F, capture_output=True, text=True, stdin=subprocess.DEVNULL)
 def go(): return ba('script', '--timeout_ms', '420000', '--root', F, '--module_paths', f'{F}/src', '--params', json.dumps(P), f'{F}/src/run.js')
+cnt = f'/tmp/moon-w{held[0]}.n'; n = int(open(cnt).read() or 0) if os.path.exists(cnt) else 99
+if n >= 8: ba('session.shutdown'); n = 0  # Metal's shader compiler never gives memory back; a fresh worker does
+open(cnt, 'w').write(str(n + 1))
 r = go()
 if r.returncode and any(w in r.stderr + r.stdout for w in ('stale', 'SESSION', 'render base differs', 'GPU_')): ba('session.shutdown'); r = go()
 if r.returncode: print('FAILED\n' + (r.stdout + r.stderr)[-3500:]); sys.exit(1)
@@ -48,4 +51,5 @@ for x in (o.get('warnings') or [])[:4]: print('warning', str(x)[:240])
 if a.kind == 'render':
     lo, hi = (map(int, a.range.split('-')) if a.range else res['range']); d = f'{F}/out/{a.name}'; os.makedirs(d, exist_ok=True)
     q = ba('render.sequence', '--out_dir', d, '--frame_start', str(lo), '--frame_end', str(hi), '--percentage', str(a.pct or 100), '--samples', str(a.samples or 24)); print((q.stdout + q.stderr)[-900:]); sys.exit(q.returncode)
-print(f'waited {wait:.0f}s, ran {time.time() - t0 - wait:.0f}s on {S}')
+print(f'waited {wait:.0f}s, ran {time.time() - t0 - wait:.0f}s on {S}', '| s:', ', '.join(res.get('laps', [])))
+open('/tmp/moon-times.log', 'a').write(f"{time.strftime('%H:%M:%S')} {a.kind} {a.name} wait {wait:.0f} ran {time.time() - t0 - wait:.0f} | {', '.join(res.get('laps', []))}\n")

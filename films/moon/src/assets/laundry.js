@@ -2,9 +2,10 @@
 // line:    runs along local X, washing hangs in -Z, front is -Y. Origin = middle of the line itself (string it anywhere). Give opts.height
 //          (metres, try 3.3) to get poles, feet and a basket, with the origin on the ground. opts.length, opts.wind. snatch(frame) = the moon takes it.
 // dragged: with opts.moon (the moon's root object, already keyed) it follows the moon by itself: leave root at the world origin.
-//          Without it, origin = moon centre. Motion is Blood's `cloth` (673-792: it hangs across the lane until 695, then the moon wears it),
-//          so no separate 'line' is needed in s10; opts.first/last trim the frames. From SWAP on the sheet on the crown has become a nightcap.
-//          opts.cap false keeps the plain sheet. grab(frame)/capOn(frame) only matter for the stand-in motion. sockets.cat = clear seat beside the cap.
+//          Without it, origin = moon centre. Motion is Blood's `cloth` (673-792: it hangs across the lane until 695, then streams
+//          behind the moon), so no separate 'line' is needed in s10; opts.first/last trim the frames. The forehead line with socks and shorts lands
+//          at 698, the striped nightcap at 705 (opts.worn / opts.cap false to drop them). sockets.cat = clear seat beside the cap.
+//          grab(frame) re-times all that for the stand-in motion ('maths').
 const TAU = Math.PI * 2, { sin, cos, min, max, abs, sqrt, floor, PI } = Math;
 const clamp = (x, a = 0, b = 1) => min(b, max(a, x)), mix = (a, b, t) => a + (b - a) * t, ss = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); };
 const add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], sub = (a, b) => add(a, b, -1);
@@ -80,6 +81,7 @@ const BOX = [[0, 3, 2, 1], [4, 5, 6, 7], [0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6
 const pegs = (n, G, sc = 1) => ({ faces: Array.from({ length: n }, (_, i) => BOX.map(f => f.map(v => v + i * 8))).flat(), at: k => { const a = [], g = G(k); for (const [p, x, d] of g) { const X = norm(x), Z = norm(d), Y = norm(cross(Z, X)); for (const [z, w] of [[-0.09, 0.028], [0.13, 0.045]]) for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { for (let c = 0; c < 3; c++) a.push(p[c] + sc * (X[c] * sx * w + Y[c] * sy * 0.05 + Z[c] * z)); } } return new Float32Array(a); } });
 
 export async function build(K, opts = {}) {
+  if (opts.demo) { const m = await K.asset('moon', {}); m.root.location = [0, 0, 7]; opts = { ...opts, moon: m.root }; if (m.face) m.face(1, { lidL: 1, lidR: 1, mouth: 0.1, smile: 0.2, puff: 0.3, brow: 0, blush: 1 }); } // preview only
   const mode = opts.mode || 'line', tag = (opts.name || 'laundry') + '_' + mode, root = K.empty(tag), all = [];
   const LOOP = 48, STEP = 3, CNT = LOOP / STEP + 1, L = { loop: true, step: STEP }, ph = k => TAU * (k % (CNT - 1)) / (CNT - 1);
   const pegMat = K.toon(['#FFC23D', '#DB6F4A'], { name: 'laundry_peg', nightTint: 0.4 }), ropeMat = K.toon(['#FFF3DC', '#C79ABF'], { name: 'laundry_string', nightTint: 0.4, glow: 0.05 });
@@ -112,7 +114,7 @@ export async function build(K, opts = {}) {
   // ---------- dragged ----------
   const trail = K.empty(`${tag}_trail`, root), head = K.empty(`${tag}_head`, root), cap = K.empty(`${tag}_cap`, head);
   const five = [['sheetA', 'sheet', 'stripe', 2.3, 2.3], ['shorts', 'shorts', 'hearts', 1.75, 1.5], ['shirt', 'shirt', 'shirt', 2.0, 1.8], ['sock', 'sock', 'sock', 0.85, 1.6], ['sheetB', 'sheet', 'pj', 1.9, 1.9]];
-  const raw = opts.data === false ? null : K.blood('cloth'), tow = raw && raw.tow_used !== false ? K.blood('tow') : null, data = raw && tow ? raw : null, SWAP = 709;
+  const raw = opts.data === false ? null : K.blood('cloth'), tow = raw && raw.tow_used !== false ? K.blood('tow') : null, data = raw && tow ? raw : null;
   if (data) { // Blood's cloth, taken relative to the moon so it follows whatever the shot does with it
     const lo = max(data.first, opts.first ?? data.first), hi = max(lo, min(data.first + data.frames - 1, opts.last ?? 1e9)), cnt = hi - lo + 1, O = { first: lo, step: 1 }, N = data.n || 12, buf = data.f32;
     const base = k => (lo + k - data.first) * data.stride, mo = k => { const i = clamp(floor((lo + k - tow.first) / (tow.step || 1)), 0, floor(tow.f32.length / tow.stride) - 1) * tow.stride; return [tow.f32[i + 4], tow.f32[i + 5], tow.f32[i + 6]]; };
@@ -122,14 +124,14 @@ export async function build(K, opts = {}) {
       const W = [(-t3 + 2 * t2 - t) / 2, (3 * t3 - 5 * t2 + 2) / 2, (-3 * t3 + 4 * t2 + t) / 2, (t3 - t2) / 2], D = [(-3 * t2 + 4 * t - 1) / 2, (9 * t2 - 10 * t) / 2, (-9 * t2 + 8 * t + 1) / 2, (3 * t2 - 2 * t) / 2];
       for (let q = 0; q < 4; q++) { const j = i + q - 1; for (const [o, w] of [[a, W[q]], [b, D[q]]]) { if (j < 0) { o[0] += 2 * w; o[1] -= w; } else if (j > N - 1) { o[N - 1] += 2 * w; o[N - 2] -= w; } else o[j] += w; } }
       const id = []; for (let j = 0; j < N; j++) if (a[j] || b[j]) id.push(j); return [id, a, b]; };
-    const kit = [['sheet', 'sheet', 'stripe', [0.4, 10.6]], ['shirt', 'shirt', 'shirt', [3.2, 7.8]], ['towel', 'sheet', 'pj', [0.4, 10.6]], ['johns', 'johns', 'hearts', [1.6, 9.4]], ['socks', 'socks', 'socks', [1.4, 6.9]]], pg = [];
+    const pin = { sheet: [0.4, 10.6], shorts: [1.6, 9.4], shirt: [3.2, 7.8], sock: [1.3, 4.3] }, kit = five.map(([nm, shape, pr]) => [nm, shape, pr, pin[shape]]), pg = [];
     kit.forEach(([nm, shape, pr, pins], p) => { const sh = SHAPES[shape](), n = sh.n, T = sh.uv.map(([u, v]) => { const [ci, ca, cb] = wts(u), [ri, ra, rb] = wts(v), l = []; for (const r of ri) for (const c of ci) l.push((r * N + c) * 3, ra[r] * ca[c], ra[r] * cb[c], rb[r] * ca[c]); return Float64Array.from(l); });
       for (const c of pins) pg.push([p, c]);
       const at = k => { const a = new Float32Array(n * 6), b0 = base(k) + p * N * N * 3, m = M[k]; for (let i = 0; i < n; i++) { const l = T[i]; let x = 0, y = 0, z = 0, ux = 0, uy = 0, uz = 0, vx = 0, vy = 0, vz = 0;
           for (let q = 0; q < l.length; q += 4) { const o = b0 + l[q], X = buf[o], Y = buf[o + 1], Q = buf[o + 2], w = l[q + 1], du = l[q + 2], dv = l[q + 3]; x += X * w; y += Y * w; z += Q * w; ux += X * du; uy += Y * du; uz += Q * du; vx += X * dv; vy += Y * dv; vz += Q * dv; }
           let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const L = sh.w[i] / (Math.hypot(nx, ny, nz) || 1); nx *= L; ny *= L; nz *= L; const j = 3 * i, h = j + 3 * n; x -= m[0]; y -= m[1]; z -= m[2];
           a[j] = x + nx; a[j + 1] = y + ny; a[j + 2] = z + nz; a[h] = x - nx; a[h + 1] = y - ny; a[h + 2] = z - nz; } return a; };
-      const ob = baked(K, `${tag}_${nm}`, sh.faces, sh.tex, print(K, pr), trail, cnt, at, { ...O, sub: 1, ink: 0.032 }); all.push(ob); if (p === 0 && opts.cap !== false) for (const q of ['hide_render', 'hide_viewport']) K.key(ob, q, [[lo - 1, 0], [SWAP, 1]], 'CONSTANT'); });
+      const ob = baked(K, `${tag}_${nm}`, sh.faces, sh.tex, print(K, pr), trail, cnt, at, { ...O, sub: 1, ink: 0.032 }); all.push(ob); });
     const g3 = (k, i) => { const o = base(k) + i * 3, m = M[k]; return [buf[o] - m[0], buf[o + 1] - m[1], buf[o + 2] - m[2]]; }, NL = data.line.points, L0 = data.line.offset / 3;
     part('string', tubeOf(NL, 6, 0.032, (s, k) => g3(k, L0 + Math.round(s * (NL - 1)))), ropeMat, trail, cnt, O);
     part('pegs', pegs(pg.length, k => pg.map(([p, c]) => { const i = floor(c), t = c - i, a = g3(k, p * N * N + i), b = g3(k, p * N * N + i + 1), d = g3(k, p * N * N + N + i); return [a.map((v, e) => mix(v, b[e], t)), sub(b, a), sub(d, a)]; }), 1.7), pegMat, trail, cnt, O);
@@ -142,7 +144,7 @@ export async function build(K, opts = {}) {
   }
   // Washing that landed on the moon itself: a line across the forehead, a sock for an ear, shorts for the other. (azimuth from the face, elevation) on the sphere.
   const R = opts.radius ?? 3.06, sph = (az, el, r) => [r * sin(az) * cos(el), -r * cos(az) * cos(el), r * sin(el)], deg = PI / 180;
-  if (opts.worn ?? !data) {
+  if (opts.worn !== false) {
     const arc = a => sph(a * deg, (57 - 0.0042 * (a + 5) ** 2) * deg, R + 0.05); const pg = [];
     for (const [nm, shape, pr, az, wd, hd, side] of [['earA', 'sock', 'sock2', -70, 20, 46, -1], ['earB', 'sock', 'sock', -96, 20, 46, -1], ['earC', 'shorts', 'hearts', 66, 36, 36, 1]]) {
       const el = a => (57 - 0.0042 * (a + 5) ** 2) - 1; for (const u of shape === 'sock' ? [0.25] : [0.14, 0.86]) pg.push(az + (u - 0.5) * wd);
@@ -150,10 +152,9 @@ export async function build(K, opts = {}) {
     part('band', tubeOf(56, 6, 0.026, s => arc(mix(-150, 140, s))), ropeMat, head, 1, {}); part('bandpegs', pegs(pg.length, () => pg.map(a => [arc(a), sub(arc(a + 2), arc(a)), sub(sph(a * deg, 0, R), arc(a))]), 1.7), pegMat, head, 1, {});
   }
   // The nightcap: a striped sheet, twisted to a point, a balled-up yellow sock for a pompom.
-  const capPop = f => { showFrom(mine(cap), f, true); K.key(cap, 'scale', [[f, [1.06, 1.06, 0.62]], [f + 3, [0.96, 0.96, 1.2]], [f + 6, [1.03, 1.03, 0.92]], [f + 9, [0.99, 0.99, 1.03]], [f + 13, [1, 1, 1]]]); };
   if (opts.cap !== false) {
-    const TH = 35 * deg, ns = 44, na = 48, dirx = cos(2.35), diry = sin(2.35);
-    const C = (s, k) => { const t = ph(k), b = ss(0.22, 0.95, s), q = b * (2.35 + 0.1 * sin(t)), sway = b * b * 0.3 * sin(t + 0.6), up = R * cos(TH) - 0.12 + 1.75 * sin(min(1, s * 1.75) * PI / 2) - 2.05 * ss(0.5, 1, s) * (1 + 0.1 * sin(t * 2 + 1)); return [q * dirx - sway * diry, q * diry + sway * dirx, up]; };
+    const TH = 35 * deg, ns = 44, na = 48, dirx = cos(2.5), diry = sin(2.5);
+    const C = (s, k) => { const t = ph(k), b = ss(0.22, 0.95, s), q = b * (3.05 + 0.12 * sin(t)), sway = b * b * 0.3 * sin(t + 0.6), up = R * cos(TH) - 0.12 + 1.75 * sin(min(1, s * 1.75) * PI / 2) - 1.75 * ss(0.5, 1, s) * (1 + 0.14 * sin(t * 2 + 1)); return [q * dirx - sway * diry, q * diry + sway * dirx, up]; };
     const Rr = s => mix(R * sin(TH) + 0.1, 0.2, clamp(s * 1.04) ** 0.86) + 0.12 * sin(PI * clamp(s / 0.5));
     const faces = [], tex = []; for (let i = 0; i <= ns; i++) for (let j = 0; j <= na; j++) tex.push([j / na, i / ns]);
     const at = k => { k %= CNT - 1; const a = new Float32Array((ns + 1) * na * 3); let A = [1, 0, 0]; for (let i = 0; i <= ns; i++) { const s = i / ns, c = C(s, k), T = norm(sub(C(s + 0.01, k), C(max(0, s - 0.01), k))); A = norm(sub(A, [T[0] * (A[0] * T[0] + A[1] * T[1] + A[2] * T[2]), T[1] * (A[0] * T[0] + A[1] * T[1] + A[2] * T[2]), T[2] * (A[0] * T[0] + A[1] * T[1] + A[2] * T[2])])); const B = cross(T, A);
@@ -168,15 +169,14 @@ export async function build(K, opts = {}) {
     const pr = 0.5, ps = []; { const m = 20, r = 14; for (let i = 0; i <= r; i++) for (let j = 0; j < m; j++) { const a = PI * i / r, b = TAU * j / m, w = pr * (1 + 0.07 * sin(5 * b + 4 * a) * sin(a)); ps.push([w * sin(a) * cos(b), w * sin(a) * sin(b), w * cos(a)]); } const pf = []; for (let i = 0; i < r; i++) for (let j = 0; j < m; j++) pf.push([i * m + j, (i + 1) * m + j, (i + 1) * m + (j + 1) % m, i * m + (j + 1) % m]);
       all.push(baked(K, `${tag}_pompom`, pf, null, K.toon(['#FFD24A', '#F08A4A'], { name: 'laundry_pom', nightTint: 0.35, glow: 0.05 }), cap, CNT, k => { const e = C(1.02, k % (CNT - 1)); return new Float32Array(ps.flatMap(p => [p[0] + e[0], p[1] + e[1], p[2] + e[2] - 0.2])); }, { ...L, sub: 1, ink: 0.04 })); }
     cap.rotation_euler = [-24 * deg, -27 * deg, 0];
-    if (data) capPop(SWAP - 1);
   }
   const cat = K.empty(`${tag}_cat`, head); cat.location = [0.6, -0.2, 2.9];
   if (opts.moon) { const m = opts.moon, find = o => /_top$/.test(o.name) ? o : Array.from(o.children).map(find).find(Boolean), top = find(m), con = (ob, type, target) => { const c = ob.constraints.new(type); c.target = target; return c; };
     con(trail, 'COPY_LOCATION', m); con(head, 'COPY_LOCATION', m); con(head, 'COPY_ROTATION', m).use_z = false; if (top) con(head, 'COPY_SCALE', top); }
   function mine(p) { return all.filter(o => { for (let q = o.parent; q; q = q.parent) if (q.name === p.name) return true; return false; }); }
-  const capOn = frame => { showFrom(mine(cap), frame, true); K.key(cap, 'location', [[frame, [0.9, 0.7, 3.2]], [frame + 7, [0, 0, 0]], [frame + 40, [0, 0, 0]]]); K.key(cap, 'scale', [[frame, [0.8, 0.8, 1.3]], [frame + 7, [0.97, 0.97, 1.06]], [frame + 10, [1.07, 1.07, 0.8]], [frame + 14, [0.98, 0.98, 1.08]], [frame + 19, [1, 1, 1]]]); };
+  const capOn = frame => { showFrom(mine(cap), frame, true); K.key(cap, 'location', [[frame, [-0.8, 1.6, 2.6]], [frame + 7, [0, 0, 0]], [frame + 40, [0, 0, 0]]]); K.key(cap, 'scale', [[frame, [0.8, 0.8, 1.3]], [frame + 7, [0.97, 0.97, 1.06]], [frame + 10, [1.07, 1.07, 0.8]], [frame + 14, [0.98, 0.98, 1.08]], [frame + 19, [1, 1, 1]]]); };
   const grab = (frame, capDelay = 12) => { showFrom(all.filter(o => !mine(cap).includes(o)), frame, true); K.key(trail, 'scale', [[frame, [1.2, 0.3, 1.1]], [frame + 6, [0.95, 1.12, 0.96]], [frame + 11, [1, 0.97, 1.02]], [frame + 16, [1, 1, 1]]]); if (opts.cap !== false) capOn(frame + capDelay); };
+  if (data && opts.moon) { showFrom(all.filter(o => o.name.includes('ear') || o.name.includes('band')), 698, true); if (opts.cap !== false) capOn(705); }
   const attach = m => { root.parent = m; return root; };
-  if (opts.demo) { const m = await K.asset('moon', {}); m.root.parent = root; if (m.face) m.face(1, { lidL: 1, lidR: 1, mouth: 0.1, smile: 0, puff: 0.3, brow: 0, blush: 1 }); }
   return { root, trail, head, cap, grab, capOn, attach, from: data ? 'blood' : 'maths', show: f => showFrom(all, f, true), hide: f => showFrom(all, f, false), sockets: { cat, trail } };
 }

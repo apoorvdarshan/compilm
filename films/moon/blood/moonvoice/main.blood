@@ -140,6 +140,8 @@ fn speak(mut bus: Bus, keys: Vec<Key>, how: Say) {
     let wander: f64 = 0.0
     let odd = false
     let shim: f64 = 1.0
+    // sleepers wobble, singers hold the note
+    let steady: f64 = if how.vib > 0.0 { 0.35 } else { 1.0 }
     let seg: u64 = 0
     let key = keys[0]
     let hole: f64 = 0.3
@@ -165,7 +167,7 @@ fn speak(mut bus: Bus, keys: Vec<Key>, how: Say) {
             wander = wander * 0.999 + noise(mut rng) * 0.006
         }
         let vib = std.f64.sin(std.f64.TAU * 5.1 * t) * how.vib * ease((t - 0.18) / 0.5)
-        let f0 = key.f0 * how.pitch * (1.0 + vib + 0.05 * wander + 0.012 * drift)
+        let f0 = key.f0 * how.pitch * (1.0 + vib + steady * (0.05 * wander + 0.012 * drift))
         phase = phase + f0 / SR
         if phase >= 1.0 {
             phase = phase - 1.0

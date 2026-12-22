@@ -8,6 +8,7 @@
 // Cloth, lanterns, steam and signs move by themselves on every frame (drivers), nothing to key.
 const TAU = Math.PI * 2, PI = Math.PI, sin = Math.sin, cos = Math.cos;
 const rng = seed => { let s = seed >>> 0; return () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
+const TRIS = { n: 0 };
 const range = n => Array.from({ length: n }, (_, i) => i);
 
 // ---------- geometry: plain {v, f}, every piece closed so the ink shell works ----------
@@ -71,7 +72,7 @@ class Batch {
   box(mat, s, at, b, t = {}) { return this.add(mat, boxG(...s, b), { ...t, at }); }
   in(t, fn) { this.st.push(t); fn(this); this.st.pop(); return this; }
   // wave(x, y, z) -> [amplitude in y, phase]; two shape keys a quarter turn apart make a travelling wave
-  obj(parent, w = 0.018, wave, omega = 0.2) { const { K } = this, { D } = K; let me = D.meshes.get(this.name), ob;
+  obj(parent, w = 0.018, wave, omega = 0.2) { const { K } = this, { D } = K; let me = D.meshes.get(this.name), ob; TRIS.n += 2 * this.f.reduce((n, q) => n + q.length - 2, 0);
     if (!me) { ob = K.mesh(this.name, this.v, this.f, null, parent, true); me = ob.data; for (const m of this.mats) me.materials.append(m); me.polygons.foreach_set('material_index', this.m); me.set_sharp_from_angle({ angle: 0.62 }); me.update(); K.ink(ob, w);
       if (wave) { ob.shape_key_add({ name: 'Basis', from_mix: false }); const W = this.v.map(p => wave(...p));
         for (const [nm, fn] of [['a', sin], ['b', cos]]) { const kb = ob.shape_key_add({ name: nm, from_mix: false }); kb.slider_min = -1; kb.data.foreach_set('co', this.v.flatMap((p, i) => [p[0], p[1] + W[i][0] * fn(W[i][1]), p[2]])); drive(kb, 'value', null, `${nm === 'a' ? 'cos' : 'sin'}(frame*${omega})`); } }
@@ -87,22 +88,28 @@ function litMat(K, name, on, off, power = 1.5) { const had = K.D.materials.get(n
   const s = nt.nodes.new('ShaderNodeMath'); s.operation = 'MULTIPLY_ADD'; nt.links.new(fac, s.inputs[0]); s.inputs[1].default_value = power - 0.8; s.inputs[2].default_value = 0.8;
   const e = nt.nodes.new('ShaderNodeEmission'); nt.links.new(c, e.inputs.get('Color')); nt.links.new(s.outputs.get('Value'), e.inputs.get('Strength')); const o = nt.nodes.new('ShaderNodeOutputMaterial'); nt.links.new(e.outputs.get('Emission'), o.inputs.get('Surface')); return m; }
 
-// Made-up writing: strokes in a cell of size 1. Not letters of anything.
+// Sign pictures instead of writing: crescent, waves, drop, sun, leaves, hills, swirl, flower. Cell of size 1, nothing like a letter.
 const GLYPHS = [
-  s => [stroke(arc(0.3, 0.6, 4.6), s), disc(s * 0.62, 0.03)], s => [stroke(range(13).map(i => [-0.36 + 0.06 * i, 0.12 + 0.12 * sin(i * 0.9)]), s), stroke([[-0.2, -0.28], [0.22, -0.28]], s)],
-  s => [stroke([[-0.12, 0.36], [-0.12, -0.1], ...arc(0.18, PI, TAU, 8, 0.06, -0.14)], s), stroke([[-0.34, 0.12], [0.3, 0.2]], s)], s => [ring(0.2, s, 0.03), stroke([[0, 0.24], [0.16, 0.42]], s), stroke([[-0.3, -0.38], [0.3, -0.38]], s)],
-  s => [stroke([[-0.34, 0.3], [0.34, 0.3]], s), stroke([[-0.2, 0.02], [0.26, 0.02]], s), stroke([[-0.06, -0.3], [0.3, -0.2]], s)], s => [stroke([[-0.3, -0.34], [0, 0.34], [0.3, -0.34]], s), disc(s * 0.62, 0.03)],
-  s => [stroke(range(20).map(i => { const a = i * 0.55, r = 0.05 + 0.017 * i; return [r * cos(a), r * sin(a)]; }), s * 0.9)], s => [stroke([[-0.24, 0.36], [-0.24, -0.34]], s), stroke(arc(0.3, 1.2, -1.2, 10, -0.02, 0), s)],
-];
+  s => [strip(arc(0.3, 0.75, 5.0, 18, -0.04, 0), range(19).map(q => 0.27 * sin(PI * q / 18)), 0.03), disc(0.075, 0.03, 8), { ...disc(0.05, 0.03, 8), dx: 0.24, dz: 0.2 }],
+  s => [0.24, 0, -0.24].map(z => stroke(range(17).map(i => [-0.4 + 0.05 * i, z + 0.075 * sin(i * 0.8)]), s * 0.85)),
+  s => [strip(range(15).map(i => [0, -0.38 + 0.8 * i / 14]), range(15).map(i => { const u = i / 14; return 0.56 * (u < 0.36 ? Math.sqrt(Math.max(0, 1 - ((0.36 - u) / 0.36) ** 2)) : Math.pow(1 - (u - 0.36) / 0.64, 1.15)); }), 0.03)],
+  s => [disc(0.17, 0.03), ...range(8).map(i => { const a = i * TAU / 8, c = cos(a), q = sin(a); return stroke([[0.28 * c, 0.28 * q], [0.38 * c, 0.38 * q]], s * 0.75); })],
+  s => [-0.75, 0, 0.75].map(r => { const g = leaf(0.68, 0.26, 0.03); g.v = g.v.map(([x, y, z]) => [x * cos(r) + z * sin(r), y, z * cos(r) - x * sin(r) - 0.34]); return g; }),
+  s => [prism([[-0.44, -0.3], [0.12, -0.3], [-0.16, 0.2]], 0.03), prism([[0.0, -0.3], [0.44, -0.3], [0.2, 0.06]], 0.036), { ...disc(0.1, 0.03, 10), dx: 0.24, dz: 0.28 }],
+  s => [stroke(range(26).map(i => { const a = i * 0.55, r = 0.04 + 0.0142 * i; return [r * cos(a), r * sin(a)]; }), s * 0.85)],
+  s => [...range(5).map(i => { const a = i * TAU / 5 + PI / 2; return { ...disc(0.15, 0.03, 10), dx: 0.23 * cos(a), dz: 0.23 * sin(a) }; }), disc(0.09, 0.04, 10)],
+].map(fn => s => fn(s).map(g => g.dx === undefined ? g : { f: g.f, v: g.v.map(([x, y, z]) => [x + g.dx, y, z + g.dz]) }));
 const glyph = (b, mat, i, size, at, tf = {}) => { for (const g of GLYPHS[i % GLYPHS.length](0.13)) b.add(mat, g, { s: [size, 1, size] }, { ...tf, at }); };
 
 export async function build(K, opts = {}) {
-  if (opts.row) { const root = K.empty('shop_row'), all = []; for (const i of [0, 1, 2, 3]) { const s = await build(K, { ...opts, row: 0, variant: i }); s.root.parent = root; s.root.location = [(i - 1.5) * 6.4, 0, 0]; all.push(s); } return { root, size: [25.6, 5, 7.4], light: (f, v) => all.forEach(s => s.light(f, v)) }; } // preview of all four
+  if (opts.row) { // preview of all four, two above two; opts.dusk only works here
+    const root = K.empty('shop_row'), all = []; if (opts.dusk !== undefined) K.setGlobals({ dusk: opts.dusk }); for (const i of [0, 1, 2, 3]) { TRIS.n = 0; const s = await build(K, { ...opts, row: 0, variant: i }); s.root.parent = root; s.root.location = [(i % 2 - 0.5) * 6.8, 0, i < 2 ? 8.2 : 0]; all.push(s); K.problems.push(`(info) shop ${i}: ${TRIS.n} triangles with ink`); }
+    return { root, size: [13.6, 5, 15.6], light: (f, v) => all.forEach(s => s.light(f, v)) }; }
   const V = ((opts.variant ?? 0) % 4 + 4) % 4, lit = opts.lit ?? 1, { toon } = K; const nm = `shop${V}`, root = K.empty(`${nm}_root`), R = rng(1601 + V * 77);
   const T = { plaster: toon('plaster'), wood: toon('wood'), dark: toon(['#9A5148', '#57294F']), stone: toon('stone'), cream: toon('cream'), white: toon(['#FFFDF4', '#C3B6EA']), red: toon(['#FF5B47', '#B32C5A']), orange: toon(['#FF9A35', '#D2553F']), yellow: toon(['#FFD23F', '#E58A3C']),
     green: toon(['#5FCB5A', '#1E8070']), lime: toon(['#B5E655', '#45A66B']), pink: toon(['#FF9FC0', '#C763A8']), mint: toon(['#9BF0D2', '#4BA3B8']), blue: toon(['#4D8FE8', '#3547A8']), indigo: toon(['#4A5FC4', '#2C2F86']), purple: toon(['#9A62D6', '#54349A']), tile: toon('tile'), tileD: toon(['#41639C', '#2C3678']), tileR: toon('tileRed'), tileRD: toon(['#B94E48', '#702F5C']),
     metal: toon('metal'), rope: toon('rope'), plum: toon(['#5A3A72', '#352152']), sky: toon(['#8FDCFF', '#5B86D6']), brown: toon(['#C27A48', '#7C3F55']) };
-  const L = { warm: litMat(K, 'shop_lit_warm', '#FFD27A', '#A9A3D8', 1.45), amber: litMat(K, 'shop_lit_amber', '#FF9F45', '#7D74B8', 1.35), pale: litMat(K, 'shop_lit_pale', '#FFF0BC', '#C9C3EE', 1.5), red: litMat(K, 'shop_lit_red', '#FF5A3C', '#B8406A', 1.5), pink: litMat(K, 'shop_lit_pink', '#FFA9C6', '#B583C6', 1.4), teal: litMat(K, 'shop_lit_teal', '#6FF0DA', '#5C93B8', 1.3), bulb: litMat(K, 'shop_lit_bulb', '#FFF3C8', '#D9D3F0', 3) };
+  const L = { warm: litMat(K, 'shop_lit_warm', '#FFC25E', '#A9A3D8', 1.12), amber: litMat(K, 'shop_lit_amber', '#FF8A3D', '#7D74B8', 1.1), pale: litMat(K, 'shop_lit_pale', '#FFE6A6', '#C9C3EE', 1.08), red: litMat(K, 'shop_lit_red', '#FF5038', '#B8406A', 1.15), pink: litMat(K, 'shop_lit_pink', '#FF9DBE', '#B583C6', 1.1), teal: litMat(K, 'shop_lit_teal', '#5FE8D2', '#5C93B8', 1.15), bulb: litMat(K, 'shop_lit_bulb', '#FFF0BE', '#D9D3F0', 2.2) };
   const glowing = [], b = new Batch(K, nm + '_body'); const glow = ob => { ob['lit'] = 0.5; ob['lit'] = lit; glowing.push(ob); return ob; };
 
   // ---- shared parts ----

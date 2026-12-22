@@ -66,7 +66,7 @@ export function build(K, opts = {}) {
   const shine = K.sphere(N + '_shine', 0.03, white, sac, 20, 12, [1.25, 0.35, 0.7]); shine.location = [-0.082, -SR * 0.72 - 0.121, 0.075]; shine.rotation_euler = [-0.45, -0.5, -0.6];
   // ---------- keys. Tracks merge rows, because K.key replaces the whole curve.
   const T = {}; const put = (ob, path, rows) => { const k = ob.name + path, m = T[k] || (T[k] = new Map()); for (const [fr, val] of rows) m.set(fr, val); K.key(ob, path, [...m.entries()].sort((a, b) => a[0] - b[0])); };
-  const ang = x => -0.62 + 1.2 * x;  // 0 wide open .. 1 shut
+  const ang = x => -0.62 + 1.12 * x;  // 0 wide open .. 1 shut
   const lids = (fr, l, r = l) => { put(lid.L, 'rotation_euler', [[fr, [ang(l), 0, 0]]]); put(lid.R, 'rotation_euler', [[fr, [ang(r), 0, 0]]]); };
   const sc3 = (z, k = 0.5) => { const w = 1 / Math.pow(z, k); return [w, w, z]; };
   const squash = (fr, z) => put(body, 'scale', [[fr, sc3(z)]]);

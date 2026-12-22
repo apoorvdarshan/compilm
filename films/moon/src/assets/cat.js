@@ -4,12 +4,13 @@
 //   cat.tail(frame, x)           x -1..1 swish            cat.squash(frame, z)       1 = rest, 0.6 = pancake landing, 1.2 = stretch
 //   cat.look(frame, yaw, pitch)  radians, pitch + = up     cat.blink(frame, slow)     cat.meow(frame, 0..1)
 // It breathes, blinks and flicks its ears by itself; opts.idle = false turns that off. opts.sheet lines up all poses for a preview.
+// blink closes and reopens by itself; meow, tail, look and squash hold until you key them back.
 const R = Math.PI / 180, hyp = Math.hypot, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const POSES = {
   //       body: loc, pitch, scale        head: loc, pitch (+ = nose down)  front legs: shoulder, swing, splay     thighs: loc, pitch
-  sit: { body: [[-0.055, 0, 0.13], 0, [1, 1, 1]], head: [[0.045, 0, 0.372], 2], leg: [[0.05, 0.052, 0.176], -20, 0], hip: [[-0.045, 0.118, 0.085], 0], ear: [0, 0], eyes: 1, tail: 0 },
-  look_up: { body: [[-0.05, 0, 0.133], -7, [1, 1, 1.03]], head: [[0.0, 0, 0.385], -44], leg: [[0.045, 0.052, 0.178], -21, 0], hip: [[-0.045, 0.118, 0.085], 0], ear: [10, 4], eyes: 1.45, tail: 0 },
-  ride: { body: [[-0.08, 0, 0.142], 62, [0.94, 1.04, 1.08]], head: [[0.135, 0, 0.262], 4], leg: [[0.085, 0.085, 0.105], -62, 10], hip: [[-0.13, 0.13, 0.085], 8], ear: [34, 26], eyes: 0.8, tail: 1 },
+  sit: { body: [[-0.055, 0, 0.13], 0, [1, 1, 1]], head: [[0.045, 0, 0.36], 2], leg: [[0.082, 0.06, 0.176], -17, 0], hip: [[-0.022, 0.13, 0.083], 0], ear: [0, 0], eyes: 1, tail: 0 },
+  look_up: { body: [[-0.05, 0, 0.133], -7, [1, 1, 1.03]], head: [[0.005, 0, 0.372], -32], leg: [[0.078, 0.06, 0.178], -18, 0], hip: [[-0.022, 0.13, 0.083], 0], ear: [-20, 14], eyes: 1.45, tail: 0 },
+  ride: { body: [[-0.08, 0, 0.192], 64, [0.94, 1.04, 1.08]], head: [[0.142, 0, 0.3], 3], leg: [[0.085, 0.09, 0.118], -58, 10], hip: [[-0.13, 0.135, 0.09], 4], ear: [34, 26], eyes: 0.8, tail: 1 },
   leap: { body: [[-0.06, 0, 0.2], 82, [0.9, 0.92, 1.2]], head: [[0.18, 0, 0.27], -8], leg: [[0.1, 0.075, 0.17], -92, 16], hip: [[-0.2, 0.1, 0.17], 55], ear: [18, 10], eyes: 1.7, tail: 1 },
 };
 // Catmull-Rom through rows of numbers
@@ -58,13 +59,13 @@ async function one(K, opts) {
 
   // ---- body: a pear with fishbone stripes down the back and a cream bib
   const bodyPaint = p => { const yaw = Math.atan2(p[1], p[0]), a = Math.PI - Math.abs(yaw), z = p[2]; let s = 0.011 * clamp((0.17 - z) / 0.1) - a * 0.13;
-    for (const [z0, w, a0] of [[0.112, 0.0125, 1.5], [0.058, 0.015, 1.85], [-0.002, 0.0165, 1.95], [-0.062, 0.0155, 1.8]]) s = Math.max(s, w * (1 - (a / a0) ** 2) - Math.abs(z - z0 + 0.022 * a * a * 0.6));
+    for (const [z0, w, a0] of [[0.1, 0.0125, 1.5], [0.048, 0.0155, 1.6], [-0.01, 0.018, 1.45], [-0.068, 0.017, 1.3]]) s = Math.max(s, w * (1 - (a / a0) ** 2) - Math.abs(z - z0 + 0.022 * a * a * 0.6));
     return [s, 0.1 * (1 - hyp(yaw / 0.72, (z - 0.03) / 0.17))]; };
-  const body = lathe('body', [[0.18, 0, 0], [0.172, 0.05, 0], [0.145, 0.088, 0], [0.1, 0.112, 0], [0.04, 0.144, 0.004], [-0.03, 0.17, 0.01], [-0.085, 0.17, 0.01], [-0.12, 0.135, 0.004], [-0.13, 0.07, 0], [-0.13, 0, 0]], 0.94, 1, bodyPaint, fur, all, W, 72, 56);
+  const body = lathe('body', [[0.18, 0, 0], [0.172, 0.05, 0], [0.145, 0.088, 0], [0.1, 0.116, 0], [0.04, 0.153, 0.004], [-0.03, 0.183, 0.012], [-0.085, 0.183, 0.012], [-0.12, 0.145, 0.004], [-0.13, 0.075, 0], [-0.13, 0, 0]], 0.94, 1, bodyPaint, fur, all, W, 72, 56);
   // collar and bell: a cool accent between two orange shapes
-  const ring = Array.from({ length: 40 }, (_, i) => { const a = i / 40 * 2 * Math.PI; return [0.107 * Math.cos(a), 0.113 * Math.sin(a), 0.108 - 0.012 * Math.cos(a)]; });
+  const ring = Array.from({ length: 40 }, (_, i) => { const a = i / 40 * 2 * Math.PI; return [0.1 * Math.cos(a), 0.106 * Math.sin(a), 0.122 - 0.01 * Math.cos(a)]; });
   K.tube(pre + '_collar', ring, 0.0125, K.toon('scooter', { name: 'cat_collar', rim: 0.2 }), body, true);
-  const bell = K.sphere(pre + '_bell', 0.022, K.toon(['#FFE066', '#E8963C'], { name: 'cat_bell', rim: 0.3 }), body, 20, 12); bell.location = [0.122, 0, 0.082]; K.ink(bell, 0.004);
+  const bell = K.sphere(pre + '_bell', 0.022, K.toon(['#FFE066', '#E8963C'], { name: 'cat_bell', rim: 0.3 }), body, 20, 12); bell.location = [0.118, 0, 0.096]; K.ink(bell, 0.004);
 
   // ---- head
   const headAt = K.empty(pre + '_head_pose', all), headLook = K.empty(pre + '_head_look', headAt);
@@ -83,17 +84,17 @@ async function one(K, opts) {
     return K.mesh(`${pre}_${name}`, V, F, mat, parent); };
   const line = (name, pts, r, off, mat, parent, o = [0, 0, 0]) => K.tube(`${pre}_${name}`, Array.from({ length: 13 }, (_, i) => { const [y, p] = spline(pts, i / 12); return onSkull(y * R, p * R, off).map((v, k) => v - o[k]); }), r, mat, parent);
   // eyes: big ovals chopped flat by a heavy lid
-  const eyes = [], lids = [], pupils = [], LID = 6, H = 0.0315;
-  for (const g of [1, -1]) { const at = [g * 25, 1], base = [at[0], at[1] - 9]; const e = K.empty(`${pre}_eye${g}`, headLook); e.location = skull(base[0] * R, base[1] * R); eyes.push(e);
-    const lidAt = y => LID + g * y * 0.13; // slopes down towards the nose: judging you
+  const eyes = [], lids = [], pupils = [], LID = 6, H = 0.038;
+  for (const g of [1, -1]) { const at = [g * 28, 2], base = [at[0], at[1] - 11.5]; const e = K.empty(`${pre}_eye${g}`, headLook); e.location = skull(base[0] * R, base[1] * R); eyes.push(e);
+    const lidAt = y => LID + g * y * 0.05; // flat as a closing shutter
     const cut = (cy, rx, ry, cp) => a => { const y = cy + rx * Math.cos(a), p = cp + ry * Math.sin(a); return [y, Math.min(p, lidAt(y))]; };
-    draw(`eyerim${g}`, at, base, [0, 0], cut(0, 14.2, 11.4, -0.5), 0.0016, INK, e);
-    draw(`eyeball${g}`, at, base, [0, 0], cut(0, 12.6, 9.6, -0.3), 0.0034, EYE, e);
+    draw(`eyerim${g}`, at, base, [0, 0], cut(0, 17, 13.8, -0.5), 0.0016, INK, e);
+    draw(`eyeball${g}`, at, base, [0, 0], cut(0, 15.2, 11.9, -0.3), 0.0034, EYE, e);
     const pu = K.empty(`${pre}_pupil${g}`, e); pupils.push(pu);
-    draw(`pupil${g}`, at, base, [-g * 1.5, -0.5], cut(-g * 1.5, 5.6, 8, 0.4), 0.0052, INK, pu);
-    draw(`shine${g}`, at, base, [1, 2], a => [0.6 + 1.9 * Math.cos(a), 2.2 + 1.9 * Math.sin(a)], 0.0068, flat('white', '#FFFFFF'), pu);
+    draw(`pupil${g}`, at, base, [-g * 1.5, -0.5], cut(-g * 1.5, 7, 9.6, 0.4), 0.0052, INK, pu);
+    draw(`shine${g}`, at, base, [1, 2], a => [1 + 2.3 * Math.cos(a), 2.2 + 2.3 * Math.sin(a)], 0.0068, flat('white', '#FFFFFF'), pu);
     const l = K.empty(`${pre}_lid${g}`, headLook); l.location = e.location.toArray(); lids.push(l);
-    line(`lidline${g}`, [-15.5, -8, 0, 8, 15.5].map(y => [at[0] + y, at[1] + lidAt(y) + 0.3]), 0.0052, 0.003, INK, l, skull(base[0] * R, base[1] * R)); }
+    line(`lidline${g}`, [-17, -8.5, 0, 8.5, 17].map(y => [at[0] + y, at[1] + lidAt(y) + 0.3]), 0.0052, 0.003, INK, l, skull(base[0] * R, base[1] * R)); }
   // nose, flat little frown, whiskers, and a mouth for complaining
   draw('nose', [0, -11], [0, -11], [0, 0], a => [5.4 * Math.cos(a) * (0.72 + 0.34 * Math.sin(a)), 3.1 * Math.sin(a)], 0.0042, PINK, headLook);
   line('philtrum', [[0, -13.5], [0, -15], [0, -17]], 0.0024, 0.0012, INK, headLook);
@@ -119,7 +120,7 @@ async function one(K, opts) {
 
   // ---- tail: thick tube, posed with shape keys (resting on the ground with a raised tip, or up in the wind)
   const T = { sit: [[-0.13, 0, 0.07], [-0.22, -0.02, 0.045], [-0.285, -0.1, 0.04], [-0.275, -0.21, 0.042], [-0.215, -0.295, 0.055], [-0.18, -0.335, 0.115], [-0.205, -0.35, 0.175], [-0.25, -0.345, 0.195]],
-    ride: [[-0.17, 0, 0.12], [-0.27, 0, 0.13], [-0.345, 0, 0.2], [-0.34, 0, 0.3], [-0.305, 0, 0.39], [-0.33, 0, 0.475], [-0.4, 0, 0.505], [-0.45, 0, 0.47]] };
+    ride: [[-0.17, 0, 0.15], [-0.27, 0, 0.15], [-0.345, 0, 0.2], [-0.34, 0, 0.3], [-0.305, 0, 0.39], [-0.33, 0, 0.475], [-0.4, 0, 0.505], [-0.45, 0, 0.47]] };
   const swish = { sit: s => { const k = clamp((s - 0.3) / 0.7) ** 1.6; return [-0.05 * k, -0.05 * k, 0.075 * k]; }, ride: s => [0.02 * Math.sin(s * 5) * s, 0.2 * s * s * (1.35 - 0.6 * s), -0.015 * s] };
   const tailV = (which, sway) => { const nu = 24, nv = 72, at = s => { const p = spline(T[which], s), d = swish[which](s); return p.map((v, i) => v + d[i] * sway); }, V = []; let N = null;
     const frames = Array.from({ length: nv + 1 }, (_, i) => { const s = i / nv, a = at(Math.max(0, s - 0.01)), b = at(Math.min(1, s + 0.01)), t = b.map((v, k) => v - a[k]), l = hyp(...t), c = at(s), T1 = t.map(v => v / l); if (!N) N = [0, 1, 0]; const q = N[0] * T1[0] + N[1] * T1[1] + N[2] * T1[2]; N = N.map((v, k) => v - q * T1[k]); const m = hyp(...N); N = N.map(v => v / m);
@@ -159,6 +160,7 @@ async function one(K, opts) {
     for (let f = 40 + rnd() * 30; f < 1200; f += 62 + rnd() * 60) for (const [d, v] of [[-3, 0], [0, 1], [1, 1], [5, 0]]) shut.set(Math.round(f) + d, v);
     flicks.forEach((fl, i) => { const rows = [[1, [0, 0, 0]]]; for (let f = 20 + rnd() * 40; f < 1190; f += 45 + rnd() * 80) { const n = Math.round(f), g = i ? -1 : 1; rows.push([n, [0, 0, 0]], [n + 2, [-g * 0.3, -0.12, g * 0.35]], [n + 4, [g * 0.06, 0, 0]], [n + 6, [-g * 0.18, 0, g * 0.2]], [n + 9, [0, 0, 0]]); } K.key(fl, 'rotation_euler', rows); }); }
   setPose(1, opts.pose || 'sit'); if (opts.tail !== undefined) cat.tail(1, opts.tail); if (opts.look) cat.look(1, ...opts.look); if (opts.meow) cat.meow(1, opts.meow); if (opts.squash) cat.squash(1, opts.squash);
+  for (const [fn, ...args] of opts.keys || []) cat[fn](...args); // previews: keys: [['pose', 1, 'sit'], ['pose', 12, 'look_up']]
   return cat;
 }
 

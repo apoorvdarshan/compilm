@@ -19,7 +19,7 @@ export function build(K, opts = {}) {
     drive(l, 'energy', -1, o.energy); for (let c = 0; c < 3; c++) drive(l, 'color', c, o.color.map(h => hex(h)[c])); return ob; };
   const kg = opts.key ?? 1, bg = opts.back ?? 1;
   // Back light: hot sun low behind the scene, turning into high silver moonlight.
-  const back = light('sky_back', { shadow: true, angle: 0.03, elev: [22, 30, 48], az: [20, 14, -12], energy: [3.5, 3.2, 3.4].map(e => e * bg), color: ['#FFB067', '#FF9CB4', '#C9DCFF'] });
+  const back = light('sky_back', { shadow: true, angle: 0.012, elev: [22, 30, 48], az: [20, 14, -12], energy: [3.5, 3.2, 3.4].map(e => e * bg), color: ['#FFB067', '#FF9CB4', '#C9DCFF'] });
   // Front key: soft sky light from behind the camera's left shoulder, no shadows, so every face reads.
   const front = light('sky_front', { shadow: false, angle: 0.4, elev: [20, 22, 26], az: [208, 208, 208], energy: [1.55, 1.5, 1.5].map(e => e * kg), color: ['#FFD3C4', '#E3C2FF', '#BBD0FF'] });
 
@@ -55,12 +55,43 @@ function skyMat(K, root, opts) {
   const by = (a, b, c) => K.mixRGB(nt, 'MIX', k2, K.mixRGB(nt, 'MIX', k1, a, b), c);
   const tc = n('ShaderNodeTexCoord'); tc.object = root; const nv = n('ShaderNodeVectorMath'); nv.operation = 'NORMALIZE'; L(tc.outputs.get('Object'), nv.inputs[0]);
   const sp = n('ShaderNodeSeparateXYZ'); L(nv.outputs.get('Vector'), sp.inputs[0]); const [x, y, z] = ['X', 'Y', 'Z'].map(k => sp.outputs.get(k));
-  const el = math('DIVIDE', math('ARCSINE', z), Math.PI / 2);
-  const ramp = stops => { const r = n('ShaderNodeValToRGB'); const e = r.color_ramp.elements; stops.forEach(([p, c], i) => { const q = i < 2 ? e[i] : e.new(p); q.position = p; q.color = hex(c); }); L(el, r.inputs.get('Fac')); return r.outputs.get('Color'); };
-  const grad = by(
-    ramp([[0, '#FFD27A'], [1, '#2C50B8'], [0.07, '#FFB06B'], [0.17, '#FF8E86'], [0.32, '#E07CC0'], [0.52, '#7E70DC']]),
-    ramp([[0, '#FF9E7A'], [1, '#22348F'], [0.06, '#FF7F92'], [0.16, '#D46CC0'], [0.32, '#7F5FCF'], [0.55, '#3E4DB8']]),
-    ramp([[0, '#A9D3FF'], [1, '#16277A'], [0.08, '#7FB2F7'], [0.22, '#5486E6'], [0.45, '#3158C4'], [0.7, '#203C9C']]));
+  // Cloud layers drift on their own: the scene's frame number is read in the shader, nothing is keyed.
+  const SUN = 10, el90 = math('DIVIDE', math('ARCSINE', z), Math.PI / 2), elc = math('MAXIMUM', el90, 0), elD = math('MULTIPLY', elc, 90);
+  const azT = math('DIVIDE', math('ARCTAN2', x, y), 2 * Math.PI); // turns, -0.5..0.5 from +Y towards +X
+  const away = math('ABSOLUTE', math('SUBTRACT', math('FRACT', math('ADD', azT, 0.5 - SUN / 360)), 0.5)); // 0 at the sunset, 0.5 opposite
+  const prox = math('POWER', math('SUBTRACT', 1, math('MULTIPLY', away, 2)), 2.2);
+  const load = (file, space) => { const im = D.images.get(file) || D.images.load(`data/${file}`); im.colorspace_settings.name = space; im.alpha_mode = 'CHANNEL_PACKED'; return im; };
+  let lut, far, near; try { lut = load('sky_lut.png', 'sRGB'); far = load('sky_far.png', 'Non-Color'); near = load('sky_near.png', 'Non-Color'); } catch (e) { K.problems.push('sky plates: ' + String(e.message || e).slice(0, 200)); lut = null; }
+  const uv = (u, v) => { const c = n('ShaderNodeCombineXYZ'); put(c.inputs[0], u); put(c.inputs[1], v); return c.outputs.get('Vector'); };
+  const tex = (im, u, v, ext) => { const t = n('ShaderNodeTexImage'); t.image = im; t.extension = ext; t.interpolation = 'Linear'; L(uv(u, v), t.inputs.get('Vector')); return t; };
+  let grad;
+  if (!lut) {
+    const ramp = stops => { const r = n('ShaderNodeValToRGB'); const e = r.color_ramp.elements; stops.forEach(([p, c], i) => { const q = i < 2 ? e[i] : e.new(p); q.position = p; q.color = hex(c); }); L(elc, r.inputs.get('Fac')); return r.outputs.get('Color'); };
+    grad = by(ramp([[0, '#FFD27A'], [1, '#2C50B8'], [0.07, '#FFB06B'], [0.17, '#FF8E86'], [0.32, '#E07CC0'], [0.52, '#7E70DC']]),
+      ramp([[0, '#FF9E7A'], [1, '#22348F'], [0.06, '#FF7F92'], [0.16, '#D46CC0'], [0.32, '#7F5FCF'], [0.55, '#3E4DB8']]),
+      ramp([[0, '#A9D3FF'], [1, '#16277A'], [0.08, '#7FB2F7'], [0.22, '#5486E6'], [0.45, '#3158C4'], [0.7, '#203C9C']]));
+  } else {
+    // table row (from the top): group 0 sky / 1 cloud, three 32-row bands each
+    const look = (group, t, p) => { const u = math('ADD', math('MULTIPLY', t, 255 / 256), 0.5 / 256);
+      return by(...[0, 1, 2].map(b => tex(lut, u, math('SUBTRACT', 1 - ((group * 3 + b) * 32 + 0.5) / 192, math('MULTIPLY', p, 31 / 192)), 'EXTEND').outputs.get('Color'))); };
+    const exp = v => math('EXPONENT', v);
+    grad = look(0, math('SQRT', elc), prox);
+    const ha = math('MULTIPLY', away, 360 * 0.6), glow = math('MULTIPLY', exp(math('DIVIDE', math('SQRT', math('ADD', math('MULTIPLY', ha, ha), math('MULTIPLY', elD, elD))), -9)), 0.5);
+    grad = K.mixRGB(nt, 'MIX', glow, grad, look(1, 1, 1));
+    const haze = math('MULTIPLY', exp(math('DIVIDE', elD, -3.2)), 0.8);
+    const low = n('ShaderNodeMapRange'); low.interpolation_type = 'SMOOTHSTEP'; L(elD, low.inputs.get('Value')); low.inputs.get('From Min').default_value = 1.2; low.inputs.get('From Max').default_value = 5;
+    const inside = math('LESS_THAN', elD, 59.9), window_ = math('MULTIPLY', low.outputs.get('Result'), inside);
+    const frame = K.globalNode(nt, 'frame_current'), drift = opts.drift ?? 1;
+    for (const [im, degPerFrame] of [[far, 0.006], [near, 0.022]]) {
+      const u = math('ADD', math('ADD', azT, 0.5), math('MULTIPLY', frame, degPerFrame * drift / 360));
+      const t = tex(im, u, math('SUBTRACT', 1, math('DIVIDE', math('SUBTRACT', 60, elD), 60)), 'REPEAT');
+      const ch = n('ShaderNodeSeparateColor'); L(t.outputs.get('Color'), ch.inputs[0]); const [tone, rim, tint] = ['Red', 'Green', 'Blue'].map(k => ch.outputs.get(k));
+      const p = math('ADD', prox, math('MULTIPLY', math('SUBTRACT', tint, 0.5), 0.3), true);
+      let c = K.mixRGB(nt, 'MIX', rim, look(1, math('MULTIPLY', tone, 0.92), p), look(1, 1, p));
+      c = K.mixRGB(nt, 'MIX', haze, c, grad);
+      grad = K.mixRGB(nt, 'MIX', math('MULTIPLY', t.outputs.get('Alpha'), window_), grad, c);
+    }
+  }
   const e = n('ShaderNodeEmission'); L(grad, e.inputs.get('Color')); const out = n('ShaderNodeOutputMaterial'); L(e.outputs.get('Emission'), out.inputs.get('Surface'));
   return m;
 }

@@ -37,7 +37,7 @@ fn tone(slot: u64, i: u64) -> (f64, f64) {
 /// music, moon voice (far too quiet), ambience (far too loud) and foley; no scooter, to try a missing stem.
 fn write_tones(dir: str) needs { std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError } {
     std.sys.Fs.make_dir_all(dir)?
-    let who = names("music")
+    let who = names("a")
     for s in 0..N {
         if s != 2 {
             let a = Stereo { l: [], r: [] }

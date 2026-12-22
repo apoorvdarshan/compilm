@@ -1,20 +1,61 @@
-// s03: THE HERO FRAME. Low behind the girl: she stops dead beside her scooter, the giant moon asleep in mirror water, burning sky.
-import { stage, smooth, lerp } from './s01.js';
-const D2R = Math.PI / 180;
+// s03: THE HERO FRAME. Long lens, low, behind the girl: tiny her and her scooter, the colossal moon asleep in mirror water.
+// Cheats, this shot only: the moon lies at y 18 and is 1.4 times bigger (same rest pose), and the road sits 0.35 m lower,
+// because from a camera this low the raised road would hide every bit of water.
+import { stage, snore, smooth, lerp } from './s01.js';
+const D2R = Math.PI / 180, DROP = 0.35, CAM = [0.1, -14, 2.2], C = 0.016, LENS = 60;
+const H = (i, j = 0) => { const s = Math.sin(i * 127.1 + j * 311.7 + 9.3) * 43758.5453; return s - Math.floor(s); };
+
 export async function build(K) {
-  const [a, b] = K.story.SHOTS.s03;
-  K.setGlobals({ dusk: 0.1, glow: 0.4 });
-  await stage(K, a, b);
-  const sc = await K.asset('scooter', {}, { location: [-1.55, 0.15, 0.5], rotation: [0, 0, 6 * D2R] });
-  if (sc.light) for (const f of [a - 6, b + 6]) sc.light(f, 0.5);
-  if (sc.tilt) for (const f of [a - 6, b + 6]) sc.tilt(f, 0.08);
-  const girl = await K.asset('girl', {}, { location: [-1.05, -0.5, 0.5], rotation: [0, 0, 78 * D2R] });
-  if (girl.pose) { girl.pose(a - 6, 'stand', 1); girl.pose(b + 6, 'stand', 1); }
-  if (girl.look) { girl.look(a - 6, 0, -0.05); girl.look(a + 6, 0, 0); girl.look(a + 22, -0.1, 0.32); girl.look(b + 6, -0.12, 0.36); }
-  const rows = [];
-  for (let f = a - 6; f <= b + 6; f += 2) {
-    const t = (f - a) / (b - a), e = 1 - (1 - Math.min(1, Math.max(0, t / 0.72))) ** 3, d = t;
-    rows.push([f, lerp([-0.9, -6.6, 1.35], [-0.35, -7.0, 2.75], e).map((v, i) => v + [0.12, 0.45, 0][i] * d), lerp([-0.6, 9, 1.9], [-0.1, 9, 1.75], e), 34]);
+  const { D } = K, [a, b] = K.story.SHOTS.s03, A = a - 6, Z = b + 6;
+  K.setGlobals({ dusk: 0.25, glow: 0.24 });
+  const st = await stage(K, a, b, { moonAt: [-0.1, 18, 3.1], moonScale: 1.4, bubble: 'manual' });
+  for (const n of ['pd_road', 'pd_marks', 'pd_ground', 'pd_flora', 'pd_pebbles', 'pd_bits', 'waterBank']) { const o = D.objects.get(n); if (o) o.location.z -= DROP; }
+  if (st.moon.bubble) for (let f = A; f <= Z; f += 3) st.moon.bubble(f, 0.3 + 0.18 * (1 - snore(f).fill));  // small: the mouth stays clear
+
+  // ---- light: the sun is behind the moon. The side facing us falls into shade, a gold lamp behind and above draws the top edge.
+  const sky = st.paddy.sky;
+  if (sky?.front) { sky.front.data.driver_remove('energy'); sky.front.data.energy = 0.42; }
+  // K.toon switches on brightness and only tints by hue: blue is nearly black to it, so a deep blue lamp from below turns the shade
+  // peach -> rose -> lilac without lighting it.
+  const lampAt = (name, loc, energy, color) => { const l = K.lamp(name, loc, { energy, color, size: 1.2 }); l.data.use_shadow = false; l.data.specular_factor = 0; return l; };
+  lampAt('s03_rim', [2.5, 23, 15], 11000, '#FFB036'); lampAt('s03_lilac', [-1.5, 8, -5.5], 12500, '#3300FF');
+  lampAt('s03_kick', [3.4, -4.6, 2.7], 430, '#FFD0B0');                                                   // lifts her and the scooter, dies long before the moon
+
+  // ---- scooter left, girl right, clear air between them
+  const G0 = 0.5 - DROP;
+  const sc = await K.asset('scooter', {}, { location: [-0.88, 0, G0], rotation: [0, 0, 4 * D2R] });
+  for (const f of [A, Z]) { sc.light?.(f, 0); sc.tilt?.(f, 0.06); sc.steer?.(f, 0.3); }
+  const girl = await K.asset('girl', {}, { location: [1.3, 0, G0] });
+  if (girl.pose) for (const [f, v] of [[A, 1], [a + 12, 1], [a + 20, 0.62], [Z, 0.7]]) girl.pose(f, 'stand', v);
+  if (girl.look) for (const [f, y, p] of [[A, 0.12, -0.05], [a + 1, 0.12, 0], [a + 12, 0.15, 0.4], [a + 22, 0.15, 0.36], [Z, 0.17, 0.42]]) girl.look(f, y, p);
+  const R = []; for (let f = A; f <= Z; f += 2) R.push([f, [0, -0.08 * smooth((f - a - 2) / 11), 100 * D2R + 0.015 * Math.sin(f * 0.35)]]);
+  K.key(girl.root, 'rotation_euler', R);
+
+  // ---- foreground frame: dark out-of-focus grass and spider lilies hanging just inside the lens
+  const dark = ['#2A2560', '#3B2F7C', '#1D4468'].map((c, i) => K.glowMat(c, 1, 's03_grass' + i)), reds = ['#D42B50', '#93205F'].map((c, i) => K.glowMat(c, 1, 's03_lily' + i)), stem = K.glowMat('#27406B', 1, 's03_stem');
+  const topZ = (d, frac) => CAM[2] + (C - 0.3 + 0.6 * frac) * d;                                         // world height of a frame fraction (0 = bottom edge)
+  const clumps = [0, 1, 2].map(i => { const e = K.empty('s03_fg' + i); e.location = [0, 0, 1]; return e; });
+  const parts = dark.map(() => ({ v: [], f: [] }));
+  for (let i = 0; i < 190; i++) {
+    const u = H(i, 1) * 2 - 1, d = 2.0 + 1.5 * H(i, 2), x = CAM[0] + u * 0.19 * d, frac = 0.07 + 0.13 * Math.abs(u) ** 1.7 + 0.07 * H(i, 3), h = 0.75, w = 0.011 + 0.012 * H(i, 4), lean = (H(i, 5) - 0.5) * 0.3 - u * 0.05, z1 = topZ(d, frac), { v, f } = parts[i % 3], o = v.length;
+    for (let k = 0; k <= 5; k++) { const t = k / 5, ww = w * (1 - t ** 2.2) + 0.0008, xx = x + lean * t * t; v.push([xx - ww, CAM[1] + d, z1 - h + h * t - 1], [xx + ww, CAM[1] + d, z1 - h + h * t - 1]); if (k) f.push([o + 2 * k - 2, o + 2 * k - 1, o + 2 * k + 1, o + 2 * k]); }
   }
-  K.cameraMove(rows);
+  parts.forEach((p, i) => { const g = K.mesh('s03_blades' + i, p.v, p.f, dark[i], clumps[i], false); g.visible_shadow = false; });
+  [[-0.93, 2.3, 0.2, 1], [-0.66, 2.8, 0.13, 0], [0.95, 2.2, 0.19, 0], [0.74, 2.9, 0.12, 1]].forEach(([u, d, frac, m], i) => {
+    const c = [CAM[0] + u * 0.169 * d, CAM[1] + d, topZ(d, frac) - 1], r = 0.095 + 0.02 * H(i, 9), p = clumps[i % 3];
+    K.tube('s03_stem' + i, [[c[0] + 0.04, c[1], c[2] - 0.8], [c[0] + 0.015, c[1], c[2] - 0.35], c], 0.006, stem, p);
+    for (let k = 0; k < 9; k++) { const q = 2 * Math.PI * k / 9 + i, dx = Math.cos(q), dy = Math.sin(q);
+      K.tube(`s03_pet${i}_${k}`, [[0, 0, 0], [0.45, 0, 0.32], [0.85, 0, 0.42], [1.05, 0, 0.22], [0.98, 0, 0.02]].map(([s, , z]) => [c[0] + dx * s * r, c[1] + dy * s * r, c[2] + z * r]), 0.007, reds[m], p);
+      K.tube(`s03_sta${i}_${k}`, [[0, 0, 0], [0.8, 0, 0.55], [1.5, 0, 0.95]].map(([s, , z]) => [c[0] + Math.cos(q + 0.35) * s * r, c[1] + Math.sin(q + 0.35) * s * r, c[2] + z * r]), 0.0022, reds[m], p); }
+  });
+  clumps.forEach((e, i) => { const S = []; for (let f = A; f <= Z; f += 3) S.push([f, [0, 0.012 * Math.sin(f * 0.16 + i * 1.3), 0]]); K.key(e, 'rotation_euler', S); });
+
+  // ---- camera: up out of the grass in one breath, then a slow drift
+  const rows = [];
+  for (let f = A; f <= Z; f += 2) {
+    const t = (f - a) / (b - a), e = 1 - (1 - Math.min(1, Math.max(0, t / 0.58))) ** 3, z = lerp(CAM[2] - 0.55, CAM[2], e) + 0.03 * t;
+    rows.push([f, [CAM[0] + 0.12 * (1 - t), CAM[1] + 0.35 * (t - 0.6), z], [0.05, 18, z + lerp(0.045, C, e) * 32], LENS]);
+  }
+  const cam = K.cameraMove(rows); cam.data.dof.use_dof = true; cam.data.dof.focus_distance = 18; cam.data.dof.aperture_fstop = 2.2;
+  st.mirror(girl, sc);
 }

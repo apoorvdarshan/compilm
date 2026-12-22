@@ -8,8 +8,8 @@ const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a
 const norm = a => { const l = hypot(...a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
 
 export async function build(K, o = {}) {
-  const { D } = K, C = o.moon || [0, 9, 1.7], R = 3, el = (o.elev ?? 50) * PI / 180, chin = (o.chin ?? 40) * PI / 180, [F0, F1] = o.frames || [301, 420];
-  const root = K.empty('blanket'), F = [0, -cos(el), sin(el)], H = [0, sin(el), cos(el)], TH = 106 * PI / 180, NS = 220, NT = 96, NU = 12, NV = 4;
+  const { D } = K, C = o.moon || [0, 9, 1.7], R = 3, el = (o.elev ?? 50) * PI / 180, chin = (o.chin ?? 36) * PI / 180, [F0, F1] = o.frames || [301, 420];
+  const root = K.empty('blanket'), F = [0, -cos(el), sin(el)], H = [0, sin(el), cos(el)], TH = 106 * PI / 180, NS = 220, NT = 96, NU = 10, NV = 3.5;
   // ---- the surface: s -1..1 across, t 0 (hem at the chin) .. 1 (melts into the pond), p = pull
   const oval = (th, rx, ry, cy) => { const a = th * 0.93, q = 2 / 2.5, x = sin(a), y = cos(a); return [C[0] + rx * Math.sign(x) * abs(x) ** q, C[1] + cy - ry * Math.sign(y) * abs(y) ** q, -0.09]; };
   const puff = (s, t) => { const U = (s + 1) / 2 * NU, V = t * NV, a = fract(U + V), b = fract(U - V + 8); return (16 * a * (1 - a) * b * (1 - b)) ** 0.42; };
@@ -18,13 +18,13 @@ export async function build(K, o = {}) {
     const hem = [0, 1, 2].map(i => C[i] + r * (cos(lat) * ((i === 0 ? sin(th) : 0) + cos(th) * F[i]) - sin(lat) * H[i]));
     const base = oval(th, 4.6, 4.5, -1.3), front = max(0, cos(th));
     const f = [0, 1].map(i => lerp(hem[i], base[i], t ** 1.05)); // tummy first, then a long soft slope into the pond
-    let z = lerp(hem[2], -0.09, sm(t * 0.94 + 0.03) * 0.8 + t * 0.2) + 0.3 * front * exp(-(((t - 0.3) / 0.17) ** 2));
+    let z = lerp(hem[2], -0.09, sm(t * 0.94 + 0.03) * 0.8 + t * 0.2) + 0.5 * front * exp(-(((t - 0.3) / 0.19) ** 2));
     z += (0.13 * cos(5.2 * th + 0.7) + 0.07 * cos(9.1 * th - 1.1)) * sin(PI * clamp(t * 1.02)) ** 1.3 * (0.35 + t);
     const flat0 = oval(th, 3.2, 4.0, -0.4), A = add(flat0, sub(base, flat0), t);
-    const e = sm(clamp(min(p, 1) * 1.55 - 0.55 * (0.6 * abs(s) + 0.4 * t)));
+    const e = sm(clamp(min(p, 1) * 1.32 - 0.32 * (0.6 * abs(s) + 0.4 * t)));
     let P = [lerp(A[0], f[0], e), lerp(A[1], f[1], e), lerp(-0.09, z, e)];
     const lift = sin(PI * e) * (1 - t) ** 1.4; // the hem swings up and over like a thrown sheet
-    P[2] += 1.35 * lift * (0.35 + 0.65 * front); P[1] -= 0.45 * lift; P[0] *= 1 - 0.18 * lift * front;
+    P[2] += 1.1 * lift * (0.35 + 0.65 * front); P[1] -= 0.45 * lift; P[0] *= 1 - 0.18 * lift * front;
     P[2] += 0.16 * lift * cos(11 * th); // tension folds while it is being pulled
     const d = sub(P, C), l = hypot(...d); if (l < R + 0.09) P = add(C, d, (R + 0.09) / l);
     return P;
@@ -33,11 +33,11 @@ export async function build(K, o = {}) {
   function stage(p) { // grid positions and normals, quilted
     const B = [], N = []; for (let i = 0; i <= NS; i++) for (let j = 0; j <= NT; j++) B.push(skin(i / NS * 2 - 1, j / NT, p));
     const nrm = G => { const out = []; for (let i = 0; i <= NS; i++) for (let j = 0; j <= NT; j++) { const a = sub(G[id(min(NS, i + 1), j)], G[id(max(0, i - 1), j)]), b = sub(G[id(i, min(NT, j + 1))], G[id(i, max(0, j - 1))]); out.push(norm(cross(b, a))); } return out; };
-    const n0 = nrm(B), k = sm(p * 2.2); for (let i = 0; i <= NS; i++) for (let j = 0; j <= NT; j++) { const t = j / NT; B[id(i, j)] = add(B[id(i, j)], n0[id(i, j)], 0.17 * k * puff(i / NS * 2 - 1, t) * sm((1 - t) * 5)); }
+    const n0 = nrm(B), k = sm(p * 2.2); for (let i = 0; i <= NS; i++) for (let j = 0; j <= NT; j++) { const t = j / NT; B[id(i, j)] = add(B[id(i, j)], n0[id(i, j)], 0.2 * k * puff(i / NS * 2 - 1, t) * sm((0.93 - t) * 2.8)); }
     return { B, N: nrm(B), n0 };
   }
   const PS = [0, 0.12, 0.25, 0.38, 0.5, 0.62, 0.75, 0.88, 1, 1.15], LASTI = 8, ST = PS.map(stage);
-  const wave = (s, t, ph) => 0.035 * sin(PI * clamp(t * 1.1)) * cos(17 * t - 2.2 * abs(s) * 3 - ph), belly = (s, t) => 0.17 * exp(-((t - 0.27) / 0.22) ** 2 - (s / 0.42) ** 2);
+  const wave = (s, t, ph) => 0.035 * sin(PI * clamp(t * 1.1)) * cos(17 * t - 2.2 * abs(s) * 3 - ph), belly = (s, t) => 0.17 * exp(-(((t - 0.27) / 0.22) ** 2) - (s / 0.42) ** 2);
   const at = (G, s, t) => { const x = clamp((s + 1) / 2) * NS, y = clamp(t) * NT, i = min(NS - 1, floor(x)), j = min(NT - 1, floor(y)), u = x - i, v = y - j; const a = G[id(i, j)], b = G[id(i + 1, j)], c = G[id(i, j + 1)], d = G[id(i + 1, j + 1)]; return [0, 1, 2].map(k => (a[k] * (1 - u) + b[k] * u) * (1 - v) + (c[k] * (1 - u) + d[k] * u) * v); };
   // frame on the sheet: position, X along s, Y up towards the hem, Z out. smooth normals (n0) so riders do not jitter over the quilting
   const frameAt = (S, s, t) => { const P = at(S.B, s, t), Z = norm(at(S.n0, s, t)), a = sub(at(S.B, s + 0.02, t), at(S.B, s - 0.02, t)); const Y = norm(cross(Z, a)), X = cross(Y, Z); return { P, X, Y, Z }; };
@@ -69,13 +69,17 @@ export async function build(K, o = {}) {
     const shade = K.mixRGB(nt, 'MULTIPLY', 1, c, K.hex('#A99BEB')); c = K.mixRGB(nt, 'MIX', step(bw.outputs.get('Val'), 0.1, 0.24), shade, c);
     // stitches along the quilting: cream dashes on water
     const uv = n('ShaderNodeSeparateXYZ'); L(tc.outputs.get('UV'), uv.inputs.get('Vector')); const U = M('MULTIPLY', uv.outputs.get('X'), NU), V = M('MULTIPLY', uv.outputs.get('Y'), NV), a = M('ADD', U, V), b = M('ADD', M('SUBTRACT', U, V), 8);
-    const seam = (x, y) => { const d = M('ABSOLUTE', M('SUBTRACT', M('FRACT', M('ADD', x, 0.5)), 0.5)); return [M('SUBTRACT', 1, step(d, 0.02, 0.034)), M('SUBTRACT', 1, step(d, 0.03, 0.13)), step(M('ABSOLUTE', M('SUBTRACT', M('FRACT', M('MULTIPLY', y, 5)), 0.5)), 0.2, 0.25)]; };
-    const [l1, g1, d1] = seam(a, b), [l2, g2, d2] = seam(b, a); const fade = M('SUBTRACT', 1, step(uv.outputs.get('Y'), 0.72, 0.9));
+    const seam = (x, y) => { const d = M('ABSOLUTE', M('SUBTRACT', M('FRACT', M('ADD', x, 0.5)), 0.5)); return [M('SUBTRACT', 1, step(d, 0.02, 0.034)), M('SUBTRACT', 1, step(d, 0.03, 0.13)), step(M('ABSOLUTE', M('SUBTRACT', M('FRACT', M('MULTIPLY', y, 4)), 0.5)), 0.2, 0.25)]; };
+    const [l1, g1, d1] = seam(a, b), [l2, g2, d2] = seam(b, a); const fade = M('SUBTRACT', 1, step(uv.outputs.get('Y'), 0.56, 0.76));
     c = K.mixRGB(nt, 'MULTIPLY', M('MULTIPLY', M('MULTIPLY', M('MAXIMUM', g1, g2), fade), 0.6), c, K.hex('#6F86E6'));
     c = K.mixRGB(nt, 'MIX', M('MULTIPLY', M('MAXIMUM', M('MULTIPLY', l1, M('SUBTRACT', 1, d1)), M('MULTIPLY', l2, M('SUBTRACT', 1, d2))), fade), c, K.hex('#FFF6DC'));
     // wet highlights: two hard windows of light sliding over every pillow
     const spot = (dir, lo, hi) => { const d = n('ShaderNodeVectorMath'); d.operation = 'DOT_PRODUCT'; L(refl, d.inputs[0]); d.inputs[1].default_value = norm(dir); return step(d.outputs.get('Value'), lo, hi); };
     c = K.mixRGB(nt, 'MIX', M('MAXIMUM', spot([-0.5, 0.5, 0.75], 0.968, 0.976), M('MULTIPLY', spot([0.55, 0.15, 0.8], 0.985, 0.99), 0.8)), c, K.hex('#FFFFFF'));
+    // painted ripple lines where the quilt turns back into pond
+    const wob = M('MULTIPLY', M('SINE', M('MULTIPLY', uv.outputs.get('X'), 44)), 0.014), y2 = M('ADD', uv.outputs.get('Y'), wob), brk = v => step(M('SINE', M('MULTIPLY_ADD', uv.outputs.get('X'), 31, v)), -0.55, -0.35);
+    const line = (at, w, v) => M('MULTIPLY', M('SUBTRACT', 1, step(M('ABSOLUTE', M('SUBTRACT', y2, at)), w * 0.6, w)), brk(v));
+    c = K.mixRGB(nt, 'MIX', M('MULTIPLY', M('MAXIMUM', line(0.74, 0.009, 0), M('MAXIMUM', line(0.83, 0.012, 2.1), line(0.91, 0.014, 4))), 0.85), c, K.hex('#F4FBFF'));
     // foam where the sheet leaves the pond
     const g = n('ShaderNodeNewGeometry'), gz = n('ShaderNodeSeparateXYZ'); L(g.outputs.get('Position'), gz.inputs.get('Vector')); c = K.mixRGB(nt, 'MIX', M('SUBTRACT', 1, step(gz.outputs.get('Z'), 0.035, 0.05)), c, K.hex('#F4FBFF'));
     const e = n('ShaderNodeEmission'), out = n('ShaderNodeOutputMaterial'); L(c, e.inputs.get('Color')); L(e.outputs.get('Emission'), out.inputs.get('Surface')); return m; };
@@ -90,14 +94,14 @@ export async function build(K, o = {}) {
     const K1 = 14; for (let i = 0; i < NX; i++) for (let k = 0; k < K1 - 1; k++) f.push([i * K1 + k, i * K1 + k + 1, (i + 1) * K1 + k + 1, (i + 1) * K1 + k]);
     morph('hem', v, f, K.toon(['#FFFFFF', '#B9B6F2'], { name: 'blanket_foam', rim: 0.25, rimColor: '#FFC7A8', at: 0.22 }), 0.028); }
   // ---- lily pads as quilt buttons, two lotus flowers
-  const pads = [[6, 1.5, 0.3], [4.5, 2, 0.25], [7.5, 2, 0.27], [3.5, 1, 0.22], [8.5, 1, 0.24], [5.5, 2.5, 0.23], [6.5, 3, 0.2], [2.5, 2, 0.24], [9.5, 2, 0.22], [4, 3, 0.2], [8, 3, 0.22]].map(([u, v, r]) => [((u % 1 ? 0 : 0) + (u + (abs(u % 1) === abs(v % 1) ? 0 : 0.5))) / NU * 2 - 1, v / NV, r]);
-  { const v = [], f = []; pads.forEach(([s, t, r], k) => { const a = [s, t], b0 = v.length, rot = hash(k) * 6.28; v.push({ a, l: [0, 0, 0.05] }); for (let ring = 1; ring <= 2; ring++) for (let i = 0; i <= 22; i++) { const g = rot + 0.28 + i / 22 * (2 * PI - 0.56), rr = r * ring / 2; v.push({ a, l: [rr * cos(g), rr * sin(g), 0.05 + 0.035 * (ring - 1)] }); }
+  const pads = [[5, 2, 0.3], [4, 1, 0.24], [6.5, 1.5, 0.3], [3, 1, 0.24], [7, 1, 0.24], [3.5, 1.5, 0.3], [6, 2, 0.22], [2.5, 1.5, 0.26], [7.5, 1.5, 0.24], [4, 2, 0.24], [5.5, 2.5, 0.24]].map(([u, v, r]) => [u / NU * 2 - 1, v / NV, r]);
+  { const v = [], f = []; pads.forEach(([s, t, r], k) => { const a = [s, t], b0 = v.length, rot = hash(k) * 6.28; v.push({ a, l: [0, 0, 0.17] }); for (let ring = 1; ring <= 2; ring++) for (let i = 0; i <= 22; i++) { const g = rot + 0.28 + i / 22 * (2 * PI - 0.56), rr = r * ring / 2; v.push({ a, l: [rr * cos(g), rr * sin(g), 0.17 + 0.03 * (ring - 1)] }); }
       for (let i = 0; i < 22; i++) { f.push([b0, b0 + 1 + i, b0 + 2 + i]); f.push([b0 + 1 + i, b0 + 24 + i, b0 + 25 + i, b0 + 2 + i]); } });
     morph('pads', v, f, K.toon(['#8BE05C', '#2FA57E'], { name: 'blanket_pad', at: 0.2 }), 0.02); }
   { const v = [], f = [], yv = [], yf = []; const blob = (V, Fc, a, c, ax, rx, ry, rz) => { const b0 = V.length, n = 8, m = 5; for (let i = 0; i <= m; i++) for (let j = 0; j < n; j++) { const p = PI * i / m, g = 2 * PI * j / n, x = rx * sin(p) * cos(g), y = ry * sin(p) * sin(g), z = rz * cos(p); V.push({ a, l: [c[0] + ax[0][0] * x + ax[1][0] * y + ax[2][0] * z, c[1] + ax[0][1] * x + ax[1][1] * y + ax[2][1] * z, c[2] + ax[0][2] * x + ax[1][2] * y + ax[2][2] * z] }); }
       for (let i = 0; i < m; i++) for (let j = 0; j < n; j++) Fc.push([b0 + i * n + j, b0 + (i + 1) * n + j, b0 + (i + 1) * n + (j + 1) % n, b0 + i * n + (j + 1) % n]); };
-    for (const [pi, k] of [[1, 1], [4, 1.1], [6, 0.8]]) { const a = [pads[pi][0], pads[pi][1]]; for (let r = 0; r < 2; r++) for (let j = 0; j < 7; j++) { const g = (j + r * 0.5) / 7 * 2 * PI, tilt = r ? 1.05 : 0.5, d = [cos(g) * cos(tilt), sin(g) * cos(tilt), sin(tilt)], sd = [-sin(g), cos(g), 0], up = cross(d, sd); blob(v, f, a, [d[0] * 0.13 * k, d[1] * 0.13 * k, 0.09 + d[2] * 0.13 * k], [sd, up, d], 0.065 * k, 0.022 * k, 0.135 * k); }
-      blob(yv, yf, a, [0, 0, 0.15 * k], [[1, 0, 0], [0, 1, 0], [0, 0, 1]], 0.05 * k, 0.05 * k, 0.05 * k); }
+    for (const [pi, k] of [[2, 1.25], [5, 1.05]]) { const a = [pads[pi][0], pads[pi][1]]; for (let r = 0; r < 2; r++) for (let j = 0; j < 7; j++) { const g = (j + r * 0.5) / 7 * 2 * PI, tilt = r ? 1.05 : 0.5, d = [cos(g) * cos(tilt), sin(g) * cos(tilt), sin(tilt)], sd = [-sin(g), cos(g), 0], up = cross(d, sd); blob(v, f, a, [d[0] * 0.13 * k, d[1] * 0.13 * k, 0.2 + d[2] * 0.13 * k], [sd, up, d], 0.065 * k, 0.022 * k, 0.135 * k); }
+      blob(yv, yf, a, [0, 0, 0.12 + 0.15 * k], [[1, 0, 0], [0, 1, 0], [0, 0, 1]], 0.05 * k, 0.05 * k, 0.05 * k); }
     morph('lotus', v, f, K.toon(['#FFC4DC', '#F0709F'], { name: 'blanket_lotus', at: 0.2 }), 0.012); morph('lotus_c', yv, yf, K.toon(['#FFE38A', '#F2A04E'], { name: 'blanket_lotus_c' })); }
   // ---- goldfish that live in the quilt, beads that run down it, drops off the hem
   const flat = (name, outline, mat, parent, z) => K.mesh(name, outline.map(([x, y]) => [x, y, z]), [outline.map((_, i) => i)], mat, parent, false);
@@ -126,7 +130,7 @@ export async function build(K, o = {}) {
     const track = (ob, f) => { const L = [[], [], []], E = [[], [], []], S = [[], [], []]; for (let j = 0; j < n; j++) { const [P, R3, sc] = f(j); P.forEach((v, i) => L[i].push(v)); sc.forEach((v, i) => S[i].push(v)); if (R3) { const [X, Y, Z] = R3; [atan2(Y[2], Z[2]), asin(clamp(-X[2], -1, 1)), atan2(X[1], X[0])].forEach((v, i) => { const q = E[i], l = q.length ? q[q.length - 1] : v; while (v - l > PI) v -= 2 * PI; while (v - l < -PI) v += 2 * PI; q.push(v); }); } }
       L.forEach((v, i) => put(ob, 'location', i, v)); S.forEach((v, i) => put(ob, 'scale', i, v)); if (E[0].length) E.forEach((v, i) => put(ob, 'rotation_euler', i, v)); };
     for (const { r, tail, k } of fishes) { const dir = k === 1 ? -1 : 1, path = j => { const a = dir * (F0 + j) / 24 * (0.62 + 0.1 * k) + k * 2.3; return [[-0.17, 0.2, 0.0][k] + [0.13, 0.12, 0.33][k] * cos(a), [0.52, 0.42, 0.72][k] + [0.13, 0.1, 0.05][k] * sin(a)]; };
-      track(r, j => { const [s, t] = path(j), g = live(j, s, t), [s2, t2] = path(j + 1), h = live(j, s2, t2); let X = norm(sub(h.P, g.P)); const wig = 0.22 * sin((F0 + j) * 0.75 + k); X = norm(add(X, cross(g.Z, X), wig)); const Y = norm(cross(g.Z, X)); X = cross(Y, g.Z); const sc = sm((p[j] - 0.2) * 3) * [1.25, 1.1, 1][k]; return [add(g.P, g.Z, 0.06), [X, Y, g.Z], [sc, sc, sc].map(v => max(v, 0.001))]; });
+      track(r, j => { const [s, t] = path(j), g = live(j, s, t), [s2, t2] = path(j + 1), h = live(j, s2, t2); let X = norm(sub(h.P, g.P)); const wig = 0.22 * sin((F0 + j) * 0.75 + k); X = norm(add(X, cross(g.Z, X), wig)); const Y = norm(cross(g.Z, X)); X = cross(Y, g.Z); const sc = sm((p[j] - 0.2) * 3) * [1.25, 1.1, 1][k]; return [add(g.P, g.Z, 0.12), [X, Y, g.Z], [sc, sc, sc].map(v => max(v, 0.001))]; });
       put(tail, 'rotation_euler', 2, p.map((_, j) => 0.6 * sin((F0 + j) * 0.75 + k - 1.2))); }
     beads.forEach((b, i) => { const h1 = hash(i + 3), h2 = hash(i * 2 + 40), h3 = hash(i * 5 + 9);
       if (i < 12) { const per = 34 + 20 * h1, s = lerp(-0.6, 0.6, (i + 0.5) / 12) + 0.05 * (h2 - 0.5); // runs down the sheet, sticks, runs
