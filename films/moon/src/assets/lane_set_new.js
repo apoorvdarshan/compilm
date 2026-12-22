@@ -44,8 +44,9 @@ function batch() {
 const ZONES = { s07: { y: [8, 30], ground: [0, 81] }, s09: { y: [30, 60], ground: [24, 81] }, s10: { y: [8, 44], ground: [2, 48], side: -1 }, s11: { y: [0, 22], ground: [-4, 81] } };
 
 // ---- bake -------------------------------------------------------------------------------------------------------------------------------------
-// Making the lane takes a minute of JavaScript, so it is made once per shot zone and kept in data/lane_set_<shot>.blend: `_still` (welded, never
-// moves, linked) and `_live` (keyed, driven or used by name, appended). The key covers every file whose content ends up in the bake: this file,
+// Making the lane takes a minute of JavaScript, so it is made once per shot zone and kept in data/lane_set_<shot>.blend: `_still` (welded, or
+// sways by itself; linked), `_lamps` (light-up parts with their keys, parts that switch off; linked, exchanged for editable copies the first time a
+// lamp control is called) and `_hand` (poles, long wires, puddles: shots change them by name; appended). The key covers every file whose content ends up in the bake: this file,
 // kit.js, story.js, picks.js, each asset loaded here (house, shop, props, trees), whatever those load in turn, every data file any of them names, and
 // the opts. It is worked out afresh at each load and compared with the key stored inside the .blend; any difference makes the lane again.
 // By hand: tools/bk asset lane_set --opts '{"bake":"s07"}' --views front --pct 5   (one zone per call, so nothing foreign is saved with it)
@@ -62,35 +63,36 @@ const keyOf = (files, tag, opts) => { const o = Object.fromEntries(Object.entrie
 export async function build(K, opts = {}) {
   const { D } = K, t0 = Date.now(), log = [], lap = n => log.push(`${n} ${((Date.now() - t0) / 1000).toFixed(2)}`), scene = K.scene(), { PICKS } = await import('../picks.js');
   if (typeof opts.bake === 'string') opts = { ...opts, shot: opts.bake };
-  const shot = ZONES[opts.shot] ? opts.shot : typeof params !== 'undefined' && params && ZONES[params.name] ? params.name : '', tag = shot || 'all', path = FILE(tag), names = ['lane_' + tag + '_live', 'lane_' + tag + '_still'];
+  const shot = ZONES[opts.shot] ? opts.shot : typeof params !== 'undefined' && params && ZONES[params.name] ? params.name : '', tag = shot || 'all', path = FILE(tag), names = ['hand', 'lamps', 'still'].map(n => `lane_${tag}_${n}`), edit = tag === 's07';
   if (opts.preview) { for (const n of ['sun', 'floor']) { const o = D.objects.get(n); if (o) D.objects.remove(o); } K.setGlobals({ dusk: opts.preview.dusk ?? 0.65, glow: opts.preview.glow ?? 0.7 }); }
   const files = sources(PICKS), key = keyOf(files, tag, opts), side = path.replace('.blend', '.json'); lap('key');
-  let live = null, still = null;
+  let hand = null, lamps = null, still = null; const get = (n, link) => { const c = D.libraries.load(path, { collections: [names[n]], ...(link ? { link: true } : {}) }).collections[0]; if (!c || c['lane_key'] !== key) throw Error('the .blend holds another version'); return c; };
   if (!opts.bake && fs.exists(side) && fs.exists(path)) try { const head = JSON.parse(fs.read(side));
     if (head.key !== key) K.problems.push(`info: lane_set makes ${tag} again (slow, once), changed: ` + ([...new Set([...Object.keys(files), ...Object.keys(head.files)])].filter(f => files[f] !== head.files[f]).join(', ') || 'opts'));
-    else { live = D.libraries.load(path, { collections: [names[0]] }).collections[0]; lap('live'); still = D.libraries.load(path, { collections: [names[1]], link: true }).collections[0]; lap('still'); for (const c of [live, still]) if (!c || c['lane_key'] !== key) throw Error('the .blend holds another version'); } } catch (e) { if (live) for (const o of Array.from(live.all_objects)) D.objects.remove(o); live = still = null; K.problems.push('info: lane_set, making it again: ' + String(e.message || e).slice(0, 160)); }
-  if (!live) { [live, still] = await make(K, shot, log, lap, names); for (const c of [live, still]) { c['lane_key'] = key; c.use_fake_user = true; }
+    else { hand = get(0); lap('hand'); lamps = get(1, !edit); lap('lamps'); still = get(2, true); lap('still'); } } catch (e) { for (const c of [hand, lamps, still]) if (c) D.collections.remove(c); hand = lamps = still = null; K.problems.push('info: lane_set, making it again: ' + String(e.message || e).slice(0, 160)); }
+  let fresh = !hand; if (fresh) { [hand, lamps, still] = await make(K, shot, log, lap, names); for (const c of [hand, lamps, still]) { c['lane_key'] = key; c.use_fake_user = true; }
     // never store a mix: not if a source changed while this ran, or so recently that an older version of it may already have been loaded
     const now = sources(PICKS), late = Object.keys(files).filter(f => { try { return now[f] !== files[f] || Date.now() / 1000 - fs.stat(f === 'lane_set.js' ? `src/assets/${PICKS.lane_set || 'lane_set'}.js` : f).modified_at < (Date.now() - t0) / 1000 + (opts.bake ? 10 : 300); } catch (e) { return files[f] !== 'none'; } });
     if (late.length) K.problems.push('info: lane_set not saved, edited just now: ' + late.join(', ')); else try { const f = await ba.session.save({ path, copy: true, compress: true }); fs.write(side, JSON.stringify({ key, bytes: f.bytes, files })); lap(`saved ${Math.round(f.bytes / 1024)} KB`); } catch (e) { K.problems.push('lane_set not saved: ' + String(e.message || e).slice(0, 160)); } }
-  scene.collection.children.link(live); const objs = Array.from(live.all_objects), root = objs.find(o => o.name.startsWith('lane_root')), hold = K.empty('lane_still', root); hold.instance_type = 'COLLECTION'; hold.instance_collection = still; lap('placed');
-  if (opts.bake) K.problems.push('info: ' + log.join(', '), 'info: key covers ' + Object.keys(files).join(', ')); (await import('../kit.js')).timings.push(['lane:', log.filter(l => /^(key|live|still|placed)/.test(l)).join(' ')]);
+  for (const c of [hand, lamps, still]) scene.collection.children.link(c); const root = Array.from(hand.all_objects).find(o => o.name.startsWith('lane_root')); lap('placed');
+  const editable = () => { if (!fresh && !edit) { scene.collection.children.unlink(lamps); lamps = get(1); scene.collection.children.link(lamps); fresh = true; } return Array.from(lamps.all_objects); };
+  if (opts.bake) K.problems.push('info: ' + log.join(', '), 'info: key covers ' + Object.keys(files).join(', ')); (await import('../kit.js')).timings.push(['lane:', log.filter(l => /^(key|hand|lamps \d|still|placed)/.test(l)).join(' ')]);
 
   // puddles mirror through screen tracing; no light probe (see notes/water.md)
   if (opts.mirror !== false) { const ev = scene.eevee; ev.use_raytracing = true; ev.ray_tracing_method = 'SCREEN'; const q = ev.ray_tracing_options; q.resolution_scale = '1'; q.trace_max_roughness = 0.2; q.use_denoise = false; q.screen_trace_quality = 0.8; }
-  const ctl = controls(K, objs); lap('ready');
+  const ctl = controls(K, editable); lap('ready');
   let sky = null; if (opts.sky !== false) { sky = await K.asset('sky', { set: 'village', yaw: 0 }); lap('sky'); const far = await K.asset('distance', { set: 'village' }); lap('distance'); if (!opts.preview) { sky.root.parent = root; far.root.parent = root; } }
   const out = { root, sky, ...ctl, lot: { x: [3, 17], y: [18, 30] } }; Object.defineProperty(out, 'lamps', { get: ctl.list, enumerable: false });
-  if (opts.preview) return preview(K, opts.preview, out, [...objs, ...Array.from(still.all_objects)], log);
+  if (opts.preview) return preview(K, opts.preview, out, [hand, lamps, still].flatMap(c => Array.from(c.all_objects)), log);
   return out;
 }
 
 // ---- lights by hand: lamps are found again by the note each light-up part carries: "index|y|low|high|pop|watts" ------------------------------
 const put = (K, l, rows) => { l.rows = rows.sort((a, b) => a[0] - b[0]).filter((r, i, a) => !i || r[0] > a[i - 1][0]); for (const o of l.obs) K.key(o, '["lit"]', l.rows, 'LINEAR'); for (const [d, w] of l.lights) K.key(d, 'energy', l.rows.map(([f, v]) => [f, v * w]), 'LINEAR'); };
 const pops = (l, f) => [[f - 1, l.lo], [f + 2, l.hi * l.pop], [f + 6, l.hi * 0.72], [f + 10, l.hi * 1.08], [f + 15, l.hi]];
-function controls(K, objs) {
+function controls(K, editable) {
   let found = null, last = null, own = false;
-  const list = () => { if (found) return found; const by = new Map(); for (const o of objs) { if (o.type !== 'MESH' && o.type !== 'LIGHT') continue; if (!Array.from(o.keys()).includes('lane_lamp')) continue; const [i, y, lo, hi, pop, w] = String(o['lane_lamp']).split('|').map(Number); if (!by.has(i)) by.set(i, { i, y, lo, hi, pop, obs: [], lights: [], rows: [[1, hi]], done: false }); if (o.type === 'LIGHT') by.get(i).lights.push([o.data, w]); else by.get(i).obs.push(o); }
+  const list = () => { if (found) return found; const by = new Map(); for (const o of editable()) { if (o.type !== 'MESH' && o.type !== 'LIGHT') continue; if (!Array.from(o.keys()).includes('lane_lamp')) continue; const [i, y, lo, hi, pop, w] = String(o['lane_lamp']).split('|').map(Number); if (!by.has(i)) by.set(i, { i, y, lo, hi, pop, obs: [], lights: [], rows: [[1, hi]], done: false }); if (o.type === 'LIGHT') by.get(i).lights.push([o.data, w]); else by.get(i).obs.push(o); }
     return found = Array.from(by.values()).sort((a, b) => a.i - b.i); };
   function lampWave(frame, y) { for (const l of list()) { if (!last) { l.done = y < l.y + 0.5; put(K, l, [[frame - 8, l.done ? l.hi : l.lo]]); } else if (!l.done && y < l.y + 0.5) { l.done = true; put(K, l, [...l.rows, ...pops(l, Math.round(last[0] + clamp((last[1] - l.y - 0.5) / ((last[1] - y) || 1), 0, 1) * (frame - last[0])))]); } } last = [frame, y]; }
   const lampSet = (frame, v) => { for (const l of list()) put(K, l, [...(own ? l.rows : []), [frame, l.lo + (l.hi - l.lo) * v]]); own = true; };
@@ -240,13 +242,12 @@ async function make(K, shot, log, lap, names) {
 
   // notes for controls(), then everything into one collection of its own
   lamps.forEach((l, i) => { const t = w => [i, l.y.toFixed(3), l.lo, l.hi, l.pop, w].join('|'); for (const o of l.obs) o['lane_lamp'] = t(0); for (const [, w, o] of l.lights) o['lane_lamp'] = t(w); });
-  // live: what shots change after loading (lamps, switched-off parts, a few lane_ parts by name). still: all the rest, also what sways by itself.
   // Parts that move by their own keys keep their chain of parents; the others are cut loose, so empties that carry nothing are left behind.
-  const [live, still] = names.map(n => D.collections.new(n)), all = tree_(root), at = new Map(all.map(o => [o.name, o.matrix_world.copy()])), inLive = new Set([root.name]), inStill = new Set(), chain = new Set();
-  for (const o of all) { if (o === root || o.type === 'EMPTY' || (o.hide_render && !goneNames.has(o.name))) continue; const to = o.type === 'LIGHT' || goneNames.has(o.name) || Array.from(o.keys()).includes('lane_lamp') || /^lane_(poles|wires_long|puddle)/.test(o.name) ? inLive : inStill; to.add(o.name); if (sway.has(o.name)) for (let q = o; q && q.name !== root.name; q = q.parent) { to.add(q.name); chain.add(q.name); } }
-  for (const o of all) { const L = inLive.has(o.name), S = inStill.has(o.name); if ((L || S) && o.name !== root.name) { if (!chain.has(o.name)) { o.parent = L ? root : null; o.matrix_world = at.get(o.name); } else if (!L && o.parent && o.parent.name === root.name) o.parent = null; } }
-  for (const o of all) { const L = inLive.has(o.name), S = inStill.has(o.name); for (const c of Array.from(o.users_collection)) c.objects.unlink(o); if (L) live.objects.link(o); if (S) still.objects.link(o); } mark(`collected, live ${live.all_objects.length} still ${still.all_objects.length}`);
-  return [live, still];
+  const cols = names.map(n => D.collections.new(n)), all = tree_(root), at = new Map(all.map(o => [o.name, o.matrix_world.copy()])), into = cols.map(() => new Set()), chain = new Set(); into[0].add(root.name);
+  for (const o of all) { if (o === root || o.type === 'EMPTY' || (o.hide_render && !goneNames.has(o.name))) continue; const to = into[/^lane_(poles|wires_long|puddle)/.test(o.name) ? 0 : o.type === 'LIGHT' || goneNames.has(o.name) || Array.from(o.keys()).includes('lane_lamp') ? 1 : 2]; to.add(o.name); if (sway.has(o.name)) for (let q = o; q && q.name !== root.name; q = q.parent) { to.add(q.name); chain.add(q.name); } }
+  for (const o of all) { if (o.name === root.name || !into.some(t => t.has(o.name))) continue; if (!chain.has(o.name)) { o.parent = into[0].has(o.name) ? root : null; o.matrix_world = at.get(o.name); } else if (o.parent && o.parent.name === root.name) o.parent = null; }
+  for (const o of all) { for (const c of Array.from(o.users_collection)) c.objects.unlink(o); into.forEach((t, i) => { if (t.has(o.name)) cols[i].objects.link(o); }); } mark('collected ' + cols.map(c => c.all_objects.length).join('+'));
+  return cols;
 }
 
 // Puddle: a true mirror by screen tracing. That only finds what is on screen, so where the mirrored ray meets nothing (Raycast node) and leaves the
@@ -257,7 +258,7 @@ function puddleMat(K) {
   const xyz = o => { const x = n('ShaderNodeSeparateXYZ'); L(o, x.inputs[0]); return ['X', 'Y', 'Z'].map(k => x.outputs.get(k)); }, smooth = (v, a, b) => { const x = n('ShaderNodeMapRange'); x.interpolation_type = 'SMOOTHSTEP'; L(v, x.inputs.get('Value')); x.inputs.get('From Min').default_value = a; x.inputs.get('From Max').default_value = b; return x.outputs.get('Result'); };
   const geo = n('ShaderNodeNewGeometry'), tc = n('ShaderNodeTexCoord'), at = n('ShaderNodeAttribute'); at.attribute_type = 'OBJECT'; at.attribute_name = 't'; const t = at.outputs.get('Fac'), [px, py] = xyz(geo.outputs.get('Position'));
   const wave = (kx, ky, w) => math('SINE', math('ADD', math('ADD', math('MULTIPLY', px, kx), math('MULTIPLY', py, ky)), math('MULTIPLY', t, w)));
-  const nv = n('ShaderNodeCombineXYZ'), nn = n('ShaderNodeVectorMath'); nn.operation = 'NORMALIZE'; L(math('MULTIPLY', math('ADD', wave(9, 4, 1), wave(-5, 13, -1.3)), 0.006), nv.inputs[0]); L(math('MULTIPLY', math('ADD', wave(3, 11, 1.1), wave(12, -6, 0.8)), 0.009), nv.inputs[1]); nv.inputs[2].default_value = 1; L(nv.outputs[0], nn.inputs[0]); const N = nn.outputs.get('Vector');
+  const nv = n('ShaderNodeCombineXYZ'), nn = n('ShaderNodeVectorMath'); nn.operation = 'NORMALIZE'; L(math('MULTIPLY', math('ADD', wave(9, 4, 1), wave(-5, 13, -1.3)), 0.005), nv.inputs[0]); L(math('MULTIPLY', math('ADD', wave(3, 11, 1.1), wave(12, -6, 0.8)), 0.006), nv.inputs[1]); nv.inputs[2].default_value = 1; L(nv.outputs[0], nn.inputs[0]); const N = nn.outputs.get('Vector');
   const inc = n('ShaderNodeVectorMath'); inc.operation = 'SCALE'; L(geo.outputs.get('Incoming'), inc.inputs[0]); inc.inputs.get('Scale').default_value = -1; const rf = n('ShaderNodeVectorMath'); rf.operation = 'REFLECT'; L(inc.outputs.get('Vector'), rf.inputs[0]); L(N, rf.inputs[1]); const R = rf.outputs.get('Vector'), [rx, ry, rz] = xyz(R);
   // screen height of the mirrored ray, 1 = top edge
   const vt = n('ShaderNodeVectorTransform'); vt.vector_type = 'VECTOR'; vt.convert_from = 'WORLD'; vt.convert_to = 'CAMERA'; L(R, vt.inputs[0]); const [, cy, cz] = xyz(vt.outputs[0]), [, qy, qz] = xyz(tc.outputs.get('Camera')), [, wy] = xyz(tc.outputs.get('Window'));
