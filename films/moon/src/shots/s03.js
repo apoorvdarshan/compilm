@@ -27,11 +27,6 @@ export async function build(K) {
   const R = []; for (let f = A; f <= Z; f += 2) R.push([f, [0, -0.15 * smooth((f - a - 2) / 11), 100 * D2R + 0.015 * Math.sin(f * 0.35)]]);
   K.key(girl.root, 'rotation_euler', R);
 
-  // waterline: a band of lilac shade in front of the moon, breathing with the moon (seen this flat, the water shader's own ring is a hair)
-  { const wl = K.empty('s03_waterline'); wl.location = [-0.1, 18, 0.02]; const el = (k, n = 72) => Array.from({ length: n }, (_, i) => { const q = 2 * Math.PI * i / n, w = 1 + 0.012 * Math.sin(5 * q + 1) + 0.008 * Math.sin(9 * q); return [2.76 * w * Math.cos(q) + k * 0.35 * Math.cos(q), (3.08 * w + k) * Math.sin(q), 0]; });
-    const A0 = el(-0.3), B0 = el(1.7), n = A0.length; K.mesh('s03_wlShade', [...A0, ...B0], A0.map((_, i) => [i, n + i, n + (i + 1) % n, (i + 1) % n]), K.glowMat('#D690BE', 1, 's03_wlShade'), wl, false);
-    const S = []; for (let f = A; f <= Z; f += 2) { const k = 0.985 + 0.03 * snore(f).fill; S.push([f, [k, k, 1]]); } K.key(wl, 'scale', S); }
-
   // contact shadows: flat and drawn, right under the tyres and the boots
   const cs = K.glowMat('#6A5298', 1, 's03_contact'), blot = (n, x, y, rx, ry) => { const v = Array.from({ length: 28 }, (_, i) => [x + rx * Math.cos(i * Math.PI / 14), y + ry * Math.sin(i * Math.PI / 14), G0 + 0.017]); K.mesh('s03_cs' + n, v, [v.map((_, i) => i)], cs, null, false); };
   blot(0, -1.38, -0.62, 0.3, 0.1); blot(1, -0.24, -0.54, 0.3, 0.1); blot(2, -0.8, -0.58, 0.62, 0.06); blot(3, 1.3, 0.06, 0.25, 0.13);

@@ -7,8 +7,8 @@ const mix3 = (a, b, t) => a.map((v, i) => lerp(v, b[i], t));
 
 export async function build(K) {
   const [F0, F1] = K.story.SHOTS.s12, A = F0 - 6, B = F1 + 6, TIGHT = K.story.fr(K.story.CUES.rope_tight);
-  K.setGlobals({ dusk: 0.7, glow: 0.35 }); K.key(K.scene(), '["dusk"]', [[A, 0.7], [B, 0.78]]);
-  const hill = await K.asset('hill_set', { skyOpts: { key: 0.92, back: 0.92 } });
+  K.setGlobals({ dusk: 0.7, glow: 0.3 }); K.key(K.scene(), '["dusk"]', [[A, 0.72], [B, 0.8]]);
+  const hill = await K.asset('hill_set', { skyOpts: { key: 0.82, back: 0.85 } });
   const road = hill.road || (u => { const x = lerp(-40, 0, u), y = lerp(-6, 0, u) + 2.2 * Math.sin(u * Math.PI * 1.5), z = -16 + 16 * (0.75 * u + 0.25 * u * u); return [x, y, z, 0.12]; });
   if (hill.standin) await standInHill(K, road);
 
@@ -36,7 +36,7 @@ export async function build(K) {
   const R = [], T = [], W = [], MR = [], ML = [];
   for (let f = A; f <= B; f++) { const s = g(f);
     T.push([f, [s.s[0], s.s[1], s.s[2] + 0.012 * strain(f) * Math.sin(f * 2.3)]]); R.push([f, [0, -P[f - A], s.h]]); W.push([f, [0.05 * strain(f) * Math.sin(f * 0.9), -wheelie(f), 0]]);
-    ML.push([f, s.m]); MR.push([f, s.r]); }
+    ML.push([f, s.m]); MR.push([f, [s.r[0], s.r[1], s.r[2] + 0.42 * ss(A + 20, B, f)]]); } // cheat: the sleeping face keeps turning with the camera
   K.key(rig, 'location', T, 'LINEAR'); K.key(rig, 'rotation_euler', R, 'LINEAR'); K.key(wheel, 'rotation_euler', W, 'LINEAR');
   K.key(moon.root, 'location', ML, 'LINEAR'); K.key(moon.root, 'rotation_euler', MR, 'LINEAR');
   let roll = 0; for (let f = A; f <= B; f++) { const t = f - TIGHT; roll += Math.max(g(f).v || 0, 0) / 24 + (t > 0 && t < 26 ? 0.22 : 0); scooter.roll?.(f, roll); }
@@ -52,7 +52,7 @@ export async function build(K) {
   if (r.wiggle) for (let i = 0; i < 6; i++) r.wiggle(TIGHT + i * 4, i ? (i % 2 ? 1 : -1) * 0.8 ** i : 0);
   hat(K, moon, A, B, TIGHT);
   const cat = await K.asset('cat', { pose: 'ride' }), CS = 1.9;
-  if (!cat.standin) { cat.root.parent = moon.sockets?.top?.parent || moon.root; cat.root.location = [0.95, -0.55, 2.68]; cat.root.scale = [CS, CS, CS]; cat.root.rotation_euler = [0.12, 0.28, -0.9];
+  if (!cat.standin) { cat.root.parent = moon.sockets?.top?.parent || moon.root; cat.root.location = [1.2, -0.5, 2.6]; cat.root.scale = [CS, CS, CS]; cat.root.rotation_euler = [0.1, 0.36, -0.9];
     for (let f = A, i = 0; f <= B + 9; f += 9, i++) cat.tail?.(f, i % 2 ? 0.8 : -0.7); cat.squash?.(TIGHT, 1); cat.squash?.(TIGHT + 3, 0.72); cat.squash?.(TIGHT + 8, 1.12); cat.squash?.(TIGHT + 13, 1); }
   else cat.root.hide_render = true;
   sweat(K, { wheel, TIGHT });
@@ -84,8 +84,8 @@ async function rope(K, { rig, wheel, scooter, moon, g, A, B }) {
 
 // The striped nightcap from the washing line (s11): the rope jerks the moon out from under it, and it parachutes away.
 function hat(K, moon, A, B, T0) {
-  const par = moon.sockets?.top?.parent || moon.root, V3 = v => K.Vector(v), n = V3([-0.5, -0.16, 0.85]).normalized(), c0 = n.mul(2.5).toArray(), p = K.empty('s12_cap', par), NS = 40, NA = 36;
-  const path = (s, w) => { const u = 1.75 * Math.sin(Math.min(1, s * 1.6) * Math.PI / 2), d = ss(0.3, 1, s); return [n.x * u - 2.1 * d, n.y * u - (0.5 + 0.7 * w) * d, n.z * u - (2.0 - 0.9 * w) * ss(0.45, 1, s)]; };
+  const par = moon.sockets?.top?.parent || moon.root, V3 = v => K.Vector(v), n = V3([-0.36, -0.16, 0.92]).normalized(), c0 = n.mul(2.7).toArray(), p = K.empty('s12_cap', par), NS = 40, NA = 36; p.scale = [0.8, 0.8, 0.8];
+  const path = (s, w) => { const u = 1.75 * Math.sin(Math.min(1, s * 1.6) * Math.PI / 2), d = ss(0.3, 1, s); return [n.x * u - 1.75 * d, n.y * u - (0.5 + 0.7 * w) * d, n.z * u - (2.0 - 0.9 * w) * ss(0.45, 1, s)]; };
   const body = w => { const v = []; let X = V3([0, 1, 0]); for (let i = 0; i <= NS; i++) { const s = i / NS, c = path(s, w), t = V3(path(s + 0.01, w)).sub(V3(path(s - 0.01, w))).normalized(); if (!i) t.x = n.x, t.y = n.y, t.z = n.z; X = X.sub(t.mul(X.dot(t))).normalized(); const Y = t.cross(X), r = 1.68 * (1 - s) ** 0.75 + 0.14 + 0.1 * Math.sin(Math.PI * Math.min(1, s * 2));
     for (let j = 0; j < NA; j++) { const a = 2 * Math.PI * j / NA, k = r * (1 + 0.05 * ss(0.05, 0.4, s) * Math.sin(6 * a + 5 * s)); v.push([0, 1, 2].map(e => c[e] + k * (Math.cos(a) * X.toArray()[e] + Math.sin(a) * Y.toArray()[e]))); } } return v; };
   const f = []; for (let i = 0; i < NS; i++) for (let j = 0; j < NA; j++) f.push([i * NA + j, i * NA + (j + 1) % NA, (i + 1) * NA + (j + 1) % NA, (i + 1) * NA + j]);

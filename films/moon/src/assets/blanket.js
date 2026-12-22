@@ -10,10 +10,10 @@ const norm = a => { const l = hypot(...a) || 1; return [a[0] / l, a[1] / l, a[2]
 // Everything about one blanket. `got` = its objects when they came ready-made out of data/blanket_*.blend, else they are built here (slow).
 function core(K, o, got) {
   const { D } = K, C = o.moon || [0, 9, 1.7], R = 3, el = (o.elev ?? 50) * PI / 180, chin = (o.chin ?? 36) * PI / 180, [F0, F1] = o.frames || [301, 420];
-  const root = got ? got.root : K.empty('blanket'), F = [0, -cos(el), sin(el)], H = [0, sin(el), cos(el)], TH = 106 * PI / 180, Q = 18, NU = 10, NV = 3.5, NS = NU * Q, NT = NV * Q; // Q grid steps per quilt cell: seams run exactly along triangle edges
+  const root = got ? got.root : K.empty('blanket'), F = [0, -cos(el), sin(el)], H = [0, sin(el), cos(el)], TH = 106 * PI / 180, Q = 22, NU = 10, NV = 3.5, NS = NU * Q, NT = NV * Q; // Q (even) grid steps per quilt cell: seams run exactly along triangle edges
   // ---- the surface: s -1..1 across, t 0 (hem at the chin) .. 1 (melts into the pond), p = pull
   const oval = (th, rx, ry, cy) => { const a = th * 0.93, q = 2 / 2.5, x = sin(a), y = cos(a); return [C[0] + rx * Math.sign(x) * abs(x) ** q, C[1] + cy - ry * Math.sign(y) * abs(y) ** q, -0.09]; };
-  const puff = (s, t) => { const U = (s + 1) / 2 * NU, V = t * NV, a = fract(U + V), b = fract(U - V + 8); return (16 * a * (1 - a) * b * (1 - b)) ** 0.5; };
+  const puff = (s, t) => { const U = (s + 1) / 2 * NU, V = t * NV, a = fract(U + V), b = fract(U - V + 8); return sm(4 * a * (1 - a)) * sm(4 * b * (1 - b)); /* round valleys: a sharp crease shows every triangle in the reflections */ };
   function skin(s, t, p) {
     const th = s * TH, over = max(0, p - 1), lat = chin - over * 1.25 * cos(th / 2) ** 2, r = R + 0.13;
     const hem = [0, 1, 2].map(i => C[i] + r * (cos(lat) * ((i === 0 ? sin(th) : 0) + cos(th) * F[i]) - sin(lat) * H[i]));
@@ -34,7 +34,7 @@ function core(K, o, got) {
   // flat arrays all the way: this runs for every pull stage
   const nrm = G => { const out = new Float32Array(G.length); for (let i = 0; i <= NS; i++) for (let j = 0; j <= NT; j++) { const a = id(min(NS, i + 1), j) * 3, b = id(max(0, i - 1), j) * 3, c = id(i, min(NT, j + 1)) * 3, d = id(i, max(0, j - 1)) * 3;
     const ux = G[a] - G[b], uy = G[a + 1] - G[b + 1], uz = G[a + 2] - G[b + 2], vx = G[c] - G[d], vy = G[c + 1] - G[d + 1], vz = G[c + 2] - G[d + 2], x = vy * uz - vz * uy, y = vz * ux - vx * uz, z = vx * uy - vy * ux, l = sqrt(x * x + y * y + z * z) || 1, q = id(i, j) * 3; out[q] = x / l; out[q + 1] = y / l; out[q + 2] = z / l; } return out; };
-  const PUFF = new Float32Array((NS + 1) * W); for (let i = 0; i <= NS; i++) for (let j = 0; j <= NT; j++) PUFF[id(i, j)] = 0.2 * puff(i / NS * 2 - 1, j / NT) * sm((0.93 - j / NT) * 2.8);
+  const PUFF = new Float32Array((NS + 1) * W); for (let i = 0; i <= NS; i++) for (let j = 0; j <= NT; j++) PUFF[id(i, j)] = 0.18 * puff(i / NS * 2 - 1, j / NT) * sm((0.93 - j / NT) * 2.8);
   function stage(p) { // grid positions and normals, quilted
     const B = new Float32Array((NS + 1) * W * 3); for (let i = 0; i <= NS; i++) for (let j = 0; j <= NT; j++) { const P = skin(i / NS * 2 - 1, j / NT, p), q = id(i, j) * 3; B[q] = P[0]; B[q + 1] = P[1]; B[q + 2] = P[2]; }
     const n0 = nrm(B), k = sm(p * 2.2); for (let q = 0; q < B.length; q++) B[q] += n0[q] * k * PUFF[floor(q / 3)];

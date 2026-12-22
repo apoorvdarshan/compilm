@@ -44,7 +44,7 @@ function batch() {
 const ZONES = { s07: { y: [8, 30], ground: [0, 81] }, s09: { y: [30, 60], ground: [24, 81] }, s10: { y: [8, 44], ground: [2, 48], side: -1 }, s11: { y: [0, 22], ground: [-4, 81] } };
 
 const SOURCES = ['src/assets/house.js', 'src/assets/shop.js', 'src/assets/props.js', 'src/assets/trees.js', 'src/kit.js'];
-function sourceHash() { let h = 7; for (const p of ['', ...SOURCES]) { let t = ''; try { t = p ? fs.read(p) : [make, slim, batch, put, pops].map(String).join() + JSON.stringify(ZONES); } catch (e) { t = 'none'; } for (let i = 0; i < t.length; i++) h = (Math.imul(h, 31) + t.charCodeAt(i)) | 0; }
+function sourceHash() { let h = 7; for (const p of ['', ...SOURCES]) { let t = ''; try { t = p ? fs.read(p) : [make, slim, batch, puddleMat, put, pops].map(String).join() + JSON.stringify(ZONES); } catch (e) { t = 'none'; } for (let i = 0; i < t.length; i++) h = (Math.imul(h, 31) + t.charCodeAt(i)) | 0; }
   try { const b = fs.read_bytes('data/tow.bin'); for (let i = 0; i < b.length; i++) h = (Math.imul(h, 31) + b[i]) | 0; } catch (e) { h ^= 1; } return (h >>> 0).toString(36); }
 const FILE = 'data/lane_set';
 
@@ -59,11 +59,10 @@ export async function build(K, opts = {}) {
   const tag = shot || 'all', bakeAll = async () => { let mine = null; const cols = []; for (const sh of new Set([...Object.keys(ZONES), ...(shot ? [] : ['all'])])) { const c = await make(K, sh === 'all' ? '' : sh, log, lap); for (const o of c.all_objects) if (o.name.startsWith('lane_')) o.name = `${sh}~${o.name}`; cols.push(c); if (sh === tag) mine = c; else for (const o of c.all_objects) o.hide_viewport = false; }
     const f = await ba.session.save({ path: FILE + '.blend', copy: true, compress: true }); fs.write(FILE + '.json', JSON.stringify({ hash, zones: cols.map(c => c.name), bytes: f.bytes })); lap(`saved ${Math.round(f.bytes / 1024)} KB`); for (const c of cols) if (c !== mine) scene.collection.children.unlink(c); return mine; };
   let col = null;
-  if (!opts.bake && fs.exists(FILE + '.json')) try { const head = JSON.parse(fs.read(FILE + '.json')); if (head.hash !== hash) K.problems.push('info: lane_set sources changed, making it again (slow, once)'); else if (head.zones.includes('lane_' + tag)) { col = D.libraries.load(FILE + '.blend', { collections: ['lane_' + tag] }).collections[0]; if (!col) throw Error('no collection'); scene.collection.children.link(col); lap('loaded'); } } catch (e) { col = null; K.problems.push('lane_set, making it again: ' + String(e.message || e).slice(0, 160)); }
+  if (!opts.bake && fs.exists(FILE + '.json')) try { const head = JSON.parse(fs.read(FILE + '.json')); if (head.hash !== hash) K.problems.push('info: lane_set sources changed, making it again (slow, once)'); else if (head.zones.includes('lane_' + tag)) { lap('head'); const got = D.libraries.load(FILE + '.blend', { collections: ['lane_' + tag] }); lap('load'); col = got.collections[0]; if (!col) throw Error('no collection'); scene.collection.children.link(col); lap('linked'); } } catch (e) { col = null; K.problems.push('lane_set, making it again: ' + String(e.message || e).slice(0, 160)); }
   if (!col) col = await bakeAll();
   if (opts.bake) K.problems.push('info: ' + log.join(', '));
-  for (const o of col.all_objects) { const k = o.name.indexOf('~'); if (k > 0) o.name = o.name.slice(k + 1); }
-  const objs = Array.from(col.all_objects), root = objs.find(o => o.name.includes('lane_root'));
+  const objs = Array.from(col.all_objects); lap('listed'); let root = null; for (const o of objs) { const nm = o.name, k = nm.indexOf('~'); if (k > 0) { const q = nm.slice(k + 1).replace(/\.\d+$/, ''); o.name = q; if (q === 'lane_root') root = o; } } lap('named');
 
   // puddles mirror through screen tracing; no light probe (see notes/water.md)
   if (opts.mirror !== false) { const ev = scene.eevee; ev.use_raytracing = true; ev.ray_tracing_method = 'SCREEN'; const q = ev.ray_tracing_options; q.resolution_scale = '1'; q.trace_max_roughness = 0.2; q.use_denoise = false; q.screen_trace_quality = 0.5; }
@@ -204,10 +203,9 @@ async function make(K, shot, log, lap) {
   for (const o of wild) if (o.type !== 'EMPTY') key(o, 'hide_render', [[1, 0], [673, 1], [745, 0]], 'CONSTANT');
 
   // ---- puddles ---------------------------------------------------------------------------------------------------------------
-  { const old = D.materials.get('lane_puddle'), m = old || D.materials.new('lane_puddle'); m.use_nodes = true; const nt = m.node_tree; nt.nodes.clear(); const L = (a, b) => nt.links.new(a, b), gl = node(nt, 'ShaderNodeBsdfGlossy'), e = node(nt, 'ShaderNodeEmission'), mx = node(nt, 'ShaderNodeMixShader'), out = node(nt, 'ShaderNodeOutputMaterial'); gl.inputs.get('Roughness').default_value = 0.02; gl.inputs.get('Color').default_value = [0.92, 0.94, 1, 1];
-    L(K.mixRGB(nt, 'MIX', K.globalNode(nt, 'dusk'), hex('#FFB3A0'), hex('#6F86F0')), e.inputs.get('Color')); mx.inputs[0].default_value = 0.16; L(gl.outputs.get('BSDF'), mx.inputs[1]); L(e.outputs.get('Emission'), mx.inputs[2]); L(mx.outputs.get('Shader'), out.inputs.get('Surface'));
+  { const m = D.materials.get('lane_mirror') || puddleMat(K);
     const v = [], f = [], rimv = [], rimf = []; for (const [i, [x, y, a, b]] of [[-0.75, 1.6, 0.9, 1.1], [0.95, 5.2, 0.8, 1.7], [-1.0, 9.4, 0.75, 1.4], [0.5, 13.4, 1.2, 1.3], [-0.6, 18.4, 1.1, 1.9], [0.8, 24.5, 1.0, 2.0], [-0.9, 30.5, 0.9, 2.0], [0.75, 34.4, 1.0, 1.7], [-0.7, 38.6, 1.2, 1.6], [0.9, 42.6, 0.9, 1.9], [-0.8, 46.8, 1.1, 1.7], [0.5, 51, 1.3, 1.8], [-0.7, 56, 1.1, 2.0], [0.6, 61.5, 1.2, 2.2], [6.4, 23, 1.7, 0.9], [9.3, 25.6, 1.1, 0.7]].entries()) { const n = 40, s = v.length; const ring = k => Array.from({ length: n }, (_, j) => { const t = 2 * Math.PI * j / n, r = (1 + 0.16 * Math.sin(3 * t + i) + 0.1 * Math.sin(5 * t + 2 * i)) * k; return [x + a * r * Math.cos(t), y + b * r * Math.sin(t)]; }); const z = x > 3 ? 0.024 : 0.02; v.push(...ring(1).map(p => [...p, z])); f.push(Array.from({ length: n }, (_, j) => s + j)); const q = rimv.length; rimv.push(...ring(1.0).map(p => [...p, z - 0.002]), ...ring(1.08).map(p => [...p, z - 0.003])); for (let j = 0; j < n; j++) rimf.push([q + j, q + n + j, q + n + (j + 1) % n, q + (j + 1) % n]); }
-    K.mesh('lane_puddles', v, f, m, root, false); K.mesh('lane_puddle_rims', rimv, rimf, M.joint, root, false);
+    const pud = K.mesh('lane_puddles', v, f, m, root, false); pud['t'] = 0.5; const dr = pud.driver_add('["t"]').driver; dr.type = 'SCRIPTED'; dr.expression = 'frame*0.13'; K.mesh('lane_puddle_rims', rimv, rimf, M.joint, root, false);
   }
   mark('puddles');
   // ---- props ------------------------------------------------------------------------------------------------------------------
@@ -228,6 +226,26 @@ async function make(K, shot, log, lap) {
   lamps.forEach((l, i) => { const t = w => [i, l.y.toFixed(3), l.lo, l.hi, l.pop, w].join('|'); for (const o of l.obs) o['lane_lamp'] = t(0); for (const [, w, o] of l.lights) o['lane_lamp'] = t(w); });
   const col = D.collections.new('lane_' + (shot || 'all')); K.scene().collection.children.link(col); for (const o of tree_(root)) { for (const c of Array.from(o.users_collection)) c.objects.unlink(o); if (!o.hide_render || o.animation_data) col.objects.link(o); } mark('collected');
   return col;
+}
+
+// Puddle: a true mirror by screen tracing. That only finds what is on screen, so where the mirrored ray leaves the top of the picture (worked out from
+// the pixel's own window position, so it fits any lens and tilt) it continues as a painted evening sky with soft clouds. Slow ripples bend both.
+function puddleMat(K) {
+  const { D, hex } = K, m = D.materials.new('lane_mirror'); m.use_nodes = true; const nt = m.node_tree; nt.nodes.clear(); const n = t => nt.nodes.new(t), L = (a, b) => nt.links.new(a, b);
+  const math = (op, a, b, c) => { const x = n('ShaderNodeMath'); x.operation = op; [a, b, c].forEach((v, i) => { if (v === undefined) return; if (v.node) L(v, x.inputs[i]); else x.inputs[i].default_value = v; }); return x.outputs.get('Value'); };
+  const xyz = o => { const x = n('ShaderNodeSeparateXYZ'); L(o, x.inputs[0]); return ['X', 'Y', 'Z'].map(k => x.outputs.get(k)); }, smooth = (v, a, b) => { const x = n('ShaderNodeMapRange'); x.interpolation_type = 'SMOOTHSTEP'; L(v, x.inputs.get('Value')); x.inputs.get('From Min').default_value = a; x.inputs.get('From Max').default_value = b; return x.outputs.get('Result'); };
+  const geo = n('ShaderNodeNewGeometry'), tc = n('ShaderNodeTexCoord'), at = n('ShaderNodeAttribute'); at.attribute_type = 'OBJECT'; at.attribute_name = 't'; const t = at.outputs.get('Fac'), [px, py] = xyz(geo.outputs.get('Position'));
+  const wave = (kx, ky, w) => math('SINE', math('ADD', math('ADD', math('MULTIPLY', px, kx), math('MULTIPLY', py, ky)), math('MULTIPLY', t, w)));
+  const nv = n('ShaderNodeCombineXYZ'), nn = n('ShaderNodeVectorMath'); nn.operation = 'NORMALIZE'; L(math('MULTIPLY', math('ADD', wave(9, 4, 1), wave(-5, 13, -1.3)), 0.006), nv.inputs[0]); L(math('MULTIPLY', math('ADD', wave(3, 11, 1.1), wave(12, -6, 0.8)), 0.009), nv.inputs[1]); nv.inputs[2].default_value = 1; L(nv.outputs[0], nn.inputs[0]); const N = nn.outputs.get('Vector');
+  const inc = n('ShaderNodeVectorMath'); inc.operation = 'SCALE'; L(geo.outputs.get('Incoming'), inc.inputs[0]); inc.inputs.get('Scale').default_value = -1; const rf = n('ShaderNodeVectorMath'); rf.operation = 'REFLECT'; L(inc.outputs.get('Vector'), rf.inputs[0]); L(N, rf.inputs[1]); const R = rf.outputs.get('Vector'), [rx, ry, rz] = xyz(R);
+  // screen height of the mirrored ray, 1 = top edge
+  const vt = n('ShaderNodeVectorTransform'); vt.vector_type = 'VECTOR'; vt.convert_from = 'WORLD'; vt.convert_to = 'CAMERA'; L(R, vt.inputs[0]); const [, cy, cz] = xyz(vt.outputs[0]), [, qy, qz] = xyz(tc.outputs.get('Camera')), [, wy] = xyz(tc.outputs.get('Window'));
+  const here = math('DIVIDE', math('ABSOLUTE', qy), math('ABSOLUTE', qz)), half = math('DIVIDE', here, math('MAXIMUM', math('ABSOLUTE', math('SUBTRACT', math('MULTIPLY', wy, 2), 1)), 0.05)), up = math('DIVIDE', math('DIVIDE', cy, math('MAXIMUM', math('ABSOLUTE', cz), 0.05)), half), off = smooth(up, 0.8, 0.98);
+  const ramp = n('ShaderNodeValToRGB'), e = ramp.color_ramp.elements; [[0.15, '#F58CB4'], [0.8, '#4A50C8'], [0.32, '#C56FCB'], [0.5, '#8A5FD2']].forEach(([q, c], i) => { const k = i < 2 ? e[i] : e.new(q); k.position = q; k.color = hex(c); }); L(rz, ramp.inputs.get('Fac'));
+  const hz = math('MAXIMUM', rz, 0.12), u = math('DIVIDE', rx, hz), v = math('DIVIDE', ry, hz), S = (a, b, c) => math('SINE', math('ADD', math('ADD', math('MULTIPLY', u, a), math('MULTIPLY', v, b)), c));
+  const puff = math('ADD', math('ADD', math('MULTIPLY', S(2.1, 1.3, 0.4), S(-1.1, 3.1, 1.9)), math('MULTIPLY', S(5.2, 2.4, 2.2), 0.28)), math('MULTIPLY', S(-3.7, 6.8, 0.6), 0.2)), cloud = K.mixRGB(nt, 'MIX', smooth(puff, 0.22, 0.32), ramp.outputs.get('Color'), K.mixRGB(nt, 'MIX', smooth(puff, 0.45, 0.6), hex('#D98AD6'), hex('#FFC1CC')));
+  const paint = n('ShaderNodeEmission'); L(cloud, paint.inputs.get('Color')); const gl = n('ShaderNodeBsdfGlossy'); gl.inputs.get('Roughness').default_value = 0.02; gl.inputs.get('Color').default_value = [0.94, 0.95, 1, 1]; L(N, gl.inputs.get('Normal'));
+  const tint = n('ShaderNodeEmission'); L(K.mixRGB(nt, 'MIX', K.globalNode(nt, 'dusk'), hex('#FFB3A0'), hex('#6F86F0')), tint.inputs.get('Color')); const a = n('ShaderNodeMixShader'), b = n('ShaderNodeMixShader'), out = n('ShaderNodeOutputMaterial'); L(off, a.inputs[0]); L(gl.outputs.get('BSDF'), a.inputs[1]); L(paint.outputs.get('Emission'), a.inputs[2]); b.inputs[0].default_value = 0.1; L(a.outputs.get('Shader'), b.inputs[1]); L(tint.outputs.get('Emission'), b.inputs[2]); L(b.outputs.get('Shader'), out.inputs.get('Surface')); return m;
 }
 
 // Every outline is a modifier, so every copy would be its own mesh. Bake each (mesh + outline) once and share it; cut away the back halves of the

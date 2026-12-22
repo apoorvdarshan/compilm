@@ -3,7 +3,7 @@
 //          (metres, try 3.3) to get poles, feet and a basket, with the origin on the ground. opts.length, opts.wind. snatch(frame) = the moon takes it.
 // dragged: with opts.moon (the moon's root object, already keyed) it follows the moon by itself: leave root at the world origin.
 //          Without it, origin = moon centre. Motion is Blood's `cloth` (673-792: it hangs across the lane until 695, then streams
-//          behind the moon), so no separate 'line' is needed in s10; opts.first/last trim the frames. The forehead line with socks and shorts lands
+//          behind the moon), so no separate 'line' is needed in s10; opts.first/last are no longer needed. The forehead line with socks and shorts lands
 //          at 698, the striped nightcap at 705 (opts.worn / opts.cap false to drop them). sockets.cat = clear seat beside the cap.
 //          grab(frame) re-times all that for the stand-in motion ('maths').
 const TAU = Math.PI * 2, { sin, cos, min, max, abs, sqrt, floor, PI } = Math;
@@ -81,16 +81,20 @@ const BOX = [[0, 3, 2, 1], [4, 5, 6, 7], [0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6
 // pegs: G(k) -> list of [point, along, down]
 const pegs = (n, G, sc = 1) => ({ faces: Array.from({ length: n }, (_, i) => BOX.map(f => f.map(v => v + i * 8))).flat(), at: k => { const a = [], g = G(k); for (const [p, x, d] of g) { const X = norm(x), Z = norm(d), Y = norm(cross(Z, X)); for (const [z, w] of [[-0.09, 0.028], [0.13, 0.045]]) for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { for (let c = 0; c < 3; c++) a.push(p[c] + sc * (X[c] * sx * w + Y[c] * sy * 0.05 + Z[c] * z)); } } return new Float32Array(a); } });
 
+const hashOf = t => { let h = 7; for (let i = 0; i < t.length; i++) h = (Math.imul(h, 31) + t.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
+const bakeFile = (K, ...data) => { const pick = data.map(d => { const a = [d.first, d.frames, d.stride]; for (let i = 0; i < d.f32.length; i += 1 + floor(d.f32.length / 400)) a.push(d.f32[i].toFixed(3)); return a.join(); });
+  return `data/laundry_${hashOf(fs.read('src/assets/laundry.js') + [K.toon, K.ink, K.mesh, K.mixRGB, K.globalNode, K.empty, K.key].map(String).join('') + JSON.stringify(K.PAL) + pick.join('|'))}.blend`; };
+
 export async function build(K, opts = {}) {
   if (opts.demo) { const m = await K.asset('moon', {}); m.root.location = [0, 0, 7]; opts = { ...opts, moon: m.root }; if (m.face) m.face(1, { lidL: 1, lidR: 1, mouth: 0.1, smile: 0.2, puff: 0.3, brow: 0, blush: 1 }); } // preview only
-  const mode = opts.mode || 'line', tag = (opts.name || 'laundry') + '_' + mode, root = K.empty(tag), all = [];
+  const mode = opts.mode || 'line', tag = (opts.name || 'laundry') + '_' + mode; let root, pegMat, ropeMat, all = [];
   const LOOP = 48, STEP = 3, CNT = LOOP / STEP + 1, L = { loop: true, step: STEP }, ph = k => TAU * (k % (CNT - 1)) / (CNT - 1);
-  const pegMat = K.toon(['#FFC23D', '#DB6F4A'], { name: 'laundry_peg', nightTint: 0.4 }), ropeMat = K.toon(['#FFF3DC', '#C79ABF'], { name: 'laundry_string', nightTint: 0.4, glow: 0.05 });
+  const mats = () => { pegMat = K.toon(['#FFC23D', '#DB6F4A'], { name: 'laundry_peg', nightTint: 0.4 }), ropeMat = K.toon(['#FFF3DC', '#C79ABF'], { name: 'laundry_string', nightTint: 0.4, glow: 0.05 }); };
   const piece = (nm, shape, pr, P, parent, cnt, o) => { const sh = SHAPES[shape](), ob = baked(K, `${tag}_${nm}`, sh.faces, sh.tex, print(K, pr), parent, cnt, shell(sh, P, cnt), { sub: 1, ink: 0.028, ...o }); all.push(ob); return ob; };
   const part = (nm, g, mat, parent, cnt, o) => { const ob = baked(K, `${tag}_${nm}`, g.faces, null, mat, parent, cnt, g.at, { ink: 0.014, ...o }); all.push(ob); return ob; };
   const showFrom = (obs, f, on = true) => { for (const ob of obs) for (const p of ['hide_render', 'hide_viewport']) K.key(ob, p, [[f - 1, on ? 1 : 0], [f, on ? 0 : 1]], 'CONSTANT'); };
 
-  if (mode === 'line') {
+  if (mode === 'line') { root = K.empty(tag); mats();
     const len = opts.length ?? 7.4, stand = opts.height != null, H = opts.height ?? 0.26, wind = opts.wind ?? 1, half = len / 2, wood = K.toon('wood'), posts = [];
     const Z = x => H - 0.26 * (1 - (x / half) ** 2);
     const items = opts.items || [['sheetA', 'sheet', 'stripe', 1.85, 1.95], ['shorts', 'shorts', 'hearts', 1.15, 0.98], ['shirt', 'shirt', 'shirt', 1.5, 1.35], ['sockA', 'sock', 'sock', 0.46, 0.92], ['sockB', 'sock', 'sock2', 0.46, 0.92], ['sheetB', 'sheet', 'pj', 1.35, 1.5]];
@@ -106,18 +110,23 @@ export async function build(K, opts = {}) {
       const p = K.cyl(`${tag}_pole${s}`, 0.075, 0.06, H + 0.22, wood, g, 14); K.ink(p, 0.022); const b = K.cyl(`${tag}_arm${s}`, 0.045, 0.045, 0.9, wood, g, 12); b.rotation_euler = [PI / 2, 0, 0]; b.location = [0, 0.45, H]; K.ink(b, 0.02); const c = K.sphere(`${tag}_knob${s}`, 0.1, K.toon('helmet'), g, 20, 12); c.location = [0, 0, H + 0.25]; K.ink(c, 0.02);
       const f = K.cyl(`${tag}_foot${s}`, 0.24, 0.17, 0.2, K.toon('stone'), g, 18); K.ink(f, 0.022); }
     if (stand && opts.basket !== false) { const g = K.empty(`${tag}_basket`, root); g.location = [-half + 1.1, -0.75, 0]; const b = K.cyl(`${tag}_tub`, 0.3, 0.42, 0.42, K.toon('scooter'), g, 28); K.ink(b, 0.024); const r = K.tube(`${tag}_tubrim`, Array.from({ length: 28 }, (_, i) => [0.42 * cos(TAU * i / 28), 0.42 * sin(TAU * i / 28), 0.42]), 0.035, K.toon('cream'), g, true);
-      const heap = K.sphere(`${tag}_heap`, 0.36, print(K, 'quilt'), g, 28, 14, [1, 1, 0.62]); heap.location = [0, 0, 0.43]; K.ink(heap, 0.02); }
+      const heap = K.sphere(`${tag}_heap`, 0.36, K.toon(['#FF9CB8', '#C67AB8']), g, 28, 14, [1, 1, 0.62]); heap.location = [0, 0, 0.43]; K.ink(heap, 0.02); }
     // the moon goes by and the washing is gone: poles whip after it and wobble
     const snatch = (frame, dir = 1) => { showFrom(wash, frame, false); posts.forEach((g, i) => { const r = [[frame - 6, [0, 0, 0]], [frame - 1, [0, dir * 0.16, 0]]]; for (let n = 1; n < 9; n++) r.push([frame - 1 + n * 4, [0, dir * 0.3 * cos(n * PI) * 0.7 ** n * (i ? 1 : 0.8), 0]]); r.push([frame + 40, [0, 0, 0]]); K.key(g, 'rotation_euler', r); }); };
     return { root, wash, posts, snatch, show: f => showFrom(all, f, true), hide: f => showFrom(all, f, false), sockets: { left: posts[0], right: posts[1] } };
   }
 
   // ---------- dragged ----------
-  const trail = K.empty(`${tag}_trail`, root), head = K.empty(`${tag}_head`, root), cap = K.empty(`${tag}_cap`, head);
   const five = [['sheetA', 'sheet', 'stripe', 2.3, 2.3], ['shorts', 'shorts', 'hearts', 1.75, 1.5], ['shirt', 'shirt', 'shirt', 2.0, 1.8], ['sock', 'sock', 'sock', 0.85, 1.6], ['sheetB', 'sheet', 'pj', 1.9, 1.9]];
   const raw = opts.data === false ? null : K.blood('cloth'), tow = raw && raw.tow_used !== false ? K.blood('tow') : null, data = raw && tow ? raw : null;
+  // Baked once into data/laundry_<hash of this file, the kit and the Blood data>.blend: building takes 10-40 s, loading a fraction of one. A missing or stale
+  // file is rebuilt and saved on first use, or by: tools/bk asset laundry --opts '{"mode":"dragged","bake":true}' --views front --pct 5
+  const full = !!data && tag === 'laundry_dragged' && opts.radius == null, file = full ? bakeFile(K, data, tow) : null; let trail, head, cap, stored = false;
+  if (full && !opts.bake && fs.exists(file)) try { const col = K.D.libraries.load(file, { collections: ['laundry_baked'] }).collections[0], obs = Array.from(col.objects), get = n => { const o = obs.find(q => q.name.split('.')[0] === tag + n); if (!o) throw Error('no ' + tag + n); return o; };
+    [root, trail, head, cap] = ['', '_trail', '_head', '_cap'].map(get); all = obs.filter(o => o.type === 'MESH'); K.scene().collection.children.link(col); stored = true; } catch (e) { K.problems.push('laundry bake unreadable, building it: ' + String(e.message || e).slice(0, 200)); }
+  if (!stored) { mats(); root = K.empty(tag); trail = K.empty(`${tag}_trail`, root); head = K.empty(`${tag}_head`, root); cap = K.empty(`${tag}_cap`, head);
   if (data) { // Blood's cloth, taken relative to the moon so it follows whatever the shot does with it
-    const lo = max(data.first, opts.first ?? data.first), hi = max(lo, min(data.first + data.frames - 1, opts.last ?? 1e9)), cnt = hi - lo + 1, O = { first: lo, step: 1 }, N = data.n || 12, buf = data.f32;
+    const lo = data.first, hi = lo + data.frames - 1, cnt = hi - lo + 1, O = { first: lo, step: 1 }, N = data.n || 12, buf = data.f32;
     const base = k => (lo + k - data.first) * data.stride, mo = k => { const i = clamp(floor((lo + k - tow.first) / (tow.step || 1)), 0, floor(tow.f32.length / tow.stride) - 1) * tow.stride; return [tow.f32[i + 4], tow.f32[i + 5], tow.f32[i + 6]]; };
     const M = Array.from({ length: cnt }, (_, k) => mo(k));
     // cubic weights over the 12 points of one axis, straight extrapolation past the hem; [value weights, slope weights]
@@ -145,7 +154,7 @@ export async function build(K, opts = {}) {
   }
   // Washing that landed on the moon itself: a line across the forehead, a sock for an ear, shorts for the other. (azimuth from the face, elevation) on the sphere.
   const R = opts.radius ?? 3.06, sph = (az, el, r) => [r * sin(az) * cos(el), -r * cos(az) * cos(el), r * sin(el)], deg = PI / 180;
-  if (opts.worn !== false) {
+  if (full || opts.worn !== false) {
     const arc = a => sph(a * deg, (57 - 0.0042 * (a + 5) ** 2) * deg, R + 0.05); const pg = [];
     for (const [nm, shape, pr, az, wd, hd, side] of [['earA', 'sock', 'sock2', -70, 20, 46, -1], ['earB', 'sock', 'sock', -96, 20, 46, -1], ['earC', 'shorts', 'hearts', 66, 36, 36, 1]]) {
       const el = a => (57 - 0.0042 * (a + 5) ** 2) - 1; for (const u of shape === 'sock' ? [0.25] : [0.14, 0.86]) pg.push(az + (u - 0.5) * wd);
@@ -153,7 +162,7 @@ export async function build(K, opts = {}) {
     part('band', tubeOf(56, 6, 0.026, s => arc(mix(-150, 140, s))), ropeMat, head, 1, {}); part('bandpegs', pegs(pg.length, () => pg.map(a => [arc(a), sub(arc(a + 2), arc(a)), sub(sph(a * deg, 0, R), arc(a))]), 1.7), pegMat, head, 1, {});
   }
   // The nightcap: a striped sheet, twisted to a point, a balled-up yellow sock for a pompom.
-  if (opts.cap !== false) {
+  if (full || opts.cap !== false) {
     const TH = 35 * deg, ns = 44, na = 48, dirx = cos(3.2), diry = sin(3.2);
     const C = (s, k) => { const t = ph(k), b = ss(0.22, 0.95, s), q = b * (2.55 + 0.1 * sin(t)), sway = b * b * 0.3 * sin(t + 0.6), up = R * cos(TH) - 0.12 + 1.75 * sin(min(1, s * 1.75) * PI / 2) - 1.1 * ss(0.5, 1, s) * (1 + 0.2 * sin(t * 2 + 1)); return [q * dirx - sway * diry, q * diry + sway * dirx, up]; };
     const Rr = s => mix(R * sin(TH) + 0.1, 0.2, clamp(s * 1.04) ** 0.86) + 0.12 * sin(PI * clamp(s / 0.5));
@@ -171,6 +180,10 @@ export async function build(K, opts = {}) {
       all.push(baked(K, `${tag}_pompom`, pf, null, K.toon(['#FFD24A', '#F08A4A'], { name: 'laundry_pom', nightTint: 0.35, glow: 0.05 }), cap, CNT, k => { const e = C(1.02, k % (CNT - 1)); return new Float32Array(ps.flatMap(p => [p[0] + e[0], p[1] + e[1], p[2] + e[2] - 0.2])); }, { ...L, sub: 1, ink: 0.04 })); }
     cap.rotation_euler = [-24 * deg, -27 * deg, 0];
   }
+  if (full) { const { D } = K, sc = K.scene(), col = D.collections.new('laundry_baked'); for (const o of [root, trail, head, cap, ...all]) { col.objects.link(o); sc.collection.objects.unlink(o); } sc.collection.children.link(col);
+    try { const w = await ba.session.save({ path: file, copy: true, compress: true }); K.problems.push(`laundry note: baked ${all.length} objects, ${w.bytes} bytes into ${file}`); } catch (e) { K.problems.push('laundry could not save its bake: ' + String(e.message || e).slice(0, 200)); } }
+  }
+  if (full) { const drop = all.filter(o => (opts.worn === false && /_(ear|band)/.test(o.name)) || (opts.cap === false && /_(cap|brim|pompom)/.test(o.name))); all = all.filter(o => !drop.includes(o)); for (const o of drop) K.D.objects.remove(o); }
   const cat = K.empty(`${tag}_cat`, head); cat.location = [0.6, -0.2, 2.9];
   if (opts.moon) { const m = opts.moon, find = o => /_top$/.test(o.name) ? o : Array.from(o.children).map(find).find(Boolean), top = find(m), con = (ob, type, target) => { const c = ob.constraints.new(type); c.target = target; return c; };
     con(trail, 'COPY_LOCATION', m); con(head, 'COPY_LOCATION', m); con(head, 'COPY_ROTATION', m).use_z = false; if (top) con(head, 'COPY_SCALE', top); }

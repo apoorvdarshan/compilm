@@ -23,7 +23,7 @@ export async function build(K) {
   K.key(K.scene(), '["dusk"]', [[481, 0.48], [576, 0.54]], 'LINEAR'); K.key(K.scene(), '["glow"]', [[481, 0.17], [PLOP, 0.2], [PLOP + 10, 0.27], [576, 0.27]], 'LINEAR');
 
   // ---------------------------------------------------------------- scooter + girl on one carrier, pivoting on the rear wheel. Starts where s05 left it
-  const PIV = 0.57, X0 = 0.2, Y0 = 0.3, XS = 4.6, car = K.empty('s08_car');
+  const PIV = 0.57, X0 = 0.2, Y0 = 0.3, XS = 4.9, car = K.empty('s08_car');
   const sx = curve([[F0, X0], [THR - 1, X0], [THR + 2, X0 - 0.1], [THR + 10, X0 - 0.06], [THR + 13, X0 + 0.35], [THR + 16, X0 + 1.2], [THR + 20, X0 + 2.8], [SNAP - 1, XS - 0.25], [SNAP, XS], [SNAP + 2, XS - 0.12], [SNAP + 4, XS - 0.34], [SNAP + 7, XS - 0.26], [SNAP + 12, XS - 0.12], [PLOP - 1, XS + 0.05], [PLOP + 1, XS + 0.7], [PLOP + 4, XS + 2.5], [PLOP + 8, XS + 5], [PLOP + 14, XS + 7], [F1, XS + 8.4]]);
   const spin = f => clamp((f - THR) / 3) * (1 - clamp((f - PLOP) / 3)), shake = (f, a) => a * (f % 2 ? 1 : -1);
   const wheelie = curve([[F0, 0], [THR, 0], [THR + 3, 0.05], [THR + 10, 0.03], [THR + 13, 0.3], [THR + 18, 0.08], [SNAP - 1, 0.02], [SNAP + 2, 0.66], [SNAP + 6, 0.32], [SNAP + 10, 0.44], [SNAP + 15, 0.3], [PLOP - 1, 0.38], [PLOP + 2, 0.5], [PLOP + 7, 0.06], [F1, 0]]);
@@ -77,7 +77,7 @@ export async function build(K) {
     R.forEach((r, k) => { const t = K.tube('s08_end' + k, r[0][1], 0.03, K.toon('rope', { rim: 0.2 })); r[0][1].forEach((_, i) => K.key(t.data, `splines[0].points[${i}].co`, r.map(([f, q]) => [f, [...q[i], 1]]), 'LINEAR')); K.key(t, 'hide_render', [[F0 - 2, 0], [LET, 1]], 'CONSTANT'); }); }
   // Blood's rope, glued to hitch and moon. The knot starts fat and loose, cinches on the cue
   const rope = await K.asset('rope', { data: 'rope_s08', from: sc.sockets?.hitch, to: moon.sockets?.tie, moon: moon.root });
-  if (rope.hitch) K.key(rope.hitch.root, 'scale', [[F0, 1.5], [KNOT - 6, 1.65], [KNOT - 3, 1.45], [KNOT - 1, 1.6], [KNOT + 1, 0.62], [KNOT + 3, 1.12], [KNOT + 6, 0.88], [KNOT + 8, 0.95], [F1, 0.95]].map(([f, v]) => [f, [v, v, v]]));
+  if (rope.hitch) K.key(rope.hitch.root, 'scale', [[F0, 1.15], [KNOT - 6, 1.3], [KNOT - 3, 1.1], [KNOT - 1, 1.25], [KNOT + 1, 0.48], [KNOT + 3, 0.85], [KNOT + 6, 0.62], [KNOT + 8, 0.68], [F1, 0.68]].map(([f, v]) => [f, [v, v, v]]));
 
   // the frog, still on top since s04: rides the pop, runs out of moon, drops back into the pond without comment
   const frog = await K.asset('frog', {}), OFF = PLOP + 5, topOf = f => { const p = mpos(f); return [p[0], p[1], p[2] + 2.9 / Math.sqrt(f < SNAP ? 1 : f < PLOP ? mst(f) : 1 / mst(f))]; }, o0 = topOf(OFF);
@@ -90,7 +90,7 @@ export async function build(K) {
   const set = await K.asset('paddy_set', { shot: 's08' });
   if (set.water && set.water.contact) for (const [f, a] of [[F0, 1], [PLOP, 1], [F1, 1]]) set.water.contact(f, 0, 9, 2.47, a);
   const bl = await K.asset('blanket', { frames: [F0, F1] });
-  if (bl.pull) for (const [f, v] of [[F0, 1], [SNAP - 1, 1], [SNAP + 3, 0.62], [SNAP + 8, 0], [F1, 0]]) bl.pull(f, v);
+  if (bl.pull) for (const [f, v] of [[F0, 1], [SNAP - 1, 1], [SNAP + 2, 0.5], [SNAP + 5, 0], [F1, 0]]) bl.pull(f, v);
 
   // ---------------------------------------------------------------- light: the rig of s03 with its gold cooled to rose for this later dusk, scaled to a moon of radius 3 and turned with each set-up's camera
   const { D } = K, sky = set.sky; if (sky && sky.front) { try { sky.front.data.driver_remove('energy'); } catch (e) { /* no driver */ } sky.front.data.energy = 0.14; }
@@ -98,7 +98,7 @@ export async function build(K) {
   const rig = (name, at, turn) => { const e = K.empty(name); K.key(e, 'location', bake(at), 'LINEAR'); K.key(e, 'rotation_euler', [[F0, turn[0]], [CB, turn[1]], [CC, turn[2]]].map(([f, d]) => [f, [0, 0, deg(d)]]), 'CONSTANT'); return e; };
   const cool = (l, a, b) => K.key(l.data, 'color', [[481, K.hex(a).slice(0, 3)], [576, K.hex(b).slice(0, 3)]], 'LINEAR');
   const lampOn = (name, loc, energy, [color, late], roots, parent) => { const l = K.lamp(name, loc, { energy, color, size: 1 }, parent); if (late) cool(l, color, late); l.data.use_shadow = false; l.data.specular_factor = 0; const c = D.collections.new(name + '_on'), walk = o => { c.objects.link(o); for (const k of o.children) walk(k); }; roots.forEach(walk); l.light_linking.receiver_collection = c; return l; };
-  const mRig = rig('s08_rigM', f => mpos(f), [-2, 5, 15.6]), hRig = rig('s08_rigH', f => [sx(f), Y0, 0.5], [0, 18, 0]), M = [moon.root], her = [g, sc.root];
+  const mRig = rig('s08_rigM', f => mpos(f), [-2, 5, 12]), hRig = rig('s08_rigH', f => [sx(f), Y0, 0.5], [0, 18, 0]), M = [moon.root], her = [g, sc.root];
   lampOn('s08_form', [5.8, 5.9, 5.1], 6600, ['#FFBE7A', '#FFAEA6'], M, mRig); lampOn('s08_gold', [-1, 8.1, 4.8], 35700, ['#FF9C4E', '#FF8AA6'], M, mRig); lampOn('s08_lilac', [-6.4, -7.1, -5.8], 6400, ['#2A00FF'], M, mRig);
   lampOn('s08_kick', [3.2, -4.4, 2.55], 340, ['#FFD0B8', '#FFC6CE'], her, hRig); lampOn('s08_edgeS', [0.5, 2.55, 2.25], 1500, ['#FFA25E', '#FF92B0'], [sc.root], hRig);
   if (!frog.standin) { const fRig = K.empty('s08_rigF'); K.key(fRig, 'location', bake(f => { const t = Math.max(0, f - OFF) / 24, q = topOf(Math.min(f, OFF)); return [q[0] - 4.2 * t, q[1] - 2.5 * t, q[2] + 5.5 * t - 11 * t * t]; }), 'LINEAR'); lampOn('s08_frog', [2.5, -2.6, 1.5], 555, ['#FFE0B4', '#FFD2D2'], [frog.root], fRig); lampOn('s08_frogEdge', [1.2, 1.7, 1.3], 1600, ['#FFA25E', '#FF92B0'], [frog.root], fRig); }
@@ -120,16 +120,16 @@ export async function build(K) {
   // rear wheel: spray and dust, first while it spins on the spot, then while it strains on the taut rope
   const wheel = f => [sx(f) - 0.7, Y0, 0.56]; let id = 0;
   for (let f = THR; f < PLOP - 4; f++) { const strain = f >= SNAP + 3, live = f < THR + 14 || strain; if (!live) continue;
-    for (let j = 0; j < 4; j++) { const i = id++, w = wheel(f); fling('s08_sp' + i, f, [w[0], w[1] + (rnd(i) - 0.5) * 0.12, w[2]], [-(1.8 + 2.8 * rnd(i + 300)), 1.4 * (rnd(i + 600) - 0.45), 2.6 + 3.4 * rnd(i + 900)], 0.03 + 0.065 * rnd(i + 1200) ** 1.6, 0.5); }
-    { const i = id++, w = wheel(f); puff('s08_pf' + i, f, [w[0] - 0.05, w[1] + 0.12 * (rnd(i) - 0.5), 0.6], [-(0.7 + 1.0 * rnd(i + 50)), 0.5 * (rnd(i + 70) - 0.4), 0.12 + 0.4 * rnd(i + 90)], 0.1 + 0.13 * rnd(i + 110), 11); } }
+    for (let j = 0; j < (strain ? 2 : 4); j++) { const i = id++, w = wheel(f); fling('s08_sp' + i, f, [w[0], w[1] + (rnd(i) - 0.5) * 0.12, w[2]], [-(1.8 + 2.8 * rnd(i + 300)), 1.4 * (rnd(i + 600) - 0.45), (2.6 + 3.4 * rnd(i + 900)) * (strain ? 0.5 : 1)], 0.03 + 0.065 * rnd(i + 1200) ** 1.6, 0.5); }
+    if (!strain || f % 2) { const i = id++, w = wheel(f); puff('s08_pf' + i, f, [w[0] - 0.05, w[1] + 0.12 * (rnd(i) - 0.5), 0.6], [-(0.7 + 1.0 * rnd(i + 50)), 0.5 * (rnd(i + 70) - 0.4), 0.12 + 0.4 * rnd(i + 90)], (0.1 + 0.13 * rnd(i + 110)) * (strain ? 0.75 : 1), 11); } }
   // SNAP: water shaken off the rope along its whole length
   for (let i = 0; i < 26; i++) { const t = 0.06 + 0.8 * i / 26; fling('s08_tw' + i, SNAP + (i % 2), [lerp(XS - 0.87, 0.3, t), lerp(Y0, 6.4, t), lerp(0.85, 0.6, t)], [1.6 * (rnd(i + 40) - 0.5), 1.6 * (rnd(i + 41) - 0.5), 1 + 2.6 * rnd(i + 42)], 0.045 + 0.05 * rnd(i + 43), 0.02); }
   // impact strokes round the hitch, flat to the camera, five frames
   { const v = [], q = []; for (let i = 0; i < 9; i++) { const a = TAU * (i + 0.3 * rnd(i + 9)) / 9, r0 = 0.42, r1 = 0.75 + 0.4 * rnd(i + 17), w = 0.035, c = Math.cos(a), n = Math.sin(a), o = v.length; v.push([c * r0, n * r0, 0], [c * (r0 + 0.12) - n * w, n * (r0 + 0.12) + c * w, 0], [c * r1, n * r1, 0], [c * (r0 + 0.12) + n * w, n * (r0 + 0.12) - c * w, 0]); q.push([o, o + 1, o + 2, o + 3]); }
-    const ob = K.mesh('s08_bang', v, q, K.glowMat('#FFFBEA', 1.1, 's08_bang')), h = [XS - 0.95, Y0, 0.95], to = Vector([4.8 - h[0], -8.2 - h[1], 2.9 - h[2]]).normalized(); ob.location = [h[0] + to.x * 0.8, h[1] + to.y * 0.8, h[2] + to.z * 0.8]; ob.rotation_euler = to.to_track_quat('Z', 'Y').to_euler(); ob.visible_shadow = false;
-    K.key(ob, 'scale', [[SNAP, 0.4], [SNAP + 1, 0.95], [SNAP + 3, 1.2], [SNAP + 5, 1.3]].map(([f, k]) => [f, [k, k, k]]), 'LINEAR'); hideOutside(ob, SNAP, SNAP + 5); }
+    const ob = K.mesh('s08_bang', v, q, K.glowMat('#FFFBEA', 1.1, 's08_bang')), h = [XS - 0.95, Y0, 0.95], to = Vector([3.9 - h[0], -8.6 - h[1], 3.1 - h[2]]).normalized(); ob.location = [h[0] + to.x * 0.8, h[1] + to.y * 0.8, h[2] + to.z * 0.8]; ob.rotation_euler = to.to_track_quat('Z', 'Y').to_euler(); ob.visible_shadow = false;
+    K.key(ob, 'scale', [[SNAP, 0.3], [SNAP + 1, 0.7], [SNAP + 3, 0.88], [SNAP + 5, 0.95]].map(([f, k]) => [f, [k, k, k]]), 'LINEAR'); hideOutside(ob, SNAP, SNAP + 5); }
   // the mud will not let go: a skirt of pond clings to the moon, stretches, then tears into a crown
-  const water = K.toon(['#F6FCFF', '#9AD2FB'], { name: 's08_water', at: 0.12, rim: 0.35, rimColor: '#FFE3F0', nightTint: 0.12, soft: 0.1 });
+  const water = K.toon(['#FFF6FA', '#AFCBFA'], { name: 's08_water', at: 0.12, rim: 0.35, rimColor: '#FFE3F0', nightTint: 0.12, soft: 0.1 });
   const lathe = (n, seg, ringsN, fn, mat) => { const v = [], q = []; for (let r = 0; r <= ringsN; r++) for (let j = 0; j < seg; j++) v.push(fn(r / ringsN, TAU * j / seg)); for (let r = 0; r < ringsN; r++) for (let j = 0; j < seg; j++) { const b = (j + 1) % seg; q.push([r * seg + j, r * seg + b, (r + 1) * seg + b, (r + 1) * seg + j]); } return K.mesh(n, v, q, mat); };
   const skirt = lathe('s08_skirt', 72, 8, (t, a) => { const r = 2.35 + 1.5 * (1 - t) ** 2.4 + 0.05 * Math.sin(a * 9) * t; return [Math.cos(a) * r, Math.sin(a) * r, t * (1 + 0.12 * Math.sin(a * 7 + 1))]; }, water);
   K.key(skirt, 'location', bake(f => { const p = mpos(Math.min(f, PLOP - 1)); return [p[0] * 0.8, 9 + (p[1] - 9) * 0.8, 0.02]; }), 'LINEAR'); K.key(skirt, 'scale', [[SNAP, [0.98, 0.98, 0.01]], [SNAP + 2, [1, 1, 0.45]], [SNAP + 5, [1, 1, 0.15]], [SNAP + 11, [1.01, 1.01, 0.6]], [PLOP - 1, [0.98, 0.98, 1.25]], [PLOP + 1, [0.8, 0.8, 1.9]]]); hideOutside(skirt, SNAP, PLOP + 1);
@@ -153,8 +153,8 @@ export async function build(K) {
 
   // ---------------------------------------------------------------- camera: linear bake so the two inner cuts stay hard and the hits can jolt
   const camA = curve([[F0, [-0.42, -3.15, 1.14, -0.6, 0.3, 1.28, 33]], [KNOT - 1, [-0.46, -3.0, 1.12, -0.62, 0.3, 1.26, 34]], [KNOT + 2, [-0.48, -2.85, 1.12, -0.63, 0.3, 1.24, 34]], [CB, [-0.52, -2.75, 1.12, -0.62, 0.3, 1.3, 34]]]);
-  const camB = curve([[CB, [1.25, -4.0, 0.78, -0.3, 0.3, 1.34, 30]], [THR, [1.2, -3.9, 0.76, -0.32, 0.3, 1.34, 30]], [THR + 10, [1.1, -3.7, 0.74, -0.32, 0.3, 1.32, 31]], [THR + 14, [1.15, -3.7, 0.74, -0.05, 0.3, 1.32, 30]], [THR + 18, [1.3, -3.75, 0.76, 0.8, 0.3, 1.3, 30]], [CC, [1.6, -3.8, 0.78, 2.3, 0.3, 1.28, 30]]]);
-  const camC = curve([[CC, [4.9, -8.6, 2.9, 2.15, 5, 2.9, 38]], [PLOP - 1, [4.8, -8.1, 2.85, 2.15, 5, 3.0, 40]], [PLOP + 2, [4.8, -8.2, 2.8, 2.1, 5, 3.8, 38]], [PLOP + 8, [4.8, -8.6, 2.6, 2.1, 5, 5.0, 34]], [F1, [4.9, -8.9, 2.5, 2.6, 5, 5.0, 33]]]);
+  const camB = curve([[CB, [1.1, -4.05, 0.74, -0.02, 0.3, 1.72, 30]], [THR, [1.05, -3.95, 0.72, -0.04, 0.3, 1.72, 30]], [THR + 10, [1.0, -3.75, 0.7, -0.05, 0.3, 1.7, 31]], [THR + 14, [1.05, -3.75, 0.7, 0.2, 0.3, 1.68, 30]], [THR + 18, [1.25, -3.8, 0.72, 1.0, 0.3, 1.62, 30]], [CC, [1.6, -3.8, 0.76, 2.4, 0.3, 1.55, 30]]]);
+  const camC = curve([[CC, [3.95, -8.7, 3.1, 2.75, 5, 2.75, 30]], [PLOP - 1, [3.9, -8.2, 3.0, 2.75, 5, 2.85, 31.5]], [PLOP + 2, [3.95, -8.2, 2.9, 2.3, 5, 3.7, 33]], [PLOP + 8, [4.1, -8.5, 2.6, 2.2, 5, 5.0, 34]], [F1, [4.3, -8.9, 2.5, 2.9, 5, 5.0, 33]]]);
   const jolt = f => [[KNOT, 0.012], [SNAP, 0.16], [PLOP, 0.26]].reduce((a, [h, s]) => f >= h && f < h + 9 ? a + s * Math.exp(-(f - h) / 2.6) * (Math.floor((f - h) / 2) % 2 ? -1 : 1) : a, 0);
   K.cameraMove(frames.map(f => { const c = f < CB ? camA(f) : f < CC ? camB(f) : camC(f), j = jolt(f), r = f >= THR && f < CC ? shake(f, 0.006) : 0; return [f, [c[0], c[1], c[2] + j * 0.25 + r], [c[3], c[4], c[5] + j + r], c[6]]; }), 'LINEAR');
   if (set.water && set.water.mirror) { try { set.water.mirror([moon]); } catch (err) { K.problems.push('s08 mirror: ' + String(err.message || err).slice(0, 200)); } } // last: the reflected moon follows the real one

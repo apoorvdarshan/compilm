@@ -3,7 +3,8 @@
 // The kid hops to hold the paper lantern up there instead; the cat gives up and looks at us.
 const [F0, F1] = [409, 480], A = F0 - 6, B = F1 + 6, FLICK = 443;
 const UP0 = 413, STEP = 4;                 // first head goes up here, then every STEP frames down the row
-const POST = [2.55, 9.3, 0.06];            // the one lamp that is on
+const POST = [2.55, 9.3, 0.06];            // the one lamp that is on, and how it stutters
+const STUTTER = [[A, 1], [FLICK - 1, 1], [FLICK + 1, 0.1], [FLICK + 7, 0.14], [FLICK + 9, 1.25], [FLICK + 14, 0.95], [FLICK + 16, 0.1], [FLICK + 24, 0.14], [FLICK + 27, 1.3], [FLICK + 33, 1], [B, 1]];
 // name, x, y, sway
 const ROW = [['tall', -1.32, 8.7, 0.7], ['shopkeeper', -0.62, 8.2, -0.5], ['granny', 0.1, 7.9, 0.6], ['kid', 0.72, 7.6, -0.8]];
 const CAT = [1.2, 7.15];
@@ -13,7 +14,7 @@ export async function build(K) {
   K.setGlobals({ dusk: 0.48, glow: 0.35 });
   const set = await K.asset('lane_set', { shot: 's07' });
   if (!set.sky) await K.asset('sky', { set: 'village' });
-  await lamps(K, set); wind(K); puddle(K);
+  await lamps(K, set); wind(K); puddle(K); hills(K);
 
   // Each stands in a holder that carries turn, lean and squash, so the character's own rig only has to act with head and arms.
   const holder = (name, x, y, i, sway) => {
@@ -56,7 +57,7 @@ export async function build(K) {
 async function lamps(K, set) {
   if (set.lampSet) set.lampSet(A, 0.16);
   const p = await K.asset('props', { kind: 'lamp_post', variant: 0 }, { location: POST, rotation: [0, 0, -Math.PI / 2] });
-  if (p.light) for (const [f, v] of [[A, 1], [FLICK - 1, 1], [FLICK + 1, 0.1], [FLICK + 7, 0.14], [FLICK + 9, 1.25], [FLICK + 14, 0.95], [FLICK + 16, 0.1], [FLICK + 24, 0.14], [FLICK + 27, 1.3], [FLICK + 33, 1], [B, 1]]) p.light(f, v);
+  if (p.light) for (const [f, v] of STUTTER) p.light(f, v);
 }
 
 // The clouds part exactly where everyone is looking, and there is nothing behind them. Only the painted sky turns, not its lights.
@@ -64,15 +65,35 @@ function wind(K) {
   const tc = Array.from(K.D.materials.get('sky_dome')?.node_tree.nodes || []).find(n => n.bl_idname === 'ShaderNodeTexCoord'); if (!tc) return;
   const w = K.empty('s07_wind'); tc.object = w; K.key(w, 'rotation_euler', [[A, [0, 0, 0]], [415, [0, 0, 0.01]], [472, [0, 0, 0.155]], [B + 6, [0, 0, 0.16]]]);
 }
-// The big puddle in front of the lens mirrors the sky they look at: bands by the height of the reflected ray, slowly wobbling.
+// The big puddle in front of the lens is a painted mirror. Every point follows its real reflected ray: up into the sky bands, or into
+// the right-hand house fronts (roof line and lit windows, drawn low so the sky keeps half the water), plus a streak from the lamp that
+// stutters with it. Two slow waves wobble all of it. The lane's heavy rim becomes a thin line.
 function puddle(K) {
-  const m = K.D.materials.get('lane_puddle'); if (!m) return;
-  const S = K.scene(), nt = m.node_tree; nt.nodes.clear(); const n = t => nt.nodes.new(t), L = (a, b) => nt.links.new(a, b);
-  S['s07_t'] = 0.5; K.key(S, '["s07_t"]', [[A, 0], [B, 9]], 'LINEAR');
+  const { D } = K, m = D.materials.get('lane_puddle'); if (!m) return;
+  const S = K.scene(), nt = m.node_tree; nt.nodes.clear(); const n = t => nt.nodes.new(t), L = (a, b) => nt.links.new(a, b), mix = (f, a, b) => K.mixRGB(nt, 'MIX', f, a, b), C = K.hex;
+  S['s07_t'] = 0.5; K.key(S, '["s07_t"]', [[A, 0], [B, 9]], 'LINEAR'); S['s07_lamp'] = 0.5; K.key(S, '["s07_lamp"]', STUTTER, 'LINEAR');
   const math = (op, a, b) => { const x = n('ShaderNodeMath'); x.operation = op; [a, b].forEach((v, i) => { if (v?.node) L(v, x.inputs[i]); else x.inputs[i].default_value = v ?? 0; }); return x.outputs.get('Value'); };
-  const xyz = o => { const x = n('ShaderNodeSeparateXYZ'); L(o, x.inputs[0]); return x.outputs; }, tc = n('ShaderNodeTexCoord'), p = xyz(tc.outputs.get('Object')), t = K.globalNode(nt, 's07_t');
-  const wob = (k, ax, v, a) => math('MULTIPLY', math('SINE', math('ADD', math('MULTIPLY', p.get(ax), k), math('MULTIPLY', t, v))), a);
-  const h = math('ADD', xyz(tc.outputs.get('Reflection')).get('Z'), math('ADD', wob(15, 'Y', 1, 0.012), wob(8, 'X', -1.4, 0.01)));
-  const r = n('ShaderNodeValToRGB'), e = r.color_ramp.elements; [[0.06, '#FF9A9C'], [0.17, '#EE7FB2'], [0.178, '#FFC3A8'], [0.225, '#FF9FAE'], [0.233, '#BE6CCB'], [0.4, '#7A5BD0'], [0.7, '#4F54C6']].forEach(([q, c], i) => { const s = i < 2 ? e[i] : e.new(q); s.position = q; s.color = K.hex(c); });
-  L(h, r.inputs.get('Fac')); const em = n('ShaderNodeEmission'); L(r.outputs.get('Color'), em.inputs.get('Color')); L(em.outputs.get('Emission'), n('ShaderNodeOutputMaterial').inputs.get('Surface'));
+  const add = (a, b) => math('ADD', a, b), sub = (a, b) => math('SUBTRACT', a, b), mul = (a, b) => math('MULTIPLY', a, b), div = (a, b) => math('DIVIDE', a, b);
+  const step = (v, a, b) => { const r = n('ShaderNodeMapRange'); r.interpolation_type = 'SMOOTHSTEP'; L(v, r.inputs.get('Value')); r.inputs.get('From Min').default_value = a; r.inputs.get('From Max').default_value = b; return r.outputs.get('Result'); };
+  const band = (v, a, b, e) => mul(step(v, a - e, a + e), sub(1, step(v, b - e, b + e))), fade = (v, a, b) => sub(1, step(math('ABSOLUTE', v), a, b));
+  const xyz = o => { const x = n('ShaderNodeSeparateXYZ'); L(o, x.inputs[0]); return ['X', 'Y', 'Z'].map(k => x.outputs.get(k)); };
+  const tc = n('ShaderNodeTexCoord'), [px, py] = xyz(tc.outputs.get('Object')), t = K.globalNode(nt, 's07_t'), wob = (p, k, v, a) => mul(math('SINE', add(mul(p, k), mul(t, v))), a);
+  let [rx, ry, rz] = xyz(tc.outputs.get('Reflection')); rz = add(rz, add(wob(py, 15, 1, 0.012), wob(px, 8, -1.4, 0.01))); rx = math('MAXIMUM', add(rx, wob(py, 19, 1.3, 0.012)), 0.002); ry = math('MAXIMUM', ry, 0.05);
+  const r = n('ShaderNodeValToRGB'), e = r.color_ramp.elements;
+  [[0.06, '#FF9A9C'], [0.17, '#EE7FB2'], [0.178, '#FFC3A8'], [0.225, '#FF9FAE'], [0.233, '#C871CB'], [0.36, '#A664D2'], [0.366, '#FFA9BC'], [0.4, '#F58FC2'], [0.408, '#8A60D6'], [0.7, '#5A58CE']].forEach(([q, c], i) => { const s = i < 2 ? e[i] : e.new(q); s.position = q; s.color = C(c); });
+  L(rz, r.inputs.get('Fac'));
+  const reach = div(sub(3, px), rx), high = div(mul(rz, reach), 1.7), along = add(py, mul(ry, reach));                 // where the ray meets the house fronts; high 1 = ridge
+  const pane = mul(band(high, 0.3, 0.68, 0.03), band(math('FRACT', div(along, 1.6)), 0.22, 0.86, 0.03));
+  const front = mix(pane, mix(step(high, 0.8, 0.83), C('#A8568C'), C('#4B62B4')), C('#FFD07A'));
+  let c = mix(sub(1, step(high, 0.98, 1.02)), r.outputs.get('Color'), front);
+  const dy = sub(POST[1], py), streak = mul(fade(sub(div(rx, ry), div(sub(POST[0] - 0.76, px), dy)), 0.012, 0.05), fade(sub(div(rz, ry), div(1.3, dy)), 0.05, 0.24));
+  c = mix(mul(streak, math('MINIMUM', K.globalNode(nt, 's07_lamp'), 1)), c, C('#FFF0B4'));
+  const em = n('ShaderNodeEmission'); L(c, em.inputs.get('Color')); L(em.outputs.get('Emission'), n('ShaderNodeOutputMaterial').inputs.get('Surface'));
+  const rim = D.objects.get('lane_puddle_rims'), water = D.objects.get('lane_puddles'); if (!rim || !water) return; rim.hide_render = true;
+  const vs = Array.from(water.data.vertices, v => v.co.toArray()); Array.from(water.data.polygons).slice(0, 4).forEach((f, i) => K.tube('s07_rim' + i, Array.from(f.vertices, k => vs[k]), 0.011, K.toon(['#A884C8', '#7A5FB0'], { rim: 0 }), null, true));
+}
+// distance.js pushes saturation hardest at dusk 0.5, right where this shot sits, and one hill turned into a dark violet blob behind granny.
+function hills(K) {
+  for (const m of Array.from(K.D.materials)) if (m.name.startsWith('dist_ridge')) for (const n of Array.from(m.node_tree.nodes)) if (n.bl_idname === 'ShaderNodeHueSaturation') {
+    const q = n.inputs.get('Saturation'); for (const l of Array.from(q.links)) m.node_tree.links.remove(l); q.default_value = 1.1; }
 }
