@@ -1,8 +1,8 @@
 // nightfx: all the light magic. K.asset('nightfx', {fx: 'stars'}) and so on; fx may also be a list: ['stars','fireflies'].
 // The defaults fit the hill set (s14-s17); dust fits the paddy set (s01-s06). Load it AFTER the set: silver drapes itself over it.
-//  stars      pop on in a ring spreading from the moon at CUES.stars_on. opts: radius (dome, 700), always (all on already), count
+//  stars      pop on in a ring spreading from the moon at CUES.stars_on. opts: radius (dome, 700), always (all on already), count (keeps the biggest)
 //  fireflies  120 breathing lights. opts: center [0,0,0], size 1, count
-//  silver     ring of silver light running over the fields at CUES.silver_wave. opts: center (under the moon), reach (m), drape
+//  silver     ring of silver light running over the fields at CUES.silver_wave. opts: center (under the moon), reach (m), drape, crest 0.55, glaze 0.02 (light left behind)
 //  moonbeams  slow soft rays round the moon. opts: moon (its root, or [x,y,z]; else follows Blood `rise`), radius 14, power 1
 //  dust       golden motes for sunset. opts: area [x0,x1,y0,y1,z0,z1], count 90, color, from, to
 // Everything is one shader clock (scene property nfx_t = frame), so nothing recompiles per frame.
@@ -71,7 +71,7 @@ const cam = K => K.D.objects.get('CAM') || K.camera([0, -10, 3], [0, 0, 3]);
 const make = {
   stars(K, o, root) {
     const R = o.radius ?? 700, eye = o.eye || [0, 0, 2], [t0, t1] = K.story.CUES.stars_on.map(K.story.fr), mp = moonAt(K, (t0 + t1) / 2), md = norm(mp.map((v, i) => v - eye[i])), r = rnd(301), rows = [];
-    const d = o.count ? null : K.blood('stars'), n = d ? d.count || Math.floor(d.f32.length / (d.fields || 8)) : o.count || 1500; if (!d) K.problems.splice(K.problems.findIndex(p => p.startsWith('blood stars')) >>> 0, 1);
+    const d = K.blood('stars'), n = Math.min(o.count || 1500, d ? d.count || Math.floor(d.f32.length / (d.fields || 8)) : 1500); if (!d) K.problems.splice(K.problems.findIndex(p => p.startsWith('blood stars')) >>> 0, 1);
     // Blood spreads the stars from its own moon_dir: turn the set so they spread from where the moon really is
     const from = norm((d && d.moon_dir) || md), ax = cross(from, md), sn = Math.hypot(...ax), cs = from.reduce((q, v, i) => q + v * md[i], 0), ux = sn > 1e-5 ? ax.map(v => v / sn) : [1, 0, 0];
     const turn = v => { const c = cross(ux, v), k = ux.reduce((q, a, i) => q + a * v[i], 0) * (1 - cs); return v.map((a, i) => a * cs + c[i] * sn + ux[i] * k); };
@@ -108,8 +108,8 @@ const make = {
     const mat = lightMat(K, 'nfx_silver', (nt, { m, sat, at }) => { const a = m('SUBTRACT', K.globalNode(nt, 'nfx_t'), at('on'));
       const band = (c, w, k) => m('MULTIPLY', m('SUBTRACT', 1, sat(m('ABSOLUTE', m('SUBTRACT', a, c)), w * 0.45, w)), k);
       const front = m('MULTIPLY', sat(a, -0.6, 0.4), m('EXPONENT', m('MULTIPLY', m('MAXIMUM', a, 0), -0.22)));
-      const lines = m('ADD', band(0.9, 1.1, 0.75), m('ADD', band(5, 0.7, 0.3), band(8.5, 0.5, 0.18))), glaze = m('MULTIPLY', sat(a, 0, 14), 0.085);
-      return [K.mixRGB(nt, 'MIX', m('MINIMUM', m('ADD', lines, m('MULTIPLY', front, 0.4)), 1), K.hex('#8FB4FF'), K.hex('#F2F6FF')), m('MULTIPLY', at('edge'), m('ADD', glaze, m('ADD', lines, m('MULTIPLY', front, 0.5))))]; });
+      const lines = m('ADD', band(0.9, 1.1, 0.75), m('ADD', band(5, 0.7, 0.3), band(8.5, 0.5, 0.18))), glaze = m('MULTIPLY', sat(a, 0, 14), o.glaze ?? 0.02);
+      return [K.mixRGB(nt, 'MIX', m('MINIMUM', m('ADD', lines, m('MULTIPLY', front, 0.4)), 1), K.hex('#8FB4FF'), K.hex('#F2F6FF')), m('MULTIPLY', at('edge'), m('ADD', glaze, m('MULTIPLY', m('ADD', lines, m('MULTIPLY', front, 0.4)), o.crest ?? 0.55)))]; });
     const ob = noShadow(K.mesh('nfx_silver', V, F, mat, root)); for (const [k, v] of [['on', on], ['edge', edge]]) ob.data.attributes.new({ name: k, type: 'FLOAT', domain: 'POINT' }).data.foreach_set('value', new Float32Array(v));
     const rows = []; for (let i = 0; i < 1100; i++) { const q = reach * 0.9 * Math.sqrt(r()), a = r() * 6.283, x = C[0] + q * Math.cos(a), y = C[1] + q * Math.sin(a); if (y < 6 || ground(x, y) > base + 12) continue; const sz = lerp(0.65, 1.9, r() ** 2.5) * (0.6 + y / 90);
       rows.push({ p: [x, y, ground(x, y) + 0.5 + sz * 0.6], n: norm([-x, -y, 14]), size: sz, on: arrive(q) + r() * 5, life: lerp(16, 46, r()), kind: r() < 0.5 ? 1 : 0, hue: r() < 0.15 ? 0.8 : 0.1, ph: r() * 6.283, w: 0.3 }); }

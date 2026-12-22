@@ -93,7 +93,9 @@ export function cameraMove(rows, interp = 'BEZIER') { const c = camera(rows[0][1
 // Assets. Always load through here: a missing or broken module becomes a labelled stand-in, so shots never wait.
 const STAND = { moon: [3, 'moon'], girl: [0.6, 'jacket'], scooter: [0.6, 'scooter'], frog: [0.18, 'frog'], cat: [0.25, 'cat'] };
 export const problems = [];
-export async function asset(name, opts = {}, tf = {}) { let r; try { const m = await import(`./assets/${PICKS[name] || name}.js`); r = await m.build(K, opts); if (!r || !r.root) throw Error('build() must return {root}'); }
+export const timings = [];
+export async function asset(name, opts = {}, tf = {}) { const t0 = Date.now(); const r = await asset0(name, opts, tf); timings.push([PICKS[name] || name, ((Date.now() - t0) / 1000).toFixed(1)]); return r; }
+async function asset0(name, opts = {}, tf = {}) { let r; try { const m = await import(`./assets/${PICKS[name] || name}.js`); r = await m.build(K, opts); if (!r || !r.root) throw Error('build() must return {root}'); }
   catch (e) { problems.push(`${name}: ${String(e && e.message || e).slice(0, 300)}`); const root = empty(name + '_standin'); const s = STAND[name]; if (s) { const b = sphere(name + '_ball', s[0], toon(s[1]), root); b.location = [0, 0, name === 'moon' ? 0 : s[0]]; } r = { root, standin: true }; }
   if (tf.location) r.root.location = tf.location; if (tf.rotation) r.root.rotation_euler = tf.rotation; if (tf.scale) r.root.scale = [tf.scale, tf.scale, tf.scale]; return r; }
 // Blood data: data/<name>.json header {frames, count, stride, first, ...} beside data/<name>.bin (little-endian f32).

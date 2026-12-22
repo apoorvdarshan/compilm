@@ -151,7 +151,7 @@ export async function build(K, opts = {}) {
   mark('lamps');
   // brackets the lanterns hang from
   { const b = batch(); for (const [sx, y, what] of plots) if (what[0] === 'h' && y > -3 && y < 66) b.box([sx * 2.74, y, 2.95], [0.05, 5.9, 0.05], M.dark); b.done(K, 'lane_rails', root); }
-  for (const o of wild) if (o.type !== 'EMPTY') key(o, 'hide_render', [[1, 0], [660, 1], [745, 0]], 'CONSTANT');
+  for (const o of wild) if (o.type !== 'EMPTY') key(o, 'hide_render', [[1, 0], [673, 1], [745, 0]], 'CONSTANT');
 
   const put = (l, rows) => { l.rows = rows.sort((a, b) => a[0] - b[0]).filter((r, i, a) => !i || r[0] > a[i - 1][0]); for (const o of l.obs) key(o, '["lit"]', l.rows, 'LINEAR'); for (const [d, w] of l.lights) key(d, 'energy', l.rows.map(([f, v]) => [f, v * w]), 'LINEAR'); };
   const pops = (l, f) => [[f - 1, l.lo], [f + 2, l.hi * l.pop], [f + 6, l.hi * 0.72], [f + 10, l.hi * 1.08], [f + 15, l.hi]];
@@ -167,7 +167,7 @@ export async function build(K, opts = {}) {
     L(K.mixRGB(nt, 'MIX', K.globalNode(nt, 'dusk'), hex('#FFB3A0'), hex('#6F86F0')), e.inputs.get('Color')); mx.inputs[0].default_value = 0.16; L(gl.outputs.get('BSDF'), mx.inputs[1]); L(e.outputs.get('Emission'), mx.inputs[2]); L(mx.outputs.get('Shader'), out.inputs.get('Surface'));
     const v = [], f = [], rimv = [], rimf = []; for (const [i, [x, y, a, b]] of [[-0.75, 1.6, 0.9, 1.1], [0.95, 5.2, 0.8, 1.7], [-1.0, 9.4, 0.75, 1.4], [0.5, 13.4, 1.2, 1.3], [-0.6, 18.4, 1.1, 1.9], [0.8, 24.5, 1.0, 2.0], [-0.9, 30.5, 0.9, 2.0], [0.75, 34.4, 1.0, 1.7], [-0.7, 38.6, 1.2, 1.6], [0.9, 42.6, 0.9, 1.9], [-0.8, 46.8, 1.1, 1.7], [0.5, 51, 1.3, 1.8], [-0.7, 56, 1.1, 2.0], [0.6, 61.5, 1.2, 2.2], [6.4, 23, 1.7, 0.9], [9.3, 25.6, 1.1, 0.7]].entries()) { const n = 40, s = v.length; const ring = k => Array.from({ length: n }, (_, j) => { const t = 2 * Math.PI * j / n, r = (1 + 0.16 * Math.sin(3 * t + i) + 0.1 * Math.sin(5 * t + 2 * i)) * k; return [x + a * r * Math.cos(t), y + b * r * Math.sin(t)]; }); const z = x > 3 ? 0.024 : 0.02; v.push(...ring(1).map(p => [...p, z])); f.push(Array.from({ length: n }, (_, j) => s + j)); const q = rimv.length; rimv.push(...ring(1.0).map(p => [...p, z - 0.002]), ...ring(1.08).map(p => [...p, z - 0.003])); for (let j = 0; j < n; j++) rimf.push([q + j, q + n + j, q + n + (j + 1) % n, q + (j + 1) % n]); }
     K.mesh('lane_puddles', v, f, m, root, false); K.mesh('lane_puddle_rims', rimv, rimf, M.joint, root, false);
-    if (opts.mirror !== false) try { const lp = D.lightprobes.new('lane_mirror', 'PLANE'), o = K.link(D.objects.new('lane_mirror', lp), root); o.location = [1, 31, 0.02]; o.scale = [10, 34, 1]; const ev = K.scene().eevee; ev.use_raytracing = true; ev.ray_tracing_method = 'SCREEN'; const q = ev.ray_tracing_options; q.resolution_scale = '1'; q.trace_max_roughness = 0.2; q.use_denoise = false; q.screen_trace_quality = 0.5; } catch (e) { K.problems.push('lane mirror: ' + String(e.message || e).slice(0, 160)); } }
+    if (opts.mirror !== false) try { const ev = K.scene().eevee; ev.use_raytracing = true; ev.ray_tracing_method = 'SCREEN'; const q = ev.ray_tracing_options; q.resolution_scale = '1'; q.trace_max_roughness = 0.2; q.use_denoise = false; q.screen_trace_quality = 0.5; } catch (e) { K.problems.push('lane mirror: ' + String(e.message || e).slice(0, 160)); } }
 
   mark('puddles');
   // ---- props ------------------------------------------------------------------------------------------------------------------

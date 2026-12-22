@@ -64,7 +64,7 @@ function material(K, set, o, mode) {
   // 1. swell: a few bent sine trains; glassy pools and ruffled patches drift over each other
   const warp = mul(1.7, sin(add(mul(x, .31 / big), mul(y, .17 / big), mul(t, .13)))), warp2 = mul(1.4, sin(add(mul(x, -.23 / big), mul(y, .29 / big), mul(t, .09))));
   const patch = add(.35, mul(.65, step(-.5, .9, add(sin(add(mul(y, .55 / big), warp, mul(t, -.35))), mul(.6, sin(add(mul(x, .4 / big), warp2)))))));
-  const waves = [[2.7, .22, .97, .020, 1.1, warp], [1.25, -.38, .92, .021, 1.9, warp2], [.62, .12, .99, .017, 2.9, warp], [1.9, .85, .52, .010, 1.4, warp2]];
+  const waves = [[2.7, .22, .97, .020, 1.1, warp], [1.25, -.38, .92, .021, 1.9, warp2], [.62, .12, .99, .011, 2.9, warp], [1.9, .85, .52, .010, 1.4, warp2]];
   let sx = null, sy = null; const calm = 1 - (o.calm ?? 0);
   for (const [L, dx, dy, a, w, ph] of waves) { const k = TAU / (L * big); const c = mul(a * calm, cos(add(mul(x, k * dx), mul(y, k * dy), mul(t, -w), mul(ph, 1.6)))); sx = sx ? add(sx, mul(c, dx)) : mul(c, dx); sy = sy ? add(sy, mul(c, dy)) : mul(c, dy); }
   const amp = mul(patch, near); sx = mul(sx, amp); sy = mul(sy, amp);
@@ -82,18 +82,18 @@ function material(K, set, o, mode) {
   const N = vec('NORMALIZE', xyz(mul(sx, -1), mul(sy, -1), 1));
   // 3. mirror, a touch darker and cooler than the sky so land and water separate
   const cosv = m('ABSOLUTE', vec('DOT_PRODUCT', N, I)), graze = step(.62, .10, cosv);
-  const tint = mix(dusk, mix(graze, H('#A58CD8'), H('#F6E3F2')), mix(graze, H('#7C98E6'), H('#D3E4FF')));
+  const tint = mix(dusk, mix(graze, H('#B79BE6'), H('#FBEDF4')), mix(graze, H('#7C98E6'), H('#D3E4FF')));
   let gl = null, seen = null;
   if (mode === 'trace') seen = traced(K, E, { nt, P, I, N, x, y, t, dusk, set, sky });
   else { gl = n('ShaderNodeBsdfAnisotropic', { distribution: 'GGX' }); gl.inputs.get('Roughness').default_value = 0.0; E.put(gl.inputs.get('Color'), tint); nt.links.new(N, gl.inputs.get('Normal')); }
   // 4. own colour of the water, seen when looking down into it
-  let body = mix(dusk, mix(graze, H('#4A3F98'), H('#140A24')), mix(graze, H('#2850AE'), H('#081024')));
-  let em = mix(1, body, H('#000000'), 'ADD');
-  const line = mix(dusk, H('#FFE9C6'), H('#DCEBFF'));
-  const plus = (c, f, k) => mix(mul(f, k), c, line, 'ADD');
+  let body = mix(dusk, mix(graze, H('#4A3F98'), H('#0C0614')), mix(graze, H('#2850AE'), H('#081024')));
+  let em = seen ? mix(1, mix(1, seen, tint, 'MULTIPLY'), body, 'ADD') : body;
+  const line = mix(dusk, H('#FFE3AE'), H('#D2E4FF'));
+  const plus = (c, f, k) => mix(mul(f, k), c, line);
   // long lazy light bands on the ruffled patches: flat drawn shapes, not noise
-  const band = mul(step(.018, .03, sy), amp, .16); em = plus(em, band, 1);
-  if (crest) { em = plus(em, crest, .42); }
+  const band = mul(step(.018, .03, sy), amp, .30); em = plus(em, band, 1);
+  if (crest) { em = plus(em, crest, .5); }
   // 5. contact line round the moon, two thin rings breathing outwards
   if (set === 'paddy') { const cx = sub(x, g('w_cx')), cy = sub(y, g('w_cy')), r = m('SQRT', add(mul(cx, cx), mul(cy, cy))), wob = mul(.07, sin(add(mul(m('ARCTAN2', cy, cx), 7), mul(t, 1.3)))), d = add(sub(r, g('w_cr')), wob);
     const br = mul(.10, sin(mul(t, TAU / 2.6))); const l1 = mul(step(-.02, .02, d), step(.15, .09, d)), d2 = sub(d, add(.42, br)), l2 = mul(step(-.02, .01, d2), step(.09, .05, d2), .55); em = plus(em, mul(add(l1, l2), g('w_contact')), .8);
@@ -104,9 +104,9 @@ function material(K, set, o, mode) {
   const neg = n('ShaderNodeVectorMath'); neg.operation = 'SCALE'; nt.links.new(I, neg.inputs[0]); neg.inputs.get('Scale').default_value = -1; const refl = vec('REFLECT', neg.outputs.get('Vector'), xyz(0, 0, 1));
   const [rx, ry] = sep(refl), side = m('ABSOLUTE', sub(m('DIVIDE', rx, m('MAXIMUM', ry, .05)), sd[0] / sd[1])), path = step(.30, .02, side);
   const spark = (sc, sp, r0, seed) => { const vo = n('ShaderNodeTexVoronoi', { voronoi_dimensions: '2D', feature: 'F1' }); nt.links.new(xyz(add(mul(x, sc), seed, mul(t, .05)), mul(y, sc * .55), 0), vo.inputs.get('Vector')); vo.inputs.get('Scale').default_value = 1; const [a, b] = sep(vo.outputs.get('Color'));
-    const pulse = step(.55, 1, sin(add(mul(t, sp), mul(a, TAU)))), keep = step(.45, .5, add(mul(b, .75), mul(path, .4))); return mul(step(r0, r0 * .55, m('DIVIDE', vo.outputs.get('Distance'), m('MAXIMUM', pulse, .05))), pulse, keep); };
-  const far = step(70 * big, 25 * big, dist); em = plus(em, mul(add(spark(2.1 / big, 3.4, .16, 3.3), spark(4.4 / big, 4.6, .15, 11.7)), path, far), 1.5);
-  if (seen) em = mix(1, mix(1, seen, tint, 'MULTIPLY'), em, 'ADD');
+    const pulse = step(.55, 1, sin(add(mul(t, sp), mul(a, TAU)))), keep = step(.70, .74, b); return mul(step(r0, r0 * .55, m('DIVIDE', vo.outputs.get('Distance'), m('MAXIMUM', pulse, .05))), pulse, keep); };
+  const far = step(70 * big, 25 * big, dist); em = plus(em, mul(spark(.85 / big, 2.4, .17, 3.3), path, far), .9);
+  if (seen) em = mix(1, em, H('#FFF2DA'), 'DARKEN');
   if (sky) { const e0 = nt.nodes.get(sky.em); nt.links.new(em, e0.inputs.get('Color')); return mat; }
   const e = n('ShaderNodeEmission'); nt.links.new(em, e.inputs.get('Color'));
   if (seen) { const out = n('ShaderNodeOutputMaterial'); nt.links.new(e.outputs.get('Emission'), out.inputs.get('Surface')); return mat; }
@@ -122,8 +122,8 @@ function traced(K, E, { nt, P, I, N, x, y, t, dusk, set, sky }) {
   else { const ramp = rows => { let q = H(rows[0][1]); for (let i = 1; i < rows.length; i++) q = mix(step(rows[i - 1][0], rows[i][0], rz), q, H(rows[i][1])); return q; }; c = mix(dusk, ramp([[0, '#FFD27A'], [.12, '#FFB06B'], [.3, '#FF8E86'], [.52, '#E07CC0'], [.8, '#5F6FE0']]), ramp([[0, '#A9D3FF'], [.12, '#7FB2F7'], [.35, '#5486E6'], [.7, '#3158C4']])); }
   if (set === 'paddy') { // hills on the horizon, then rice fields (same places as paddy_set) as upright painted walls
     const azm = m('ARCTAN2', Rx, Ry), hill = add(.062, mul(.022, sin(add(mul(azm, 7), .6))), mul(.012, sin(add(mul(azm, 17), 2)))); c = mix(mul(step(.004, -.004, sub(rz, hill)), .85), c, mix(dusk, mix(step(0, .07, rz), H('#E79AA8'), H('#B98AD0')), H('#5E7FD6')));
-    const wall = (tt, ok, along) => { const h = mul(rz, tt), top = add(.74, mul(.10, sin(mul(along, 5.3))), mul(.08, sin(add(mul(along, 11.7), mul(t, 1.5))))); const f = mul(step(.03, -.03, sub(h, top)), ok, m('GREATER_THAN', tt, 0)); const v = m('DIVIDE', h, .85, undefined, true);
-      c = mix(f, c, mix(dusk, mix(step(.1, .95, v), H('#2E8F74'), H('#A6DD62')), mix(step(.1, .95, v), H('#22508E'), H('#8CC8E8')))); };
+    const wall = (tt, ok, along) => { const h = mul(rz, tt), top = add(.56, mul(.10, sin(mul(along, 5.3))), mul(.08, sin(add(mul(along, 11.7), mul(t, 1.5))))); const f = mul(.72, step(.03, -.03, sub(h, top)), ok, m('GREATER_THAN', tt, 0)); const v = m('DIVIDE', h, .85, undefined, true);
+      c = mix(f, c, mix(dusk, mix(step(.1, .95, v), H('#5FB07C'), H('#C6E27A')), mix(step(.1, .95, v), H('#3A6CB4'), H('#A6D6F2')))); };
     const within = (v, a, b) => mul(m('GREATER_THAN', v, a), m('LESS_THAN', v, b)), ry = m('MAXIMUM', Ry, .02);
     for (const [y0, x0, x1] of [[59, -44, -6], [42, 9, 40], [26, -34, 3]]) { const tt = m('DIVIDE', sub(y0, y), ry), hx = add(x, mul(Rx, tt)); wall(tt, within(hx, x0, x1), hx); }
     for (const s of [1, -1]) { const tt = m('DIVIDE', sub(10.2 * s, x), mul(s, m('MAXIMUM', mul(Rx, s), .001))), hy = add(y, mul(Ry, tt)); wall(tt, mul(within(hy, 3.2, 23.8), m('GREATER_THAN', mul(Rx, s), .001), m('LESS_THAN', mul(x, s), 10.2)), hy); } }
@@ -132,7 +132,7 @@ function traced(K, E, { nt, P, I, N, x, y, t, dusk, set, sky }) {
   const hit = mul(step(1.012, .998, d), front), tt = sub(mul(b, -1), m('SQRT', m('MAXIMUM', sub(1, mul(d, d)), 0))), q = vec('NORMALIZE', vec('ADD', oc, scale(R, tt))), qz = sep(q)[2];
   const ro = n('ShaderNodeVectorRotate'); ro.rotation_type = 'EULER_XYZ'; ro.invert = true; nt.links.new(q, ro.inputs.get('Vector')); nt.links.new(xyz(g('w_ma'), g('w_mb'), g('w_mc')), ro.inputs.get('Rotation')); const f = ro.outputs.get('Vector'), D2 = Math.PI / 180;
   const dirv = (a, e) => [Math.sin(a * D2) * Math.cos(e * D2), -Math.cos(a * D2) * Math.cos(e * D2), Math.sin(e * D2)], spot = (a, e, w, soft) => step(Math.cos((w + soft) * D2), Math.cos((w - soft) * D2), vec('DOT_PRODUCT', f, dirv(a, e)));
-  let mo = mix(step(-.80, -.30, qz), H('#F6B78E'), H('#FFF0C4')); for (const [a, e, w] of [[27, 50, 12], [-6, 62, 6.5], [-46, 38, 8.5], [62, 14, 7], [-24, -56, 7], [95, -35, 10]]) mo = mix(mul(spot(a, e, w, .6), .8), mo, H('#FBC98E'));
+  let mo = mix(step(-.90, -.45, qz), H('#FFCBA6'), H('#FFF0C8')); for (const [a, e, w] of [[27, 50, 12], [-6, 62, 6.5], [-46, 38, 8.5], [62, 14, 7], [-24, -56, 7], [95, -35, 10]]) mo = mix(mul(spot(a, e, w, .6), .8), mo, H('#FFDCA6'));
   mo = mix(mul(m('MAXIMUM', spot(43, -22, 9.5, 4), spot(-43, -22, 9.5, 4)), .85), mo, H('#FF9C90'));
   for (const s of [27, -27]) mo = mix(mul(spot(s, 1, 14.5, .4), sub(1, spot(s, 5, 15.2, .4))), mo, H('#5A2F5E')); mo = mix(spot(0, -21, 4.2, .4), mo, H('#7E2550'));
   mo = mix(step(.972, .984, d), mo, H('#7C4470')); mo = mix(mul(dusk, .25), mo, H('#DCE6FF'));
@@ -189,9 +189,9 @@ function weed(K, root) {
 // A handful of four-point sparkles that pop on the glitter path.
 function stars(K, root) {
   const v = [[0, 0, 0]], f = []; for (let i = 0; i < 16; i++) { const a = i / 16 * TAU, r = i % 4 === 0 ? (i % 8 === 0 ? .55 : 1) : i % 2 ? .13 : .1; v.push([r * Math.cos(a), 0, r * Math.sin(a)]); } for (let i = 1; i <= 16; i++) f.push([0, i, i % 16 + 1]);
-  const mat = K.glowMat('#FFF6DA', 1.25, 'waterStar'); const base = K.mesh('waterStarMesh', v, f, mat, null, false), me = base.data; K.D.objects.remove(base);
-  for (let i = 0; i < 22; i++) { const ob = K.link(K.D.objects.new('waterStar' + i, me), root); const y = 5 + 26 * Math.pow(rnd(i, 1), 1.3); let x = (rnd(i, 2) - .5) * (3 + y * .75); if (Math.hypot(x, y - 9) < 3.3) x += x < 0 ? -3.2 : 3.2; ob.location = [x, y, .10]; ob.hide_probe_plane = true;
-    const s = .10 + y * .009, rows = [], per = 60 + Math.floor(rnd(i, 3) * 50); let f0 = 1 - Math.floor(rnd(i, 4) * per); for (; f0 < 600; f0 += per) rows.push([f0, [0, 0, 0]], [f0 + 5, [s, s, s]], [f0 + 9, [s * .7, s * .7, s * .7]], [f0 + 16, [0, 0, 0]]); K.key(ob, 'scale', rows); }
+  const mat = K.glowMat('#FFEBB4', 1, 'waterStar'); const base = K.mesh('waterStarMesh', v, f, mat, null, false), me = base.data; K.D.objects.remove(base);
+  for (let i = 0; i < 9; i++) { const ob = K.link(K.D.objects.new('waterStar' + i, me), root); const y = 5 + 26 * Math.pow(rnd(i, 1), 1.3); let x = (rnd(i, 2) - .5) * (3 + y * .75); if (Math.hypot(x, y - 9) < 3.3) x += x < 0 ? -3.2 : 3.2; ob.location = [x, y, .10]; ob.hide_probe_plane = true;
+    const s = .20 + y * .012, rows = [], per = 60 + Math.floor(rnd(i, 3) * 50); let f0 = 1 - Math.floor(rnd(i, 4) * per); for (; f0 < 600; f0 += per) rows.push([f0, [0, 0, 0]], [f0 + 5, [s, s, s]], [f0 + 9, [s * .7, s * .7, s * .7]], [f0 + 16, [0, 0, 0]]); K.key(ob, 'scale', rows); }
 }
 
 // Asset preview only: the hero situation with whatever moon and sky exist by now.

@@ -22,6 +22,11 @@ export function disc(K, name, color, power, parent, falloff = 2.2, prop0, mode =
   const m = flat(K, `disc_${color}_${power}_${falloff}_${prop0 || ''}_${mode}`, nt => { const g = nt.nodes.new('ShaderNodeTexCoord'), l = nt.nodes.new('ShaderNodeVectorMath'); l.operation = 'LENGTH'; nt.links.new(g.outputs.get('Object'), l.inputs[0]);
     let k = math(nt, 'POWER', math(nt, 'SUBTRACT', 1, l.outputs.get('Value'), null, true), falloff); k = math(nt, 'MULTIPLY', k, power); if (prop0) k = math(nt, 'MULTIPLY', k, K.globalNode(nt, prop0)); return [K.hex(color), k]; }, { [mode]: true });
   return noShadow(K.mesh(name, v, f, m, parent)); }
+// night glass: a tinted pane on the camera that multiplies the edges of the frame down to deep blue. at = centre (0,0 middle .. 0.5 edge)
+export function nightGlass(K, lens, o = {}) { const cam = K.D.objects.get('CAM'), d = 0.12, H = d * 36 / lens * 1.04, W = H * 9 / 16, m = K.D.materials.new('night_glass'); m.use_nodes = true; m.surface_render_method = 'BLENDED'; const nt = m.node_tree; nt.nodes.clear(); const [cx, cy] = o.at || [0, 0], [r0, r1] = o.r || [0.22, 0.75];
+  const g = nt.nodes.new('ShaderNodeTexCoord'), sp = nt.nodes.new('ShaderNodeSeparateXYZ'); nt.links.new(g.outputs.get('Object'), sp.inputs[0]); const x = math(nt, 'SUBTRACT', math(nt, 'DIVIDE', sp.outputs.get('X'), W), cx), y = math(nt, 'SUBTRACT', math(nt, 'DIVIDE', sp.outputs.get('Y'), H), cy);
+  const r = math(nt, 'SQRT', math(nt, 'ADD', math(nt, 'MULTIPLY', math(nt, 'MULTIPLY', x, x), 0.45), math(nt, 'MULTIPLY', y, y))), t = nt.nodes.new('ShaderNodeBsdfTransparent'), out = nt.nodes.new('ShaderNodeOutputMaterial'); nt.links.new(K.mixRGB(nt, 'MIX', smooth(nt, r, r0, r1), K.hex(o.inner || '#FFFFFF'), K.hex(o.tint || '#7C8CE6')), t.inputs.get('Color')); nt.links.new(t.outputs.get('BSDF'), out.inputs.get('Surface'));
+  cam.data.clip_start = 0.05; const q = noShadow(K.mesh('night_glass', [[-W / 2, -H / 2, 0], [W / 2, -H / 2, 0], [W / 2, H / 2, 0], [-W / 2, H / 2, 0]], [[0, 1, 2, 3]], m, cam, false)); q.location = [0, 0, -d]; return q; }
 // moon path + tumble: Blood `rise` when it is there, otherwise a gentle lift. Returns f -> {p, r, sq}
 export function risePath(K) { const b = K.blood('rise'); if (b) return f => { const i = clamp(Math.floor((f - b.first) / (b.step || 1)), 0, b.frames - 1) * b.stride, d = b.f32; return { p: [d[i], d[i + 1], d[i + 2]], r: [d[i + 3], d[i + 4], d[i + 5]], sq: d[i + 6], sc: [d[i + 7], d[i + 8], d[i + 9]], data: true }; };
   return f => { const u = (f - 961) / 240; return { p: [0.5 * Math.sin(u * 9), 15 + 16 * u, 4.6 + 44 * u ** 1.25], r: [0, 0.07 * Math.sin(u * 14), 0], sq: 1 }; }; }
@@ -37,12 +42,12 @@ export function pulse(K, target, R, f0, f1, parent) { prop(K, 'pulse', [[f0 - 12
     const band = math(nt, 'MULTIPLY', smooth(nt, d, -0.035, 0.0), math(nt, 'SUBTRACT', 1, smooth(nt, d, 0.0, 0.20))); const on = math(nt, 'MULTIPLY', smooth(nt, u, 0.02, 0.2), math(nt, 'SUBTRACT', 1, u)); return [K.hex('#DCE8FF'), math(nt, 'MULTIPLY', math(nt, 'MULTIPLY', band, on), 0.75)]; }, { add: true });
   const o = noShadow(K.mesh('s14_pulse', v, f, m, parent)); o.scale = [R, R, 1]; const a = o.constraints.new('COPY_LOCATION'); a.target = target; const c = o.constraints.new('DAMPED_TRACK'); c.target = K.D.objects.get('CAM'); c.track_axis = 'TRACK_Z'; return o; }
 
-const LX = -1.8; // everything sits left of the lookout tree
+const LX = 1.0; // clear of the bench and lamp on the left, the tree on the right
 export async function build(K) {
   const A = 955, B = 1038, DEG = Math.PI / 180, LENS = 27, raw = risePath(K), F = range(A, B, 2), s = K.scene();
   const rise = f => { const q = raw(f); return { ...q, p: [q.p[0] + LX + 0.15, q.p[1], q.p[2]] }; };
   // the moon switches the night on: last violet dusk, then its light arrives
-  K.setGlobals({ dusk: 0.8, glow: 0.6 }); K.key(s, '["dusk"]', [[A, 0.8], [966, 0.8], [1006, 1], [B, 1]]); K.key(s, '["glow"]', [[A, 0.5], [964, 0.5], [973, 0.95], [982, 0.8], [B, 0.9]]);
+  K.setGlobals({ dusk: 0.8, glow: 0.6 }); K.key(s, '["dusk"]', [[A, 0.8], [966, 0.8], [1006, 1], [B, 1]]); K.key(s, '["glow"]', [[A, 0.5], [964, 0.5], [973, 0.95], [982, 0.72], [B, 0.8]]);
   const hill = await K.asset('hill_set', { swing: false }), sky = hill.standin || !hill.sky ? await K.asset('sky', { set: 'hill' }) : hill.sky, fx = K.empty('s14_fx'); if (sky.standin) nightSky(K, fx);
   if (hill.moonAt) for (const f of range(A, B, 6)) hill.moonAt(f, rise(f).p);
   // moon: gathers itself, then swells as it lights up
@@ -60,6 +65,7 @@ export async function build(K) {
   // camera: at her shoulder with the moon right in front of her, then a crane up that opens the whole valley under it
   const cam = f => { const u = ease((f - 963) / 40), pre = f < 963 ? (f - 963) * 0.02 : 0, d = (f - 1003) * 0.012 * ease((f - 985) / 18), l = [LX + lerp(0.5, 0.15, u), lerp(-4.7 + pre, -9.6, u) - d, lerp(1.15, 5.5, u) + d], p = lerp(8, -4, ease((f - 963) / 38)) * DEG; return [f, l, [l[0] + lerp(-0.6, 0, u), l[1] + 30, l[2] + 30 * Math.tan(p)], LENS]; };
   K.cameraMove(range(A, B, 3).map(cam), 'LINEAR');
+  nightGlass(K, LENS, { at: [0, 0.10], r: [0.20, 0.62], inner: '#F2F4FF', tint: '#7486E4' });
   pulse(K, moon.root, 30, 969, 990, fx);
   // one wavefront: glints from nightfx, field colour from hill_set, on the same clock
   const REACH = 312; await K.asset('nightfx', { fx: ['silver'], center: [LX, 8, -25], reach: REACH }); const [t0, t1] = K.story.CUES.silver_wave.map(K.story.fr);

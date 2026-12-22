@@ -42,13 +42,20 @@ export async function build(K) {
   let roll = 0; for (let f = A; f <= B; f++) { const t = f - TIGHT; roll += Math.max(g(f).v || 0, 0) / 24 + (t > 0 && t < 26 ? 0.22 : 0); scooter.roll?.(f, roll); }
   for (let f = A; f <= B; f++) if (moon.squash) moon.squash(f, g(f).q);
   scooter.light?.(A, 1); scooter.putter?.(A, B, 1);
-  girl.pose?.(A, 'lean', 0.7); girl.pose?.(TIGHT - 14, 'lean', 0.8); girl.pose?.(TIGHT + 4, 'lean', 1); girl.pose?.(B, 'lean', 1);
-  girl.look?.(A, 0, 0.1); girl.look?.(TIGHT, 0, 0.1); girl.look?.(TIGHT + 8, 0.9, 0); girl.look?.(TIGHT + 18, 0.9, 0); girl.look?.(TIGHT + 26, 0, 0.1);
+  for (const [f, v] of [[A, 0.7], [TIGHT - 12, 0.95], [TIGHT, 0.8], [TIGHT + 7, 0.15], [TIGHT + 15, 0.9], [TIGHT + 24, 0.55], [TIGHT + 31, 1], [B, 1]]) girl.pose?.(f, 'lean', v);
+  for (const [f, y, p] of [[A, 0, 0.1], [TIGHT + 16, 0, 0.1], [TIGHT + 21, -1.25, 0.35], [TIGHT + 28, -1.25, 0.35], [TIGHT + 33, 0, 0], [B, 0, 0]]) girl.look?.(f, y, p);
+  if (girl.face) for (const [f, v] of [[A, { mouth: 'flat', brow: -0.6 }], [TIGHT + 1, { mouth: 'o', brow: 1 }], [TIGHT + 17, { mouth: 'flat', brow: -1 }]]) girl.face(f, v);
   if (moon.face) for (let f = A; f <= B + 12; f += 12) { const i = (f - A) / 12, near = Math.abs(f - TIGHT - 4) < 8; moon.face(f, { lidL: 1, lidR: 1, mouth: near ? 0.05 : i % 2 ? 0.35 : 0.08, smile: near ? -0.5 : 0.15, puff: i % 2 ? 0 : 0.8, brow: near ? -0.8 : 0, blush: 0.8 }); }
 
   const r = await K.asset('rope', { data: 'rope_climb', from: scooter.sockets?.hitch, to: moon.sockets?.tie, moon: moon.root });
   if (r.standin) await rope(K, { rig, wheel, scooter, moon, g, A, B });
   if (r.wiggle) for (let i = 0; i < 6; i++) r.wiggle(TIGHT + i * 4, i ? (i % 2 ? 1 : -1) * 0.8 ** i : 0);
+  await hat(K, moon, TIGHT);
+  const cat = await K.asset('cat', { pose: 'ride' }), CS = 1.9;
+  if (!cat.standin) { cat.root.parent = moon.sockets?.top?.parent || moon.root; cat.root.location = [0.95, -0.55, 2.68]; cat.root.scale = [CS, CS, CS]; cat.root.rotation_euler = [0.12, 0.28, -0.9];
+    for (let f = A, i = 0; f <= B + 9; f += 9, i++) cat.tail?.(f, i % 2 ? 0.8 : -0.7); cat.squash?.(TIGHT, 1); cat.squash?.(TIGHT + 3, 0.72); cat.squash?.(TIGHT + 8, 1.12); cat.squash?.(TIGHT + 13, 1); }
+  else cat.root.hide_render = true;
+  sweat(K, { wheel, TIGHT });
   puffs(K, { g, A, B, P, TIGHT, wheelie, strain });
   cam(K, { g, A, B, TIGHT });
 }
@@ -73,6 +80,23 @@ async function rope(K, { rig, wheel, scooter, moon, g, A, B }) {
     const b = k ? k.matrix_world.translation : m.add(a.sub(m).normalized().mul(2.9)); const d = b.sub(a), e = d.to_track_quat('Z', 'Y').to_euler();
     L.push([f, a.toArray()]); Q.push([f, [e.x, e.y, e.z]]); Z.push([f, [1, 1, d.length]]); }
   K.key(r, 'location', L, 'LINEAR'); K.key(r, 'rotation_euler', Q, 'LINEAR'); K.key(r, 'scale', Z, 'LINEAR');
+}
+
+// The nightcap from the washing line: it stays behind when the rope jerks the moon.
+async function hat(K, moon, T0) {
+  const l = await K.asset('laundry', { mode: 'dragged', data: false, worn: false, moon: moon.root }); if (l.standin || !l.cap) return;
+  const off = o => { for (const c of Array.from(o.children)) { c.hide_render = true; c.hide_viewport = true; off(c); } }; if (l.trail) off(l.trail);
+  const c0 = [-1.37, 1.34, 2.68], p = K.empty('s12_cap_pivot', l.cap.parent); l.cap.parent = p; l.cap.location = c0.map(v => -v);
+  K.key(p, 'location', [[0, 0, 0], [2, 0.1, 0.25], [8, -0.7, 1.7], [16, -2.6, 2.4], [26, -6.2, 1.2], [38, -11, -3.5]].map(([f, x, z], i) => [T0 + f, [c0[0] + x, c0[1] + 0.06 * f, c0[2] + z]]));
+  K.key(p, 'rotation_euler', [[0, 0], [8, -0.5], [20, -2.2], [38, -5]].map(([f, r]) => [T0 + f, [0.15 * r, r, 0]]));
+}
+
+// Drops of effort off her helmet while the rope is winning.
+function sweat(K, { wheel, TIGHT }) {
+  const mat = K.toon(['#D6F7FF', '#7CC2F5'], { name: 's12_sweat', glow: 0.15 });
+  [-16, -8, 13, 17, 22, 30, 36].forEach((d, n) => { for (let i = 0; i < 3; i++) { const o = K.sphere(`s12_drop_${n}_${i}`, 1, mat, wheel, 12, 8, [0.8, 0.8, 1.35]), a = i * 2.1 + n * 0.7, f = TIGHT + d + i; K.ink(o, 0.16);
+    const p = [0.55 + 0.1 * Math.cos(a), 0.12 * Math.sin(a), 1.62], q = [p[0] - 0.35 + 0.42 * Math.cos(a), 0.55 * Math.sin(a), 2.0 + 0.12 * i];
+    K.key(o, 'location', [[f, p], [f + 5, q], [f + 11, [q[0] - 0.25, q[1] * 1.2, q[2] - 0.45]]]); K.key(o, 'scale', [[f - 1, 0], [f, 0.02], [f + 3, 0.062], [f + 8, 0.05], [f + 11, 0]].map(([k, z]) => [k, [z, z, z]])); } });
 }
 
 // Exhaust puffs: they come faster and fatter while she strains.

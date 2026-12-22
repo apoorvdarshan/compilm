@@ -2,34 +2,43 @@
 // Cheats, this shot only: the moon lies at y 18 and is 1.4 times bigger (same rest pose), and the road sits 0.35 m lower,
 // because from a camera this low the raised road would hide every bit of water.
 import { stage, snore, smooth, lerp } from './s01.js';
-const D2R = Math.PI / 180, DROP = 0.35, CAM = [0.1, -14, 2.2], C = 0.016, LENS = 60;
+const D2R = Math.PI / 180, DROP = 0.35, CAM = [0.1, -14, 2.35], C = 0.016, LENS = 60;
 const H = (i, j = 0) => { const s = Math.sin(i * 127.1 + j * 311.7 + 9.3) * 43758.5453; return s - Math.floor(s); };
 
 export async function build(K) {
   const { D } = K, [a, b] = K.story.SHOTS.s03, A = a - 6, Z = b + 6;
-  K.setGlobals({ dusk: 0.25, glow: 0.24 });
+  K.setGlobals({ dusk: 0.25, glow: 0.1 });
   const st = await stage(K, a, b, { moonAt: [-0.1, 18, 3.1], moonScale: 1.4, bubble: 'manual' });
   for (const n of ['pd_road', 'pd_marks', 'pd_ground', 'pd_flora', 'pd_pebbles', 'pd_bits', 'waterBank']) { const o = D.objects.get(n); if (o) o.location.z -= DROP; }
-  if (st.moon.bubble) for (let f = A; f <= Z; f += 3) st.moon.bubble(f, 0.3 + 0.18 * (1 - snore(f).fill));  // small: the mouth stays clear
+  { const fl = D.objects.get('pd_flora'); if (fl) fl.location.x -= 0.35; }                                 // its red lilies stood on the scooter's wheel
+  if (st.moon.bubble) for (let f = A; f <= Z; f += 3) st.moon.bubble(f, 0.3 + 0.12 * (1 - snore(f).fill));
+  { const g = D.objects.get('moon_bubble_grp'); if (g) g.location.x += 0.2; }                              // hangs below the mouth, never over it
 
   // ---- light: the sun is behind the moon. The side facing us falls into shade, a gold lamp behind and above draws the top edge.
   const sky = st.paddy.sky;
-  if (sky?.front) { sky.front.data.driver_remove('energy'); sky.front.data.energy = 0.42; }
-  // K.toon switches on brightness and only tints by hue: blue is nearly black to it, so a deep blue lamp from below turns the shade
-  // peach -> rose -> lilac without lighting it.
-  const lampAt = (name, loc, energy, color) => { const l = K.lamp(name, loc, { energy, color, size: 1.2 }); l.data.use_shadow = false; l.data.specular_factor = 0; return l; };
-  lampAt('s03_rim', [2.5, 23, 15], 11000, '#FFB036'); lampAt('s03_lilac', [-1.5, 8, -5.5], 12500, '#3300FF');
-  lampAt('s03_kick', [3.4, -4.6, 2.7], 430, '#FFD0B0');                                                   // lifts her and the scooter, dies long before the moon
+  if (sky?.front) { sky.front.data.driver_remove('energy'); sky.front.data.energy = 0.14; }
+  const amb = Array.from(K.scene().world.node_tree.nodes).find(n => n.bl_idname === 'ShaderNodeBackground'); if (amb) amb.inputs.get('Strength').default_value = 0.55;
+  // a lamp that touches only the things named (light linking)
+  const lampAt = (name, loc, energy, color, roots) => { const l = K.lamp(name, loc, { energy, color, size: 1 }); l.data.use_shadow = false; l.data.specular_factor = 0;
+    const c = D.collections.new(name + '_on'), walk = o => { c.objects.link(o); for (const k of o.children) walk(k); }; roots.forEach(walk); l.light_linking.receiver_collection = c; return l; };
 
   // ---- scooter left, girl right, clear air between them
   const G0 = 0.5 - DROP;
-  const sc = await K.asset('scooter', {}, { location: [-0.88, 0, G0], rotation: [0, 0, 4 * D2R] });
+  const sc = await K.asset('scooter', {}, { location: [-0.82, -0.55, G0], rotation: [0, 0, 4 * D2R] });
   for (const f of [A, Z]) { sc.light?.(f, 0); sc.tilt?.(f, 0.06); sc.steer?.(f, 0.3); }
-  const girl = await K.asset('girl', {}, { location: [1.3, 0, G0] });
+  const girl = await K.asset('girl', {}, { location: [1.3, 0.1, G0] });
   if (girl.pose) for (const [f, v] of [[A, 1], [a + 12, 1], [a + 20, 0.62], [Z, 0.7]]) girl.pose(f, 'stand', v);
-  if (girl.look) for (const [f, y, p] of [[A, 0.12, -0.05], [a + 1, 0.12, 0], [a + 12, 0.15, 0.4], [a + 22, 0.15, 0.36], [Z, 0.17, 0.42]]) girl.look(f, y, p);
-  const R = []; for (let f = A; f <= Z; f += 2) R.push([f, [0, -0.08 * smooth((f - a - 2) / 11), 100 * D2R + 0.015 * Math.sin(f * 0.35)]]);
+  if (girl.look) for (const [f, y, p] of [[A, 0.2, -0.05], [a + 1, 0.2, 0], [a + 12, 0.36, 0.6], [a + 22, 0.38, 0.55], [Z, 0.4, 0.62]]) girl.look(f, y, p);
+  const R = []; for (let f = A; f <= Z; f += 2) R.push([f, [0, -0.11 * smooth((f - a - 2) / 11), 100 * D2R + 0.015 * Math.sin(f * 0.35)]]);
   K.key(girl.root, 'rotation_euler', R);
+
+  // K.toon switches on brightness and tints by hue only. Blue is nearly black to it, so a deep blue lamp from below left turns
+  // the shade from peach to lilac-rose without lighting it.
+  const M = [st.moon.root], her = [girl.root, sc.root], fr = [st.frog.root];
+  // Rims: very strong gold lamps almost straight behind, so only a thin edge catches them.
+  lampAt('s03_form', [8, 26.3, 10.2], 13000, '#FFC45A', M); lampAt('s03_gold', [-1.5, 29.3, 9.8], 70000, '#FFA41E', M); lampAt('s03_lilac', [-9, 8, -5], 12500, '#2000FF', M);
+  lampAt('s03_kick', [3.4, -4.6, 2.7], 300, '#FFD0B0', her); lampAt('s03_edge', [2.1, 2.3, 2.6], 3200, '#FFAE3A', [girl.root]); lampAt('s03_edgeS', [-0.3, 2.0, 2.4], 1500, '#FFAE3A', [sc.root]);
+  lampAt('s03_frog', [4.2, 16.4, 9.4], 1100, '#FFD27A', fr); lampAt('s03_frogEdge', [2.2, 19.6, 9.4], 2600, '#FFAE3A', fr);
 
   // ---- foreground frame: dark out-of-focus grass and spider lilies hanging just inside the lens
   const dark = ['#2A2560', '#3B2F7C', '#1D4468'].map((c, i) => K.glowMat(c, 1, 's03_grass' + i)), reds = ['#D42B50', '#93205F'].map((c, i) => K.glowMat(c, 1, 's03_lily' + i)), stem = K.glowMat('#27406B', 1, 's03_stem');
@@ -41,7 +50,7 @@ export async function build(K) {
     for (let k = 0; k <= 5; k++) { const t = k / 5, ww = w * (1 - t ** 2.2) + 0.0008, xx = x + lean * t * t; v.push([xx - ww, CAM[1] + d, z1 - h + h * t - 1], [xx + ww, CAM[1] + d, z1 - h + h * t - 1]); if (k) f.push([o + 2 * k - 2, o + 2 * k - 1, o + 2 * k + 1, o + 2 * k]); }
   }
   parts.forEach((p, i) => { const g = K.mesh('s03_blades' + i, p.v, p.f, dark[i], clumps[i], false); g.visible_shadow = false; });
-  [[-0.93, 2.3, 0.2, 1], [-0.66, 2.8, 0.13, 0], [0.95, 2.2, 0.19, 0], [0.74, 2.9, 0.12, 1]].forEach(([u, d, frac, m], i) => {
+  [[-0.95, 2.3, 0.16, 1], [-0.72, 2.8, 0.07, 0], [0.98, 2.3, 0.13, 0], [0.72, 2.9, 0.06, 1]].forEach(([u, d, frac, m], i) => {
     const c = [CAM[0] + u * 0.169 * d, CAM[1] + d, topZ(d, frac) - 1], r = 0.095 + 0.02 * H(i, 9), p = clumps[i % 3];
     K.tube('s03_stem' + i, [[c[0] + 0.04, c[1], c[2] - 0.8], [c[0] + 0.015, c[1], c[2] - 0.35], c], 0.006, stem, p);
     for (let k = 0; k < 9; k++) { const q = 2 * Math.PI * k / 9 + i, dx = Math.cos(q), dy = Math.sin(q);

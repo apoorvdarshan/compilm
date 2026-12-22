@@ -9,3 +9,4 @@
 - **climb has a CUT at 889** (`cut` in the header). 793..888 is on hill_set `road(u)`; from 889 the moon dozes at (0, 7.2, 3.6) with the scooter parked at
   (3, 2, 0). Anything that averages, simulates or interpolates must restart at 889 (s13: clamp sampling to >= 889; rope and cloth: reset).
 - 960 -> 961 is continuous between climb and rise. Lift-off starts on 949.
+- FROZEN 03:30: these three files will not change any more; `rope_*` made after 03:15 matches them.

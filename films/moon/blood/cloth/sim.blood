@@ -200,7 +200,7 @@ fn Sim.step(mut s: Sim, tow: Tow, t: f64) {
             let side = if u < 0.0 { -1.0 } else { 1.0 }
             let sway = std.f64.sin(t * 0.42 - u * side * 0.9 + side)
             // side shot: straight back. Front close-up from 745: up and out, past the moon's outline
-            let wide = ease(735.0, 750.0, t)
+            let wide = ease(729.0, 743.0, t)
             let fly = v3(
                 side * std.f64.lerp(34.0, 430.0, wide) + std.f64.lerp(40.0, 130.0, wide) * sway
                 std.f64.lerp(170.0, 40.0, wide)

@@ -1,0 +1,35 @@
+namespace tow
+
+test "she rides from y 50 to y 2 and every bounce lands on its cue" {
+    let r = lane()
+    for f in [596u64, 618, 639, 659] {
+        let i = (f - LANE_FIRST) * 14
+        assert r.rows[i + 13] == 1.0
+        assert r.rows[i - 14 + 13] == 0.0
+    }
+    assert r.rows[1] == 50.0
+    assert (r.rows[(LANE_LAST - LANE_FIRST) * 14 + 1] - 2.0).abs() < 0.1
+}
+
+test "the climb: slack before the tight cue, taut on it, lift-off after 949" {
+    let c = climb()
+    for f in CLIMB_FIRST..TIGHT { assert c.pull[f - CLIMB_FIRST] == 0.0 }
+    assert c.pull[TIGHT - CLIMB_FIRST] > 1.0
+    let z0 = c.rows[(LIFT - CLIMB_FIRST) * 14 + 6]
+    let z1 = c.rows[(CLIMB_LAST - CLIMB_FIRST) * 14 + 6]
+    assert z1 - z0 > 0.5
+}
+
+test "the rise never stretches the rope and always goes up" {
+    let r = rise(climb().last)
+    let last = 0.0
+    for i in 0..r.rows.len() / 14 {
+        let k = i * 14
+        let m = v3(r.rows[k], r.rows[k + 1], r.rows[k + 2])
+        let tie = m.plus(euler_matrix(v3(r.rows[k + 3], r.rows[k + 4], r.rows[k + 5])).on(TIE))
+        let hitch = v3(r.rows[k + 7], r.rows[k + 8], r.rows[k + 9]).plus(euler_matrix(v3(r.rows[k + 10], r.rows[k + 11], r.rows[k + 12])).on(HITCH))
+        assert tie.minus(hitch).size() < ROPE + 0.02
+        assert m.z > last
+        last = m.z
+    }
+}

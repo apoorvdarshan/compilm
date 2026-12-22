@@ -1,5 +1,5 @@
 // Sky dome and the ONE light rig, everything driven by the scene's "dusk" (0 sunset, ~0.55 afterglow, 1 bright moonlit night).
-// opts: set 'paddy'|'village'|'hill', yaw (radians, turns sunset and lights away from +Y), key (front key gain), back (back light gain),
+// opts: set (accepted; every set shares this one sky), yaw (radians, turns sunset and lights away from +Y), key (front key gain), back (back light gain),
 //       drift (cloud speed gain), dome:false (lights only). Returns {root, back, front, dome}.
 // Cel maths: K.toon turns lit at diffuse 0.32. Ambient is about 0.10, the back light alone or the key on a camera-facing surface goes over it,
 // ground in shadow stays under it. Extra lamps are fine, extra suns are not.
@@ -9,7 +9,8 @@ const lerp3 = v => { const [a, b, c] = v.map(x => +x.toFixed(5)), f = x => `(${x
 
 export function build(K, opts = {}) {
   const { D, hex } = K, scene = K.scene(), root = K.empty('sky'); root.rotation_euler = [0, 0, 0];
-  const set = opts.set || 'paddy';
+  // A set and its shot may both ask for the sky: the first one wins, so the light never doubles.
+  const had = D.objects.get('sky_back'); if (had) return { root, back: had, front: D.objects.get('sky_front'), dome: D.objects.get('sky_dome') };
   const drive = (owner, path, index, vals) => { const fc = index < 0 ? owner.driver_add(path) : owner.driver_add(path, index); const dr = fc.driver; dr.type = 'SCRIPTED';
     const v = dr.variables.new(); v.name = 'd'; v.type = 'SINGLE_PROP'; const t = v.targets[0]; t.id_type = 'SCENE'; t.id = scene; t.data_path = '["dusk"]'; dr.expression = lerp3(vals); };
   const light = (name, o) => { const l = D.lights.new(name, 'SUN'); l.angle = o.angle; l.use_shadow = o.shadow; const ob = K.link(D.objects.new(name, l), root);

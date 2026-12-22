@@ -1,5 +1,5 @@
 // s15 (1033-1104): straight up. The moon paddles up through a hole in the clouds, stars pop on around it, fireflies stream past the lens.
-import { h, clamp, ease, lerp, range, prop, math, smooth, attr, flat, noShadow, disc, risePath, nightSky } from './s14.js';
+import { h, clamp, ease, lerp, range, prop, math, smooth, attr, flat, noShadow, disc, risePath, nightSky, nightGlass } from './s14.js';
 const A = 1027, B = 1110;
 export async function build(K) {
   K.setGlobals({ dusk: 1, glow: 1 }); const fx = K.empty('s15_fx'), rise = risePath(K), F = range(A, B, 2);
@@ -12,7 +12,7 @@ export async function build(K) {
   const rig = K.empty('s15_rig'); rig.location = [X0, Y0, 0]; K.key(rig, 'rotation_euler', [[A, [0, 0, -0.10]], [B, [0, 0, 0.16]]], 'LINEAR');
   const world = K.empty('s15_world'); world.location = [X0, Y0, 0]; // everything but the camera hangs here, in moon-axis coordinates
   const cam = K.cameraMove(range(A, B, 6).map(f => { const z = mz(f) - D(f); return [f, [0, -0.9, z], [0, 0, z + 10], 26]; }), 'LINEAR'); cam.parent = rig; cam.data.clip_start = 0.05;
-  const camZ = f => mz(f) - D(f);
+  const camZ = f => mz(f) - D(f); nightGlass(K, 26, { r: [0.20, 0.60], inner: '#FFFFFF', tint: '#6C7CE0' });
   // moon: face turned down to us, paddling with effort, delighted when the first star lands next to its nose
   const moon = await K.asset('moon', { bubble: false }); moon.root.parent = world;
   K.key(moon.root, 'location', F.map(f => [f, P(f)])); K.key(moon.root, 'rotation_euler', F.map(f => { const lookR = ease((f - 1046) / 6) - ease((f - 1064) / 9); return [f, [1.42 + 0.05 * Math.sin(f * 0.17), 0.13 * wig(f) + 0.02, 0.30 * lookR]]; }));

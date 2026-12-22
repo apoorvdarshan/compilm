@@ -5,3 +5,6 @@
 - Optional opts: `yaw` turns sky and lights together, `key` / `back` scale the lights (1 = normal), `drift` cloud speed (1), `dome: false` lights only.
 - Clouds move by the scene frame number inside the shader: nothing to key. The dome (radius 2800) casts no shadow. Clouds reach 60 deg up, clear above.
 - Plates: `cd blood/skyplate && blood run --release` rewrites data/sky_far.png, sky_near.png, sky_lut.png (colours are in colour.blood) and look/sky/blood_preview.png.
+- Loading it twice in one shot is safe: the second call returns the first sky (its opts are ignored).
+- Water copies the material called 'sky_dome': do not rename it.
+
