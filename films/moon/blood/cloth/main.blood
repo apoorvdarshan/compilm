@@ -96,12 +96,19 @@ pub fn show2(x: f64) -> str {
     "$sign$whole.$pad$part"
 }
 
-fn header(s: Sim, real: bool) -> str {
+/// The moon's position at the grab and at the end, so anyone can see which tow.bin this was made from.
+fn stamp(tow: Tow, frame: u64) -> str {
+    let at = tow.pose(frame.to_f64()).at
+    "[$frame, ${show2(at.x)}, ${show2(at.y)}, ${show2(at.z)}]"
+}
+
+fn header(s: Sim, tow: Tow) -> str {
+    let real = tow.real
     let out: str = "{\n"
     let stride = FLOATS
     out.push("  \"first\": $FIRST, \"frames\": $FRAMES, \"stride\": $stride, \"step\": 1,\n")
     out.push("  \"about\": \"WORLD metres: keep these meshes at the world origin, not under the moon. Five pieces of washing on one line, one simulation. 673-694: the line hangs at a slant across the lane between 'poles'. 695 (CUES.laundry_grab): the moon ploughs into it, the ends tear off, the line hooks on the back of the moon's head and the pieces stream behind to 792. Each frame: 5 pieces x 12 rows x 12 columns x xyz, float index ((piece*12+row)*12+col)*3; row 0 is the pegged edge (v = row/11), u = col/11. Then the washing line itself: line.points x xyz from float line.offset. Smooth it with a subdivision surface. No cap or worn pieces here.\",\n")
-    out.push("  \"n\": 12, \"grab\": 695, \"tow_used\": $real,\n")
+    out.push("  \"n\": 12, \"grab\": 695, \"tow_used\": $real, \"moon_at\": [${stamp(tow, 695)}, ${stamp(tow, 744)}, ${stamp(tow, 792)}],\n")
     out.push("  \"pieces\": [")
     for p in 0..PIECES {
         if p > 0 { out.push(", ") }
@@ -144,7 +151,7 @@ pub fn main() -> u8 {
                 }
             }
         }
-        let head = header(s, tow.real)
+        let head = header(s, tow)
         let ok = try {
             std.sys.Fs.write_atomic("../../data/cloth.bin", bytes.view_of())?
             std.sys.Fs.write_atomic("../../data/cloth.json", head)?

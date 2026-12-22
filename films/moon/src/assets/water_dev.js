@@ -27,8 +27,12 @@ function nodes(K, nt) {
 // Scene floats the shader reads: made once, keyed so they survive frame changes.
 function sceneFloat(K, name, rows, interp = 'LINEAR') { const s = K.scene(); s[name] = 0.5; s[name] = rows[0][1]; K.key(s, `["${name}"]`, rows, interp); }
 
-// Every ripple frame in one float picture (slope x, slope y, height), so the shader only slides its UVs.
+// Every ripple frame in one float picture (slope x, slope y), so the shader only slides its UVs.
+// data/ripples_atlas.exr is that picture, baked once (see BAKE at the end); the slow JavaScript below only runs when it is missing or older data.
 function rippleAtlas(K) {
+  if (!K.rebake) try { const meta = JSON.parse(fs.read('data/ripples_atlas.json')), head = JSON.parse(fs.read('data/ripples.json'));
+    if (meta.key !== `${head.count}_${head.peak}_${head.frames}`) throw Error('ripples.bin changed, bake again'); const had = K.D.images.get('waterRipples'); if (had) return { im: had, ...meta };
+    const im = K.D.images.load('data/ripples_atlas.exr'); im.name = 'waterRipples'; im.colorspace_settings.name = 'Non-Color'; im.alpha_mode = 'CHANNEL_PACKED'; return { im, ...meta }; } catch (e) { K.problems.push('water atlas, using slow path: ' + String(e.message || e).slice(0, 160)); }
   const { n, pad } = RIP, cw = (RIP.x1 - RIP.x0) / n, ch = (RIP.y1 - RIP.y0) / n; const had = K.D.images.get('waterRipples');
   const src = K.blood('ripples'); let count, first, step, H;
   if (src && src.f32.length >= n * n) { const st = src.stride || n * n; count = Math.min(src.count || 1e9, Math.floor(src.f32.length / st)); first = src.first ?? 1; step = src.step ?? 2; H = (k, i, j) => src.f32[k * st + j * n + i]; }
@@ -45,7 +49,7 @@ function rippleAtlas(K) {
   const px = new Float32Array(W * Hh * 4); const cl = v => v < 0 ? 0 : v > n - 1 ? n - 1 : v;
   for (let k = 0; k < count; k++) { const ox = (k % cols) * T, oy = Math.floor(k / cols) * T;
     for (let b = 0; b < T; b++) for (let a = 0; a < T; a++) { const i = cl(a - pad), j = cl(b - pad), o = ((oy + b) * W + ox + a) * 4;
-      px[o] = (H(k, cl(i + 1), j) - H(k, cl(i - 1), j)) / (2 * cw) * gain; px[o + 1] = (H(k, i, cl(j + 1)) - H(k, i, cl(j - 1))) / (2 * ch) * gain; px[o + 2] = H(k, i, j) * gain; px[o + 3] = 1; } }
+      px[o] = Math.round((H(k, cl(i + 1), j) - H(k, cl(i - 1), j)) / (2 * cw) * gain * 2048) / 2048; px[o + 1] = Math.round((H(k, i, cl(j + 1)) - H(k, i, cl(j - 1))) / (2 * ch) * gain * 2048) / 2048; px[o + 3] = 1; } }
   const im = K.D.images.new('waterRipples', W, Hh, { alpha: true, float_buffer: true }); im.colorspace_settings.name = 'Non-Color'; im.pixels.foreach_set(px); im.update(); try { im.pack(); } catch (e) { /* stays in memory */ }
   return { im, count, first, step, T, cols, W, Hh };
 }
@@ -94,11 +98,15 @@ function material(K, set, o, mode) {
   // long lazy light bands on the ruffled patches: flat drawn shapes, not noise
   const band = mul(step(.018, .03, sy), amp, .30); em = plus(em, band, 1);
   if (crest) { em = plus(em, crest, .5); }
-  // 5. contact line round the moon, two thin rings breathing outwards
-  if (set === 'paddy') { const cx = sub(x, g('w_cx')), cy = sub(y, g('w_cy')), r = m('SQRT', add(mul(cx, cx), mul(cy, cy))), wob = mul(.07, sin(add(mul(m('ARCTAN2', cy, cx), 7), mul(t, 1.3)))), d = add(sub(r, g('w_cr')), wob);
-    const br = mul(.10, sin(mul(t, TAU / 2.6))); const l1 = mul(step(-.02, .02, d), step(.15, .09, d)), d2 = sub(d, add(.42, br)), l2 = mul(step(-.02, .01, d2), step(.09, .05, d2), .55); em = plus(em, mul(add(l1, l2), g('w_contact')), .8);
+  // 5. where the moon meets the water: bright rim, thin violet edge under it, soft shade beyond; widths are as seen by the camera,
+  //    so the line stays clear from a low angle. The waterline comes from the (bound) moon itself and breathes with it.
+  if (set === 'paddy') { const cx = m('DIVIDE', sub(x, g('w_mx')), .97), cy = sub(y, g('w_my')), r = m('MAXIMUM', m('SQRT', add(mul(cx, cx), mul(cy, cy))), .01), mr = g('w_mr'), mz = g('w_mz'), wl = m('SQRT', m('MAXIMUM', sub(mul(mr, mr), mul(mz, mz)), .0001)), size = m('DIVIDE', mr, 3);
+    const wob = mul(.05, sin(add(mul(m('ARCTAN2', cy, cx), 7), mul(t, 1.3)))), d = sub(r, wl), [ix, iy, iz] = sep(I), flat = m('SQRT', m('MAXIMUM', sub(1, mul(iz, iz)), .001)), a = m('DIVIDE', add(mul(cx, ix), mul(cy, iy)), mul(r, flat)), seenAs = m('SQRT', m('MAXIMUM', sub(1, mul(a, a, flat, flat)), .0004)), ds = m('DIVIDE', mul(d, seenAs), size);
+    const on = mul(g('w_contact'), m('GREATER_THAN', mr, m('ABSOLUTE', mz))), edge = mix(dusk, H('#8A55A6'), H('#3C55B6')), rimC = mix(dusk, H('#FFF3D2'), H('#E6F0FF'));
+    em = mix(mul(step(.42, .05, ds), on, .38), em, mix(dusk, H('#C57DAE'), H('#5F7FD8'))); em = mix(mul(step(.105, .080, ds), on, .8), em, edge); em = mix(mul(step(.066, .040, ds), on, .96), em, rimC);
+    const out = mul(m('ABSOLUTE', sub(add(d, wob), add(.62, mul(.10, sin(mul(t, TAU / 2.6)))))), seenAs); em = plus(em, mul(step(.020, .010, out), on), .55);
     // shallow, muddy foot of the road bank with a lapping light edge
-    const ds = add(sub(y, 2.78), mul(.09, sin(add(mul(x, 1.7), mul(t, .5)))), mul(.05, sin(add(mul(x, 4.1), mul(t, -.8)))), mul(.04, sin(mul(t, 1.7)))); const sh = step(.75, .0, ds); em = mix(mul(sh, .55), em, mix(dusk, H('#8A5270'), H('#34407E'))); em = plus(em, mul(step(.0, .03, ds), step(.10, .06, ds)), .7); }
+    const sh0 = add(sub(y, 2.78), mul(.09, sin(add(mul(x, 1.7), mul(t, .5)))), mul(.05, sin(add(mul(x, 4.1), mul(t, -.8)))), mul(.04, sin(mul(t, 1.7)))); const sh = step(.75, .0, sh0); em = mix(mul(sh, .55), em, mix(dusk, H('#8A5270'), H('#34407E'))); em = plus(em, mul(step(.0, .03, sh0), step(.10, .06, sh0)), .7); }
   // 6. glitter: twinkling dashes on the path between the eye and the light
   const sd = o.sun || [0, .985, .17];
   const neg = n('ShaderNodeVectorMath'); neg.operation = 'SCALE'; nt.links.new(I, neg.inputs[0]); neg.inputs.get('Scale').default_value = -1; const refl = vec('REFLECT', neg.outputs.get('Vector'), xyz(0, 0, 1));
@@ -142,6 +150,7 @@ function traced(K, E, { nt, P, I, N, x, y, t, dusk, set, sky }) {
 
 export async function build(K, opts = {}) {
   if (opts.shot) return inShot(K, opts);
+  if (opts.bake) return bake(K);
   if (opts.full) return full(K, opts);
   const set = opts.set || 'paddy', S = K.scene(), root = K.empty('water');
   const z = opts.z ?? (set === 'hill' ? -25 : set === 'village' ? 0.012 : 0);
@@ -216,6 +225,14 @@ async function full(K, o) {
   const cams = { a: [[.2, -2.4, 2.5], [0, 9, 1.95], 30], b: [[-6, -7, 5.2], [0, 9.5, .8], 34], c: [[.1, -14, 2.2], [0, 9, 2.4], 60] };
   for (const [tag, cam, f, dusk, mode] of o.full) { try { K.setGlobals({ dusk, glow: dusk > .5 ? .7 : .35 }); W.data.materials[0] = mode ? material(K, 'paddy', {}, mode) : own; S.eevee.use_raytracing = mode === 'ssr'; K.camera(...cams[cam]); S.frame_set(f); const r = await ba.render.frame({ path: `look/water/f_${o.tag || 0}_${tag}.png`, percentage: o.pct || 35, samples: 12, frame: f }); say(`${tag} ${Math.round(r.render_ms)}ms luma ${Math.round((r.stats?.mean_luma ?? 0) * 100) / 100} m=${['w_mx', 'w_my', 'w_mz', 'w_mr', 'w_mb'].map(k => S[k].toFixed(2))}`); } catch (e) { say(tag + ' ' + e.message + (e.stack || '').slice(0, 300)); } }
   K.mesh('pvFrame', [[-1, 6, 2], [1, 6, 2]], [], null, root, false); return { root };
+}
+// BAKE (after ripples.bin changes): tools/bk asset water --opts '{"bake":1}' --views front --pct 5
+async function bake(K) {
+  const t0 = Date.now(); K.rebake = true; let A; try { A = rippleAtlas(K); } finally { delete K.rebake; } const t1 = Date.now(), head = JSON.parse(fs.read('data/ripples.json'));
+  const r = await ba.image.save({ image: A.im.name, path: 'data/ripples_atlas.exr', bit_depth: 16, raw: true }); const { im, ...meta } = A; fs.write('data/ripples_atlas.json', JSON.stringify({ ...meta, key: `${head.count}_${head.peak}_${head.frames}`, about: 'Atlas of ripples.bin for src/assets/water.js: R,G = slope along x,y in steps of 1/2048. 68 px tiles (2 px border), `cols` per row, tile 0 bottom left.' }));
+  const a = new Float32Array(im.pixels.length); im.pixels.foreach_get(a); im.name = 'old'; const t2 = Date.now(), B = rippleAtlas(K), b = new Float32Array(B.im.pixels.length); B.im.pixels.foreach_get(b); let err = 0, top = 0; for (let i = 0; i < a.length; i += 4) { err = Math.max(err, Math.abs(a[i] - b[i]), Math.abs(a[i + 1] - b[i + 1])); top = Math.max(top, Math.abs(a[i])); }
+  K.problems.push(`BAKED ${r.path} ${r.bytes} bytes; js ${t1 - t0} ms, load+read ${Date.now() - t2} ms; ${a.length} vs ${b.length} values, max slope ${top.toFixed(3)}, max error ${err.toExponential(2)}`);
+  const root = K.empty('water_bake'); K.mesh('bakeMark', [[-1, 0, 0], [1, 0, 0]], [], null, root, false); return { root };
 }
 
 import { PICKS } from '../picks.js';

@@ -164,7 +164,6 @@ pub fn sheet(tow: Tow, film: Vec<V3>, frames: str, from: str) needs { std.sys.Fs
     for n in 0..list.len() {
         let f = std.num.clamp(list[n], FIRST, FIRST + FRAMES - 1)
         let m = tow.pose(f.to_f64())
-        let to = m.at.add(v3(0.0, 1.2, 0.0))
         let c = if from == "front" { look(m.at.add(v3(0.6, -14.0, -4.0)), m.at.add(v3(0.0, 0.0, 0.3)), 1.0) } else if from == "back" { look(m.at.add(v3(9.0, 15.0, 5.0)), m.at.add(v3(0.0, 2.0, 0.0)), 1.0) } else if from == "set" { look(v3(16.0, 24.0, 2.5), v3(0.0, 26.0, 6.5), 0.75) } else { look(m.at.add(v3(17.0, 2.6, -2.0)), m.at.add(v3(0.0, 2.6, 0.2)), 0.95) }
         t.draw(c, m, film, (f - FIRST) * TOTAL)
         let ox = (n % cols) * TW

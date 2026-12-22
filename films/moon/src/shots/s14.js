@@ -58,6 +58,8 @@ export async function build(K) {
   // the rope still hangs from it, down behind the railing: nobody asks what is on the other end yet
   const rp = []; for (let i = 0; i <= 30; i++) { const u = i / 30; rp.push([0.5 * u + 0.12 * Math.sin(u * 9), 0, -16 * u]); }
   const rope = K.tube('s14_rope', rp, 0.05, K.toon('rope', { name: 's14_ropem', nightTint: 0.2, at: 0.15 }), fx); K.key(rope, 'location', F.map(f => { const q = rise(f).p; return [f, [q[0] + 0.5, q[1] + 0.3, q[2] - 2.75 * size(f)]]; })); K.key(rope, 'rotation_euler', F.map(f => [f, [0, 0.05 * Math.sin(f * 0.12), 0]]));
+  // its face warms to full moonlight as it switches on (and matches s15)
+  const fill = K.lamp('s14_fill', [0, 0, 0], { energy: 100, color: '#FFF4DC', size: 2 }, fx); fill.data.use_shadow = false; K.key(fill, 'location', F.map(f => { const q = rise(f).p; return [f, [q[0] - 1.5, q[1] - 7.5, q[2] + 1.5]]; })); K.key(fill.data, 'energy', [[A, 100], [964, 100], [973, 2400], [982, 1700], [B, 1900]]);
   // girl, back to us; a hop on tiptoe when the light hits her, then she follows the wave with her head
   const gx = LX - 0.35, gy = 2.0, gz = hill.ground ? hill.ground(gx, gy) : 0, girl = await K.asset('girl', { wind: 0.8 }, { rotation: [0, 0, Math.PI / 2] });
   K.key(girl.root, 'location', [[A, [gx, gy, gz]], [972, [gx, gy, gz]], [976, [gx, gy - 0.12, gz + 0.17]], [980, [gx, gy - 0.22, gz]], [B, [gx, gy - 0.22, gz]]]); K.key(girl.root, 'scale', [[A, [1, 1, 1]], [970, [1.03, 1.03, 0.95]], [975, [0.97, 0.97, 1.07]], [980, [1.05, 1.05, 0.92]], [985, [1, 1, 1]], [B, [1, 1, 1]]]);
@@ -70,4 +72,12 @@ export async function build(K) {
   // one wavefront: glints from nightfx, field colour from hill_set, on the same clock
   const REACH = 312; await K.asset('nightfx', { fx: ['silver'], center: [LX, 8, -25], reach: REACH }); const [t0, t1] = K.story.CUES.silver_wave.map(K.story.fr);
   if (hill.silver) K.key(s, '["hs_r"]', [[t0 - 1, 0.02], ...range(t0, t1 + 10, 3).map(f => [f, 0.02 + REACH * ((f - t0) / (t1 - t0)) ** (1 / 0.7)])], 'LINEAR');
+  sweep(K, fx);
 }
+// A pane lying over the valley: holds the fields in violet dusk until the wavefront has passed, and carries the bright crest itself.
+function sweep(K, parent) { const m = K.D.materials.new('s14_sweep'); m.use_nodes = true; m.surface_render_method = 'BLENDED'; const nt = m.node_tree; nt.nodes.clear(); const g = nt.nodes.new('ShaderNodeTexCoord'), sp = nt.nodes.new('ShaderNodeSeparateXYZ'); nt.links.new(g.outputs.get('Object'), sp.inputs[0]); const x = sp.outputs.get('X'), y = sp.outputs.get('Y');
+  const r = math(nt, 'SQRT', math(nt, 'ADD', math(nt, 'MULTIPLY', x, x), math(nt, 'MULTIPLY', y, y))), wob = math(nt, 'MULTIPLY', math(nt, 'SINE', math(nt, 'MULTIPLY', x, 0.09)), 2.5), d = math(nt, 'SUBTRACT', K.globalNode(nt, 'hs_r'), math(nt, 'ADD', r, wob)); // metres behind the front
+  const w = math(nt, 'MULTIPLY', r, 0.10), dn = math(nt, 'DIVIDE', d, w), past = smooth(nt, dn, -0.3, 1.2), crest = math(nt, 'MULTIPLY', smooth(nt, dn, -0.35, 0.05), math(nt, 'SUBTRACT', 1, smooth(nt, dn, 0.15, 2.6))), rim = math(nt, 'MULTIPLY', smooth(nt, r, 46, 70), math(nt, 'SUBTRACT', 1, smooth(nt, r, 270, 300)));
+  const t = nt.nodes.new('ShaderNodeBsdfTransparent'), e = nt.nodes.new('ShaderNodeEmission'), a = nt.nodes.new('ShaderNodeAddShader'), o = nt.nodes.new('ShaderNodeOutputMaterial'); nt.links.new(K.mixRGB(nt, 'MIX', math(nt, 'MULTIPLY', rim, math(nt, 'SUBTRACT', 1, past)), K.hex('#FFFFFF'), K.hex('#8A7FD6')), t.inputs.get('Color'));
+  e.inputs.get('Color').default_value = K.hex('#DCEBFF'); nt.links.new(math(nt, 'MULTIPLY', math(nt, 'MULTIPLY', crest, rim), 0.62), e.inputs.get('Strength')); nt.links.new(t.outputs.get('BSDF'), a.inputs[0]); nt.links.new(e.outputs.get('Emission'), a.inputs[1]); nt.links.new(a.outputs.get('Shader'), o.inputs.get('Surface'));
+  const v = [], f = [], N = 96; for (let j = 0; j < N; j++) { const q = 2 * Math.PI * j / N; for (const R of [45, 302]) v.push([R * Math.cos(q), R * Math.sin(q), 0]); const k = (j + 1) % N; f.push([2 * j, 2 * j + 1, 2 * k + 1, 2 * k]); } const ob = noShadow(K.mesh('s14_sweep', v, f, m, parent, false)); ob.location = [0, 8, -18]; return ob; }

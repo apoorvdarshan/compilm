@@ -13,7 +13,7 @@
 //       demo      { dusk, glow } adds the real sky and water, for previews only
 // returns { root, count, silver(frame, radius) }
 const hash = (a, b = 0, c = 0) => { let h = Math.imul(a | 0, 374761393) ^ Math.imul(b | 0, 668265263) ^ Math.imul(c | 0, 2147483647 ^ 0x5bd1e995); h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
-const LODS = { near: { blades: 13, levels: [0, 0.22, 0.46, 0.7, 0.88, 1], w: 0.05, fold: true }, mid: { blades: 8, levels: [0, 0.35, 0.7, 1], w: 0.066, fold: true }, far: { blades: 6, levels: [0, 0.45, 1], w: 0.1, fold: false } };
+const LODS = { near: { blades: 17, levels: [0, 0.22, 0.46, 0.7, 0.88, 1], w: 0.036, fold: true }, mid: { blades: 9, levels: [0, 0.35, 0.7, 1], w: 0.056, fold: true }, far: { blades: 6, levels: [0, 0.45, 1], w: 0.1, fold: false } };
 const VARIANTS = 3;
 
 // one clump: blades fan out, arch over and end in a point. Attribute "bl" = across 0..1, along 0..1, blade random, bend weight
@@ -23,11 +23,11 @@ function clumpMesh(K, lod, v) {
   for (let b = 0; b < L.blades; b++) {
     const r = k => hash(b * 7 + k, v + 11, 5), out = (b + 0.5) / L.blades; // out: 0 = upright heart, 1 = outer arching blade
     const az = b * 2.39996 + r(1) * 0.7, dx = Math.cos(az), dy = Math.sin(az), sx = -dy, sy = dx;
-    const H = 0.92 - 0.3 * out + 0.14 * (r(2) - 0.5), reach = 0.06 + 0.42 * out + 0.09 * r(3), droop = 0.05 + 0.42 * out * (0.6 + 0.6 * r(4));
+    const H = 0.92 - 0.3 * out + 0.14 * (r(2) - 0.5), reach = 0.09 + 0.42 * out + 0.12 * r(3), droop = 0.08 + 0.44 * out * (0.6 + 0.6 * r(4));
     const W = L.w * (0.85 + 0.45 * r(5)), rnd = r(6), base = 0.012 + 0.03 * out; let prev = null;
     for (const s of L.levels) {
-      const h = reach * s ** 1.9, x = dx * (base + h), y = dy * (base + h), z = H * (s * 1.12 - droop * s ** 3 - 0.12 * s ** 2) - 0.05;
-      const w = W * (s < 0.4 ? 0.42 + 1.45 * s : 1) * (1 - Math.max(0, s - 0.4) / 0.6) ** 0.75, bw = Math.max(0, z) ** 1.5, i = V.length;
+      const h = reach * s ** 1.65, x = dx * (base + h), y = dy * (base + h), z = H * (s * 1.12 - droop * s ** 3 - 0.12 * s ** 2) - 0.05;
+      const w = W * (s < 0.4 ? 0.3 + 1.75 * s : 1) * (1 - Math.max(0, s - 0.4) / 0.6) ** 0.75, bw = Math.max(0, z) ** 1.5, i = V.length;
       const put = (u, k, out2) => { V.push([x + sx * k * w - dx * out2 * w, y + sy * k * w - dy * out2 * w, z + out2 * w * 0.3]); A.push(u, s, rnd, bw); };
       if (s === 1) { put(0.5, 0, 0); if (L.fold) F.push([prev, prev + 1, i], [prev + 1, prev + 2, i]); else F.push([prev, prev + 1, i]); }
       else if (L.fold) { put(0, -1, 0.35); put(0.5, 0, 0); put(1, 1, 0.35); if (prev !== null) F.push([prev, prev + 1, i + 1, i], [prev + 1, prev + 2, i + 2, i + 1]); prev = i; }
@@ -98,7 +98,8 @@ function material(K, o, silver) {
     // colour: flat bands up the blade, one light and one dark half, a thin dark edge near the lens, bright crest where the gust passes
     const vv = add(v, mul(sub(own, 0.5), 0.22)), far = step(M('ABSOLUTE', depth(nt)), 7, 20);
     const crest = mul(step(gust, 0.38, 0.47), step(vv, 0.42, 0.5));
-    let c = mix(step(vv, 0.12, 0.3), C.root, C.mid); c = mix(step(vv, 0.58, 0.68), c, C.tip); c = mix(mul(crest, 0.8), c, C.crest);
+    const night = K.globalNode(nt, 'dusk'); // at night the yellows go cool, or the crest turns beige under the blue tint
+    let c = mix(step(vv, 0.06, 0.26), mix(night, C.root, '#2C7FA8'), mix(night, C.mid, '#2FA99A')); c = mix(step(vv, 0.58, 0.68), c, mix(night, C.tip, '#7FE3D2')); c = mix(mul(crest, 0.8), c, mix(night, C.crest, '#D4F6FF'));
     const half = mul(mul(step(u, 0.49, 0.53), 0.5), sub(1, mul(far, 0.6))), edge = mul(step(M('ABSOLUTE', sub(u, 0.5)), 0.4, 0.44), mul(sub(1, far), 0.75));
     c = mix(half, c, K.mixRGB(nt, 'MULTIPLY', 1, c, K.hex('#7FC9A0'))); c = mix(edge, c, '#1C5A66');
     S.vv = vv; S.ring = ring; S.wake = wake; S.far = far; S.crest = crest; S.h = { step, mix, mul, add, sub, put, N };
@@ -133,7 +134,7 @@ export async function build(K, o = {}) {
   let silver = null;
   if (o.silver) {
     const q = o.silver === true ? {} : o.silver, cue = K.story.CUES.silver_wave.map(K.story.fr);
-    silver = { center: q.center || [0, 40], width: q.width ?? 14, from: q.from ?? -2, to: q.to ?? 190, frames: q.frames || cue };
+    silver = { center: q.center || [0, 40], width: q.width ?? 18, from: q.from ?? -2, to: q.to ?? 190, frames: q.frames || cue };
     if (s.get('silver') == null) { floatProp(K, 'silver', silver.from); K.key(s, '["silver"]', [[silver.frames[0], silver.from], [silver.frames[1], silver.to]], 'LINEAR'); }
   }
   if (s.get('rice_t') == null) { floatProp(K, 'rice_t', 0); K.key(s, '["rice_t"]', [[-23, -1], [1201, 50]], 'LINEAR'); }

@@ -7,8 +7,8 @@ const mix3 = (a, b, t) => a.map((v, i) => lerp(v, b[i], t));
 
 export async function build(K) {
   const [F0, F1] = K.story.SHOTS.s12, A = F0 - 6, B = F1 + 6, TIGHT = K.story.fr(K.story.CUES.rope_tight);
-  K.setGlobals({ dusk: 0.7, glow: 0.35 });
-  const hill = await K.asset('hill_set', { shot: 's12' });
+  K.setGlobals({ dusk: 0.7, glow: 0.35 }); K.key(K.scene(), '["dusk"]', [[A, 0.7], [B, 0.78]]);
+  const hill = await K.asset('hill_set', { skyOpts: { key: 0.92, back: 0.92 } });
   const road = hill.road || (u => { const x = lerp(-40, 0, u), y = lerp(-6, 0, u) + 2.2 * Math.sin(u * Math.PI * 1.5), z = -16 + 16 * (0.75 * u + 0.25 * u * u); return [x, y, z, 0.12]; });
   if (hill.standin) await standInHill(K, road);
 
@@ -40,7 +40,7 @@ export async function build(K) {
   K.key(rig, 'location', T, 'LINEAR'); K.key(rig, 'rotation_euler', R, 'LINEAR'); K.key(wheel, 'rotation_euler', W, 'LINEAR');
   K.key(moon.root, 'location', ML, 'LINEAR'); K.key(moon.root, 'rotation_euler', MR, 'LINEAR');
   let roll = 0; for (let f = A; f <= B; f++) { const t = f - TIGHT; roll += Math.max(g(f).v || 0, 0) / 24 + (t > 0 && t < 26 ? 0.22 : 0); scooter.roll?.(f, roll); }
-  for (let f = A; f <= B; f++) if (moon.squash) moon.squash(f, g(f).q);
+  for (let f = A; f <= B; f++) if (moon.squash) { const t = f - TIGHT; moon.squash(f, g(f).q * (0.955 + (t < 0 ? 0 : 0.1 * Math.exp(-t / 7) * Math.cos(t * 0.75))), g(f).r[1]); } // 0.955 undoes the wide lens
   scooter.light?.(A, 1); scooter.putter?.(A, B, 1);
   for (const [f, v] of [[A, 0.7], [TIGHT - 12, 0.95], [TIGHT, 0.8], [TIGHT + 7, 0.15], [TIGHT + 15, 0.9], [TIGHT + 24, 0.55], [TIGHT + 31, 1], [B, 1]]) girl.pose?.(f, 'lean', v);
   for (const [f, y, p] of [[A, 0, 0.1], [TIGHT + 16, 0, 0.1], [TIGHT + 21, -1.25, 0.35], [TIGHT + 28, -1.25, 0.35], [TIGHT + 33, 0, 0], [B, 0, 0]]) girl.look?.(f, y, p);
@@ -50,7 +50,7 @@ export async function build(K) {
   const r = await K.asset('rope', { data: 'rope_climb', from: scooter.sockets?.hitch, to: moon.sockets?.tie, moon: moon.root });
   if (r.standin) await rope(K, { rig, wheel, scooter, moon, g, A, B });
   if (r.wiggle) for (let i = 0; i < 6; i++) r.wiggle(TIGHT + i * 4, i ? (i % 2 ? 1 : -1) * 0.8 ** i : 0);
-  await hat(K, moon, TIGHT);
+  hat(K, moon, A, B, TIGHT);
   const cat = await K.asset('cat', { pose: 'ride' }), CS = 1.9;
   if (!cat.standin) { cat.root.parent = moon.sockets?.top?.parent || moon.root; cat.root.location = [0.95, -0.55, 2.68]; cat.root.scale = [CS, CS, CS]; cat.root.rotation_euler = [0.12, 0.28, -0.9];
     for (let f = A, i = 0; f <= B + 9; f += 9, i++) cat.tail?.(f, i % 2 ? 0.8 : -0.7); cat.squash?.(TIGHT, 1); cat.squash?.(TIGHT + 3, 0.72); cat.squash?.(TIGHT + 8, 1.12); cat.squash?.(TIGHT + 13, 1); }
@@ -64,9 +64,9 @@ export async function build(K) {
 function cam(K, { g, A, B, TIGHT }) {
   const sm = (f, k) => { let w = 0, o = [0, 0, 0]; for (let d = -18; d <= 18; d += 3) { const e = Math.exp(-d * d / 130), v = g(f + d)[k]; w += e; o = o.map((x, i) => x + v[i] * e); } return o.map(x => x / w); };
   const rows = []; for (let f = A; f <= B; f += 2) {
-    const s = sm(f, 's'), m = sm(f, 'm'), e = ss(0, 1, (f - A) / (B - A)), c = mix3(s, m, 0.5), az = lerp(-100, -48, e) * Math.PI / 180, d = lerp(8.4, 9.6, e);
+    const s = sm(f, 's'), m = sm(f, 'm'), e = ss(0, 1, (f - A) / (B - A)), c = mix3(s, m, 0.53), az = lerp(-100, -48, e) * Math.PI / 180, d = lerp(9.3, 9.9, e);
     const k = f > TIGHT ? 0.11 * Math.exp(-(f - TIGHT) / 5) * Math.sin((f - TIGHT) * 1.3) : 0; // the jerk of the rope
-    rows.push([f, [s[0] + d * Math.cos(az), s[1] + d * Math.sin(az), s[2] + lerp(2.4, 4.6, e) + k], [c[0], c[1], c[2] - lerp(0.6, 1.2, e) + k], lerp(24, 26, e)]);
+    rows.push([f, [s[0] + d * Math.cos(az), s[1] + d * Math.sin(az), s[2] + lerp(2.7, 4.6, e) + k], [c[0], c[1], c[2] - lerp(0.35, 0.95, e) + k], lerp(24, 25.5, e)]);
   }
   K.cameraMove(rows, 'BEZIER');
 }
@@ -82,13 +82,23 @@ async function rope(K, { rig, wheel, scooter, moon, g, A, B }) {
   K.key(r, 'location', L, 'LINEAR'); K.key(r, 'rotation_euler', Q, 'LINEAR'); K.key(r, 'scale', Z, 'LINEAR');
 }
 
-// The nightcap from the washing line: it stays behind when the rope jerks the moon.
-async function hat(K, moon, T0) {
-  const l = await K.asset('laundry', { mode: 'dragged', data: false, worn: false, moon: moon.root }); if (l.standin || !l.cap) return;
-  const off = o => { for (const c of Array.from(o.children)) { c.hide_render = true; c.hide_viewport = true; off(c); } }; if (l.trail) off(l.trail);
-  const c0 = [-1.37, 1.34, 2.68], p = K.empty('s12_cap_pivot', l.cap.parent); l.cap.parent = p; l.cap.location = c0.map(v => -v);
-  K.key(p, 'location', [[0, 0, 0], [2, 0.1, 0.25], [8, -0.7, 1.7], [16, -2.6, 2.4], [26, -6.2, 1.2], [38, -11, -3.5]].map(([f, x, z], i) => [T0 + f, [c0[0] + x, c0[1] + 0.06 * f, c0[2] + z]]));
-  K.key(p, 'rotation_euler', [[0, 0], [8, -0.5], [20, -2.2], [38, -5]].map(([f, r]) => [T0 + f, [0.15 * r, r, 0]]));
+// The striped nightcap from the washing line (s11): the rope jerks the moon out from under it, and it parachutes away.
+function hat(K, moon, A, B, T0) {
+  const par = moon.sockets?.top?.parent || moon.root, V3 = v => K.Vector(v), n = V3([-0.5, -0.16, 0.85]).normalized(), c0 = n.mul(2.5).toArray(), p = K.empty('s12_cap', par), NS = 40, NA = 36;
+  const path = (s, w) => { const u = 1.75 * Math.sin(Math.min(1, s * 1.6) * Math.PI / 2), d = ss(0.3, 1, s); return [n.x * u - 2.1 * d, n.y * u - (0.5 + 0.7 * w) * d, n.z * u - (2.0 - 0.9 * w) * ss(0.45, 1, s)]; };
+  const body = w => { const v = []; let X = V3([0, 1, 0]); for (let i = 0; i <= NS; i++) { const s = i / NS, c = path(s, w), t = V3(path(s + 0.01, w)).sub(V3(path(s - 0.01, w))).normalized(); if (!i) t.x = n.x, t.y = n.y, t.z = n.z; X = X.sub(t.mul(X.dot(t))).normalized(); const Y = t.cross(X), r = 1.68 * (1 - s) ** 0.75 + 0.14 + 0.1 * Math.sin(Math.PI * Math.min(1, s * 2));
+    for (let j = 0; j < NA; j++) { const a = 2 * Math.PI * j / NA, k = r * (1 + 0.05 * ss(0.05, 0.4, s) * Math.sin(6 * a + 5 * s)); v.push([0, 1, 2].map(e => c[e] + k * (Math.cos(a) * X.toArray()[e] + Math.sin(a) * Y.toArray()[e]))); } } return v; };
+  const f = []; for (let i = 0; i < NS; i++) for (let j = 0; j < NA; j++) f.push([i * NA + j, i * NA + (j + 1) % NA, (i + 1) * NA + (j + 1) % NA, (i + 1) * NA + j]);
+  const v0 = body(0), v1 = body(1), ob = K.mesh('s12_cap_body', v0, f, K.toon(['#FFFFFF', '#C3BDF0'], { name: 's12_cap_white', nightTint: 0.35 }), p), me = ob.data; me.materials.append(K.toon(['#4FA8F0', '#3F63C8'], { name: 's12_cap_blue', nightTint: 0.35 }));
+  me.polygons.foreach_set('material_index', f.map((_, q) => Math.floor(Math.floor(q / NA) / 5) % 2 ? 0 : 1)); me.update(); K.ink(ob, 0.04);
+  ob.shape_key_add({ name: 'Basis' }); const kb = ob.shape_key_add({ name: 'sway' }); kb.slider_min = -2; kb.slider_max = 2; kb.data.foreach_set('co', v1.flat());
+  const F = []; for (let k = A; k <= B; k += 2) { const t = k - T0; F.push([k, 0.25 + 0.3 * Math.sin(k * 0.33) + (t > 0 ? 1.1 * ss(0, 6, t) : 0)]); } K.key(me.shape_keys, 'key_blocks["sway"].value', F);
+  const X = V3([0, 1, 0]).sub(n.mul(n.y)).normalized(), Y = n.cross(X), ring = Array.from({ length: 48 }, (_, i) => { const a = 2 * Math.PI * i / 48, w = 1.72 + 0.04 * Math.sin(5 * a); return X.mul(w * Math.cos(a)).add(Y.mul(w * Math.sin(a))).toArray(); });
+  const rim = K.D.materials.get('s12_cap_white'); // brim: a fat roll of beads merged into one lumpy ring
+  { const v = [], q = [], m = 12; ring.forEach((c, i) => { const a = 2 * Math.PI * i / 48, o = X.mul(Math.cos(a)).add(Y.mul(Math.sin(a))), r = 0.27 * (1 + 0.12 * Math.sin(9 * a)); for (let j = 0; j < m; j++) { const b = 2 * Math.PI * j / m; v.push(V3(c).add(o.mul(r * Math.cos(b))).add(n.mul(r * Math.sin(b))).toArray()); q.push([i * m + j, ((i + 1) % 48) * m + j, ((i + 1) % 48) * m + (j + 1) % m, i * m + (j + 1) % m]); } }); K.ink(K.mesh('s12_cap_brim', v, q, rim, p), 0.04); }
+  const e0 = path(1, 0), e1 = path(1, 1), pom = K.ink(K.sphere('s12_cap_pom', 0.42, K.toon(['#FFD24A', '#F08A4A'], { name: 's12_cap_pom', nightTint: 0.3 }), p, 24, 14), 0.04); K.key(pom, 'location', F.map(([k, w]) => [k, mix3(e0, e1, w)]));
+  K.key(p, 'location', [[0, 0, 0], [2, 0.05, 0.12], [8, -0.7, 1.35], [15, -2.1, 1.5], [24, -4.3, 0.1], [40, -9.5, -4]].map(([k, x, z]) => [T0 + k, [c0[0] + x, c0[1] - 0.03 * k, c0[2] + z]]));
+  K.key(p, 'rotation_euler', [[0, 0], [8, 0.35], [16, -0.25], [24, 0.3], [32, -0.3], [40, 0.2]].map(([k, r]) => [T0 + k, [0.3 * r, r, 0]]));
 }
 
 // Drops of effort off her helmet while the rope is winning.
@@ -99,16 +109,16 @@ function sweat(K, { wheel, TIGHT }) {
     K.key(o, 'location', [[f, p], [f + 5, q], [f + 11, [q[0] - 0.25, q[1] * 1.2, q[2] - 0.45]]]); K.key(o, 'scale', [[f - 1, 0], [f, 0.02], [f + 3, 0.062], [f + 8, 0.05], [f + 11, 0]].map(([k, z]) => [k, [z, z, z]])); } });
 }
 
-// Exhaust puffs: they come faster and fatter while she strains.
-function puffs(K, { g, A, B, P, TIGHT, strain }) {
-  const mat = K.toon('cloth', { name: 's12_puff', rim: 0.2 }); let f = A - 10, i = 0;
-  while (f < B) { const q = g(Math.max(f, A)), st = strain(f), big = 0.16 + 0.2 * st + 0.06 * hash(i), life = 20 + 8 * st;
-    const o = K.sphere(`s12_puff_${i}`, 1, mat, null, 16, 10); K.ink(o, 0.05);
-    const c = Math.cos(q.h), s = Math.sin(q.h), p = [q.s[0] - 1.0 * c, q.s[1] - 1.0 * s, q.s[2] - 0.05];
-    const v = [-(0.9 + hash(i + 7)) * c, -0.4 - 0.5 * hash(i + 3), 0.7 + 0.5 * hash(i + 5)];
-    K.key(o, 'location', [[f, p], [f + life * 0.4, p.map((x, j) => x + v[j] * 0.65)], [f + life, p.map((x, j) => x + v[j])]]);
-    K.key(o, 'scale', [[f - 1, 0], [f, 0.05], [f + 5, big], [f + life * 0.6, big * 0.8], [f + life, 0]].map(([a, z]) => [a, [z, z, z]]));
-    f += Math.round(lerp(8, 3, st)); i++; }
+// Exhaust: little lumpy clouds, more and fatter while she strains; each pops out, drifts back and shrinks away.
+function puffs(K, { g, A, B, TIGHT, strain }) {
+  const mat = K.toon(['#FFF6EE', '#D3B4E6'], { name: 's12_puff', soft: 0.16, rim: 0.1, nightTint: 0.35 }); let f = A - 10, i = 0;
+  while (f < B) { const q = g(Math.max(f, A)), st = strain(f), big = 0.15 + 0.13 * st + 0.09 * hash(i), life = 17 + 7 * st + 5 * hash(i + 9), o = K.empty(`s12_puff_${i}`);
+    for (let k = 0; k < 5; k++) { const a = k * 1.26 + 6 * hash(i), r = k ? 0.5 + 0.22 * hash(i * 5 + k) : 0.8, b = K.sphere(`s12_puff_${i}_${k}`, r, mat, o, 16, 10); if (k) b.location = [0.72 * Math.cos(a), 0.3 * Math.sin(a * 2), 0.62 * Math.sin(a)]; K.ink(b, 0.07, '#7A5AA0'); }
+    const c = Math.cos(q.h), s = Math.sin(q.h), p = [q.s[0] - 0.95 * c, q.s[1] - 0.95 * s, q.s[2] + 0.12], w = 0.8 + 1.3 * hash(i + 7), v = [-w * c, -w * s - 0.7 * hash(i + 3), 0.35 + 1.0 * hash(i + 5)];
+    K.key(o, 'location', [[f, p], [f + life * 0.35, p.map((x, j) => x + v[j] * 0.7)], [f + life, p.map((x, j) => x + v[j] * (j === 2 ? 1.25 : 1))]]);
+    K.key(o, 'rotation_euler', [[f, [0, 0, 0]], [f + life, [0, 1.4 * (hash(i + 2) - 0.5), 0]]]);
+    K.key(o, 'scale', [[f - 1, 0], [f, 0.04], [f + 4, big * 1.1], [f + life * 0.55, big * 0.85], [f + life, 0]].map(([a, z]) => [a, [z, z, z]]));
+    f += Math.round(lerp(9, 4, st)); i++; }
 }
 
 // Block-out terrain, only when hill_set is missing.

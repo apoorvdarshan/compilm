@@ -27,9 +27,9 @@ export async function stage(K, a, b, o = {}) {
     const s = snore(f), flap = s.out * (0.5 + 0.5 * Math.sin(f * 1.6));
     moon.face(f, { lidL: 1, lidR: 1, mouth: s.u < 1.2 ? 0.12 + 0.5 * s.fill : 0.08 + 0.22 * flap, smile: 0.1, puff: s.out * 0.9, brow: 0.15 * s.fill, blush: 0.8 });
   }
-  const frog = await K.asset('frog', {}); frog.root.parent = bed; frog.root.location = o.frogAt || [0.75, -0.55, 2.86]; frog.root.rotation_euler = [0, 0, -90 * D2R];
+  const frog = await K.asset('frog', {}); frog.root.parent = bed; frog.root.location = o.frogAt || [0.75, -0.55, 2.86]; frog.root.rotation_euler = o.frogRot || [0.08, 0.12, -38 * D2R]; if (o.frogScale) frog.root.scale = [o.frogScale, o.frogScale, o.frogScale];
   // a cheated moon (farther and bigger) takes its mud ring and water line along
-  const [mx, my] = at, wl = Math.sqrt(Math.max(0.1, 9 * size * size - at[2] * at[2]));
+  const [mx, my] = at, wl = o.waterline ?? Math.sqrt(Math.max(0.1, 9 * size * size - at[2] * at[2]));
   if (paddy.nest && (size !== 1 || my !== 9)) { paddy.nest.scale = [size, size, size]; paddy.nest.location = [mx, my - 9 * size, 0]; }
   if (paddy.water?.contact && (size !== 1 || my !== 9)) for (const f of [a - 6, b + 6]) paddy.water.contact(f, mx, my, wl, 1);
   return { paddy, bed, moon, frog, mirror: (...more) => { try { paddy.water?.mirror?.([moon, frog, ...more]); } catch (e) { K.problems.push('mirror: ' + e.message); } } };

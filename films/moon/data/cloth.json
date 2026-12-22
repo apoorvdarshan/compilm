@@ -1,7 +1,7 @@
 {
   "first": 673, "frames": 120, "stride": 2304, "step": 1,
   "about": "WORLD metres: keep these meshes at the world origin, not under the moon. Five pieces of washing on one line, one simulation. 673-694: the line hangs at a slant across the lane between 'poles'. 695 (CUES.laundry_grab): the moon ploughs into it, the ends tear off, the line hooks on the back of the moon's head and the pieces stream behind to 792. Each frame: 5 pieces x 12 rows x 12 columns x xyz, float index ((piece*12+row)*12+col)*3; row 0 is the pegged edge (v = row/11), u = col/11. Then the washing line itself: line.points x xyz from float line.offset. Smooth it with a subdivision surface. No cap or worn pieces here.",
-  "n": 12, "grab": 695, "tow_used": true,
+  "n": 12, "grab": 695, "tow_used": true, "moon_at": [[695, 0.10, 29.99, 7.00], [744, 0.19, 20.50, 6.83], [792, -0.28, 10.12, 7.45]],
   "pieces": [{"name": "sheetA", "w": 2.30, "h": 2.30}, {"name": "shorts", "w": 1.75, "h": 1.50}, {"name": "shirt", "w": 2.00, "h": 1.80}, {"name": "sock", "w": 0.85, "h": 1.60}, {"name": "sheetB", "w": 1.90, "h": 1.90}],
   "line": {"offset": 2160, "points": 48, "radius": 0.03}, "pegs": [0, 4, 7, 11],
   "poles": [[-3.79, 23.29, 9.40], [5.11, 31.28, 8.90]], "poles_let_go": [700, 698]

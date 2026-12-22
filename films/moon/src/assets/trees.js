@@ -120,8 +120,9 @@ function sway(K, ob, phase, amp, shift) {
   K.key(ob, 'delta_rotation_euler', rot); K.key(ob, 'delta_location', loc); return ob;
 }
 
-// Preview only: every kind side by side ({kind:'lineup', set:'tall'|'small'}).
+// Preview only: every kind side by side ({kind:'lineup', set:'tall'|'small', dusk: 0..1}).
 function lineup(K, o) {
+  if (o.dusk) K.setGlobals({ dusk: o.dusk, glow: 1 });
   const root = K.empty('tree_lineup'), rows = o.set === 'small' ? [['hydrangea', 0, -2.6], ['reeds', 0, -1.2], ['sunflower', 0, 0, { count: 3 }], ['reeds', 1, 1.2], ['bush', 0, 2.5, { flowers: true }]] : [['pine', 0, -8.6], ['cherry', 0, -2.9], ['round', 0, 3.2], ['pine', 1, 7.6], ['round', 1, 10.8]];
   for (const [kind, variant, x, more] of rows) { const r = build(K, { kind, variant, ...more }); r.root.parent = root; r.root.location = [x, 0, 0]; } return { root };
 }
@@ -137,7 +138,10 @@ export function build(K, opts = {}) {
   // clumps: [x, y, z, radius, tone 0..1]
   const crown = (set, style, list, o = {}) => { list.forEach(([x, y, z, r, t], i) => { const k = (i * 3 + seed) % 4, me = puff(K, `tree_puff_${set}_${style.name}_${k}_${detail}`, { ...style, ...geo, seed: 40 + k * 7 + set.length, leaves: leaves(style.leaves), mats: mats(set) });
     put(me, [x, y, z], { rot: [rnd(-0.12, 0.12), rnd(-0.12, 0.12), rnd(0, TAU)], scale: [r, r, r * (o.sz ?? 0.88)], color: [clamp(t), R(), 0, 1], amp: o.amp ?? 0.05, shift: (o.shift ?? 0.05) * (0.4 + z / 6) }); }); };
-  const trunkMesh = (name, limbs, mat) => cached(K, name, () => { const B = new Build(); limbs.forEach((L, i) => limb(B, spline(L), low ? 8 : 12, 0, 0.022, 1, { flare: i === 0 })); return B.done(K, name, [mat, ink]); });
+  const trunkMesh = (name, limbs, mat) => cached(K, name, () => { const B = new Build(); limbs.forEach((L, i) => limb(B, spline(L), low ? 8 : 12, 0, 0.022, 1, { flare: i === 0 }));
+    // a few drawn bark strokes, all round the trunk
+    const P = spline(limbs[0]), q = rng(limbs.length + 3), top = Math.floor(P.length * 0.62); if (!low) for (let i = 0; i < 22; i++) { const k = 2 + Math.floor(q() * (top - 2)), a = i * 2.399963, p = P[k], T = unit([P[k + 1][0] - p[0], P[k + 1][1] - p[1], P[k + 1][2] - p[2]]), X = unit(cross(T, [0, 1, 0])), Y = cross(T, X), d = add(mul(X, Math.cos(a)), Y, Math.sin(a)), l = p[3] * (0.8 + q() * 0.9); leaf(B, add(add(p, d, p[3] * 1.015), T, -l / 2), T, unit(cross(T, d)), d, l, p[3] * 0.17, 2, undefined, d); }
+    return B.done(K, name, [mat, ink, K.toon(['#8E5268', '#5C3563'], { name: 'tree_bark_line', rim: 0, at: 0.25 })]); });
   const bark = K.toon(['#C98560', '#80486A'], { name: 'tree_bark', rim: 0.3, at: 0.25 }), barkDark = K.toon(['#A8627A', '#5E3A6C'], { name: 'tree_bark_dark', rim: 0.3, at: 0.25 }), stalk = K.toon(['#8FD257', '#2F9470'], { name: 'tree_stalk', rim: 0.2, at: 0.22 });
   const LEAFY = { name: 'leafy', bumps: 20, h: 0.3, leaves: 44, len: 0.27, wid: 0.58, ink: 0.026 };
   let height = 1;
@@ -162,7 +166,8 @@ export function build(K, opts = {}) {
   } else if (kind === 'pine') {
     const PAD = { name: 'pad', style: 'needle', bumps: 20, h: 0.26, leaves: 62, len: 0.3, wid: 0.2, lift: 0.75, up: true, flat: 0.62, belly: 0.35, ink: 0.024 };
     if (variant === 1) { height = 8; put(trunkMesh(tag + '_t', [[[0, 0, -0.1, 0.4], [0, 0, 0.7, 0.24], [0, 0, 3, 0.2], [0, 0, 7, 0.08]]], bark), [0, 0, 0], { amp: 0 });
-      const L = []; [[1.5, 1.05, 6, 0.1], [2.6, 0.9, 6, 0.3], [3.7, 0.75, 5, 0.45], [4.8, 0.55, 5, 0.6], [5.8, 0.36, 4, 0.8]].forEach(([z, rr, n, t], q) => { for (let i = 0; i < n; i++) { const a = TAU * (i + q * 0.5) / n; L.push([Math.cos(a) * rr, Math.sin(a) * rr, z + rnd(-0.15, 0.15), 0.55 + rr * 0.48, t + rnd(-0.1, 0.15)]); } }); L.push([0, 0, 6.9, 0.62, 0.95], [0, 0, 7.6, 0.4, 1]); crown('pine', PAD, L, { sz: 1.35 });
+      const L = []; [[1.45, 1.12, 7, 0.08], [2.15, 1.02, 6, 0.2], [2.9, 0.88, 6, 0.34], [3.65, 0.74, 5, 0.46], [4.4, 0.6, 5, 0.58], [5.15, 0.45, 4, 0.7], [5.85, 0.3, 3, 0.82]].forEach(([z, rr, n, t], q) => { for (let i = 0; i < n; i++) { const a = TAU * (i + q * 0.5) / n + rnd(-0.12, 0.12); L.push([Math.cos(a) * rr, Math.sin(a) * rr, z + rnd(-0.16, 0.16), 0.46 + rr * 0.44, t + rnd(-0.08, 0.14)]); } }); L.push([0, 0, 6.5, 0.55, 0.92], [0.02, 0, 7.1, 0.42, 1], [0, 0, 7.6, 0.27, 1]);
+      crown('pine', { ...PAD, name: 'cedar', seg: 28, rings: 16, leaves: 34, bumps: 14, up: false, lift: 0.5, flat: 0.8, belly: 0.55, ink: 0.034 }, L, { sz: 1.3 });
     } else { height = variant === 2 ? 2.8 : 6; const s = variant === 2 ? 0.62 : 1, sx = variant === 2 ? 1.35 : 1, sz = variant === 2 ? 0.72 : 1, m = p => [p[0] * s * sx, p[1] * s, p[2] * s * sz];
       const TR = [[[0, 0, -0.1, 0.5], [0.12, 0, 0.6, 0.33], [-0.35, 0, 1.6, 0.28], [-0.1, 0, 2.7, 0.23], [0.65, 0, 3.7, 0.18], [0.6, 0, 5, 0.1]], [[-0.3, 0, 1.9, 0.17], [-1.1, -0.1, 2.3, 0.13], [-1.9, -0.15, 2.75, 0.07]], [[0, 0, 2.8, 0.16], [1, -0.1, 2.85, 0.13], [2.1, -0.15, 3.15, 0.07]], [[0.6, 0, 3.6, 0.13], [-0.2, 0.1, 4.1, 0.1], [-0.9, 0, 4.45, 0.05]]];
       put(trunkMesh(tag + '_t', TR.map(l => l.map(p => [...m(p), p[3] * s])), bark), [0, 0, 0], { amp: 0 });

@@ -9,10 +9,10 @@ const norm = a => { const l = hypot(...a) || 1; return [a[0] / l, a[1] / l, a[2]
 
 export async function build(K, o = {}) {
   const { D } = K, C = o.moon || [0, 9, 1.7], R = 3, el = (o.elev ?? 50) * PI / 180, chin = (o.chin ?? 36) * PI / 180, [F0, F1] = o.frames || [301, 420];
-  const root = K.empty('blanket'), F = [0, -cos(el), sin(el)], H = [0, sin(el), cos(el)], TH = 106 * PI / 180, NS = 220, NT = 96, NU = 10, NV = 3.5;
+  const root = K.empty('blanket'), F = [0, -cos(el), sin(el)], H = [0, sin(el), cos(el)], TH = 106 * PI / 180, Q = 18, NU = 10, NV = 3.5, NS = NU * Q, NT = NV * Q; // Q grid steps per quilt cell: seams run exactly along triangle edges
   // ---- the surface: s -1..1 across, t 0 (hem at the chin) .. 1 (melts into the pond), p = pull
   const oval = (th, rx, ry, cy) => { const a = th * 0.93, q = 2 / 2.5, x = sin(a), y = cos(a); return [C[0] + rx * Math.sign(x) * abs(x) ** q, C[1] + cy - ry * Math.sign(y) * abs(y) ** q, -0.09]; };
-  const puff = (s, t) => { const U = (s + 1) / 2 * NU, V = t * NV, a = fract(U + V), b = fract(U - V + 8); return (16 * a * (1 - a) * b * (1 - b)) ** 0.42; };
+  const puff = (s, t) => { const U = (s + 1) / 2 * NU, V = t * NV, a = fract(U + V), b = fract(U - V + 8); return (16 * a * (1 - a) * b * (1 - b)) ** 0.5; };
   function skin(s, t, p) {
     const th = s * TH, over = max(0, p - 1), lat = chin - over * 1.25 * cos(th / 2) ** 2, r = R + 0.13;
     const hem = [0, 1, 2].map(i => C[i] + r * (cos(lat) * ((i === 0 ? sin(th) : 0) + cos(th) * F[i]) - sin(lat) * H[i]));
@@ -30,24 +30,28 @@ export async function build(K, o = {}) {
     return P;
   }
   const W = NT + 1, id = (i, j) => i * W + j;
+  // flat arrays all the way: this runs for every pull stage
+  const nrm = G => { const out = new Float32Array(G.length); for (let i = 0; i <= NS; i++) for (let j = 0; j <= NT; j++) { const a = id(min(NS, i + 1), j) * 3, b = id(max(0, i - 1), j) * 3, c = id(i, min(NT, j + 1)) * 3, d = id(i, max(0, j - 1)) * 3;
+    const ux = G[a] - G[b], uy = G[a + 1] - G[b + 1], uz = G[a + 2] - G[b + 2], vx = G[c] - G[d], vy = G[c + 1] - G[d + 1], vz = G[c + 2] - G[d + 2], x = vy * uz - vz * uy, y = vz * ux - vx * uz, z = vx * uy - vy * ux, l = sqrt(x * x + y * y + z * z) || 1, q = id(i, j) * 3; out[q] = x / l; out[q + 1] = y / l; out[q + 2] = z / l; } return out; };
+  const PUFF = new Float32Array((NS + 1) * W); for (let i = 0; i <= NS; i++) for (let j = 0; j <= NT; j++) PUFF[id(i, j)] = 0.2 * puff(i / NS * 2 - 1, j / NT) * sm((0.93 - j / NT) * 2.8);
   function stage(p) { // grid positions and normals, quilted
-    const B = [], N = []; for (let i = 0; i <= NS; i++) for (let j = 0; j <= NT; j++) B.push(skin(i / NS * 2 - 1, j / NT, p));
-    const nrm = G => { const out = []; for (let i = 0; i <= NS; i++) for (let j = 0; j <= NT; j++) { const a = sub(G[id(min(NS, i + 1), j)], G[id(max(0, i - 1), j)]), b = sub(G[id(i, min(NT, j + 1))], G[id(i, max(0, j - 1))]); out.push(norm(cross(b, a))); } return out; };
-    const n0 = nrm(B), k = sm(p * 2.2); for (let i = 0; i <= NS; i++) for (let j = 0; j <= NT; j++) { const t = j / NT; B[id(i, j)] = add(B[id(i, j)], n0[id(i, j)], 0.2 * k * puff(i / NS * 2 - 1, t) * sm((0.93 - t) * 2.8)); }
+    const B = new Float32Array((NS + 1) * W * 3); for (let i = 0; i <= NS; i++) for (let j = 0; j <= NT; j++) { const P = skin(i / NS * 2 - 1, j / NT, p), q = id(i, j) * 3; B[q] = P[0]; B[q + 1] = P[1]; B[q + 2] = P[2]; }
+    const n0 = nrm(B), k = sm(p * 2.2); for (let q = 0; q < B.length; q++) B[q] += n0[q] * k * PUFF[floor(q / 3)];
     return { B, N: nrm(B), n0 };
   }
   const PS = [0, 0.12, 0.25, 0.38, 0.5, 0.62, 0.75, 0.88, 1, 1.15], LASTI = 8, ST = PS.map(stage);
   const wave = (s, t, ph) => 0.035 * sin(PI * clamp(t * 1.1)) * cos(17 * t - 2.2 * abs(s) * 3 - ph), belly = (s, t) => 0.17 * exp(-(((t - 0.27) / 0.22) ** 2) - (s / 0.42) ** 2);
-  const at = (G, s, t) => { const x = clamp((s + 1) / 2) * NS, y = clamp(t) * NT, i = min(NS - 1, floor(x)), j = min(NT - 1, floor(y)), u = x - i, v = y - j; const a = G[id(i, j)], b = G[id(i + 1, j)], c = G[id(i, j + 1)], d = G[id(i + 1, j + 1)]; return [0, 1, 2].map(k => (a[k] * (1 - u) + b[k] * u) * (1 - v) + (c[k] * (1 - u) + d[k] * u) * v); };
+  const at = (G, s, t) => { const x = clamp((s + 1) / 2) * NS, y = clamp(t) * NT, i = min(NS - 1, floor(x)), j = min(NT - 1, floor(y)), u = x - i, v = y - j, a = id(i, j) * 3, b = a + W * 3, wa = (1 - u) * (1 - v), wb = u * (1 - v), wc = (1 - u) * v, wd = u * v;
+    return [G[a] * wa + G[b] * wb + G[a + 3] * wc + G[b + 3] * wd, G[a + 1] * wa + G[b + 1] * wb + G[a + 4] * wc + G[b + 4] * wd, G[a + 2] * wa + G[b + 2] * wb + G[a + 5] * wc + G[b + 5] * wd]; };
   // frame on the sheet: position, X along s, Y up towards the hem, Z out. smooth normals (n0) so riders do not jitter over the quilting
   const frameAt = (S, s, t) => { const P = at(S.B, s, t), Z = norm(at(S.n0, s, t)), a = sub(at(S.B, s + 0.02, t), at(S.B, s - 0.02, t)); const Y = norm(cross(Z, a)), X = cross(Y, Z); return { P, X, Y, Z }; };
   // ---- morphing meshes: every point is glued to the sheet at (s,t) with a local offset; one shape key per pull stage plus travelling ripples and breath
   const morphs = [];
   function morph(name, pts, faces, mat, inkW) {
-    const lay = (S, extra) => { const out = new Float32Array(pts.length * 3); let q = 0, last = null, fr = null;
-      for (const g of pts) { let P; if (g.grid !== undefined) P = extra ? add(S.B[g.grid], S.N[g.grid], extra(g.s, g.t)) : S.B[g.grid];
-        else { if (last !== g.a) { last = g.a; fr = frameAt(S, g.a[0], g.a[1]); if (extra) fr.P = add(fr.P, fr.Z, extra(g.a[0], g.a[1])); } P = add(add(add(fr.P, fr.X, g.l[0]), fr.Y, g.l[1]), fr.Z, g.l[2]); }
-        out[q++] = P[0]; out[q++] = P[1]; out[q++] = P[2]; } return out; };
+    const frames = new Map(), frameOf = (S, a) => { if (S !== ST[LASTI]) return frameAt(S, a[0], a[1]); let f = frames.get(a); if (!f) frames.set(a, f = frameAt(S, a[0], a[1])); return f; };
+    const lay = (S, extra) => { const out = new Float32Array(pts.length * 3); let q = 0, last = null, fr = null, h = 0;
+      for (const g of pts) { if (g.grid !== undefined) { const k = g.grid * 3, e = extra ? extra(g.s, g.t) : 0; out[q++] = S.B[k] + S.N[k] * e; out[q++] = S.B[k + 1] + S.N[k + 1] * e; out[q++] = S.B[k + 2] + S.N[k + 2] * e; continue; }
+        if (last !== g.a) { last = g.a; fr = frameOf(S, last); h = extra ? extra(last[0], last[1]) : 0; } const [x, y, z] = g.l, { P, X, Y, Z } = fr; for (let k = 0; k < 3; k++) out[q++] = P[k] + X[k] * x + Y[k] * y + Z[k] * (z + h); } return out; };
     const fin = lay(ST[LASTI]), v = []; for (let i = 0; i < fin.length; i += 3) v.push([fin[i], fin[i + 1], fin[i + 2]]);
     const ob = K.mesh('blanket_' + name, v, faces, mat, root); ob.shape_key_add({ name: 'Basis' });
     const put = (n, co) => { const kb = ob.shape_key_add({ name: n, from_mix: false }); kb.data.foreach_set('co', co); kb.slider_min = -2; kb.slider_max = 2; };
@@ -85,12 +89,12 @@ export async function build(K, o = {}) {
     const e = n('ShaderNodeEmission'), out = n('ShaderNodeOutputMaterial'); L(c, e.inputs.get('Color')); L(e.outputs.get('Emission'), out.inputs.get('Surface')); return m; };
   // ---- sheet
   const pts = [], faces = []; for (let i = 0; i <= NS; i++) for (let j = 0; j <= NT; j++) pts.push({ grid: id(i, j), s: i / NS * 2 - 1, t: j / NT });
-  for (let i = 0; i < NS; i++) for (let j = 0; j < NT; j++) faces.push([id(i, j), id(i, j + 1), id(i + 1, j + 1), id(i + 1, j)]);
-  const sheet = morph('sheet', pts, faces, water(), 0.03); const uvl = sheet.data.uv_layers.new({ name: 'UVMap' }), uvs = new Float32Array(faces.length * 8); let q = 0; for (const f of faces) for (const v of f) { uvs[q++] = floor(v / W) / NS; uvs[q++] = (v % W) / NT; } uvl.data.foreach_set('uv', uvs);
+  for (let i = 0; i < NS; i++) for (let j = 0; j < NT; j++) { const a = id(i, j), b = id(i, j + 1), c = id(i + 1, j + 1), d = id(i + 1, j); if ((i + j) % 2) faces.push([a, b, d], [b, c, d]); else faces.push([a, b, c], [a, c, d]); }
+  const sheet = morph('sheet', pts, faces, water(), 0.03); const uvl = sheet.data.uv_layers.new({ name: 'UVMap' }), uvs = new Float32Array(faces.length * 6); let q = 0; for (const f of faces) for (const v of f) { uvs[q++] = floor(v / W) / NS; uvs[q++] = (v % W) / NT; } uvl.data.foreach_set('uv', uvs);
   // ---- turned-down top sheet: the wave crest as a fat white scalloped hem
-  { const v = [], f = [], NX = 330, SC = 21; const LEN = 3.6;
+  { const v = [], f = [], NX = 231, SC = 21; const LEN = 3.6;
     const prof = w => [[0.14, 0.0], [0.0, -0.03], [-0.13, 0.0], [-0.2, 0.1], [-0.19, 0.23], [-0.08, 0.33], [0.1, 0.36], [w * 0.4, 0.36], [w * 0.65, 0.38], [w * 0.85, 0.36], [w * 0.97, 0.29], [w, 0.2], [w * 0.95, 0.12], [w * 0.8, 0.1]];
-    for (let i = 0; i <= NX; i++) { const s = (i / NX * 2 - 1) * 0.995, sc = abs(sin(SC * PI * i / NX)) ** 0.55, w = 0.44 + 0.17 * sc; prof(w).forEach(([d, n], k) => { const down = max(0, d); v.push({ a: [s, down / LEN], l: [0, d < 0 ? -d : 0, n * (k > 6 ? 0.62 + 0.38 * sc : 0.9)] }); }); }
+    for (let i = 0; i <= NX; i++) { const s = (i / NX * 2 - 1) * 0.995, sc = abs(sin(SC * PI * i / NX)) ** 0.55, w = 0.44 + 0.17 * sc; const top = [s, 0]; prof(w).forEach(([d, n], k) => { v.push({ a: d > 0 ? [s, d / LEN] : top, l: [0, d < 0 ? -d : 0, n * (k > 6 ? 0.62 + 0.38 * sc : 0.9)] }); }); }
     const K1 = 14; for (let i = 0; i < NX; i++) for (let k = 0; k < K1 - 1; k++) f.push([i * K1 + k, i * K1 + k + 1, (i + 1) * K1 + k + 1, (i + 1) * K1 + k]);
     morph('hem', v, f, K.toon(['#FFFFFF', '#B9B6F2'], { name: 'blanket_foam', rim: 0.25, rimColor: '#FFC7A8', at: 0.22 }), 0.028); }
   // ---- lily pads as quilt buttons, two lotus flowers

@@ -19,10 +19,10 @@ export async function build(K) {
   if (moon.squash) for (const f of range(A, B, 3)) moon.squash(f, 1 + 0.055 * Math.cos((f - 1033) / 24 * Math.PI * 4 * 1.15));
   if (moon.face) for (const [f, o] of [[A, { lidL: 0.15, lidR: 0.15, mouth: 0, smile: 0.6, puff: 0.6, brow: 0, blush: 0.8, lookX: 0, lookY: 0 }], [1045, { lidL: 0.1, lidR: 0.1, mouth: 0, smile: 0.5, puff: 0.7, blush: 0.8 }], [1050, { lidL: 0, lidR: 0, mouth: 0.55, smile: 0.2, puff: 0, brow: 1, blush: 0.9, lookX: 0.9, lookY: 0.2 }], [1060, { lidL: 0, lidR: 0, mouth: 0.45, smile: 0.5, puff: 0, brow: 0.8, blush: 1, lookX: 0.8, lookY: 0.3 }], [1068, { lidL: 0.7, lidR: 0.7, mouth: 0.3, smile: 1, puff: 0.2, blush: 1 }], [1074, { lidL: 0, lidR: 0, mouth: 0.35, smile: 1, puff: 0.1, brow: 0.5, blush: 1, lookX: -0.4, lookY: 0.4 }], [B, { lidL: 0.05, lidR: 0.05, mouth: 0.3, smile: 1, puff: 0.1, blush: 1 }]]) moon.face(f, o);
   // warm-white fill from below so its face stays the brightest thing in the frame
-  const fill = K.lamp('s15_fill', [0, 0, 0], { energy: 3800, color: '#FFF4DC', size: 2 }, world); fill.data.use_shadow = false; K.key(fill, 'location', F.map(f => { const p = P(f); return [f, [p[0] - 3, p[1] - 4, p[2] - 8.5]]; }));
+  const fill = K.lamp('s15_fill', [0, 0, 0], { energy: 2500, color: '#FFF4DC', size: 2 }, world); fill.data.use_shadow = false; K.key(fill, 'location', F.map(f => { const p = P(f); return [f, [p[0] - 3, p[1] - 4, p[2] - 8.5]]; }));
   // the rope: runs from the moon down past the lens and out of frame, a quiet plant for the next shot
   const rp = [], RN = 60; for (let i = 0; i <= RN; i++) { const u = i / RN, k = ease(u * 5); rp.push([lerp(0.35, 1.25, k) + 0.16 * Math.sin(u * 26) * k, lerp(2.75, 0.95, ease(u * 2.2)) + 0.12 * Math.sin(u * 21 + 1) * k, -0.5 - 24 * u ** 1.15]); }
-  const rm = K.toon(['#FFD79A', '#D98F55'], { name: 's15_ropem', nightTint: 0.1, at: 0.12, rim: 0.5, rimColor: '#FFF0C8' }), rope = K.tube('s15_rope', rp, 0.075, rm, world), knot = K.sphere('s15_knot', 0.2, rm, world, 20, 12, [1.2, 1, 0.9]);
+  const rm = K.toon(['#FFD79A', '#D98F55'], { name: 's15_ropem', nightTint: 0.12, at: 0.0, rim: 0.3, rimColor: '#FFF0C8' }), rope = K.tube('s15_rope', rp, 0.058, rm, world), knot = K.sphere('s15_knot', 0.2, rm, world, 20, 12, [1.2, 1, 0.9]);
   K.key(rope, 'location', F.map(f => { const p = P(f); return [f, [p[0] * 0.8, p[1] * 0.8, p[2]]]; })); K.key(knot, 'location', F.map(f => { const p = P(f); return [f, [p[0] * 0.8 + 0.35, p[1] * 0.8 + 2.75, p[2] - 0.6]]; })); K.key(rope, 'rotation_euler', F.map(f => [f, [0, 0.014 * Math.sin(f * 0.16), 0]]));
   // clouds: a ring of chunky cel puffs lit by the moon as it passes, sliding open and streaming down past us
   const cm = flat(K, 's15_cloud', nt => { const g = nt.nodes.new('ShaderNodeNewGeometry'), cx = nt.nodes.new('ShaderNodeCombineXYZ'); cx.inputs[0].default_value = X0; cx.inputs[1].default_value = Y0; nt.links.new(K.globalNode(nt, 'moonZ'), cx.inputs[2]);
@@ -35,7 +35,7 @@ export async function build(K) {
   // blue bloom behind the moon keeps the zenith luminous, plus slow rays
   const bloom = disc(K, 's15_bloom', '#4F7CFF', 0.32, world, 1.3); bloom.scale = [40, 40, 1]; K.key(bloom, 'location', F.map(f => { const p = P(f); return [f, [p[0], p[1], p[2] + 9]]; }));
   await K.asset('nightfx', { fx: ['moonbeams'], moon: moon.root, radius: 17, power: 0.45 });
-  stars(K, rig, camZ, F); flies(K, world, camZ);
+  stars(K, rig, camZ, F); flies(K, world, camZ, P);
 }
 // Sparkles on a dome that travels with the camera; each vertex knows its star's switch-on time, hue and distance from the star's centre.
 function stars(K, parent, camZ, F) { const vs = [], fs = [], on = [], hue = [], rad = [], ph = []; const T0 = 42.95, R = 600;
@@ -50,6 +50,8 @@ function stars(K, parent, camZ, F) { const vs = [], fs = [], on = [], hue = [], 
   const ob = noShadow(K.mesh('s15_stars', vs, fs, m, parent, false)); for (const [n, v] of [['on', on], ['hue', hue], ['rad', rad], ['ph', ph]]) { const a = ob.data.attributes.new({ name: n, type: 'FLOAT', domain: 'POINT' }); a.data.foreach_set('value', new Float32Array(v)); }
   K.key(ob, 'location', F.map(f => [f, [0, -0.9, camZ(f)]]), 'LINEAR'); }
 // Fireflies overtake the lens from the frame edges and shrink towards the moon.
-function flies(K, parent, camZ) { const core = K.glowMat('#FFF9B0', 1.3, 's15_fly'); const N = 44; for (let i = 0; i < N; i++) { const a = 6.283 * h(i, 21), r = 0.55 + 2.7 * h(i, 22), t0 = A - 40 + 118 * (i + h(i, 23)) / N, v = 0.11 + 0.10 * h(i, 24), s = 0.028 + 0.026 * h(i, 25); const g = K.empty('s15_fly' + i, parent);
-    const c = noShadow(K.sphere('s15_flyc' + i, s, core, g, 12, 8)), d = disc(K, 's15_flyd' + i, '#D9FF3D', 0.95, g, 1.9, null, 'mix'); d.scale = [s * 7, s * 7, 1]; d.location = [0, 0, -s]; const rows = range(A, B, 4).map(f => { const u = f - t0; return [f, [r * Math.cos(a) + 0.16 * Math.sin(u * 0.13 + i), -0.9 + 1.5 * r * Math.sin(a) + 0.16 * Math.sin(u * 0.17 + i * 2), camZ(f) + v * u]]; });
-    K.key(g, 'location', rows); K.key(g, 'scale', range(A, B, 6).map(f => { const k = 0.75 + 0.35 * Math.sin(f * 0.21 + i * 1.7); return [f, [k, k, k]]; })); } }
+function flies(K, parent, camZ, P) { const core = K.glowMat('#FFF9B0', 1.3, 's15_fly'); const N = 44; for (let i = 0; i < N; i++) { const a = 6.283 * h(i, 21), r = 0.55 + 2.7 * h(i, 22), t0 = A - 40 + 118 * (i + h(i, 23)) / N, v = 0.11 + 0.10 * h(i, 24), s = (0.028 + 0.026 * h(i, 25)) * (i % 6 ? 1 : 1.7); const g = K.empty('s15_fly' + i, parent);
+    const c = noShadow(K.sphere('s15_flyc' + i, s, core, g, 12, 8)), d = disc(K, 's15_flyd' + i, '#D9FF3D', 0.95, g, 1.9, null, 'mix'); d.scale = [s * 7, s * 7, 1]; d.location = [0, 0, -s]; const at = f => { const u = f - t0; return [r * Math.cos(a) + 0.16 * Math.sin(u * 0.13 + i), -0.9 + 1.5 * r * Math.sin(a) + 0.16 * Math.sin(u * 0.17 + i * 2), camZ(f) + v * u]; };
+    // breathe, and go out before drifting across the moon's face
+    const vis = f => { const q = at(f), p = P(f), dz = q[2] - camZ(f), dm = p[2] - camZ(f); if (dz < 0.2) return 1; const X = q[0] / dz - p[0] / dm, Y = (q[1] + 0.9) / dz - (p[1] + 0.9) / dm; return Math.max(0.001, ease((Math.hypot(X, Y) - 3.3 / dm) / 0.05)); };
+    K.key(g, 'location', range(A, B, 4).map(f => [f, at(f)])); K.key(g, 'scale', range(A, B, 3).map(f => { const k = (0.75 + 0.35 * Math.sin(f * 0.21 + i * 1.7)) * vis(f); return [f, [k, k, k]]; })); } }
