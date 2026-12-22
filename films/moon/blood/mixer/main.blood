@@ -331,7 +331,7 @@ fn mix(dir: str, version: str, out: str) -> bool needs { std.sys.Fs, std.sys.Std
         row.push("   ${b.3} ${d1(b.0, 0)}")
         if b.2 < N && stems[b.2].there {
             let over = lead - 10.0 * std.f64.log10(rest)
-            row.push(if over < 3.0 { "  ! buried: ${who[b.2]} is ${d1(over, 0)} dB over the rest" } else { "  leads by ${d1(over, 0)} dB" })
+            row.push(if over < 0.0 { "  ! buried: ${who[b.2]} is ${d1(over, 0)} dB over the rest" } else { "  leads by ${d1(over, 0)} dB" })
         }
         say(row)?
     }

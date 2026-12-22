@@ -10,9 +10,10 @@ export async function build(K) {
   // metres along the road from u: + is downhill, towards us
   const along = (u, d) => { let p = road(u), left = Math.abs(d); const s = d > 0 ? -0.0004 : 0.0004; while (left > 0) { u += s; const q = road(u); left -= Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]); p = q; } return u; };
 
-  // ---- her: slow heavy steps, one every 9 frames, that end exactly on the honk
-  const girl = await K.asset('girl', {}), STEP = 9, stride = girl.STRIDE ?? 0.34, STOP = F + STEP * Math.round((MEEP - F) / STEP), U1 = along(0.815, 1.47), rows = [], rot = [];
-  for (let f = A; f <= Z; f++) { const p = road(along(U1, -Math.max(0, STOP - f) * stride / STEP)), k = (f - F) / STEP * Math.PI, sway = clamp((STOP + 5 - f) / 5, 0, 1); rows.push([f, [p[0], p[1], p[2] + 0.05]]); rot.push([f, [0.05 * Math.sin(k) * sway, 0.13 * sway, p[3] + Math.PI + 0.05 * Math.sin(k) * sway]]); }
+  // ---- her: slow heavy steps. A foot lands on 1167, 1176, .. 1212 (the foley steps); then only the back foot drags in beside the planted one,
+  // and she is still by 1219, one frame before the honk. Nothing lands after 1212.
+  const girl = await K.asset('girl', {}), STEP = 9, STEPS = [1158, 1167, 1176, 1185, 1194, 1203, 1212], LANDED = 1212, STOP = 1219, stride = girl.STRIDE ?? 0.34, left = f => f <= LANDED ? stride * (0.5 + (LANDED - f) / STEP) : stride * 0.5 * Math.max(0, STOP - f) / (STOP - LANDED), U1 = along(0.815, 1.47), rows = [], rot = [];
+  for (let f = A; f <= Z; f++) { const p = road(along(U1, -left(f))), k = (f - LANDED) / STEP * Math.PI, sway = clamp((STOP - f) / (STOP - LANDED), 0, 1); rows.push([f, [p[0], p[1], p[2] + 0.05]]); rot.push([f, [0.05 * Math.sin(k) * sway, 0.13 * sway, p[3] + Math.PI + 0.05 * Math.sin(k) * sway]]); }
   K.key(girl.root, 'location', rows, 'LINEAR'); K.key(girl.root, 'rotation_euler', rot, 'LINEAR');
 
   // ---- camera: the frame the director chose, with a very slow push
@@ -39,12 +40,13 @@ export async function build(K) {
 
   // ---- her reaction: stops dead, head up to it, a beat, then the shoulders go
   if (girl.pose) {
-    const flat = { mouth: 'flat', eyes: 'dot', brow: -0.7 }, n = Math.round((STOP - F) / STEP);
-    for (let i = -1; i <= n; i++) girl.pose(F + i * STEP, i % 2 ? 'walkA' : 'walkB', 1);
-    girl.pose(STOP + 4, n % 2 ? 'walkA' : 'walkB', 1); girl.pose(STOP + 9, 'stand', 1); girl.pose(MEEP + 13, 'stand', 1); girl.pose(MEEP + 19, 'stand', 0); girl.pose(MEEP + 29, 'stand', 0.14); girl.pose(Z, 'stand', 0);
+    const flat = { mouth: 'flat', eyes: 'dot', brow: -0.7 };
+    STEPS.forEach((f, i) => girl.pose(f, i % 2 ? 'walkA' : 'walkB', 1));
+    // all 'stand' poses share the same feet, so from here on only the body acts; the shoulders drop on the jacket sound, 1237-1242
+    for (const [f, a] of [[STOP, 0.25], [MEEP, 0.25], [MEEP + 4, 1], [1236, 1], [1242, 0], [1252, 0.12], [Z, 0]]) girl.pose(f, 'stand', a);
     if (girl.look) { const p = rows[MEEP - A][1], h = rot[MEEP - A][1][2] , s = rig.at[MEEP + 8].scooter; let yaw = Math.atan2(s[1] - p[1], s[0] - p[0]) - h; while (yaw > Math.PI) yaw -= 2 * Math.PI; while (yaw < -Math.PI) yaw += 2 * Math.PI; yaw = clamp(yaw, -0.6, 0.6);
-      for (const [f, y, q] of [[A, 0, -0.3], [STOP, 0, -0.3], [MEEP + 3, 0, -0.1], [MEEP + 9, yaw, 0.85], [MEEP + 13, yaw, 0.8], [MEEP + 19, yaw, 0.6], [MEEP + 29, yaw * 0.9, 0.66], [Z, yaw, 0.6]]) girl.look(f, y, q); }
-    if (girl.face) for (const [f, e] of [[A, flat], [MEEP, flat], [MEEP + 3, { mouth: 'o', eyes: 'dot', brow: 1 }], [MEEP + 14, { mouth: 'o', eyes: 'dot', brow: 1 }], [MEEP + 19, flat], [MEEP + 25, flat], [MEEP + 27, { ...flat, eyes: 'shut' }], [MEEP + 31, flat], [Z, flat]]) girl.face(f, e);
+      for (const [f, y, q] of [[A, 0, -0.3], [MEEP, 0, -0.3], [MEEP + 3, 0, -0.1], [MEEP + 9, yaw, 0.85], [1236, yaw, 0.8], [1242, yaw, 0.6], [1252, yaw * 0.9, 0.66], [Z, yaw, 0.6]]) girl.look(f, y, q); }
+    if (girl.face) for (const [f, e] of [[A, flat], [MEEP, flat], [MEEP + 3, { mouth: 'o', eyes: 'dot', brow: 1 }], [1236, { mouth: 'o', eyes: 'dot', brow: 1 }], [1241, flat], [1247, flat], [1249, { ...flat, eyes: 'shut' }], [1253, flat], [Z, flat]]) girl.face(f, e);
   }
 
   // ---- fireflies: Blood's file ends at 1206, so each one drifts on from its last place and speed

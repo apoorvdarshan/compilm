@@ -44,7 +44,7 @@ const SHOTS: [Shot; 17] = [
 struct Move { from: f64, to: f64, fall: f64, back: f64, db: [f64; 5] }
 
 /// Holes and lifts on the beats: comedy needs the quiet just before and just after.
-const MOVES: [Move; 14] = [
+const MOVES: [Move; 17] = [
     Move { from: 5.85,  to: 6.25,  fall: 0.12, back: 0.15, db: [-9.0, 0.0, 0.0, 2.0, 0.0] },     // she is gone: empty road
     Move { from: 9.55,  to: 10.0,  fall: 0.15, back: 0.25, db: [-6.0, -6.0, 0.0, 2.0, 0.0] },    // croak
     Move { from: 12.88, to: 13.12, fall: 0.06, back: 0.15, db: [-14.0, 0.0, 0.0, 2.0, 0.0] },    // honked, and nothing happens
@@ -56,9 +56,12 @@ const MOVES: [Move; 14] = [
     Move { from: 37.32, to: 37.40, fall: 0.06, back: 0.04, db: [0.0, -32.0, 0.0, 0.0, -32.0] },  // nobody makes a sound...
     Move { from: 37.32, to: 37.62, fall: 0.06, back: 0.50, db: [-32.0, 0.0, -12.0, -24.0, 0.0] }, // ...and the silence wakes the moon
     Move { from: 38.3,  to: 39.3,  fall: 0.25, back: 0.35, db: [-6.0, 0.0, -3.0, -4.0, -3.0] },  // the yawn
-    Move { from: 47.6,  to: 47.85, fall: 0.10, back: 0.10, db: [0.0, -4.0, 2.0, -3.0, 3.0] },    // the scooter creaks up there
+    Move { from: 47.6,  to: 47.85, fall: 0.10, back: 0.10, db: [0.0, -4.0, 0.0, -3.0, 3.0] },    // the hinge squeaks: something is still up there
+    Move { from: 47.62, to: 48.55, fall: 0.06, back: 0.20, db: [-6.0, 0.0, 22.0, -2.0, 0.0] },   // its wheel still ticks round (a very quiet stem here)
     Move { from: 48.8,  to: 52.5,  fall: 0.15, back: 0.10, db: [1.5, 0.0, 0.0, 0.0, 0.0] },      // title chord
-    Move { from: 50.75, to: 51.30, fall: 0.15, back: 0.40, db: [-9.0, -7.0, 8.0, -6.0, -7.0] },  // the scooter honks in the sky: last joke
+    Move { from: 50.75, to: 51.20, fall: 0.15, back: 0.25, db: [-9.0, -7.0, 0.0, -6.0, -7.0] },  // last joke: the scooter honks in the sky,
+    Move { from: 50.75, to: 51.60, fall: 0.15, back: 0.20, db: [0.0, 0.0, 10.0, 0.0, 0.0] },     // twice more as an echo,
+    Move { from: 51.45, to: 52.5,  fall: 0.20, back: 0.10, db: [2.0, 5.0, 0.0, 0.0, 2.0] },      // and the moon wonders if that was for it
 ]
 
 /// Side-chain: how many dB the row's stem gives way when the column's stem is loud.
@@ -99,7 +102,7 @@ fn beats() -> Vec<(f64, f64, u64, str)> {
     [
         (22.2, 22.4, 4, "rope snap"), (23.0, 23.2, 4, "plop"), (24.8, 25.0, 4, "bounce 1"), (25.7, 25.9, 4, "bounce 2"),
         (26.6, 26.8, 4, "bounce 3"), (27.4, 27.6, 4, "bounce 4"), (35.2, 36.2, N, "near-stall"),
-        (37.33, 37.4, N, "the gap"), (47.46, 47.86, 4, "hinge squeak"), (47.9, 48.5, N, "wheel ticking"), (50.82, 51.02, 2, "last meep"),
+        (37.33, 37.4, N, "the gap"), (47.64, 47.84, 4, "hinge squeak"), (47.65, 48.55, N, "wheel ticking"), (50.82, 51.02, 2, "last meep"), (51.6, 51.95, N, "who, me?"),
     ]
 }
 
@@ -143,7 +146,7 @@ test "shot gains settle inside each shot and stay in order" {
     for s in 0..N { assert planned(s, 37.36) < planned(s, 37.0) - 10.0 }
     assert planned(1, 37.45) > 0.0
     // the last honk is lifted while everything else steps back
-    assert planned(2, 51.0) > planned(2, 50.0) + 6.0
+    assert planned(2, 51.0) > planned(2, 50.0) + 9.0
     for s in 0..N { assert s == 2 || planned(s, 51.0) < planned(s, 50.0) - 5.0 }
     for i in 1..17 { assert SHOTS[i].from > SHOTS[i - 1].from }
 }

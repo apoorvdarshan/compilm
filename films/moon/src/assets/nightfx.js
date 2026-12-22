@@ -13,7 +13,7 @@ const lerp = (a, b, u) => a + (b - a) * u, clamp = (v, a, b) => Math.min(b, Math
 const norm = v => { const l = Math.hypot(...v) || 1; return v.map(x => x / l); };
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 
-function clock(K) { const s = K.scene(); s['nfx_t'] = 0.5; K.key(s, '["nfx_t"]', [[-50, -50], [1300, 1300]], 'LINEAR'); }
+function clock(K) { const s = K.scene(); s['nfx_t'] = 0.5; K.key(s, '["nfx_t"]', [[-50, -50], [2000, 2000]], 'LINEAR'); }
 // tiny node language: m('ADD', a, b) with sockets or numbers
 function lang(nt) {
   const put = (s, v) => { if (v && v.node) nt.links.new(v, s); else s.default_value = v; };
@@ -26,9 +26,9 @@ function lang(nt) {
 // additive light: transparent + emission
 function lightMat(K, name, fn) {
   const had = K.D.materials.get(name); if (had) return had; const mat = K.D.materials.new(name); mat.use_nodes = true; mat.surface_render_method = 'BLENDED'; mat.use_transparency_overlap = true; mat.use_backface_culling = false;
-  const nt = mat.node_tree; nt.nodes.clear(); const g = lang(nt); const [color, strength] = fn(nt, g);
+  const nt = mat.node_tree; nt.nodes.clear(); const g = lang(nt); const [color, strength, cover] = fn(nt, g);                       // cover 0..1 hides what is behind, so colour survives on pale ground
   const e = nt.nodes.new('ShaderNodeEmission'); g.put(e.inputs.get('Color'), color); g.put(e.inputs.get('Strength'), strength);
-  const t = nt.nodes.new('ShaderNodeBsdfTransparent'), a = nt.nodes.new('ShaderNodeAddShader'), o = nt.nodes.new('ShaderNodeOutputMaterial');
+  const t = nt.nodes.new('ShaderNodeBsdfTransparent'), a = nt.nodes.new('ShaderNodeAddShader'), o = nt.nodes.new('ShaderNodeOutputMaterial'); if (cover) g.put(t.inputs.get('Color'), K.mixRGB(nt, 'MIX', cover, [1, 1, 1, 1], [0, 0, 0, 1]));
   nt.links.new(t.outputs.get('BSDF'), a.inputs[0]); nt.links.new(e.outputs.get('Emission'), a.inputs[1]); nt.links.new(a.outputs.get('Shader'), o.inputs.get('Surface')); return mat;
 }
 const noShadow = ob => { ob.visible_shadow = false; return ob; };
@@ -72,18 +72,21 @@ const MATS = {
   // Soft ball that looks the same from everywhere (brightness from the facing angle). Object colour = tint, its alpha = brightness.
   nfx_orb: (K, nt, { m, sat }) => {
     const g = nt.nodes.new('ShaderNodeNewGeometry'), d = nt.nodes.new('ShaderNodeVectorMath'), o = objColor(nt); d.operation = 'DOT_PRODUCT'; nt.links.new(g.outputs.get('Normal'), d.inputs[0]); nt.links.new(g.outputs.get('Incoming'), d.inputs[1]);
-    const f = m('ABSOLUTE', d.outputs.get('Value')), hot = sat(f, 0.92, 0.98), lum = m('ADD', m('MULTIPLY', m('POWER', f, 4), 0.55), m('MULTIPLY', hot, 1.1));
-    return [K.mixRGB(nt, 'MIX', m('MULTIPLY', hot, 0.7), o.rgb, K.hex('#FFFFE8')), m('MULTIPLY', lum, o.a)];
+    const f = m('ABSOLUTE', d.outputs.get('Value')), hot = sat(f, 0.92, 0.98), lum = m('ADD', m('MULTIPLY', m('POWER', f, 4), 0.55), m('MULTIPLY', hot, 0.5));
+    const glow = m('MINIMUM', o.a, 1), cover = m('MULTIPLY', glow, m('MAXIMUM', hot, m('MULTIPLY', m('POWER', f, 4), 0.5)));
+    return [K.mixRGB(nt, 'MIX', m('MULTIPLY', hot, 0.5), o.rgb, K.hex('#FFFFC8')), m('MULTIPLY', lum, o.a), cover];
   },
 };
 function material(K, name) { const m = lightMat(K, name, (nt, g) => MATS[name](K, nt, g)); if (name === 'nfx_orb') m.use_backface_culling = true; return m; }
 
 // ---- the bake
 function hash(t) { let h = 2166136261; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619); return (h >>> 0).toString(36); }
-function blendPath(K) { const d = K.blood('fireflies'); let q = 0; if (d) for (let i = 0; i < d.f32.length; i += 997) q += d.f32[i]; return `data/nightfx_${hash([lang, lightMat, objColor, material, flock, ...Object.values(MATS)].map(String).join() + (d ? d.f32.length + '_' + q.toFixed(3) : 'none'))}.blend`; }
+// The key covers this source, the firefly header and data. Stars are not baked: stars.bin is read on every build.
+function blendPath(K) { const d = K.blood('fireflies'); let q = 7; if (d) { const w = new Int32Array(d.f32.buffer, d.f32.byteOffset, d.f32.length); for (let i = 0; i < w.length; i += 7) q = Math.imul(q ^ w[i], 16777619); }
+  return `data/nightfx_${hash([lang, lightMat, objColor, material, flock, orbMesh, curve1, ...Object.values(MATS)].map(String).join() + (d ? [d.first, d.frames, d.step, d.count, d.f32.length, q].join('_') : 'none'))}.blend`; }
 const NEEDS = { stars: ['nfx_spark'], fireflies: [], silver: ['nfx_silver', 'nfx_spark'], moonbeams: ['nfx_beams'], dust: ['nfx_orb'] };
 function append(K, list) { const materials = [...new Set(list.flatMap(f => NEEDS[f] || []))].filter(n => !K.D.materials.get(n)), collections = list.includes('fireflies') && !K.D.collections.get('nfx_flock') ? ['nfx_flock'] : []; if (!materials.length && !collections.length) return;
-  try { K.D.libraries.load(blendPath(K), { materials, collections }); } catch (e) { K.problems.push('nightfx: slow path, bake again: ' + String(e.message || e).slice(0, 140)); } }
+  try { K.D.libraries.load(blendPath(K), { ...(materials.length && { materials }), ...(collections.length && { collections }) }); } catch (e) { K.problems.push('nightfx: slow path, bake again: ' + String(e.message || e).slice(0, 140)); } }
 async function bake(K, root) {
   let t = Date.now(); const lap = () => { const d = Date.now() - t; t = Date.now(); return d + ' ms'; }, say = x => K.problems.push('(info) ' + x), path = blendPath(K);
   for (const n in MATS) { const m = material(K, n); m.use_fake_user = true; say(`${n}: ${m.node_tree.nodes.length} nodes, ${lap()}`); }
@@ -107,9 +110,9 @@ function orbMesh(K) { const had = K.D.meshes.get('nfx_orb'); if (had) return had
 function curve1(K, ob, path, index, rows) { ob.animation_data_create(); if (!ob.animation_data.action) ob.animation_data.action = K.D.actions.new(ob.name + '_act'); const fc = ob.animation_data.action.fcurve_ensure_for_datablock(ob, path, { index }); fc.keyframe_points.add(rows.length); fc.keyframe_points.foreach_set('co', new Float32Array(rows.flat())); fc.update(); }
 // All fireflies as one collection: 4 curves each (x, y, z, brightness), so it can be appended in one go. 
 function flock(K) {
-  const d = K.blood('fireflies'), n = d ? d.count || 120 : 120, me = orbMesh(K), r = rnd(77), col = K.D.collections.new('nfx_flock'), f0 = d ? d.first : 1027, f1 = 1206, st = d ? Math.floor(d.stride / n) : 4, tint = K.hex('#A6F03C'); if (!d) K.problems.pop();
+  const d = K.blood('fireflies'), n = d ? d.count || 120 : 120, me = orbMesh(K), r = rnd(77), col = K.D.collections.new('nfx_flock'), f0 = d ? d.first : 1027, f1 = d ? d.first + d.frames * d.step - 1 : end(K), st = d ? Math.floor(d.stride / n) : 4, tint = K.hex('#A6F03C'); if (!d) K.problems.pop();
   const root = K.D.objects.new('nfx_flock_root', null); col.objects.link(root);
-  for (let i = 0; i < n; i++) { const ob = K.D.objects.new('nfx_fly' + i, me); col.objects.link(ob); ob.parent = root; ob.visible_shadow = false; const h = [r(), r(), r(), r(), r(), r()], a = h[0] * 6.283, rad = 1.2 + 9 * Math.sqrt(h[1]), sz = lerp(0.07, 0.13, h[2]), P = [[], [], [], [[f0 - 6, 0]]];
+  for (let i = 0; i < n; i++) { const ob = K.D.objects.new('nfx_fly' + i, me); col.objects.link(ob); ob.parent = root; ob.visible_shadow = false; const h = [r(), r(), r(), r(), r(), r()], a = h[0] * 6.283, rad = 1.2 + 9 * Math.sqrt(h[1]), sz = lerp(0.1, 0.18, h[2]), P = [[], [], [], [[f0 - 6, 0]]];
     for (let f = f0; f <= f1; f += 2) { let v;
       if (d) { const k = clamp(Math.floor((f - d.first) / d.step), 0, d.frames - 1) * d.stride + i * st; v = [d.f32[k], d.f32[k + 1], d.f32[k + 2], d.f32[k + 3]]; }
       else { const t = (f - 1027) / 24; v = [Math.cos(a + t * 0.12) * rad + 0.6 * Math.sin(t * 1.3 + h[2] * 9), Math.sin(a + t * 0.12) * rad + 0.6 * Math.cos(t * 1.1 + h[3] * 9), 0.3 + 5 * h[4] + t * (0.25 + 0.8 * h[5]) + 0.25 * Math.sin(t * 2 + h[2] * 7), 0.55 + 0.45 * Math.sin(t * (1.8 + h[3]) + h[0] * 20)]; }
@@ -117,8 +120,9 @@ function flock(K) {
     ob.color = [tint[0], tint[1], tint[2], 0]; ob.scale = [sz, sz, sz]; for (let j = 0; j < 3; j++) curve1(K, ob, 'location', j, P[j]); curve1(K, ob, 'color', 3, P[3]); }
   return col;
 }
+const end = K => K.story.LAST + 6;                                                                        // film end plus the hold
 let RISE = null;                                                                                          // read once per build
-const moonAt = (K, f) => { if (!RISE) { RISE = K.blood('rise'); if (!RISE) { K.problems.pop(); RISE = { none: true }; } } const d = RISE; if (d.none) { const u = clamp((f - 949) / 200, 0, 1); return [0, lerp(14, 70, u), lerp(5, 95, u * u * (3 - 2 * u))]; } const i = clamp(Math.floor((f - d.first) / d.step), 0, d.frames - 1) * d.stride; return [d.f32[i], d.f32[i + 1], d.f32[i + 2]]; };
+const moonAt = (K, f) => { if (!RISE) { RISE = K.blood('rise'); if (!RISE) { K.problems.pop(); RISE = { none: true }; } } const d = RISE; if (d.none) { const u = clamp((f - 949) / (end(K) - 949), 0, 1); return [0, lerp(14, 70, u), lerp(5, 95, u * u * (3 - 2 * u))]; } const i = clamp(Math.floor((f - d.first) / d.step), 0, d.frames - 1) * d.stride; return [d.f32[i], d.f32[i + 1], d.f32[i + 2]]; };
 const cam = K => K.D.objects.get('CAM') || K.camera([0, -10, 3], [0, 0, 3]);
 
 const make = {
@@ -162,7 +166,7 @@ const make = {
   moonbeams(K, o, root) {
     const R = o.radius ?? 14, V = [[0, 0, 0]], Q = [0, 0, 0], F = [], N = 64; for (let j = 0; j < N; j++) { const a = 2 * Math.PI * j / N; V.push([R * Math.cos(a), R * Math.sin(a), 0]); Q.push(Math.cos(a), Math.sin(a), 0); F.push([0, 1 + j, 1 + (j + 1) % N]); }
     const ob = noShadow(K.mesh('nfx_beams', V, F, material(K, 'nfx_beams'), root)); ob.color = [o.power ?? 1, 0, 0, 1]; ob.data.attributes.new({ name: 'q', type: 'FLOAT_VECTOR', domain: 'POINT' }).data.foreach_set('vector', new Float32Array(Q));
-    if (Array.isArray(o.moon)) ob.location = o.moon; else if (o.moon) { const c = ob.constraints.new('COPY_LOCATION'); c.target = o.moon; } else { const P = []; for (let f = 955; f <= 1206; f += 3) P.push([f, moonAt(K, f)]); K.key(ob, 'location', P); }
+    if (Array.isArray(o.moon)) ob.location = o.moon; else if (o.moon) { const c = ob.constraints.new('COPY_LOCATION'); c.target = o.moon; } else { const P = []; for (let f = 955; f <= end(K); f += 3) P.push([f, moonAt(K, f)]); K.key(ob, 'location', P); }
     const c = ob.constraints.new('DAMPED_TRACK'); c.target = cam(K); c.track_axis = 'TRACK_Z'; return { beams: ob };
   },
   dust(K, o, root) {
@@ -193,6 +197,6 @@ function demo(K, o, root) {
   const V = [], F = [], N = 60; for (let i = 0; i <= N; i++) for (let j = 0; j <= N; j++) { const x = (i / N - 0.5) * 500, y = -20 + j / N * 420, h = -25 + 5 * Math.round(1.6 * (1 + Math.sin(x * 0.03 + 1) * Math.cos(y * 0.025))) + Math.max(0, y - 220) * 0.25; V.push([x, y, h]); }
   for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) F.push([i * (N + 1) + j, (i + 1) * (N + 1) + j, (i + 1) * (N + 1) + j + 1, i * (N + 1) + j + 1]);
   if (!day) { K.mesh('demo_ground', V, F, K.toon('rice'), root, false); K.box('demo_hill', 8, 8, 1, K.toon('grass'), root).location = [0, 0, -0.5]; }
-  const mo = K.sphere('moon_demo', 3, K.glowMat('#FFF0C8', 1), root); const P = []; for (let f = 950; f <= 1206; f += 4) P.push([f, moonAt(K, f)]); if (day) mo.location = [0, 9, 1.7]; else K.key(mo, 'location', P);
+  const mo = K.sphere('moon_demo', 3, K.glowMat('#FFF0C8', 1), root); const P = []; for (let f = 950; f <= end(K); f += 4) P.push([f, moonAt(K, f)]); if (day) mo.location = [0, 9, 1.7]; else K.key(mo, 'location', P);
   const c = cam(K), e2 = K.empty('demo_cam', root); const [loc, tgt] = { night: [[1, -9, 2.4], [0, 40, 12]], up: [[0.5, -1, 1.2], [0, 60, 62]], sunset: [[0, -9, 1.6], [0, 9, 2.6]] }[o.demo] || [[0, -9, 2], [0, 20, 5]]; e2.location = loc; K.aim(e2, tgt); c.constraints.new('COPY_TRANSFORMS').target = e2;
 }
