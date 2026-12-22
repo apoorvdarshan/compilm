@@ -25,7 +25,8 @@ export async function build(K) {
   F(FLOP, { mouth: 0.6, brow: 0.7, smile: -0.2 }); F(FLOP + 5, { mouth: 0, brow: -1, smile: -1, puff: 1 }); F(R1 + 1, { mouth: 0.25, brow: -1, smile: -1, puff: 0.5 }); F(R1 + 4, { mouth: 0, brow: -1, smile: -1, puff: 1 }); // grumble grumble
   F(R1 + 7, { mouth: 0.22, brow: -1, smile: -1, puff: 0.5 }); F(B - 5, { mouth: 0, brow: -1, smile: -1, puff: 0.9 }); F(B, { mouth: 0, brow: -0.8, smile: -0.6, puff: 0.8 });
   F(B + 10, { mouth: 0, brow: 0.3, smile: 0.6, puff: 0.5, blush: 1 }); F(B + 17, { mouth: 0, brow: 0.6, smile: 1, puff: 0.6, blush: 1 }); F(B + 27, { mouth: 0.12, brow: 0.3, smile: 0.9, puff: 0.25, blush: 1 }); F(Z, { mouth: 0.03, brow: 0.3, smile: 1, puff: 0.5, blush: 1 });
-  for (const [f, v] of [[A, 0.8], [R0, 0.86], [HEAVE - 2, 1.2], [HEAVE - 1, 0.001], [Z, 0.001]]) call(moon, 'bubble', f, v);
+  { const g = K.D.objects.get('moon_bubble_grp'); if (g) g.location.x += 0.26; } // size and place as at the end of s05, then it swells and pops
+  for (const [f, v] of [[A, 0.3 + 0.24 * (1 - fill(A))], [313, 0.3 + 0.24 * (1 - fill(313))], [R0, 0.56], [HEAVE - 2, 1.05], [HEAVE - 1, 0.001], [Z, 0.001]]) call(moon, 'bubble', f, v);
   if (set.water) for (const [f, x, a] of [[A, 0, 1], [R0, 0, 1], [HEAVE, 0.42, 1], [FLOP, -0.12, 1], [B - 8, 0, 1], [B + 2, 0, 0], [Z, 0, 0]]) call(set.water, 'contact', f, x, 9, 2.47, a);
 
   // ---- blanket: agent 25's own gag plays on CUES.blanket (failed tug 14.9, yank 15.4, over the mouth 15.8, settles 16.4).
@@ -34,8 +35,9 @@ export async function build(K) {
   for (let i = 13; i < 30; i += 2) { const o = K.D.objects.get('blanket_bead' + i); if (o) o.hide_render = true; } // fewer flung drops in front of the face
 
   // ---- frog: stays on top the whole way, hangs in the air for a beat when the moon drops away, lands without comment
-  const frog = await K.asset('frog'), fg = frog.root; fg.rotation_euler = [0.1, 0, 0.1];
-  K.key(fg, 'location', [[A, [0, 8.55, z0(A) + 2.93]], [R0, [0, 8.55, z0(R0) + 2.93]], [HEAVE, [0.3, 8.6, 4.0]], [TOP, [0.08, 8.75, 5.72]], [TOP + 5, [0.05, 8.85, 6.25]], [FLOP + 1, [0.05, 8.95, 5.95]], [FLOP + 6, [0.05, 8.9, 5.02]], [R1 + 3, [0, 8.8, 4.4]], [R1 + 8, [0, 8.62, 4.6]], [B - 1, [0, 8.62, 4.68]], [B + 6, [0, 8.62, 4.38]], [B + 12, [0, 8.62, 4.64]], [B + 19, [0, 8.62, 4.48]], [B + 26, [0, 8.62, 4.6]], [Z, [0, 8.62, 4.58]]]);
+  const frog = await K.asset('frog'), fg = frog.root; fg.scale = [1.5, 1.5, 1.5]; // same size, spot and turn as the end of s05; it swings to the middle while it hangs in the air
+  K.key(fg, 'rotation_euler', [[A, [0.08, 0.12, -0.663]], [HEAVE, [0.08, 0.12, -0.663]], [FLOP + 6, [0.1, 0, 0.1]], [Z, [0.1, 0, 0.1]]]);
+  K.key(fg, 'location', [[A, [0.78, 8.45, z0(A) + 2.86]], [R0, [0.78, 8.45, z0(R0) + 2.86]], [HEAVE, [0.82, 8.55, 3.97]], [TOP, [0.3, 8.75, 5.72]], [TOP + 5, [0.05, 8.85, 6.25]], [FLOP + 1, [0.05, 8.95, 5.95]], [FLOP + 6, [0.05, 8.9, 5.02]], [R1 + 3, [0, 8.8, 4.4]], [R1 + 8, [0, 8.62, 4.6]], [B - 1, [0, 8.62, 4.68]], [B + 6, [0, 8.62, 4.38]], [B + 12, [0, 8.62, 4.64]], [B + 19, [0, 8.62, 4.48]], [B + 26, [0, 8.62, 4.6]], [Z, [0, 8.62, 4.58]]]);
   for (const [f, s] of [[A, 1], [HEAVE, 0.85], [TOP + 3, 1.2], [FLOP + 5, 1.15], [FLOP + 8, 0.72], [R1 + 5, 1.06], [R1 + 9, 1]]) call(frog, 'squash', f, s);
   call(frog, 'blink', R1 + 12); call(frog, 'blink', B + 24);
 

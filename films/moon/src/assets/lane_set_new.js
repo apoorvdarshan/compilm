@@ -2,7 +2,7 @@
 // It loads its own sky (light rig) and distance: pass {sky:false} to leave them out. {shot:'s07'} clears the right side near y 8.
 // build() returns {root, sky, lampWave(frame, y), lampSet(frame, v), flicker(frame, i), lamps, trueMirror(), lot}.
 //   Out of the box: everything is lit until frame 560, then lamps, lanterns, shops and windows wait in the dark and pop on as the moon of
-//   data/tow.bin reaches them (577-792), and the wires across the lane stretch over the moon and twang back.
+//   data/tow.bin reaches them (577-792).
 //   lampWave(frame, y): your own wave front instead, called in increasing frames (sparse is fine); things light when y drops below them.
 //   lampSet(frame, v) keys everything at once. flicker(frame, i) = one tired lamp (lamps[i]).
 //   For s10 the houses at +X between the side camera and the lane (y 10..18 and 30..38) are hidden during frames 660-744.
@@ -182,7 +182,7 @@ async function make(K, s07, log, lap, names) {
   mark('back rows');
 
   // ---- poles and wires ------------------------------------------------------------------------------------------------------
-  const PL = { L: [-0.4, 7.2, 22.4, 37.6, 52.8, 68], R: [2.8, 10.4, 18, 30, 37.6, 52.8, 68] }, wireMat = K.glowMat('#4A3568', 1, 'lane_wire'), top = 6.75;
+  const PL = { L: [-0.4, 7.2, 22.4, 37.6, 52.8, 68], R: [2.8, 10.4, 18, 30, 37.6, 52.8, 68] }, wireMat = K.glowMat('#4A3568', 1, 'lane_wire');
   { const b = batch(); for (const [side, ys] of Object.entries(PL)) for (const y of ys) { const x = side === 'L' ? -3.12 : 3.12, s = Math.sign(x); b.cyl([x, y, 0], 0.13, 0.095, 7.5, M.pole, null, 12); b.cyl([x, y, 0.9], 0.142, 0.14, 0.24, M.yellow, null, 12); b.cyl([x, y, 1.14], 0.14, 0.138, 0.24, M.dark, null, 12);
         for (const z of [6.75, 7.15]) { b.box([x, y, z], [1.0, 0.1, 0.1], M.wood); for (const q of [-0.42, 0.42]) b.cyl([x + q, y, z + 0.04], 0.05, 0.035, 0.14, M.cream, null, 8); }
         if (hash(y) > 0.4) { b.cyl([x + s * 0.3, y, 5.75], 0.2, 0.2, 0.55, M.metal, null, 14); b.box([x + s * 0.15, y, 6.0], [0.3, 0.08, 0.08], M.dark); } }
@@ -190,17 +190,10 @@ async function make(K, s07, log, lap, names) {
   const wireTube = (name, pts, r = 0.022) => { const n = 6, v = [], f = []; pts.forEach((p, i) => { const q = pts[Math.min(i + 1, pts.length - 1)], o = pts[Math.max(i - 1, 0)], t = Vector([q[0] - o[0], q[1] - o[1], q[2] - o[2]]).normalized(), a = t.cross(Vector([0.13, 0.99, 0.05])).normalized().length > 0.2 ? t.cross(Vector(Math.abs(t.y) > 0.8 ? [1, 0, 0] : [0, 1, 0])).normalized() : Vector([1, 0, 0]), c = t.cross(a); for (let j = 0; j < n; j++) { const u = 2 * Math.PI * j / n, C = Math.cos(u) * r, S = Math.sin(u) * r; v.push([p[0] + a.x * C + c.x * S, p[1] + a.y * C + c.y * S, p[2] + a.z * C + c.z * S]); } if (i) for (let j = 0; j < n; j++) f.push([(i - 1) * n + j, (i - 1) * n + (j + 1) % n, i * n + (j + 1) % n, i * n + j]); }); return { v, f }; };
   { const v = [], f = []; for (const [side, ys] of Object.entries(PL)) for (const [q, z] of [[-0.42, 6.92], [0.42, 6.92], [-0.42, 7.32], [0.42, 7.32]]) { const x = (side === 'L' ? -3.12 : 3.12) + q; if (Math.abs(x) < 3) continue; const pts = []; ys.forEach((a, i) => { const e = ys[i + 1] ?? a + 14; for (let k = 0; k < 10; k++) { const u = k / 10; pts.push([x, a + (e - a) * u, z - 0.022 * (e - a) * 4 * u * (1 - u)]); } }); const t = wireTube('', pts, 0.018), b = v.length; v.push(...t.v); f.push(...t.f.map(p => p.map(i => i + b))); }
     K.mesh('lane_wires_long', v, f, wireMat, root); }
-  // crossing wires can stretch over the passing moon
-  const cross = [];
-  for (const [i, [yl, yr]] of [[-0.4, 2.8], [7.2, 10.4], [22.4, 18], [37.6, 30], [52.8, 52.8], [68, 68]].entries()) for (const dz of [0, 0.4]) { const N = 28, rest = [], up = []; for (let k = 0; k <= N; k++) { const u = k / N, c = 2 * u - 1, y = yl + (yr - yl) * u, z = top + dz + 0.1; rest.push([2.7 * c, y, z - (0.35 + 0.15 * hash(i + dz)) * (1 - c * c)]);
-        const a = (1 - u) * (Math.PI + 0.25) - 0.125; up.push([3.18 * Math.cos(a), y, z + 0.4 + 3.18 * Math.sin(a)]); } up[0] = rest[0]; up[N] = rest[N];
-      const A = wireTube('', rest, 0.02), B = wireTube('', up, 0.02), ob = K.mesh(`lane_cross${i}_${dz ? 'b' : 'a'}`, A.v, A.f, wireMat, root); ob.shape_key_add({ name: 'rest', from_mix: false }); const kb = ob.shape_key_add({ name: 'up', from_mix: false }); kb.data.foreach_set('co', B.v.flat()); kb.slider_min = -1; kb.slider_max = 2; kb.value = 0; cross.push({ ob, y: (yl + yr) / 2, z: top + dz + 0.5, rows: [] }); }
 
   // ---- where the towed moon is: Blood's tow data, else the same ride in simple maths ------------------------------------------------
   let tow = null; try { if (fs.exists('data/tow.json') && fs.exists('data/tow.bin')) tow = K.blood('tow'); } catch (e) { tow = null; } if (tow && !(tow.first > 0 && tow.stride > 6 && tow.f32.length >= tow.stride * 200)) tow = null;
   const moonAt = f => { if (tow) { const n = Math.floor(tow.f32.length / tow.stride), i = clamp(Math.floor((f - tow.first) / (tow.step || 1)), 0, n - 1) * tow.stride; return [tow.f32[i + 5], tow.f32[i + 6]]; } return [56.2 - (clamp(f, 577, 792) - 577) * 0.223, 7.2]; };
-  // wires across the lane: pushed up over the moon, then a twang
-  const R = 3.15; for (const w of cross) { let off = 0; for (let f = 570; f <= 800; f++) { const [my, mz] = moonAt(f), d = my - w.y; let v = 0; if (f > 576 && Math.abs(d) < R) { v = Math.max(0, (mz + Math.sqrt(R * R - d * d) - w.z + 0.35) / R); off = f; } else if (off && f - off < 40) v = 0.5 * Math.exp(-(f - off) / 9) * Math.cos((f - off) * 0.95); w.rows.push([f, v]); } key(w.ob.data.shape_keys, 'key_blocks["up"].value', w.rows, 'LINEAR'); }
 
   // ---- lamp posts, rows of paper lanterns, light pools on the ground ---------------------------------------------------------------
   const pool = haloMat('lane_pool', '#FF9E4E', 0.4, true), disc = K.mesh('lamp_pool_m', [[-1, -1, 0], [1, -1, 0], [1, 1, 0], [-1, 1, 0]], [[0, 1, 2, 3]], pool, root); let nd = 0;

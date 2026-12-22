@@ -59,7 +59,7 @@ export async function build(K) {
       if (e) K.key(e, 'rotation_euler', [...up(1174 + 3 * g, 0.8), ...up(1201 - 4 * g, 0.7), ...up(MEEP + 1, 1.6), ...up(1246 + 3 * g, 0.7)]); } }
 
   // ---- stars and fireflies: Blood's data runs to the end of the film
-  const fx = await K.asset('nightfx', { fx: ['stars', 'fireflies'], always: true, count: 700, size: 0.6 }); clearFace(K, fx.flies, rig, F, L);
+  const fx = await K.asset('nightfx', { fx: ['stars', 'fireflies'], always: true, count: 700, size: 1 }); clearFace(K, fx.flies, rig, F, L);
 
   const title = await K.asset('title', {});
   if (title.attach) title.attach(K.D.objects.get('CAM'), { x: 0.5, y: 0.225, width: 0.5, lens }); if (title.show) title.show(K.story.fr(K.story.CUES.title), { hold: Z - 1172 });
