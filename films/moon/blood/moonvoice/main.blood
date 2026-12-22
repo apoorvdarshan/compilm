@@ -1,0 +1,684 @@
+// The moon's voice, film time 0..50 s: honk-shoo snores with a whistle, grumble, blanket "mmm", yawn, happy hum.
+// Glottal pulse + breath noise -> five formants -> mouth low-pass, plus a pure nose whistle. All of it is data: rows of Key.
+namespace moonvoice
+
+const SR: f64 = 48000.0
+const COUNT: u64 = 2400000
+
+@derive(Copy)
+struct Key { t: f64, f0: f64, av: f64, an: f64, f1: f64, f2: f64, f3: f64, cut: f64, fl: f64, fr: f64, aw: f64, fw: f64 }
+
+// at: seconds. wet: rice-field echo, sky: long night reverb. dark: scales the mouth low-pass. fast: 1 = keys as written.
+@derive(Copy)
+struct Say { at: f64, gain: f64, pan: f64, wet: f64, sky: f64, pitch: f64, fast: f64, dark: f64, vib: f64, seed: u64 }
+
+@derive(Copy)
+struct Note { t: f64, d: f64, m: f64, open: f64, a: f64 }
+
+struct Bus { l: Vec<f64>, r: Vec<f64>, wet: Vec<f64>, sky: Vec<f64> }
+
+@derive(Copy)
+struct Reso { a: f64, b: f64, c: f64, y1: f64, y2: f64 }
+
+@derive(Copy)
+struct Rng { s: u64 }
+
+// voice row: time, pitch, voice, breath, F1, F2, F3, mouth cutoff
+fn v(t: f64, f0: f64, av: f64, an: f64, f1: f64, f2: f64, f3: f64, cut: f64) -> Key {
+    Key { t: t, f0: f0, av: av, an: an, f1: f1, f2: f2, f3: f3, cut: cut, fl: 0.0, fr: 20.0, aw: 0.0, fw: 900.0 }
+}
+
+// snore row: the same plus palate flutter depth and rate
+fn s(t: f64, f0: f64, av: f64, an: f64, f1: f64, f2: f64, cut: f64, fl: f64, fr: f64) -> Key {
+    Key { t: t, f0: f0, av: av, an: an, f1: f1, f2: f2, f3: 2450.0, cut: cut, fl: fl, fr: fr, aw: 0.0, fw: 900.0 }
+}
+
+// whistle row: soft "hoo" underneath, whistle level and frequency
+fn w(t: f64, f0: f64, av: f64, an: f64, cut: f64, aw: f64, fw: f64) -> Key {
+    Key { t: t, f0: f0, av: av, an: an, f1: 340.0, f2: 820.0, f3: 2300.0, cut: cut, fl: 0.0, fr: 20.0, aw: aw, fw: fw }
+}
+
+fn say(at: f64, gain: f64, seed: u64) -> Say {
+    Say { at: at, gain: gain, pan: 0.0, wet: 0.22, sky: 0.0, pitch: 1.0, fast: 1.0, dark: 1.0, vib: 0.0, seed: seed }
+}
+
+@overflow(wrap)
+fn noise(mut r: Rng) -> f64 {
+    let x: u64 = r.s
+    x = x ^ (x << 13)
+    x = x ^ (x >> 7)
+    x = x ^ (x << 17)
+    r.s = x
+    (x >> 11).to_f64() / 4503599627370496.0 - 1.0
+}
+
+fn zeros(n: u64) -> Vec<f64> {
+    let out = Vec.with_capacity<f64>(n)
+    for i in 0..n {
+        out.push(0.0)
+    }
+    out
+}
+
+fn ease(x: f64) -> f64 {
+    let u = std.f64.clamp(x, 0.0, 1.0)
+    u * u * (3.0 - 2.0 * u)
+}
+
+fn tune(mut r: Reso, f: f64, bw: f64) {
+    let e = std.f64.exp(0.0 - std.f64.PI * bw / SR)
+    r.c = 0.0 - e * e
+    r.b = 2.0 * e * std.f64.cos(std.f64.TAU * f / SR)
+    r.a = 1.0 - r.b - r.c
+}
+
+fn reso(f: f64, bw: f64) -> Reso {
+    let r = Reso { a: 1.0, b: 0.0, c: 0.0, y1: 0.0, y2: 0.0 }
+    tune(mut r, f, bw)
+    r
+}
+
+fn ring(mut r: Reso, x: f64) -> f64 {
+    let y = r.a * x + r.b * r.y1 + r.c * r.y2
+    r.y2 = r.y1
+    r.y1 = y
+    y
+}
+
+fn mix(a: f64, b: f64, u: f64) -> f64 {
+    a + (b - a) * u
+}
+
+fn blend(a: Key, b: Key, t: f64) -> Key {
+    let span = std.f64.max(b.t - a.t, 0.0001)
+    let u = ease((t - a.t) / span)
+    Key {
+        t: t, f0: mix(a.f0, b.f0, u), av: mix(a.av, b.av, u), an: mix(a.an, b.an, u),
+        f1: mix(a.f1, b.f1, u), f2: mix(a.f2, b.f2, u), f3: mix(a.f3, b.f3, u), cut: mix(a.cut, b.cut, u),
+        fl: mix(a.fl, b.fl, u), fr: mix(a.fr, b.fr, u), aw: mix(a.aw, b.aw, u), fw: mix(a.fw, b.fw, u),
+    }
+}
+
+// glottal flow for phase 0..1: slow opening, quicker closing, then shut
+fn flow(p: f64) -> f64 {
+    if p < 0.46 {
+        0.5 - 0.5 * std.f64.cos(std.f64.PI * p / 0.46)
+    } else if p < 0.64 {
+        std.f64.cos(std.f64.HALF_PI * (p - 0.46) / 0.18)
+    } else {
+        0.0
+    }
+}
+
+fn put(mut xs: Vec<f64>, i: u64, x: f64) {
+    if i < COUNT {
+        xs[i] = xs[i] + x
+    }
+}
+
+fn speak(mut bus: Bus, keys: Vec<Key>, how: Say) {
+    let last = keys[keys.len() - 1].t / how.fast
+    let n = (last * SR).to_u64()
+    let start = (how.at * SR).to_u64()
+    let rng = Rng { s: how.seed * 7919 + 88172645463325252 }
+    let r1 = reso(500.0, 90.0)
+    let r2 = reso(1100.0, 120.0)
+    let r3 = reso(2400.0, 180.0)
+    let r4 = reso(3400.0, 280.0)
+    let nose = reso(1100.0, 160.0)
+    let nose3 = reso(2400.0, 220.0)
+    let band = reso(1200.0, 160.0)
+    let phase: f64 = 0.0
+    let flut: f64 = 0.0
+    let whis: f64 = 0.0
+    let before: f64 = 0.0
+    let lp1: f64 = 0.0
+    let lp2: f64 = 0.0
+    let body: f64 = 0.0
+    let soft: f64 = 0.0
+    let drift: f64 = 0.0
+    let wander: f64 = 0.0
+    let odd = false
+    let shim: f64 = 1.0
+    let seg: u64 = 0
+    let key = keys[0]
+    let hole: f64 = 0.3
+    let gl = std.f64.cos((how.pan + 1.0) * std.f64.PI / 4.0) * how.gain
+    let gr = std.f64.sin((how.pan + 1.0) * std.f64.PI / 4.0) * how.gain
+    let dry = Vec.with_capacity<f64>(n)
+    for i in 0..n {
+        let t = i.to_f64() / SR
+        if i % 16 == 0 {
+            let kt = t * how.fast
+            while seg + 2 < keys.len() && kt >= keys[seg + 1].t {
+                seg = seg + 1
+            }
+            key = blend(keys[seg], keys[seg + 1], kt)
+            tune(mut r1, key.f1, 70.0 + key.f1 * 0.08)
+            tune(mut r2, key.f2, 90.0 + key.f2 * 0.05)
+            tune(mut r3, key.f3, 190.0)
+            tune(mut nose, key.f2 * 1.08, 170.0)
+            tune(mut nose3, key.f3, 240.0)
+            tune(mut band, key.fw, 60.0 + key.fw * 0.12)
+            hole = 1.0 - std.f64.exp(0.0 - std.f64.TAU * key.cut * 1.3 * how.dark / SR)
+            drift = drift * 0.997 + noise(mut rng) * 0.02
+            wander = wander * 0.999 + noise(mut rng) * 0.006
+        }
+        let vib = std.f64.sin(std.f64.TAU * 5.1 * t) * how.vib * ease((t - 0.18) / 0.5)
+        let f0 = key.f0 * how.pitch * (1.0 + vib + 0.05 * wander + 0.012 * drift)
+        phase = phase + f0 / SR
+        if phase >= 1.0 {
+            phase = phase - 1.0
+            odd = !odd
+            shim = 1.0 + 0.05 * noise(mut rng)
+        }
+        flut = flut + key.fr * (1.0 + 0.5 * drift) / SR
+        if flut >= 1.0 {
+            flut = flut - 1.0
+        }
+        let lobe = 0.5 + 0.5 * std.f64.cos(std.f64.TAU * flut)
+        let gate = 1.0 - key.fl * lobe * std.f64.sqrt(lobe)
+        // period doubling only while the palate flutters: that is what makes the sleeper sound big
+        let even = if odd { 1.0 - 0.35 * key.fl } else { 1.0 }
+        let g = flow(phase)
+        let pulse = (g - before) * SR / f0 * 0.16 * shim * even
+        before = g
+        let hiss = noise(mut rng)
+        soft = soft + (hiss - soft) * 0.35
+        let src = pulse * key.av + soft * key.an * (0.55 + 0.45 * g) * 0.9
+        let x1 = ring(mut r1, src * gate)
+        let x2 = ring(mut r2, x1)
+        let x3 = ring(mut r3, x2)
+        // the nose sings along in parallel, so a shut mouth still has something above 700 Hz
+        ring(mut nose, src * gate)
+        ring(mut nose3, src * gate)
+        let hoot = (nose.y1 - nose.y2) * 0.9 * SR / (std.f64.TAU * 1100.0) + (nose3.y1 - nose3.y2) * 0.35 * SR / (std.f64.TAU * 2400.0)
+        let x = ring(mut r4, x3 * 0.7 + x1 * 0.3 + hoot)
+        lp1 = lp1 + (x - lp1) * hole
+        lp2 = lp2 + (lp1 - lp2) * hole
+        whis = whis + key.fw * (1.0 + 0.011 * std.f64.sin(std.f64.TAU * 6.3 * t) + 0.01 * drift) / SR
+        if whis >= 1.0 {
+            whis = whis - 1.0
+        }
+        let air = ring(mut band, hiss) * 1.6
+        let tone = std.f64.sin(std.f64.TAU * whis) + 0.12 * std.f64.sin(2.0 * std.f64.TAU * whis)
+        body = body + (lp2 - body) * 0.12
+        // a phone has no bass: lift everything above 1 kHz
+        dry.push(lp2 + 0.9 * (lp2 - body) + key.aw * (tone * 0.34 + air * 0.5))
+    }
+    // every phrase is levelled by its loudest 60 ms as a phone hears it, so `gain` means loudness
+    let level = 0.16 / loudest(dry)
+    for i in 0..n {
+        let y = dry[i] * level
+        let at = start + i
+        // two soft late copies, one per side: wide as a house, still fine in mono
+        let sway = (70.0 + 60.0 * std.f64.sin(std.f64.TAU * 0.6 * i.to_f64() / SR)).to_u64()
+        put(mut bus.l, at, y * gl)
+        put(mut bus.r, at, y * gr)
+        put(mut bus.l, at + 560 + sway, y * how.gain * 0.22)
+        put(mut bus.r, at + 910 - sway, y * how.gain * 0.22)
+        put(mut bus.wet, at, y * how.gain * how.wet)
+        put(mut bus.sky, at, y * how.gain * how.sky)
+    }
+}
+
+// RMS of the loudest 60 ms after a gentle 500 Hz high-pass
+fn loudest(xs: Vec<f64>) -> f64 {
+    let low: f64 = 0.0
+    let sum: f64 = 0.0
+    let top: f64 = 0.000001
+    let count: u64 = 0
+    for x in xs {
+        low = low + (x - low) * 0.063
+        let y = x - low * 0.85
+        sum = sum + y * y
+        count = count + 1
+        if count == 2880 {
+            top = std.f64.max(top, sum / 2880.0)
+            sum = 0.0
+            count = 0
+        }
+    }
+    std.f64.sqrt(top)
+}
+
+// ---- phrases -------------------------------------------------------------------------------------------------
+
+// "hhrrrrOnk": breath in, 1.12 s
+fn snore_in(mut bus: Bus, how: Say) {
+    let keys: Vec<Key> = [
+        s(0.0, 92.0, 0.0, 0.0, 420.0, 1500.0, 2200.0, 0.3, 21.0),
+        s(0.12, 96.0, 0.15, 0.35, 450.0, 1500.0, 3000.0, 0.5, 21.0),
+        s(0.4, 104.0, 0.6, 0.5, 520.0, 1380.0, 3600.0, 0.85, 22.0),
+        s(0.78, 118.0, 0.95, 0.6, 640.0, 1220.0, 4200.0, 0.9, 25.0),
+        s(0.98, 142.0, 1.0, 0.5, 700.0, 1180.0, 4200.0, 0.7, 29.0),
+        s(1.06, 176.0, 0.7, 0.25, 480.0, 1600.0, 2600.0, 0.3, 32.0),
+        s(1.12, 160.0, 0.0, 0.0, 380.0, 1600.0, 1200.0, 0.1, 32.0),
+    ]
+    speak(mut bus, keys, Say { pitch: how.pitch * 1.15, ..how })
+}
+
+// "p-hooooo": lips pop, breath and a falling nose whistle with a curl at the end, 1.2 s
+fn snore_out(mut bus: Bus, how: Say, high: f64) {
+    let keys: Vec<Key> = [
+        w(0.0, 150.0, 0.0, 0.0, 900.0, 0.0, 1250.0 * high),
+        w(0.02, 150.0, 0.5, 1.6, 1500.0, 0.0, 1300.0 * high),
+        w(0.09, 140.0, 0.12, 0.35, 1900.0, 0.25, 1560.0 * high),
+        w(0.3, 128.0, 0.2, 0.3, 2100.0, 0.85, 1480.0 * high),
+        w(0.7, 116.0, 0.18, 0.25, 1900.0, 0.75, 1120.0 * high),
+        w(0.98, 108.0, 0.1, 0.16, 1500.0, 0.45, 930.0 * high),
+        w(1.12, 108.0, 0.03, 0.08, 1300.0, 0.22, 1080.0 * high),
+        w(1.2, 108.0, 0.0, 0.0, 1200.0, 0.0, 1190.0 * high),
+    ]
+    speak(mut bus, keys, how)
+}
+
+// a tiny closed-mouth "mp?" sliding from a to b
+fn blip(mut bus: Bus, how: Say, a: f64, b: f64, len: f64) {
+    let keys: Vec<Key> = [
+        v(0.0, a, 0.0, 0.0, 300.0, 1000.0, 2300.0, 900.0),
+        v(0.03, a, 0.8, 0.1, 380.0, 1000.0, 2300.0, 1500.0),
+        v(len * 0.55, mix(a, b, 0.5), 0.85, 0.08, 430.0, 1050.0, 2300.0, 1700.0),
+        v(len * 0.85, b, 0.5, 0.05, 320.0, 1150.0, 2300.0, 1100.0),
+        v(len, b, 0.0, 0.0, 280.0, 1150.0, 2300.0, 700.0),
+    ]
+    speak(mut bus, keys, how)
+}
+
+// a rubbery "bwoh!" when it lands on a roof
+fn bump(mut bus: Bus, how: Say, top: f64) {
+    let keys: Vec<Key> = [
+        v(0.0, top * 0.6, 0.0, 0.0, 280.0, 700.0, 2300.0, 700.0),
+        v(0.025, top * 0.62, 0.8, 0.3, 320.0, 720.0, 2300.0, 1400.0),
+        v(0.09, top, 1.0, 0.25, 620.0, 1050.0, 2400.0, 3200.0),
+        v(0.2, top * 0.8, 0.7, 0.2, 480.0, 850.0, 2350.0, 2200.0),
+        v(0.34, top * 0.55, 0.0, 0.0, 300.0, 750.0, 2300.0, 900.0),
+    ]
+    speak(mut bus, keys, how)
+}
+
+// "mrrm-mnyam-gnm": cross with nobody in particular, 1.65 s
+fn grumble(mut bus: Bus, how: Say) {
+    let keys: Vec<Key> = [
+        s(0.0, 120.0, 0.0, 0.0, 300.0, 950.0, 900.0, 0.2, 17.0),
+        s(0.1, 138.0, 0.8, 0.15, 340.0, 950.0, 1500.0, 0.45, 17.0),
+        s(0.34, 124.0, 0.9, 0.2, 420.0, 900.0, 1900.0, 0.55, 15.0),
+        s(0.44, 118.0, 0.3, 0.05, 280.0, 1050.0, 900.0, 0.2, 15.0),
+        s(0.53, 150.0, 0.95, 0.12, 560.0, 1500.0, 2700.0, 0.1, 15.0),
+        s(0.67, 142.0, 0.85, 0.1, 640.0, 1150.0, 2700.0, 0.1, 15.0),
+        s(0.77, 128.0, 0.3, 0.05, 280.0, 1000.0, 900.0, 0.1, 15.0),
+        s(0.86, 156.0, 0.95, 0.12, 540.0, 1500.0, 2600.0, 0.1, 15.0),
+        s(1.0, 140.0, 0.8, 0.1, 620.0, 1120.0, 2500.0, 0.15, 14.0),
+        s(1.1, 122.0, 0.35, 0.05, 280.0, 1000.0, 900.0, 0.3, 14.0),
+        s(1.25, 116.0, 0.8, 0.2, 380.0, 900.0, 1500.0, 0.6, 14.0),
+        s(1.48, 98.0, 0.5, 0.2, 330.0, 880.0, 1200.0, 0.65, 12.0),
+        s(1.65, 90.0, 0.0, 0.0, 300.0, 880.0, 800.0, 0.5, 11.0),
+    ]
+    speak(mut bus, keys, how)
+}
+
+// blanket up to the chin: "mmmMMmm", up and over like a sigh, 1.3 s
+fn cosy(mut bus: Bus, how: Say) {
+    let keys: Vec<Key> = [
+        v(0.0, 165.0, 0.0, 0.0, 280.0, 1000.0, 2250.0, 800.0),
+        v(0.12, 172.0, 0.6, 0.06, 290.0, 1000.0, 2250.0, 1300.0),
+        v(0.42, 248.0, 1.0, 0.08, 330.0, 1050.0, 2250.0, 1900.0),
+        v(0.62, 240.0, 0.95, 0.08, 330.0, 1050.0, 2250.0, 1800.0),
+        v(1.0, 172.0, 0.6, 0.1, 290.0, 980.0, 2250.0, 1300.0),
+        v(1.3, 148.0, 0.0, 0.0, 270.0, 950.0, 2250.0, 700.0),
+    ]
+    speak(mut bus, keys, how)
+}
+
+// lip smacks: "nyam, nyam"
+fn nyam(mut bus: Bus, how: Say) {
+    let keys: Vec<Key> = [
+        v(0.0, 178.0, 0.0, 0.0, 280.0, 1700.0, 2500.0, 800.0),
+        v(0.05, 182.0, 0.45, 0.05, 280.0, 1800.0, 2500.0, 1100.0),
+        v(0.13, 200.0, 0.85, 0.12, 680.0, 1250.0, 2450.0, 2800.0),
+        v(0.2, 176.0, 0.4, 0.05, 290.0, 1050.0, 2300.0, 900.0),
+        v(0.25, 165.0, 0.0, 0.0, 280.0, 1000.0, 2300.0, 700.0),
+    ]
+    speak(mut bus, keys, how)
+}
+
+// the yawn, 38.3 -> 39.45: gulp of air, wide "aaAAaah" with a squeak on top, folds into "mm"
+fn yawn(mut bus: Bus, how: Say) {
+    let keys: Vec<Key> = [
+        v(0.0, 190.0, 0.0, 0.0, 420.0, 1300.0, 2500.0, 1500.0),
+        v(0.16, 200.0, 0.03, 0.75, 560.0, 1350.0, 2500.0, 4200.0),
+        v(0.27, 205.0, 0.3, 0.55, 620.0, 1250.0, 2500.0, 3800.0),
+        v(0.45, 285.0, 0.85, 0.35, 800.0, 1250.0, 2600.0, 4600.0),
+        v(0.62, 345.0, 1.0, 0.35, 880.0, 1300.0, 2700.0, 5000.0),
+        v(0.7, 372.0, 0.75, 0.45, 860.0, 1300.0, 2700.0, 4800.0),
+        v(0.88, 262.0, 0.85, 0.4, 780.0, 1150.0, 2600.0, 4200.0),
+        v(1.05, 188.0, 0.7, 0.3, 560.0, 950.0, 2500.0, 2800.0),
+        v(1.16, 160.0, 0.45, 0.12, 300.0, 950.0, 2300.0, 1100.0),
+        v(1.3, 146.0, 0.0, 0.0, 280.0, 950.0, 2300.0, 700.0),
+    ]
+    speak(mut bus, keys, how)
+}
+
+// "ooh?!" as its feet leave the ground
+fn ooh(mut bus: Bus, how: Say) {
+    let keys: Vec<Key> = [
+        v(0.0, 215.0, 0.0, 0.0, 320.0, 760.0, 2400.0, 1000.0),
+        v(0.05, 220.0, 0.6, 0.15, 340.0, 780.0, 2400.0, 1900.0),
+        v(0.24, 300.0, 1.0, 0.12, 420.0, 860.0, 2400.0, 2800.0),
+        v(0.42, 410.0, 0.8, 0.12, 440.0, 900.0, 2400.0, 2800.0),
+        v(0.54, 425.0, 0.0, 0.0, 400.0, 880.0, 2400.0, 1500.0),
+    ]
+    speak(mut bus, keys, how)
+}
+
+// legato humming: open 0 = "mm", 1 = "ooh/ah"
+fn hum(mut bus: Bus, how: Say, notes: Vec<Note>) {
+    let keys = Vec.new<Key>()
+    let first = notes[0]
+    keys.push(v(0.0, hz(first.m) * 0.94, 0.0, 0.0, 280.0, 950.0, 2300.0, 800.0))
+    for n in notes {
+        let f = hz(n.m)
+        let f1 = mix(300.0, 560.0, n.open)
+        let f2 = mix(980.0, 960.0, n.open)
+        let cut = mix(1700.0, 3400.0, n.open)
+        let air = 0.05 + 0.12 * n.open
+        keys.push(v(n.t + 0.08, f, n.a, air, f1, f2, 2400.0, cut))
+        keys.push(v(n.t + n.d - 0.07, f, n.a * 0.8, air, f1, f2, 2400.0, cut * 0.9))
+    }
+    let z = notes[notes.len() - 1]
+    keys.push(v(z.t + z.d + 0.22, hz(z.m) * 0.985, 0.0, 0.0, 280.0, 950.0, 2300.0, 700.0))
+    speak(mut bus, keys, how)
+}
+
+// ---- the film ------------------------------------------------------------------------------------------------
+
+fn perform(mut bus: Bus, with_b: bool) {
+    // s01-s03 asleep in the paddy: honk-shoo, honk-shoo; the scooter passes over the third one
+    snore_in(mut bus, say(0.4, 1.0, 1))
+    snore_out(mut bus, say(1.6, 0.9, 2), 1.0)
+    snore_in(mut bus, Say { pitch: 0.95, ..say(3.0, 0.95, 3) })
+    snore_out(mut bus, Say { pan: 0.0 - 0.15, ..say(4.2, 0.7, 4) }, 0.94)
+    snore_in(mut bus, Say { pitch: 1.03, ..say(5.75, 0.6, 5) })
+    snore_out(mut bus, say(6.95, 0.95, 6), 1.06)
+    // s04 under the frog: the whistle ends before the croak at 9.6
+    snore_in(mut bus, Say { pitch: 0.98, fast: 1.6, dark: 0.7, ..say(8.15, 0.5, 7) })
+    snore_out(mut bus, Say { fast: 1.95, ..say(8.88, 0.45, 8) }, 0.9)
+    // s05 prods only squeeze out a "mp", each a little higher; the honk gets a beat of nothing, then a snore
+    blip(mut bus, Say { pan: 0.1, ..say(10.63, 0.6, 9) }, 150.0, 190.0, 0.2)
+    blip(mut bus, Say { pan: 0.1, ..say(11.23, 0.65, 10) }, 170.0, 225.0, 0.2)
+    blip(mut bus, Say { pan: 0.1, ..say(11.83, 0.75, 11) }, 190.0, 285.0, 0.24)
+    snore_in(mut bus, Say { fast: 2.6, pitch: 1.1, ..say(12.86, 0.8, 12) })
+    // s06 rolls over, grumbles, tucks itself in
+    grumble(mut bus, say(13.3, 1.0, 13))
+    cosy(mut bus, say(15.4, 1.0, 14))
+    nyam(mut bus, say(16.72, 0.6, 15))
+    nyam(mut bus, Say { pitch: 0.92, ..say(16.98, 0.45, 16) })
+    // s07 the sky is empty, but far away someone is snoring
+    snore_in(mut bus, Say { wet: 0.5, dark: 0.4, pan: 0.4, fast: 1.3, ..say(18.0, 0.18, 17) })
+    snore_out(mut bus, Say { wet: 0.5, dark: 0.5, pan: 0.4, fast: 1.35, ..say(18.95, 0.15, 18) }, 0.97)
+    // s08 a small snore over the knot, then the rope takes up: strain, plop, asleep again
+    snore_in(mut bus, Say { fast: 1.5, ..say(20.45, 0.45, 19) })
+    strain(mut bus, say(22.22, 0.9, 20))
+    bump(mut bus, say(23.03, 1.0, 21), 330.0)
+    snore_in(mut bus, Say { fast: 1.7, pitch: 1.05, ..say(23.6, 0.7, 22) })
+    // s09 every roof knocks the snore out of it, a step higher each time
+    bump(mut bus, Say { pan: 0.0 - 0.2, ..say(24.83, 0.9, 23) }, 270.0)
+    snore_in(mut bus, Say { fast: 2.2, ..say(25.16, 0.5, 24) })
+    bump(mut bus, Say { pan: 0.2, ..say(25.73, 0.9, 25) }, 303.0)
+    snore_in(mut bus, Say { fast: 2.2, pitch: 1.08, ..say(26.06, 0.5, 26) })
+    bump(mut bus, Say { pan: 0.0 - 0.2, ..say(26.63, 0.95, 27) }, 340.0)
+    snore_in(mut bus, Say { fast: 2.2, pitch: 1.16, ..say(26.96, 0.5, 28) })
+    bump(mut bus, Say { pan: 0.1, ..say(27.43, 1.0, 29) }, 404.0)
+    // s10-s11 muffled by laundry, a cat lands, then it whistles through the sock in close-up
+    snore_in(mut bus, Say { dark: 0.4, fast: 1.3, pan: 0.0 - 0.2, ..say(28.95, 0.65, 30) })
+    blip(mut bus, say(30.04, 0.7, 31), 230.0, 175.0, 0.26)
+    snore_in(mut bus, Say { dark: 0.75, ..say(31.05, 0.85, 32) })
+    snore_out(mut bus, Say { fast: 1.45, ..say(32.2, 0.85, 33) }, 1.03)
+    // s12 slower and rounder on the climb; the rope jerks once
+    snore_in(mut bus, Say { pitch: 0.95, ..say(33.2, 0.55, 34) })
+    snore_out(mut bus, Say { fast: 1.5, ..say(34.35, 0.45, 35) }, 0.95)
+    blip(mut bus, say(35.23, 0.75, 36), 200.0, 260.0, 0.22)
+    snore_in(mut bus, Say { fast: 1.25, sky: 0.1, ..say(35.9, 0.55, 37) })
+    // s13 one eye, both eyes, the yawn, and oh! the sky
+    blip(mut bus, Say { sky: 0.12, wet: 0.1, ..say(37.42, 0.6, 38) }, 170.0, 215.0, 0.24)
+    blip(mut bus, Say { sky: 0.12, wet: 0.1, ..say(37.9, 0.75, 39) }, 200.0, 300.0, 0.3)
+    yawn(mut bus, Say { sky: 0.2, wet: 0.1, ..say(38.27, 1.1, 40) })
+    ooh(mut bus, Say { sky: 0.25, wet: 0.0, ..say(39.62, 0.75, 41) })
+    // s14-s17 it hums whichever waltz is playing, opening up as it climbs
+    if with_b {
+        rise_b(mut bus)
+    } else {
+        rise_a(mut bus)
+    }
+}
+
+// under music.wav, D major
+fn rise_a(mut bus: Bus) {
+    // beats of 0.4 s from 40.4
+    hum(mut bus, Say { sky: 0.4, wet: 0.0, vib: 0.011, ..say(40.4, 0.8, 42) }, [
+        Note { t: 0.0, d: 0.8, m: 54.0, open: 0.0, a: 0.8 },
+        Note { t: 0.8, d: 0.4, m: 52.0, open: 0.1, a: 0.8 },
+        Note { t: 1.2, d: 0.8, m: 59.0, open: 0.35, a: 1.0 },
+        Note { t: 2.0, d: 0.3, m: 57.0, open: 0.2, a: 0.85 },
+    ])
+    hum(mut bus, Say { sky: 0.45, wet: 0.0, vib: 0.013, pan: 0.0 - 0.15, ..say(42.8, 0.85, 43) }, [
+        Note { t: 0.0, d: 0.8, m: 61.0, open: 0.5, a: 0.95 },
+        Note { t: 0.8, d: 0.4, m: 57.0, open: 0.4, a: 0.85 },
+        Note { t: 1.2, d: 0.8, m: 62.0, open: 0.8, a: 1.0 },
+        Note { t: 2.0, d: 0.4, m: 57.0, open: 0.5, a: 0.85 },
+        Note { t: 2.4, d: 0.8, m: 59.0, open: 0.4, a: 0.9 },
+    ])
+    // a low second voice joins when the stars come on
+    hum(mut bus, Say { sky: 0.45, wet: 0.0, vib: 0.01, pan: 0.3, ..say(42.8, 0.4, 44) }, [
+        Note { t: 0.0, d: 2.4, m: 54.0, open: 0.4, a: 0.9 },
+        Note { t: 2.4, d: 0.8, m: 55.0, open: 0.4, a: 0.9 },
+    ])
+    // s16-s17 "mm-hm!" to the wave, "hm?" at the scooter, one last cosy note under the title
+    blip(mut bus, Say { sky: 0.35, wet: 0.0, ..say(46.36, 0.6, 45) }, hz(64.0), hz(63.7), 0.19)
+    blip(mut bus, Say { sky: 0.35, wet: 0.0, ..say(46.59, 0.7, 46) }, hz(68.4), hz(69.0), 0.32)
+    blip(mut bus, Say { sky: 0.2, wet: 0.0, ..say(47.84, 0.75, 47) }, hz(56.0), hz(67.0), 0.34)
+    hum(mut bus, Say { sky: 0.4, wet: 0.0, vib: 0.008, ..say(48.8, 0.5, 48) }, [
+        Note { t: 0.0, d: 0.75, m: 62.0, open: 0.0, a: 0.8 },
+    ])
+}
+
+// under music_b.wav, E major: beats of 0.45 s from 39.5
+fn rise_b(mut bus: Bus) {
+    hum(mut bus, Say { sky: 0.4, wet: 0.0, vib: 0.011, ..say(40.4, 0.75, 42) }, [
+        Note { t: 0.0, d: 0.45, m: 64.0, open: 0.0, a: 0.8 },
+        Note { t: 0.45, d: 0.9, m: 63.0, open: 0.15, a: 0.95 },
+        Note { t: 1.35, d: 0.35, m: 56.0, open: 0.1, a: 0.85 },
+    ])
+    hum(mut bus, Say { sky: 0.45, wet: 0.0, vib: 0.013, pan: 0.0 - 0.15, ..say(42.2, 0.85, 43) }, [
+        Note { t: 0.0, d: 0.9, m: 61.0, open: 0.3, a: 0.85 },
+        Note { t: 0.9, d: 0.45, m: 59.0, open: 0.3, a: 0.8 },
+        Note { t: 1.35, d: 0.45, m: 60.0, open: 0.4, a: 0.85 },
+        Note { t: 1.8, d: 0.45, m: 64.0, open: 0.55, a: 0.95 },
+        Note { t: 2.25, d: 0.45, m: 66.0, open: 0.7, a: 1.0 },
+        Note { t: 2.7, d: 0.9, m: 68.0, open: 0.8, a: 1.0 },
+        Note { t: 3.6, d: 0.32, m: 64.0, open: 0.3, a: 0.75 },
+    ])
+    // a low second voice joins when the stars come on
+    hum(mut bus, Say { sky: 0.45, wet: 0.0, vib: 0.01, pan: 0.3, ..say(43.55, 0.4, 44) }, [
+        Note { t: 0.0, d: 1.35, m: 57.0, open: 0.4, a: 0.9 },
+        Note { t: 1.35, d: 1.2, m: 59.0, open: 0.4, a: 0.9 },
+    ])
+    // s16-s17 "mm-hm!" to the wave, "hm?" at the scooter, one last cosy note under the title
+    blip(mut bus, Say { sky: 0.35, wet: 0.0, ..say(46.36, 0.6, 45) }, hz(63.0), hz(62.7), 0.19)
+    blip(mut bus, Say { sky: 0.35, wet: 0.0, ..say(46.59, 0.7, 46) }, hz(65.4), hz(66.0), 0.32)
+    blip(mut bus, Say { sky: 0.2, wet: 0.0, ..say(47.84, 0.75, 47) }, hz(58.0), hz(69.0), 0.34)
+    hum(mut bus, Say { sky: 0.4, wet: 0.0, vib: 0.008, ..say(48.8, 0.5, 48) }, [
+        Note { t: 0.0, d: 0.75, m: 64.0, open: 0.0, a: 0.8 },
+    ])
+}
+
+// the rope takes up: "nnnNNG" squeezed upward until the plop, 0.8 s
+fn strain(mut bus: Bus, how: Say) {
+    let keys: Vec<Key> = [
+        s(0.0, 150.0, 0.0, 0.0, 300.0, 1100.0, 900.0, 0.1, 24.0),
+        s(0.05, 165.0, 0.7, 0.1, 310.0, 1150.0, 1500.0, 0.2, 24.0),
+        s(0.4, 215.0, 0.85, 0.12, 340.0, 1350.0, 2000.0, 0.35, 27.0),
+        s(0.7, 330.0, 1.0, 0.15, 380.0, 1600.0, 2600.0, 0.45, 32.0),
+        s(0.79, 350.0, 0.0, 0.0, 380.0, 1600.0, 1600.0, 0.3, 32.0),
+    ]
+    speak(mut bus, keys, how)
+}
+
+// equal temperament, 69 = A4
+fn hz(m: f64) -> f64 {
+    440.0 * std.f64.exp2((m - 69.0) / 12.0)
+}
+
+// ---- room, level, file ---------------------------------------------------------------------------------------
+
+fn comb(send: Vec<f64>, mut out: Vec<f64>, len: u64, back: f64, damp: f64, gain: f64) {
+    let line = zeros(len)
+    let at: u64 = 0
+    let low: f64 = 0.0
+    for i in 0..COUNT {
+        let y = line[at]
+        low = y + (low - y) * damp
+        line[at] = send[i] + low * back
+        out[i] = out[i] + y * gain
+        at = at + 1
+        if at == len {
+            at = 0
+        }
+    }
+}
+
+fn smear(mut xs: Vec<f64>, len: u64) {
+    let line = zeros(len)
+    let at: u64 = 0
+    for i in 0..COUNT {
+        let old = line[at]
+        let x = xs[i] + old * 0.55
+        line[at] = x
+        xs[i] = old - x * 0.55
+        at = at + 1
+        if at == len {
+            at = 0
+        }
+    }
+}
+
+fn room(send: Vec<f64>, mut out: Vec<f64>, back: f64, damp: f64, gain: f64, side: u64) {
+    let tail = zeros(COUNT)
+    comb(send, mut tail, 1687 + side * 31, back, damp, 0.25)
+    comb(send, mut tail, 1931 + side * 37, back, damp, 0.25)
+    comb(send, mut tail, 2203 + side * 23, back, damp, 0.25)
+    comb(send, mut tail, 2477 + side * 41, back, damp, 0.25)
+    smear(mut tail, 569 + side * 17)
+    smear(mut tail, 241 + side * 11)
+    for i in 0..COUNT {
+        out[i] = out[i] + tail[i] * gain
+    }
+}
+
+// rumble out, and the last 0.25 s fades to silence
+fn tidy(mut xs: Vec<f64>) {
+    let low: f64 = 0.0
+    let low2: f64 = 0.0
+    for i in 0..COUNT {
+        low = low + (xs[i] - low) * 0.0095
+        let y = xs[i] - low
+        low2 = low2 + (y - low2) * 0.0095
+        let left = (COUNT - i).to_f64() / 12000.0
+        xs[i] = (y - low2) * std.f64.min(left, 1.0)
+    }
+}
+
+fn peak(xs: Vec<f64>, from: u64, to: u64) -> f64 {
+    let top: f64 = 0.0
+    for i in from..to {
+        top = std.f64.max(top, std.f64.max(xs[i], 0.0 - xs[i]))
+    }
+    top
+}
+
+// round off only the very top so one shout cannot turn the whole stem down
+fn round_off(x: f64) -> f64 {
+    let a = std.f64.max(x, 0.0 - x)
+    if a <= 0.4 {
+        x
+    } else {
+        let over = (a - 0.4) / 0.4
+        std.f64.copysign(0.4 + 0.24 * (1.0 - std.f64.exp(0.0 - over * 1.6667)), x)
+    }
+}
+
+fn db(x: f64) -> i64 {
+    (20.0 * std.f64.ln(x + 0.000001) / 2.302585).to_i64()
+}
+
+fn wav(l: Vec<f64>, r: Vec<f64>) -> Vec<u8> {
+    let size: u32 = 14400000
+    let b = std.bytes.Bytes.with_capacity(14400044)
+    b.push_str("RIFF")
+    b.push_u32_le(size + 36)
+    b.push_str("WAVEfmt ")
+    b.push_u32_le(16)
+    b.push_u16_le(1)
+    b.push_u16_le(2)
+    b.push_u32_le(48000)
+    b.push_u32_le(288000)
+    b.push_u16_le(6)
+    b.push_u16_le(24)
+    b.push_str("data")
+    b.push_u32_le(size)
+    for i in 0..COUNT {
+        b.push_u24_le(sample(l[i]))
+        b.push_u24_le(sample(r[i]))
+    }
+    std.bytes.Bytes.into_vec(move b)
+}
+
+fn sample(x: f64) -> u32 {
+    let n = (std.f64.clamp(x, 0.0 - 0.99, 0.99) * 8388607.0).to_i64()
+    if n < 0 {
+        (n + 16777216).to_u32()
+    } else {
+        n.to_u32()
+    }
+}
+
+pub fn main() needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError } {
+    let bus = Bus { l: zeros(COUNT), r: zeros(COUNT), wet: zeros(COUNT), sky: zeros(COUNT) }
+    let args = std.os.args()
+    let with_b = args.len() > 0 && args[0] == "music_b"
+    perform(mut bus, with_b)
+    room(bus.wet, mut bus.l, 0.7, 0.45, 0.8, 0)
+    room(bus.wet, mut bus.r, 0.7, 0.45, 0.8, 1)
+    room(bus.sky, mut bus.l, 0.88, 0.3, 0.8, 1)
+    room(bus.sky, mut bus.r, 0.88, 0.3, 0.8, 0)
+    tidy(mut bus.l)
+    tidy(mut bus.r)
+    let raw = std.f64.max(peak(bus.l, 0, COUNT), peak(bus.r, 0, COUNT))
+    // raw levels per second tell which phrase is too loud before the gain is set
+    let line = "tuned to ${if with_b { "music_b, E major" } else { "music, D major" }}; raw peak ${db(raw)} dB; per second:"
+    for sec in 0..50 {
+        let from: u64 = sec * 48000
+        line.push(" ${db(std.f64.max(peak(bus.l, from, from + 48000), peak(bus.r, from, from + 48000)))}")
+    }
+    line.push("\n")
+    let gain = LEVEL
+    for i in 0..COUNT {
+        bus.l[i] = round_off(bus.l[i] * gain)
+        bus.r[i] = round_off(bus.r[i] * gain)
+    }
+    std.sys.Fs.write("../../sound/stems/moonvoice.wav", wav(bus.l, bus.r))?
+    line.push("written, peak ${db(std.f64.max(peak(bus.l, 0, COUNT), peak(bus.r, 0, COUNT)))} dB\n")
+    std.sys.Stdio.write_out(line)?
+}
+
+const LEVEL: f64 = 0.8
+
+test "samples wrap to 24-bit two's complement" {
+    assert sample(0.0) == 0
+    assert sample(0.0 - 0.0000002) == 16777215
+}
+
+test "limiter stays under -3 dBFS" {
+    assert round_off(50.0) < 0.7
+    assert round_off(0.3) == 0.3
+}

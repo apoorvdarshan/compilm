@@ -1,0 +1,59 @@
+// The Moon Is Late, original cue. Writes sound/stems/music.wav (48 kHz, 24 bit, 50.000 s).
+namespace music
+
+/// 1 while the orchestra may sound; dips to rest at the rope snap and at the scooter joke.
+pub fn gate(t: f64) -> f64 {
+    let snap = std.f64.smoothstep(22.26, 22.34, t) * (1.0 - std.f64.smoothstep(23.7, 23.88, t))
+    let stop = std.f64.smoothstep(47.56, 47.62, t) * (1.0 - std.f64.smoothstep(48.55, 48.78, t))
+    1.0 - 0.97 * std.f64.max(snap, stop)
+}
+
+pub fn main() needs { std.sys.Host } fails { std.sys.IoError } {
+    let b = music.synth.Bus.new()
+    let x = music.synth.Bus.new()
+    music.score.sleepy(mut b)
+    music.score.ride(mut b)
+    music.score.hero(mut b)
+    music.score.prods(mut b)
+    music.score.roll(mut b)
+    music.score.village(mut b)
+    music.score.rope(mut b, mut x)
+    music.score.tow(mut b)
+    music.score.yawn(mut b)
+    music.score.waltz(mut b)
+    music.score.ending(mut b, mut x)
+    let wet = music.synth.hall(b.wl, b.wr, 2.1)
+    let dry = music.synth.hall(x.wl, x.wr, 0.9)
+    let l = music.synth.zeros(music.synth.LEN)
+    let r = music.synth.zeros(music.synth.LEN)
+    let peak: f64 = 0.0
+    let sq: f64 = 0.0
+    let hl: f64 = 0.0
+    let hr: f64 = 0.0
+    for i in 0..music.synth.LEN {
+        let t = i.to_f64() / music.synth.SR
+        let g = gate(t)
+        let a = (b.l[i] + wet.0[i] * 0.55) * g + x.l[i] + dry.0[i] * 0.5
+        let c = (b.r[i] + wet.1[i] * 0.55) * g + x.r[i] + dry.1[i] * 0.5
+        hl += (a - hl) * 0.0035
+        hr += (c - hr) * 0.0035
+        let fade = 1.0 - std.f64.smoothstep(49.45, 49.99, t)
+        l[i] = std.f64.tanh((a - hl) * 1.3) * fade
+        r[i] = std.f64.tanh((c - hr) * 1.3) * fade
+        peak = std.f64.max(peak, std.f64.max(std.f64.abs(l[i]), std.f64.abs(r[i])))
+        sq += l[i] * l[i]
+    }
+    let k = 0.66 / peak
+    for i in 0..music.synth.LEN {
+        l[i] *= k
+        r[i] *= k
+    }
+    std.sys.Fs.write("../../sound/stems/music.wav", music.synth.wav(l, r))?
+    let rms = std.f64.sqrt(sq / music.synth.LEN.to_f64()) * k
+    std.sys.Stdio.write_out("raw peak $peak, rms $rms\n")?
+}
+
+test "the joke gets silence" {
+    assert gate(47.7) < 0.05
+    assert gate(40.4) > 0.99
+}

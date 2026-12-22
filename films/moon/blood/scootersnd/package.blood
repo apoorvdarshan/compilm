@@ -1,0 +1,5 @@
+Package {
+    name: "scootersnd"
+    version: "0.1.0"
+    entry: "scootersnd.main"
+}

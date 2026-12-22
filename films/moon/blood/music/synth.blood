@@ -1,0 +1,367 @@
+// Instruments, buses, reverb and WAV for the music stem. Everything is added into a Bus at film time.
+namespace music.synth
+
+pub const SR: f64 = 48000.0
+pub const LEN: u64 = 2_400_000
+const TAU: f64 = 6.283185307179586
+
+/// Dry left/right plus what is sent to the hall.
+pub struct Bus { l: Vec<f64>, r: Vec<f64>, wl: Vec<f64>, wr: Vec<f64> }
+
+pub fn zeros(n: u64) -> Vec<f64> {
+    let v = Vec.with_capacity<f64>(n)
+    for _i in 0..n { v.push(0.0) }
+    v
+}
+
+pub fn Bus.new() -> Bus { Bus { l: zeros(LEN), r: zeros(LEN), wl: zeros(LEN), wr: zeros(LEN) } }
+
+fn Bus.put(mut b: Bus, i: u64, xl: f64, xr: f64, send: f64) {
+    if i < LEN {
+        b.l[i] += xl
+        b.r[i] += xr
+        b.wl[i] += xl * send
+        b.wr[i] += xr * send
+    }
+}
+
+/// t start s, d length s, m midi pitch, v level, from = pitch it slides in from (0 = none).
+@derive(Copy)
+pub struct Note { t: f64, d: f64, m: f64, v: f64, pan: f64 = 0.5, from: f64 = 0.0 }
+
+@derive(Copy)
+pub struct Shape {
+    atk: f64 = 0.02
+    rel: f64 = 0.05
+    vib: f64 = 0.0
+    rate: f64 = 5.3
+    glide: f64 = 0.022
+    drop: f64 = 0.0
+    breath: f64 = 0.0
+    swell: f64 = 0.0
+    send: f64 = 0.3
+}
+
+@derive(Copy)
+pub struct Rng { s: u64 }
+
+@overflow(wrap)
+pub fn Rng.next(mut r: Rng) -> f64 {
+    r.s ^= r.s << 13
+    r.s ^= r.s >> 7
+    r.s ^= r.s << 17
+    (r.s >> 12).to_f64() / 2251799813685248.0 - 1.0
+}
+
+pub fn seed(t: f64, m: f64) -> Rng {
+    let r = Rng { s: (t * 9973.0 + m * 131.0 + 17.0).to_u64() * 2654435761 + 88172645463325252 }
+    for _i in 0..8 { let _x = r.next() }
+    r
+}
+
+pub fn hz(m: f64) -> f64 { 440.0 * std.f64.pow(2.0, (m - 69.0) / 12.0) }
+
+fn at(t: f64) -> u64 { if t <= 0.0 { 0 } else { (t * SR).to_u64() } }
+
+fn gl(pan: f64) -> f64 { std.f64.cos(pan * TAU * 0.25) * 1.2 }
+fn gr(pan: f64) -> f64 { std.f64.sin(pan * TAU * 0.25) * 1.2 }
+
+/// Struck or plucked body: a bank of decaying sines, each mode = (ratio, level, seconds to -60 dB). d damps it.
+pub fn modal(mut b: Bus, n: Note, modes: [(f64, f64, f64)], send: f64) {
+    let f = hz(n.m)
+    let total: f64 = 0.0
+    for q in modes { total += q.1 }
+    let st = at(n.t)
+    let pl = gl(n.pan)
+    let pr = gr(n.pan)
+    let damp = at(n.d)
+    let gd = std.f64.exp(-1.0 / (0.03 * SR))
+    for q in modes {
+        let w = TAU * f * q.0 / SR
+        if w < 2.4 {
+            let r = std.f64.pow(10.0, -3.0 / (q.2 * SR))
+            let c = 2.0 * r * std.f64.cos(w)
+            let r2 = r * r
+            let y1: f64 = 0.0
+            let y2 = -std.f64.sin(w) / r
+            let g = n.v * q.1 / total
+            let cnt = std.num.min(at(q.2 * 1.1), damp + 7000)
+            for i in 0..cnt {
+                let y = c * y1 - r2 * y2
+                y2 = y1
+                y1 = y
+                if i > damp { g *= gd }
+                b.put(st + i, y * g * pl, y * g * pr, send)
+            }
+        }
+    }
+}
+
+/// Plucked string: pick position, brightness slope, decay and stiffness.
+pub fn pluck(mut b: Bus, n: Note, t60: f64, slope: f64, damp: f64, send: f64) {
+    let f = hz(n.m)
+    let modes: Vec<(f64, f64, f64)> = []
+    for k in 1..=28 {
+        let x = k.to_f64()
+        if x * f < 13000.0 {
+            let a = std.f64.abs(std.f64.sin(3.14159 * x * 0.17)) / std.f64.pow(x, slope)
+            modes.push((x * std.f64.sqrt(1.0 + 0.00012 * x * x), a, t60 / (1.0 + damp * (x - 1.0))))
+        }
+    }
+    modal(mut b, n, modes, send)
+}
+
+/// Blown or reed tone from a harmonic table. Loud parts are brighter; the pitch can slide in, droop and wobble.
+pub fn tone(mut b: Bus, n: Note, amps: [f64], s: Shape) {
+    let f = hz(n.m)
+    let pow: f64 = 0.0
+    for a in amps { pow += a * a }
+    let norm = n.v / (std.f64.sqrt(pow) * 1.3)
+    let rng = seed(n.t, n.m)
+    let st = at(n.t)
+    let on = at(n.d)
+    let cnt = on + at(s.rel * 5.0)
+    let nh = std.num.min(amps.len(), (16000.0 / f).to_u64())
+    let ka = 1.0 - std.f64.exp(-1.0 / (s.atk * SR))
+    let kr = 1.0 - std.f64.exp(-1.0 / (s.rel * SR))
+    let env: f64 = 0.0
+    let ph: f64 = 0.0
+    let inc = f / SR
+    let br: f64 = 0.0
+    let pl = gl(n.pan)
+    let pr = gr(n.pan)
+    let q: f64 = 0.8
+    let sw: f64 = 1.0
+    for i in 0..cnt {
+        if i % 32 == 0 {
+            let t = i.to_f64() / SR
+            let u = std.f64.min(t / n.d, 1.0)
+            let semis = s.vib * std.f64.smoothstep(0.08, 0.38, t) * std.f64.sin(TAU * s.rate * t)
+            if n.from > 0.0 { semis += (n.from - n.m) * std.f64.exp(-t / s.glide) }
+            let late = std.f64.max(0.0, u * 2.0 - 1.0)
+            semis += s.drop * late * late
+            inc = f * std.f64.pow(2.0, semis / 12.0) / SR
+            sw = if s.swell >= 0.0 { 1.0 - s.swell * (1.0 - u) } else { 1.0 + s.swell * u }
+            q = 0.7 + 0.3 * std.f64.min(1.0, env * sw)
+        }
+        if i < on { env += (1.0 - env) * ka } else { env -= env * kr }
+        ph += inc
+        if ph >= 1.0 { ph -= 1.0 }
+        let c2 = 2.0 * std.f64.cos(TAU * ph)
+        let s0: f64 = 0.0
+        let s1 = std.f64.sin(TAU * ph)
+        let x: f64 = 0.0
+        let g: f64 = 1.0
+        for k in 0..nh {
+            x += amps[k] * g * s1
+            let s2 = c2 * s1 - s0
+            s0 = s1
+            s1 = s2
+            g *= q
+        }
+        br += (rng.next() - br) * 0.25
+        let y = (x + br * s.breath) * env * sw * norm
+        b.put(st + i, y * pl, y * pr, s.send)
+    }
+}
+
+fn blep(p: f64, inc: f64) -> f64 {
+    if p < inc {
+        let x = p / inc
+        return x + x - x * x - 1.0
+    }
+    if p > 1.0 - inc {
+        let x = (p - 1.0) / inc
+        return x * x + x + x + 1.0
+    }
+    0.0
+}
+
+/// A small section: detuned bowed voices with their own vibrato, spread across the stage, through a wooden body.
+pub fn bowed(mut b: Bus, n: Note, s: Shape, voices: u64) {
+    let f = hz(n.m)
+    let st = at(n.t)
+    let on = at(n.d)
+    let cnt = on + at(s.rel * 5.0)
+    let norm = n.v * 0.62 / std.f64.sqrt(voices.to_f64())
+    let fc = std.f64.min(1500.0 + f * 2.2 + 2500.0 * n.v, 7500.0)
+    let kl = 1.0 - std.f64.exp(-TAU * fc / SR)
+    let kh = 1.0 - std.f64.exp(-TAU * f * 0.6 / SR)
+    let ka = 1.0 - std.f64.exp(-1.0 / (s.atk * SR))
+    let kr = 1.0 - std.f64.exp(-1.0 / (s.rel * SR))
+    for j in 0..voices {
+        let rng = seed(n.t + j.to_f64() * 3.7, n.m)
+        let cents = rng.next() * 8.0
+        let ph = rng.next() * 0.5 + 0.5
+        let rate = s.rate + rng.next() * 0.6
+        let off = rng.next() * 3.0
+        let pan = std.f64.clamp(n.pan + 0.22 * rng.next(), 0.0, 1.0)
+        let pl = gl(pan)
+        let pr = gr(pan)
+        let late = at((rng.next() + 1.0) * 0.006)
+        let env: f64 = 0.0
+        let inc = f / SR
+        let sw: f64 = 1.0
+        let a: f64 = 0.0
+        let c: f64 = 0.0
+        let h: f64 = 0.0
+        // body resonance, a gentle band around 520 Hz
+        let z1: f64 = 0.0
+        let z2: f64 = 0.0
+        for i in 0..cnt {
+            if i % 32 == 0 {
+                let t = i.to_f64() / SR
+                let u = std.f64.min(t / n.d, 1.0)
+                let semis = cents / 100.0 + s.vib * std.f64.smoothstep(0.05, 0.4, t) * std.f64.sin(TAU * rate * t + off)
+                if n.from > 0.0 { semis += (n.from - n.m) * std.f64.exp(-t / s.glide) }
+                let w = std.f64.max(0.0, u * 2.0 - 1.0)
+                semis += s.drop * w * w
+                inc = f * std.f64.pow(2.0, semis / 12.0) / SR
+                sw = if s.swell >= 0.0 { 1.0 - s.swell * (1.0 - u) } else { 1.0 + s.swell * u }
+            }
+            if i < on { env += (1.0 - env) * ka } else { env -= env * kr }
+            ph += inc
+            if ph >= 1.0 { ph -= 1.0 }
+            let x = 2.0 * ph - 1.0 - blep(ph, inc)
+            a += (x - a) * kl
+            c += (a - c) * kl
+            h += (c - h) * kh
+            let y = c - h
+            z1 += 0.068 * (y - z1 - z2)
+            z2 += 0.068 * z1
+            let o = (y + z1 * 0.5) * env * sw * norm
+            b.put(st + late + i, o * pl, o * pr, s.send)
+        }
+    }
+}
+
+/// Filtered noise: grows for rise seconds, then dies away over t60.
+pub fn noise(mut b: Bus, n: Note, lo: f64, hi: f64, rise: f64, send: f64) {
+    let rng = seed(n.t, lo + n.v)
+    let kl = 1.0 - std.f64.exp(-TAU * hi / SR)
+    let kh = 1.0 - std.f64.exp(-TAU * lo / SR)
+    let up = at(rise)
+    let cnt = up + at(n.d)
+    let r = std.f64.pow(10.0, -3.0 / (n.d * SR))
+    let g: f64 = 1.0
+    let al: f64 = 0.0
+    let ar: f64 = 0.0
+    let hl: f64 = 0.0
+    let hr: f64 = 0.0
+    let st = at(n.t)
+    for i in 0..cnt {
+        let e = if i < up {
+            let u = i.to_f64() / up.to_f64()
+            u * u * u
+        } else {
+            g *= r
+            g
+        }
+        let mid = rng.next()
+        al += (mid * 0.7 + rng.next() * 0.5 - al) * kl
+        ar += (mid * 0.7 + rng.next() * 0.5 - ar) * kl
+        hl += (al - hl) * kh
+        hr += (ar - hr) * kh
+        b.put(st + i, (al - hl) * e * n.v * gl(n.pan), (ar - hr) * e * n.v * gr(n.pan), send)
+    }
+}
+
+/// Bass drum: a sine that falls from f0 to f1.
+pub fn thud(mut b: Bus, t: f64, f0: f64, f1: f64, t60: f64, v: f64, send: f64) {
+    let ph: f64 = 0.0
+    let r = std.f64.pow(10.0, -3.0 / (t60 * SR))
+    let g = v
+    let fall = std.f64.exp(-1.0 / (0.03 * SR))
+    let extra = f0 - f1
+    let st = at(t)
+    for i in 0..at(t60) {
+        ph += (f1 + extra) / SR
+        extra *= fall
+        g *= r
+        let y = std.f64.sin(TAU * ph) * g * std.f64.min(1.0, i.to_f64() / 60.0)
+        b.put(st + i, y, y, send)
+    }
+}
+
+/// Eight-line feedback delay hall. Returns the wet left and right.
+pub fn hall(inl: [f64], inr: [f64], t60: f64) -> (Vec<f64>, Vec<f64>) {
+    let ds: [u64] = [1423, 1777, 2137, 2557, 2999, 3407, 3863, 4327]
+    let aps: [u64] = [225, 341, 499, 743, 241, 367, 523, 719]
+    let lines: Vec<Vec<f64>> = []
+    let gains: Vec<f64> = []
+    let low = zeros(8)
+    let outs = zeros(8)
+    for d in ds {
+        lines.push(zeros(d))
+        gains.push(std.f64.pow(10.0, -3.0 * d.to_f64() / (t60 * SR)))
+    }
+    let ap: Vec<Vec<f64>> = []
+    for d in aps { ap.push(zeros(d)) }
+    let ol = zeros(LEN)
+    let or = zeros(LEN)
+    let pre: u64 = 900
+    for i in 0..LEN {
+        let xl = if i >= pre { inl[i - pre] } else { 0.0 }
+        let xr = if i >= pre { inr[i - pre] } else { 0.0 }
+        for j in 0..4 {
+            let p = i % aps[j]
+            let y = ap[j][p] - 0.6 * xl
+            ap[j][p] = xl + 0.6 * y
+            xl = y
+            let p2 = i % aps[j + 4]
+            let y2 = ap[j + 4][p2] - 0.6 * xr
+            ap[j + 4][p2] = xr + 0.6 * y2
+            xr = y2
+        }
+        let sum: f64 = 0.0
+        for j in 0..8 {
+            let x = lines[j][i % ds[j]]
+            low[j] += (x - low[j]) * 0.62
+            outs[j] = low[j] * gains[j]
+            sum += outs[j]
+        }
+        sum *= 0.25
+        for j in 0..8 {
+            let feed = if j % 2 == 0 { xl } else { xr }
+            lines[j][i % ds[j]] = outs[j] - sum + feed * 0.4
+        }
+        ol[i] = outs[0] - outs[2] + outs[4] - outs[6]
+        or[i] = outs[1] - outs[3] + outs[5] - outs[7]
+    }
+    (ol, or)
+}
+
+/// 24-bit stereo WAV bytes.
+pub fn wav(l: [f64], r: [f64]) -> Vec<u8> {
+    let n = l.len()
+    let b = std.bytes.Bytes.with_capacity(n * 6 + 44)
+    b.push_str("RIFF")
+    b.push_u32_le((36 + n * 6).to_u32())
+    b.push_str("WAVEfmt ")
+    b.push_u32_le(16)
+    b.push_u16_le(1)
+    b.push_u16_le(2)
+    b.push_u32_le(48000)
+    b.push_u32_le(288000)
+    b.push_u16_le(6)
+    b.push_u16_le(24)
+    b.push_str("data")
+    b.push_u32_le((n * 6).to_u32())
+    for i in 0..n {
+        b.push_u24_le(pcm(l[i]))
+        b.push_u24_le(pcm(r[i]))
+    }
+    std.bytes.Bytes.into_vec(move b)
+}
+
+fn pcm(x: f64) -> u32 { ((std.f64.clamp(x, -0.999, 0.999) * 8388607.0).to_i64() & 0xffffff).to_u32() }
+
+test "pcm wraps negatives" {
+    assert pcm(0.0) == 0
+    assert pcm(-0.5) > 0x800000
+}
+
+test "concert pitch" {
+    assert std.f64.abs(hz(69.0) - 440.0) < 0.001
+    assert std.f64.abs(hz(81.0) - 880.0) < 0.001
+}

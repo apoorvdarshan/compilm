@@ -1,0 +1,53 @@
+namespace mixer
+
+// Test tones standing in for the real stems, at deliberately wrong levels. They only ever go into ./tones.
+
+fn hush(i: u64) -> f64 {
+    let x = std.f64.sin(i.to_f64() * 12.9898) * 43758.5453
+    2.0 * std.f64.fract(std.f64.abs(x)) - 1.0
+}
+
+/// Loudness of a hit `age` seconds after its beat.
+fn hit(age: f64, len: f64) -> f64 { if age < 0.0 || age > len * 6.0 { 0.0 } else { std.f64.min(1.0, age / 0.004) * std.f64.exp(0.0 - age / len) } }
+
+fn tone(slot: u64, i: u64) -> (f64, f64) {
+    let t = i.to_f64() / 48000.0
+    let w = std.f64.TAU * t
+    if slot == 0 {
+        let beat = hit(std.f64.fract(t * 2.0) / 2.0, 0.18)
+        let x = std.f64.sin(w * 262.0) + std.f64.sin(w * 330.0) + std.f64.sin(w * 392.0)
+        return (0.2 * beat * x, 0.2 * beat * (x + 0.3 * std.f64.sin(w * 523.0)))
+    }
+    if slot == 3 {
+        let x = 0.35 * hush(i)
+        return (x, 0.35 * hush(i + 7777777))
+    }
+    let x: f64 = 0.0
+    for c in cues() {
+        if c.1 == slot {
+            let long = if slot == 1 { 0.35 } else if slot == 2 { 0.5 } else { 0.07 }
+            let hz = if slot == 1 { 170.0 } else if slot == 2 { 95.0 } else { 420.0 }
+            x += hit(t - c.0, long) * std.f64.sin(w * hz)
+        }
+    }
+    let size = if slot == 1 { 0.05 } else { 0.7 }
+    (size * x, size * x)
+}
+
+/// music, moon voice (far too quiet), ambience (far too loud) and foley; no scooter, to try a missing stem.
+fn write_tones(dir: str) needs { std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError } {
+    std.sys.Fs.make_dir_all(dir)?
+    let who = names("music")
+    for s in 0..N {
+        if s != 2 {
+            let a = Stereo { l: [], r: [] }
+            for i in 0..LENGTH {
+                let x = tone(s, i)
+                a.l.push(x.0.to_f32())
+                a.r.push(x.1.to_f32())
+            }
+            std.sys.Fs.write("$dir/${who[s]}.wav", encode24(a))?
+        }
+    }
+    say("test tones in $dir")?
+}

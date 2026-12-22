@@ -1,0 +1,434 @@
+namespace music_b
+
+/// Samples per second, and samples in the whole 50 s stem.
+pub const SR: f64 = 48000.0
+pub const N: u64 = 2400000
+pub const TAU: f64 = 6.283185307179586
+
+/// Dry stereo bus plus a stereo reverb send.
+pub struct Mix {
+    pub l: Vec<f64>
+    pub r: Vec<f64>
+    pub wl: Vec<f64>
+    pub wr: Vec<f64>
+}
+
+/// One note: start (s), pitch (MIDI), level, pan -1..1, reverb send 0..1, length (s).
+@derive(Copy)
+pub struct Note {
+    pub t: f64
+    pub m: f64
+    pub a: f64
+    pub pan: f64 = 0.0
+    pub wet: f64 = 0.25
+    pub d: f64 = 1.0
+}
+
+@derive(Copy)
+pub struct Gain { pub l: f64, pub r: f64, pub wl: f64, pub wr: f64 }
+
+/// A sustained wavetable note: unison voices, vibrato, pitch slide and a morph from table A to table B.
+@derive(Copy)
+pub struct Sing {
+    pub atk: f64 = 0.02
+    pub rel: f64 = 0.1
+    pub voices: u64 = 1
+    pub detune: f64 = 0.0
+    pub vib: f64 = 0.0
+    pub rate: f64 = 5.2
+    pub from: f64 = 0.0
+    pub glide: f64 = 0.05
+    pub m0: f64 = 0.0
+    pub m1: f64 = 1.0
+    pub mt: f64 = 0.3
+    pub width: f64 = 0.6
+    pub grow: f64 = 0.0
+}
+
+/// Seeded noise.
+pub struct Rng { s: u64 }
+
+@overflow(wrap)
+pub fn Rng.next(mut g: Rng) -> f64 {
+    g.s = g.s * 6364136223846793005 + 1442695040888963407
+    let x = g.s ^ (g.s >> 29)
+    (x >> 12).to_f64() / 2251799813685248.0 - 1.0
+}
+
+pub fn zeros(n: u64) -> Vec<f64> {
+    let v: Vec<f64> = Vec.with_capacity<f64>(n)
+    for i in 0..n { v.push(0.0) }
+    v
+}
+
+pub fn hz(m: f64) -> f64 { 440.0 * std.f64.exp2((m - 69.0) / 12.0) }
+
+pub fn at(t: f64) -> u64 { if t <= 0.0 { 0 } else { std.f64.round(t * SR).to_u64() } }
+
+pub fn gain(n: Note) -> Gain {
+    let p = (std.f64.clamp(n.pan, -1.0, 1.0) + 1.0) * 0.25 * 3.141592653589793
+    let l = n.a * std.f64.cos(p) * 1.2
+    let r = n.a * std.f64.sin(p) * 1.2
+    Gain { l: l, r: r, wl: l * n.wet, wr: r * n.wet }
+}
+
+@inline
+pub fn Mix.put(mut x: Mix, i: u64, v: f64, g: Gain) {
+    if i < N {
+        x.l[i] += v * g.l
+        x.r[i] += v * g.r
+        x.wl[i] += v * g.wl
+        x.wr[i] += v * g.wr
+    }
+}
+
+/// One decaying sine partial (a two-pole resonator), choked after `n.d` seconds.
+pub fn ping(mut x: Mix, n: Note, f: f64, amp: f64, tau: f64) {
+    if f < 18000.0 && amp > 0.00002 {
+        let w = TAU * f / SR
+        let k = std.f64.exp(-1.0 / (tau * SR))
+        let c = 2.0 * k * std.f64.cos(w)
+        let kk = k * k
+        let y1 = amp * k * std.f64.sin(w)
+        let y2: f64 = 0.0
+        let g = gain(n)
+        let s = at(n.t)
+        let hold = at(n.d)
+        let len = std.num.min(at(std.f64.min(n.d + 0.12, tau * 7.0)), N)
+        let rel: f64 = 1.0
+        for i in 0..len {
+            let soft = if i < 48 { i.to_f64() / 48.0 } else { 1.0 }
+            if i > hold { rel = rel * 0.9985 }
+            x.put(s + i, y1 * soft * rel, g)
+            let y = c * y1 - kk * y2
+            y2 = y1
+            y1 = y
+        }
+    }
+}
+
+/// Short filtered noise: `lo`/`hi` are one-pole cutoffs (Hz).
+pub fn puff(mut x: Mix, n: Note, tau: f64, lo: f64, hi: f64) {
+    let g = Rng { s: at(n.t) * 7919 + (n.m * 131.0).to_u64() + 17 }
+    let gg = gain(n)
+    let s = at(n.t)
+    let ka = 1.0 - std.f64.exp(-TAU * hi / SR)
+    let kb = 1.0 - std.f64.exp(-TAU * lo / SR)
+    let a: f64 = 0.0
+    let b: f64 = 0.0
+    let env: f64 = 1.0
+    let dec = std.f64.exp(-1.0 / (tau * SR))
+    let len = at(std.f64.min(tau * 7.0, n.d))
+    for i in 0..len {
+        a += (g.next() - a) * ka
+        b += (a - b) * kb
+        let soft = if i < 24 { i.to_f64() / 24.0 } else { 1.0 }
+        x.put(s + i, (a - b) * env * soft, gg)
+        env = env * dec
+    }
+}
+
+/// Noise swell from t to t+d peaking at `peak` (0..1 of the way), cutoff opening up to `hi`.
+pub fn swell(mut x: Mix, n: Note, peak: f64, lo: f64, hi: f64) {
+    let g = Rng { s: at(n.t) + 99 }
+    let h = Rng { s: at(n.t) + 12345 }
+    let gg = gain(n)
+    let s = at(n.t)
+    let len = at(n.d)
+    let a: f64 = 0.0
+    let b: f64 = 0.0
+    let c: f64 = 0.0
+    let e: f64 = 0.0
+    for i in 0..len {
+        let u = i.to_f64() / len.to_f64()
+        let v = if u < peak { u / peak } else { (1.0 - u) / (1.0 - peak) }
+        let env = v * v
+        let ka = 1.0 - std.f64.exp(-TAU * (lo + (hi - lo) * env) / SR)
+        a += (g.next() - a) * ka
+        b += (a - b) * 0.12
+        c += (h.next() - c) * ka
+        e += (c - e) * 0.12
+        x.put(s + i, (a - b) * env, Gain { l: gg.l, r: 0.0, wl: gg.wl, wr: 0.0 })
+        x.put(s + i, (c - e) * env, Gain { l: 0.0, r: gg.r, wl: 0.0, wr: gg.wr })
+    }
+}
+
+/// Music box tine: pure fundamental, a glassy upper mode, a tiny comb tick.
+pub fn tine(mut x: Mix, n: Note) {
+    let f = hz(n.m)
+    let t = 0.72 * std.f64.pow(700.0 / f, 0.4)
+    ping(mut x, n, f, 0.62, t)
+    ping(mut x, n, f * 1.0016, 0.24, t * 0.8)
+    ping(mut x, n, f * 2.002, 0.13, t * 0.42)
+    ping(mut x, n, f * 3.01, 0.07, t * 0.25)
+    ping(mut x, n, f * 5.43, 0.17, 0.085)
+    ping(mut x, n, f * 8.9, 0.09, 0.035)
+    puff(mut x, Note { t: n.t, m: n.m, a: n.a * 0.10, pan: n.pan, wet: n.wet, d: 0.03 }, 0.004, 1500.0, 7000.0)
+}
+
+/// Plucked string by partials. `ring` seconds, `soft` 0 bright .. 1 round, `pos` pluck point.
+pub fn pluck(mut x: Mix, n: Note, ring: f64, soft: f64, pos: f64) {
+    let f = hz(n.m)
+    for k in 1..=22 {
+        let q = k.to_f64()
+        let shape = std.f64.abs(std.f64.sin(3.141592653589793 * q * pos)) / std.f64.pow(q, 1.0 + soft)
+        let tau = ring * std.f64.pow(220.0 / f, 0.35) / (1.0 + 0.16 * q * q * (0.5 + soft))
+        ping(mut x, n, f * q * std.f64.sqrt(1.0 + 0.00012 * q * q), shape * 0.62, std.f64.max(tau, 0.008))
+    }
+    puff(mut x, Note { t: n.t, m: n.m, a: n.a * 0.16, pan: n.pan, wet: n.wet, d: 0.05 }, 0.006, 250.0, 2600.0)
+}
+
+/// Pizzicato: short, woody, with a body thump.
+pub fn pizz(mut x: Mix, n: Note) {
+    pluck(mut x, n, 0.26, 0.55, 0.19)
+    ping(mut x, n, 196.0, 0.10, 0.03)
+    ping(mut x, n, 410.0, 0.06, 0.02)
+}
+
+pub fn harp(mut x: Mix, n: Note) { pluck(mut x, n, 0.95, 0.75, 0.31) }
+
+/// Slap / finger bass: bright pluck, soft drive, thumb click.
+pub fn bass(mut x: Mix, n: Note, slap: f64) {
+    let f = hz(n.m)
+    let s = at(n.t)
+    let len = at(n.d + 0.05)
+    let hold = at(n.d)
+    let g = gain(n)
+    let ph: f64 = 0.0
+    let env: f64 = 1.0
+    let rel: f64 = 1.0
+    let br: f64 = 0.55 + 0.6 * slap
+    let kb = std.f64.exp(-1.0 / ((0.10 + 0.05 * slap) * SR))
+    let ke = std.f64.exp(-1.0 / (0.55 * SR))
+    for i in 0..len {
+        let u = i.to_f64() / SR
+        ph += f * (1.0 + 0.03 * std.f64.exp(-u * 90.0)) / SR
+        if ph >= 1.0 { ph -= 1.0 }
+        let p = TAU * ph
+        // FM pair: the index falls quickly, like a string losing its edge
+        let v = std.f64.sin(p + (0.55 + 2.6 * br) * std.f64.sin(p) + 0.9 * br * std.f64.sin(3.0 * p))
+        let sub = std.f64.sin(p)
+        if i > hold { rel = rel * 0.9972 }
+        let soft = if i < 60 { i.to_f64() / 60.0 } else { 1.0 }
+        let y = std.f64.tanh(1.5 * (0.62 * v + 0.42 * sub) * env)
+        x.put(s + i, y * soft * rel * 0.7, g)
+        br = br * kb
+        env = env * ke
+    }
+    puff(mut x, Note { t: n.t, m: n.m, a: n.a * (0.12 + 0.5 * slap), pan: n.pan, wet: n.wet, d: 0.04 }, 0.005, 900.0, 5200.0)
+}
+
+/// Electric piano: two FM pairs, body and tine.
+pub fn epiano(mut x: Mix, n: Note) {
+    let f = hz(n.m)
+    let s = at(n.t)
+    let len = at(n.d + 0.15)
+    let hold = at(n.d)
+    let g = gain(n)
+    let rel: f64 = 1.0
+    let env: f64 = 1.0
+    let tin: f64 = 1.0
+    let ke = std.f64.exp(-1.0 / (0.9 * SR))
+    let kt = std.f64.exp(-1.0 / (0.09 * SR))
+    for i in 0..len {
+        let p = TAU * f * i.to_f64() / SR
+        let v = std.f64.sin(p + 1.15 * env * env * std.f64.sin(p * 1.0006)) + 0.42 * std.f64.sin(p * 1.002 + 0.5 * tin * std.f64.sin(p * 14.0))
+        if i > hold { rel = rel * 0.9990 }
+        let soft = if i < 70 { i.to_f64() / 70.0 } else { 1.0 }
+        x.put(s + i, v * env * soft * rel * 0.5, g)
+        env = env * ke
+        tin = tin * kt
+    }
+}
+
+/// One cycle of 2048 points (plus a guard) from harmonic levels, levelled to about 0.5 RMS-ish peak.
+pub fn cycle(h: Vec<f64>) -> Vec<f64> {
+    let v = zeros(2049)
+    let e: f64 = 0.000001
+    for k in 0..h.len() {
+        e += h[k] * h[k]
+        if h[k] > 0.0002 {
+            let q = (k + 1).to_f64()
+            let off = std.f64.fract(q * q * 0.381966) * TAU
+            for i in 0..2049 {
+                v[i] += h[k] * std.f64.sin(TAU * q * i.to_f64() / 2048.0 + off)
+            }
+        }
+    }
+    let g = 0.7 / std.f64.sqrt(e)
+    for i in 0..2049 { v[i] = v[i] * g }
+    v
+}
+
+fn bump(f: f64, c: f64, w: f64) -> f64 {
+    let z = (f - c) / w
+    std.f64.exp(-0.5 * z * z)
+}
+
+/// Sung vowel at pitch f: open 0 = "ooh", 1 = "aah".
+pub fn vowel(f: f64, open: f64) -> Vec<f64> {
+    let h: Vec<f64> = []
+    let f1 = 340.0 + 430.0 * open
+    let f2 = 780.0 + 420.0 * open
+    let a2 = 0.35 + 0.35 * open
+    let a3 = 0.05 + 0.16 * open
+    for k in 1..=48 {
+        let q = k.to_f64()
+        let ff = f * q
+        let src = 1.0 / std.f64.pow(q, 1.15)
+        let form = bump(ff, f1, 150.0) + a2 * bump(ff, f2, 170.0) + a3 * bump(ff, 2700.0, 320.0) + 0.6 * a3 * bump(ff, 3500.0, 400.0)
+        let low = 0.22 / (1.0 + std.f64.pow(ff / 500.0, 3.0))
+        h.push(if ff < 9000.0 { src * (form + low) } else { 0.0 })
+    }
+    cycle(h)
+}
+
+/// Saw-like spectrum through a soft low pass at `cut` Hz.
+pub fn saw(f: f64, cut: f64) -> Vec<f64> {
+    let h: Vec<f64> = []
+    for k in 1..=60 {
+        let ff = f * k.to_f64()
+        h.push(if ff < 14000.0 { 1.0 / k.to_f64() / (1.0 + std.f64.pow(ff / cut, 3.0)) } else { 0.0 })
+    }
+    cycle(h)
+}
+
+/// Hollow whistle-like lead: mostly fundamental, a little third harmonic.
+pub fn reed(bright: f64) -> Vec<f64> {
+    cycle([1.0, 0.22 * bright, 0.34 * bright, 0.10 * bright, 0.16 * bright, 0.04 * bright, 0.07 * bright])
+}
+
+pub fn sing(mut x: Mix, n: Note, s: Sing, ta: Vec<f64>, tb: Vec<f64>) {
+    let len = at(n.d + s.rel)
+    let st = at(n.t)
+    let nv = s.voices.to_f64()
+    for v in 0..s.voices {
+        let q = v.to_f64()
+        let spot = if s.voices > 1 { 2.0 * q / (nv - 1.0) - 1.0 } else { 0.0 }
+        let g = gain(Note { a: n.a / std.f64.sqrt(nv), pan: n.pan + spot * s.width, ..n })
+        let ph = std.f64.fract(q * 0.618 + n.m * 0.377)
+        let step: f64 = 0.0
+        let env: f64 = 0.0
+        let mo: f64 = 0.0
+        let fa = std.f64.fract(q * 0.37 + n.t * 0.71) * TAU
+        for i in 0..len {
+            if i % 32 == 0 {
+                let u = i.to_f64() / SR
+                let vb = s.vib * std.f64.smoothstep(0.1, 0.5, u) * std.f64.sin(TAU * (s.rate + 0.27 * q) * u + fa)
+                let drift = 0.02 * std.f64.sin(TAU * (0.31 + 0.13 * q) * u + fa * 2.0)
+                let bend = s.from * std.f64.exp(-u / s.glide)
+                step = hz(n.m + spot * s.detune + vb + (if s.voices > 1 { drift } else { 0.0 }) + bend) / SR
+                let up = std.f64.min(1.0, u / s.atk)
+                let e0 = up * up * (3.0 - 2.0 * up)
+                let down = if u > n.d { std.f64.max(0.0, 1.0 - (u - n.d) / s.rel) } else { 1.0 }
+                let build = 1.0 + s.grow * std.f64.min(1.0, u / n.d)
+                env = e0 * down * down * build
+                mo = s.m1 + (s.m0 - s.m1) * std.f64.exp(-u / s.mt)
+            }
+            // smooth the control steps
+            ph += step
+            if ph >= 1.0 { ph -= 1.0 }
+            let z = ph * 2048.0
+            let j = z.to_u64()
+            let w = z - j.to_f64()
+            let a = ta[j] + (ta[j + 1] - ta[j]) * w
+            let b = tb[j] + (tb[j + 1] - tb[j]) * w
+            x.put(st + i, (a + (b - a) * mo) * env, g)
+        }
+    }
+}
+
+/// Four-voice choir note, "ooh" opening to `open`.
+pub fn choir(mut x: Mix, n: Note, atk: f64, rel: f64, open: f64, grow: f64) {
+    let f = hz(n.m)
+    sing(mut x, n, Sing { atk: atk, rel: rel, voices: 4, detune: 0.09, vib: 0.10, rate: 4.7, m0: 0.0, m1: open, mt: atk + 0.15, width: 0.75, grow: grow }, vowel(f, 0.0), vowel(f, 1.0))
+}
+
+/// Warm string section note.
+pub fn strings(mut x: Mix, n: Note, atk: f64, rel: f64, cut: f64, grow: f64) {
+    let f = hz(n.m)
+    sing(mut x, n, Sing { atk: atk, rel: rel, voices: 4, detune: 0.11, vib: 0.13, rate: 5.4, m0: 0.0, m1: 1.0, mt: 0.25, width: 0.7, grow: grow }, saw(f, cut * 0.5), saw(f, cut))
+}
+
+/// Brass-like stab: opens bright, falls dark.
+pub fn stab(mut x: Mix, n: Note) {
+    let f = hz(n.m)
+    sing(mut x, n, Sing { atk: 0.008, rel: 0.07, voices: 3, detune: 0.10, from: -0.5, glide: 0.018, m0: 0.0, m1: 1.0, mt: 0.12, width: 0.5 }, saw(f, 6500.0), saw(f, 1700.0))
+}
+
+pub fn kick(mut x: Mix, t: f64, a: f64) {
+    let s = at(t)
+    let g = gain(Note { t: t, m: 0.0, a: a, wet: 0.03 })
+    let ph: f64 = 0.0
+    for i in 0..at(0.26) {
+        let u = i.to_f64() / SR
+        ph += (47.0 + 130.0 * std.f64.exp(-u * 38.0)) / SR
+        x.put(s + i, std.f64.tanh(1.7 * std.f64.sin(TAU * ph)) * std.f64.exp(-u * 13.0) * std.f64.min(1.0, i.to_f64() / 30.0), g)
+    }
+    puff(mut x, Note { t: t, m: 3.0, a: a * 0.22, wet: 0.02, d: 0.02 }, 0.003, 800.0, 6000.0)
+}
+
+pub fn snare(mut x: Mix, t: f64, a: f64) {
+    let n = Note { t: t, m: 5.0, a: a, pan: 0.05, wet: 0.22, d: 0.3 }
+    ping(mut x, n, 196.0, 0.5, 0.05)
+    ping(mut x, n, 332.0, 0.28, 0.035)
+    puff(mut x, Note { a: a * 1.9, ..n }, 0.065, 1200.0, 14000.0)
+}
+
+pub fn clap(mut x: Mix, t: f64, a: f64) {
+    for k in 0..3 {
+        puff(mut x, Note { t: t + 0.011 * k.to_f64(), m: 9.0 + k.to_f64(), a: a * 1.2, pan: -0.25 + 0.25 * k.to_f64(), wet: 0.35, d: 0.2 }, if k == 2 { 0.07 } else { 0.006 }, 1000.0, 6500.0)
+    }
+}
+
+pub fn hat(mut x: Mix, t: f64, a: f64, tau: f64) {
+    puff(mut x, Note { t: t, m: 21.0, a: a * 3.2, pan: 0.32, wet: 0.08, d: 0.4 }, tau, 6500.0, 17000.0)
+}
+
+pub fn tom(mut x: Mix, t: f64, m: f64, a: f64, pan: f64) {
+    let n = Note { t: t, m: m, a: a, pan: pan, wet: 0.25, d: 0.5 }
+    sing(mut x, Note { d: 0.03, ..n }, Sing { atk: 0.002, rel: 0.28, from: 7.0, glide: 0.03 }, reed(0.3), reed(0.0))
+    puff(mut x, Note { a: a * 0.3, ..n }, 0.012, 300.0, 3000.0)
+}
+
+/// Freeverb-style stereo tank reading the send bus.
+pub fn reverb(mut x: Mix, room: f64, damp: f64) {
+    let combs: Vec<u64> = [1214, 1293, 1390, 1476, 1548, 1623, 1695, 1760]
+    let alls: Vec<u64> = [605, 480, 371, 245]
+    let pre: u64 = 900
+    let left: Vec<f64> = []
+    for side in 0..2 {
+        let out = zeros(N)
+        let shift: u64 = if side == 0 { 0 } else { 25 }
+        for c in 0..8 {
+            let n = combs[c] * 5 / 4 + shift
+            let b = zeros(n)
+            let p: u64 = 0
+            let lp: f64 = 0.0
+            for i in 0..N {
+                let inp = if i < pre { 0.0 } else if side == 0 { 0.75 * x.wl[i - pre] + 0.25 * x.wr[i - pre] } else { 0.75 * x.wr[i - pre] + 0.25 * x.wl[i - pre] }
+                let y = b[p]
+                lp = y * (1.0 - damp) + lp * damp
+                b[p] = inp + lp * room
+                out[i] += y
+                p += 1
+                if p >= n { p = 0 }
+            }
+        }
+        for c in 0..4 {
+            let n = alls[c] + shift
+            let b = zeros(n)
+            let p: u64 = 0
+            for i in 0..N {
+                let inp = out[i]
+                let y = b[p]
+                b[p] = inp + y * 0.5
+                out[i] = y - inp
+                p += 1
+                if p >= n { p = 0 }
+            }
+        }
+        if side == 0 { left = out } else { x.wr = out }
+    }
+    x.wl = left
+}

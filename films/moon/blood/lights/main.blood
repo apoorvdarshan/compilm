@@ -1,0 +1,417 @@
+//! The Moon Is Late, section 30: fireflies (frames 1027..1206) and stars.
+//! `blood run --release` writes ../../data/{fireflies,stars}.{bin,json}.
+//! `blood run --release -- preview` also draws check sheets into ../../look/lights.
+namespace lights
+
+const TAU: f64 = 6.283185307179586;
+const FLIES: u64 = 120;
+/// Flies 0..COLUMN rise in a loose spiral over the lookout, COLUMN..FIELD wander, the rest hug the road.
+const COLUMN: u64 = 68;
+const FIELD: u64 = 98;
+const FLY_FIRST: u64 = 1027;
+const FLY_FRAMES: u64 = 180;
+const STARS: u64 = 1500;
+const HEROES: u64 = 24;
+const MEDIUM: u64 = 204;
+
+@derive(Copy)
+pub struct V3 { x: f64, y: f64, z: f64 }
+
+pub fn v3(x: f64, y: f64, z: f64) -> V3 { V3 { x: x, y: y, z: z } }
+fn add(a: V3, b: V3) -> V3 { v3(a.x + b.x, a.y + b.y, a.z + b.z) }
+fn sub(a: V3, b: V3) -> V3 { v3(a.x - b.x, a.y - b.y, a.z - b.z) }
+fn mul(a: V3, k: f64) -> V3 { v3(a.x * k, a.y * k, a.z * k) }
+pub fn dot(a: V3, b: V3) -> f64 { a.x * b.x + a.y * b.y + a.z * b.z }
+fn cross(a: V3, b: V3) -> V3 { v3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x) }
+fn unit(a: V3) -> V3 { mul(a, 1.0 / std.f64.sqrt(dot(a, a))) }
+
+/// Seeded hash in 0..1: the same picture every run.
+@overflow(wrap)
+pub fn rnd(i: u64, salt: u64) -> f64 {
+    let h: u64 = i * 0x9E3779B97F4A7C15 + salt * 0xD1B54A32D192ED03 + 0x2545F4914F6CDD1D
+    h = (h ^ (h >> 30)) * 0xBF58476D1CE4E5B9
+    h = (h ^ (h >> 27)) * 0x94D049BB133111EB
+    h = h ^ (h >> 31)
+    (h >> 11).to_f64() / 9007199254740992.0
+}
+
+fn gauss(i: u64, salt: u64) -> f64 {
+    std.f64.sqrt(-2.0 * std.f64.ln(rnd(i, salt) + 1e-9)) * std.f64.cos(TAU * rnd(i, salt + 500))
+}
+
+fn mix(a: f64, b: f64, t: f64) -> f64 { a + (b - a) * t }
+
+fn put(mut b: std.bytes.Bytes, x: f64) { b.push_u32_le(std.f32.to_bits(x.to_f32())) }
+
+// ---------------------------------------------------------------- fireflies
+
+@derive(Copy)
+pub struct Fly { p: V3, v: V3, home: V3, phase: f64, rate: f64, shy: f64 }
+
+/// One breath: quick swell, slow fade, then a real dark pause (respawns hide in it).
+pub fn breath(u: f64) -> f64 {
+    if u < 0.26 { std.f64.smoothstep(0.0, 0.26, u) } else {
+        let k = 1.0 - std.f64.smoothstep(0.30, 0.84, u)
+        k * k * 0.35 + k * 0.65
+    }
+}
+
+/// Upward push: strong while s15 looks straight up, gentle otherwise.
+pub fn updraft(f: f64) -> f64 {
+    std.f64.smoothstep(1000.0, 1030.0, f) * (1.0 - std.f64.smoothstep(1094.0, 1122.0, f))
+}
+
+/// The closed form of hill_set's road: u 0 at the foot, 1 at the lookout.
+pub fn road(u: f64) -> V3 {
+    let half = TAU * 0.5
+    let bend = 8.0 * std.f64.sin(TAU * u) * std.f64.sin(half * u)
+    let y = -6.0 * (1.0 - u) * (1.0 - u) * (1.0 + 2.0 * u) + bend
+    v3(-40.0 + 40.0 * u, y, -16.0 * (1.0 - (1.25 * u - 0.25 * std.f64.pow(u, 5.0))))
+}
+
+/// The rising column stands over the lookout, straight up like the s15 camera.
+const AXIS: f64 = -1.0
+
+fn hatch(i: u64, life: u64) -> V3 {
+    let s = 40 + life * 7
+    let a = TAU * rnd(i, s)
+    let q = rnd(i, s + 1)
+    if i < COLUMN {
+        let z = 0.3 + 2.2 * rnd(i, s + 2)
+        let r = 0.35 + 1.35 * std.f64.sqrt(q)
+        v3(r * std.f64.cos(a), AXIS + 1.3 * r * std.f64.sin(a), z)
+    } else if i < FIELD {
+        v3(mix(-6.0, 6.0, q), mix(-6.0, 7.5, rnd(i, s + 3)), 0.35 + 2.4 * rnd(i, s + 2))
+    } else {
+        let g = road(mix(0.75, 0.94, q))  // s17 walks u 0.86 to 0.83
+        let side = if rnd(i, s + 4) < 0.5 { -1.0 } else { 1.0 }
+        add(g, v3(0.4 * std.f64.cos(a), side * (0.9 + 2.0 * rnd(i, s + 5)), 0.45 + 2.3 * rnd(i, s + 2)))
+    }
+}
+
+fn sway(i: u64, salt: u64, t: f64) -> f64 {
+    let sum: f64 = 0.0
+    for k in 0..3 {
+        let w = mix(0.13, 0.62, rnd(i, salt + k)) * (1.0 + 0.4 * k.to_f64())
+        sum += std.f64.sin(TAU * (w * t + rnd(i, salt + 10 + k))) / (1.0 + 0.5 * k.to_f64())
+    }
+    sum
+}
+
+/// Slow private meander: three unrelated sines per axis, metres per second.
+fn meander(i: u64, t: f64) -> V3 {
+    v3(0.30 * sway(i, 100, t), 0.30 * sway(i, 130, t), 0.17 * sway(i, 160, t))
+}
+
+/// The shared breath the shy ones ignore: it peaks at her wave (46.2 s) and at the title (48.8 s).
+fn choir(f: f64) -> f64 { std.f64.rem_euclid((f - 1110.0) / 62.0 + 0.28, 1.0) }
+
+fn step(fly: Fly, i: u64, f: f64, dt: f64) -> Fly {
+    let t = f / 24.0
+    let lift = updraft(f)
+    let want = meander(i, t)
+    let to_home = sub(fly.home, fly.p)
+    if i < COLUMN {
+        // rising spiral round the lookout; keep a small clear core so nothing sits on the lens
+        let dx = fly.p.x
+        let dy = fly.p.y - AXIS
+        let r = std.f64.sqrt(dx * dx + dy * dy) + 0.001
+        let spin = 0.38 * (0.4 + lift)
+        let push = std.f64.max(0.0, 0.55 - r) * 2.0 - std.f64.max(0.0, r - 0.5 - 0.22 * fly.p.z) * 0.7
+        want = add(want, v3(-dy / r * spin + dx / r * push, dx / r * spin + dy / r * push, 0.10 + lift * mix(0.75, 1.45, rnd(i, 7))))
+    } else {
+        want = add(want, v3(to_home.x * 0.22, to_home.y * 0.22, to_home.z * 0.30 + 0.25 * lift))
+    }
+    // the little J every firefly draws: dip as it lights, swoop as it fades
+    let u = fly.phase
+    if u < 0.5 { want.z -= 0.55 * std.f64.sin(TAU * u * 2.0) * (1.0 - 0.6 * lift) }
+    let k = 1.0 - std.f64.exp(-dt * 3.2)
+    let v = add(fly.v, mul(sub(want, fly.v), k))
+    let pull = std.f64.sin(TAU * (choir(f) - u)) * (1.0 - fly.shy) * std.f64.smoothstep(1060.0, 1100.0, f)
+    let phase = std.f64.rem_euclid(u + dt * (fly.rate + 0.42 * pull), 1.0)
+    Fly { p: add(fly.p, mul(v, dt)), v: v, home: fly.home, phase: phase, rate: fly.rate, shy: fly.shy }
+}
+
+fn ground(i: u64, fly: Fly) -> f64 { if i < FIELD { 0.22 } else { fly.home.z - 0.35 } }
+
+/// Rows of x, y, z, glow for every fly on every stored frame.
+pub fn fireflies() -> Vec<f64> {
+    let flock: Vec<Fly> = []
+    let lives: Vec<u64> = []
+    for i in 0..FLIES {
+        let p = hatch(i, 0)
+        // stagger heights so the column is already full when s15 opens
+        let h = 0.3 + 6.5 * rnd(i, 9)
+        let start = if i < COLUMN { v3(p.x, p.y, h) } else { p }
+        let shy = if rnd(i, 11) < 0.5 { 1.0 } else { 0.35 * rnd(i, 12) }
+        flock.push(Fly { p: start, v: v3(0.0, 0.0, 0.0), home: p, phase: rnd(i, 13), rate: mix(0.26, 0.42, rnd(i, 14)), shy: shy })
+        lives.push(0)
+    }
+    let out: Vec<f64> = []
+    let sub_steps: u64 = 4
+    let dt = 1.0 / 96.0
+    for n in 960..FLY_FIRST + FLY_FRAMES {
+        for i in 0..FLIES {
+            for s in 0..sub_steps {
+                flock[i] = step(flock[i], i, n.to_f64() - 1.0 + (s + 1).to_f64() / 4.0, dt)
+            }
+            let fly = flock[i]
+            if i < COLUMN && fly.p.z > 7.0 && fly.phase > 0.90 {
+                lives[i] = lives[i] + 1
+                let p = hatch(i, lives[i])
+                fly.p = p
+                fly.v = v3(0.0, 0.0, 0.0)
+                fly.phase = 0.90
+            }
+            let g = ground(i, fly)
+            if fly.p.z < g {
+                fly.p.z = g
+                fly.v.z = std.f64.abs(fly.v.z) * 0.4
+            }
+            flock[i] = fly
+            if n >= FLY_FIRST {
+                out.push(fly.p.x)
+                out.push(fly.p.y)
+                out.push(fly.p.z)
+                out.push(breath(fly.phase) * mix(0.72, 1.0, rnd(i, 15)) * (1.0 - std.f64.smoothstep(9.5, 12.0, fly.p.z)))
+            }
+        }
+    }
+    out
+}
+
+// ---------------------------------------------------------------- stars
+
+@derive(Copy)
+pub struct Star { d: V3, size: f64, hue: f64, on: f64, phase: f64, rate: f64 }
+
+/// 0..1 along the switch-on wave for a star this many degrees from the moon.
+/// The part a phone sees (about 32 degrees) takes most of the 2.2 s; the rest of the sky follows fast.
+pub fn wave(deg: f64) -> f64 {
+    if deg < 34.0 { 0.90 * std.f64.pow(deg / 34.0, 0.85) } else { 0.90 + 0.10 * std.f64.min(1.0, (deg - 34.0) / 110.0) }
+}
+
+fn degrees(a: V3, b: V3) -> f64 { std.f64.acos(std.f64.clamp(dot(a, b), -1.0, 1.0)) * 360.0 / TAU }
+
+fn anywhere(k: u64, salt: u64) -> V3 {
+    let z = mix(-0.04, 1.0, rnd(k, salt))
+    let r = std.f64.sqrt(std.f64.max(0.0, 1.0 - z * z))
+    let a = TAU * rnd(k, salt + 1)
+    v3(r * std.f64.cos(a), r * std.f64.sin(a), z)
+}
+
+/// The part of the sky s14, s16 and s17 look at: +Y, 8 to 62 degrees up.
+fn ahead(k: u64) -> V3 {
+    let turn = (rnd(k, 230) - 0.5) * 1.5
+    let lift = mix(0.14, 1.08, rnd(k, 231))
+    v3(std.f64.sin(turn) * std.f64.cos(lift), std.f64.cos(turn) * std.f64.cos(lift), std.f64.sin(lift))
+}
+
+/// One random place: open sky, gathered round the moon, or on the river of stars that passes beside it.
+fn candidate(k: u64, moon: V3, side: V3, up: V3, tier: u64) -> V3 {
+    let pick = rnd(k / 64, 200)  // one choice per star, so crowding survives the best-of-several
+    let near = if tier == 0 { 0.50 } else { 0.26 }
+    let d = if pick < near {
+        let r = (if tier == 0 { std.f64.sqrt(mix(0.09, 1.0, rnd(k, 201))) * 31.0 } else { 42.0 * std.f64.sqrt(rnd(k, 201)) }) * TAU / 360.0
+        let a = TAU * rnd(k, 202)
+        let flat = add(mul(side, std.f64.cos(a)), mul(up, std.f64.sin(a)))
+        add(mul(moon, std.f64.cos(r)), mul(flat, std.f64.sin(r)))
+    } else if pick < near + 0.36 && tier > 0 {
+        // river: a great circle leaning across the frame, 11 degrees off the moon
+        let along = unit(add(mul(side, 0.42), mul(up, 0.91)))
+        let pole = unit(cross(moon, along))
+        let a = TAU * (rnd(k, 203) - 0.5) * 0.55
+        let off = (10.0 + 3.6 * gauss(k, 204) + 2.5 * std.f64.sin(a * 5.0)) * TAU / 360.0
+        let ring = add(mul(moon, std.f64.cos(a)), mul(along, std.f64.sin(a)))
+        add(mul(ring, std.f64.cos(off)), mul(pole, std.f64.sin(off)))
+    } else if pick < (if tier == 0 { 0.90 } else { 0.80 }) { ahead(k) } else { anywhere(k, 210) }
+    if d.z < -0.04 { anywhere(k, 220) } else { d }
+}
+
+pub fn stars(moon: V3) -> Vec<Star> {
+    let side = unit(cross(v3(0.0, 1.0, 0.0), moon))
+    let up = cross(moon, side)
+    let all: Vec<Star> = []
+    for i in 0..STARS {
+        let tier: u64 = if i < HEROES { 0 } else if i < MEDIUM { 1 } else { 2 }
+        let tries: u64 = if tier == 0 { 14 } else if tier == 1 { 14 } else if rnd(i, 299) < 0.45 { 5 } else { 1 }
+        let best = v3(0.0, 0.0, 1.0)
+        let score = -1.0
+        for c in 0..tries {
+            let d = candidate(i * 64 + c, moon, side, up, tier)
+            // best of several: farthest from what is there, big stars claiming more room
+            let gap = 1000.0
+            for j in 0..all.len() {
+                let o = all[j]
+                let e = sub(o.d, d)
+                gap = std.f64.min(gap, std.f64.sqrt(dot(e, e)) / (0.25 + o.size))
+            }
+            if gap > score {
+                score = gap
+                best = d
+            }
+        }
+        let q = rnd(i, 300)
+        let size = if tier == 0 { mix(0.82, 1.0, q) } else if tier == 1 { mix(0.30, 0.50, q) } else { mix(0.12, 0.32, q * q) }
+        let warm = rnd(i, 301)
+        let hue = if warm < 0.27 { mix(0.72, 1.0, rnd(i, 302)) } else { 0.42 * rnd(i, 302) }
+        let jitter = (rnd(i, 303) - 0.5) * 7.0
+        let on = std.f64.clamp(1028.2 + 52.8 * wave(degrees(best, moon)) + jitter, 1028.2, 1081.0)
+        all.push(Star { d: best, size: size, hue: hue, on: on, phase: rnd(i, 304), rate: mix(0.35, 1.5, rnd(i, 305)) })
+    }
+    // each size tier in switch-on order; the 24 heroes tick on evenly so sound can follow them
+    let out: Vec<Star> = []
+    for tier in 0..3 {
+        let lo: u64 = if tier == 0 { 0 } else if tier == 1 { HEROES } else { MEDIUM }
+        let hi: u64 = if tier == 0 { HEROES } else if tier == 1 { MEDIUM } else { STARS }
+        let part: Vec<Star> = []
+        for i in lo..hi { part.push(all[i]) }
+        part.sort_by({ a, b => if a.on < b.on { Ordering.Less } else if a.on > b.on { Ordering.Greater } else { Ordering.Equal } })
+        for i in 0..part.len() {
+            let s = part[i]
+            if tier == 0 { s.on = 1029.0 + 50.0 * std.f64.pow(i.to_f64() / 23.0, 0.95) }
+            out.push(s)
+        }
+    }
+    out
+}
+
+// ---------------------------------------------------------------- files
+
+struct Lens { eye: V3, right: V3, up: V3, fwd: V3, k: f64 }
+
+fn lens(eye: V3, target: V3, mm: f64, h: f64) -> Lens {
+    let fwd = unit(sub(target, eye))
+    let right = unit(cross(fwd, v3(0.0, 0.0001, 1.0)))
+    Lens { eye: eye, right: right, up: cross(right, fwd), fwd: fwd, k: mm / 36.0 * h }
+}
+
+const PW: u64 = 324;
+const PH: u64 = 576;
+
+/// Adds a soft disc to one panel of a sheet.
+fn dab(mut px: Vec<f64>, wide: u64, panel: u64, cam: Lens, d: V3, radius: f64, c: V3, power: f64) {
+    let z = dot(d, cam.fwd)
+    if z < 0.02 || power <= 0.0 { return }
+    let x = dot(d, cam.right) / z * cam.k + 162.0
+    let y = 288.0 - dot(d, cam.up) / z * cam.k
+    let r = std.f64.min(40.0, std.f64.max(0.6, radius / z * cam.k))
+    let reach = r * 3.0 + 1.0
+    if x < 0.0 || x >= 324.0 || y < 0.0 || y >= 576.0 { return }
+    let x0 = std.f64.max(0.0, x - reach).to_u64()
+    let x1 = std.f64.min(323.0, x + reach).to_u64()
+    let y0 = std.f64.max(0.0, y - reach).to_u64()
+    let y1 = std.f64.min(575.0, y + reach).to_u64()
+    for yy in y0..=y1 {
+        for xx in x0..=x1 {
+            let ex = xx.to_f64() - x
+            let ey = yy.to_f64() - y
+            let g = power * std.f64.exp(-(ex * ex + ey * ey) / (r * r))
+            let at = (yy * wide + panel * PW + xx) * 3
+            px[at] = px[at] + c.x * g
+            px[at + 1] = px[at + 1] + c.y * g
+            px[at + 2] = px[at + 2] + c.z * g
+        }
+    }
+}
+
+/// A PPM contact sheet: s15 straight up, s16 from the grass, s17 on the road.
+fn sheet(flies: Vec<f64>, sky: Vec<Star>, moon: V3, name: str, frames: [f64], eye: V3, target: V3, mm: f64) needs { std.sys.Fs } fails { std.sys.IoError } {
+    let wide = PW * frames.len()
+    let px: Vec<f64> = []
+    for y in 0..PH {
+        for x in 0..wide {
+            let e = if x % PW == 0 { 60.0 } else { 0.0 }
+            let t = y.to_f64() / 576.0
+            px.push(mix(18.0, 46.0, t) + e)
+            px.push(mix(30.0, 78.0, t) + e)
+            px.push(mix(92.0, 150.0, t) + e)
+        }
+    }
+    let cam = lens(eye, target, mm, 576.0)
+    for n in 0..frames.len() {
+        let f = frames[n]
+        for i in 0..sky.len() {
+            let s = sky[i]
+            let age = f - s.on
+            if age > 0.0 {
+                let pop = if age < 3.0 { age / 2.0 } else { 1.0 + 0.5 * std.f64.max(0.0, 1.0 - (age - 3.0) / 4.0) }
+                let c = v3(mix(169.0, 255.0, s.hue), mix(196.0, 225.0, s.hue), mix(255.0, 150.0, s.hue))
+                dab(mut px, wide, n, cam, s.d, s.size * 0.0042 * pop, c, 1.2)
+            }
+        }
+        dab(mut px, wide, n, cam, moon, 0.06, v3(255.0, 243.0, 201.0), 1.5)
+        for tail in 0..10 {
+            let back = 9 - tail
+            let row = (std.f64.max(f - back.to_f64() * 2.0, 1027.0).to_u64() - 1027) * 480
+            for i in 0..FLIES {
+                let k = row + i * 4
+                let g = flies[k + 3]
+                let d = sub(v3(flies[k], flies[k + 1], flies[k + 2]), eye)
+                let fade = if back == 0 { 1.4 } else { 0.10 * (1.0 - back.to_f64() / 10.0) }
+                dab(mut px, wide, n, cam, d, 0.022 * (0.4 + 0.6 * g), v3(220.0, 255.0, 110.0), g * fade)
+            }
+        }
+    }
+    let b = std.bytes.Bytes.with_capacity(px.len() + 32)
+    b.push_str("P6\n$wide 576\n255\n")
+    for i in 0..px.len() { b.push_byte(std.f64.min(255.0, px[i]).to_u64().to_u8()) }
+    std.sys.Fs.make_dir_all("../../look/lights")?
+    std.sys.Fs.write("../../look/lights/$name.ppm", b.into_vec())?
+}
+
+fn save(name: str, rows: Vec<f64>, head: str) needs { std.sys.Fs } fails { std.sys.IoError } {
+    let b = std.bytes.Bytes.with_capacity(rows.len() * 4)
+    for i in 0..rows.len() { put(mut b, rows[i]) }
+    std.sys.Fs.write("../../data/$name.bin", b.into_vec())?
+    std.sys.write_text("../../data/$name.json", head)?
+}
+
+pub fn main() needs { std.sys.Fs, std.sys.Env, std.sys.Stdio } fails { std.sys.IoError } {
+    let flies = fireflies()
+    save("fireflies", flies, "{\"first\":$FLY_FIRST,\"frames\":$FLY_FRAMES,\"stride\":480,\"step\":1,\"count\":$FLIES,\"fields\":4,\"groups\":{\"column\":[0,67],\"lookout\":[68,97],\"road\":[98,119]},\"about\":\"120 fireflies x 4 floats per frame: x, y, z (metres, hill set, lookout at origin), glow 0..1. Scale size AND brightness by glow: a fly only respawns while glow is 0. Flies 0-67 rise in a loose spiral round the vertical axis x 0, y -1 for the straight-up s15 (shift the root to your camera's x, y), 68-97 wander over the lookout, 98-119 hug the hill road at u 0.75..0.94 (s17). Breaths gather at frames 1110 (her wave) and 1172 (title). Colour #E9FF8A core, #7BE04E halo. Suggested core radius 0.02 m.\"}\n")?
+    let m = v3(0.0, 0.0, 1.0)  // s15 looks straight up at the moon
+    let sky = stars(m)
+    let rows: Vec<f64> = []
+    for i in 0..sky.len() {
+        let s = sky[i]
+        rows.push(s.d.x)
+        rows.push(s.d.y)
+        rows.push(s.d.z)
+        rows.push(s.size)
+        rows.push(s.hue)
+        rows.push(s.on)
+        rows.push(s.phase)
+        rows.push(s.rate)
+    }
+    save("stars", rows, "{\"first\":1,\"frames\":1,\"stride\":12000,\"step\":1200,\"count\":$STARS,\"fields\":8,\"moon_dir\":[${m.x},${m.y},${m.z}],\"palette\":[\"#A9C4FF\",\"#FFF8EC\",\"#FFD98C\"],\"tiers\":{\"hero\":[0,23],\"medium\":[24,203],\"small\":[204,1499]},\"about\":\"1500 stars x 8 floats, one block for the whole film: dx, dy, dz (unit direction from the camera, world axes), size 0.12..1 (angular radius about size*0.0035 rad), hue 0..1 (0 ice blue to 1 gold, same as nightfx: palette), on (global frame it switches on, 1028..1081, spreading out from moon_dir, the zenith, as s15 looks straight up), phase 0..1, rate Hz. Brightness once on = 0.82+0.18*sin(2pi*(rate*frame/24+phase)); pop scale 0 to 1.5 to 1 over 7 frames from on. 0-23 are heroes (give them a cross glint; they tick on evenly), 24-203 medium, 204-1499 small. If your moon is elsewhere rotate the set from moon_dir to it.\"}\n")?
+    std.sys.Stdio.write_out("wrote fireflies ${flies.len()} floats, stars ${rows.len()} floats, moon_dir ${m.x} ${m.y} ${m.z}\n")?
+    let args = std.os.args()
+    if args.len() > 0 && args[0] == "preview" {
+        let eye = v3(0.0, -1.0, 1.5)
+        sheet(flies, sky, m, "s15", [1033.0, 1045.0, 1057.0, 1069.0, 1085.0, 1104.0], eye, add(eye, m), 28.0)?
+        sheet(flies, sky, m, "s16", [1105.0, 1111.0, 1120.0, 1135.0, 1150.0, 1164.0], v3(-1.7, -5.4, 0.55), v3(-0.2, 1.5, 2.9), 30.0)?
+        let g = road(0.845)
+        sheet(flies, sky, m, "s17", [1165.0, 1172.0, 1179.0, 1186.0, 1193.0, 1200.0], v3(g.x + 1.0, g.y - 15.0, g.z + 1.5), v3(g.x - 0.5, g.y, g.z + 6.0), 32.0)?
+    }
+}
+
+test "breath starts && ends dark, never leaves 0..1" {
+    assert breath(0.0) == 0.0
+    assert breath(0.9) == 0.0
+    for i in 0..101 {
+        let g = breath(i.to_f64() / 100.0)
+        assert g >= 0.0 && g <= 1.0
+    }
+}
+
+test "wave runs outward" {
+    assert wave(0.0) == 0.0
+    for i in 1..180 { assert wave(i.to_f64()) >= wave(i.to_f64() - 1.0) }
+    assert wave(180.0) <= 1.0
+}
+
+test "road ends where hill_set says" {
+    assert std.f64.abs(road(0.0).x + 40.0) < 1e-9 && std.f64.abs(road(0.0).z + 16.0) < 1e-9
+    assert std.f64.abs(road(1.0).x) < 1e-9 && std.f64.abs(road(1.0).z) < 1e-9
+}

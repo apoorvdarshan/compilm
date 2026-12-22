@@ -1,0 +1,8 @@
+{
+  "first": 673, "frames": 120, "stride": 2304, "step": 1,
+  "about": "World metres. Five pieces of laundry on one washing line, all one simulation: 673-694 the line hangs across the lane, at 695 (CUES.laundry_grab) the moon ploughs into it, the ends tear off and the moon wears it: line over the crown like a headband, pieces streaming behind. Each frame: 5 pieces x 12 rows x 12 columns x xyz, float index ((piece*12+row)*12+col)*3, row 0 is the pegged edge, columns run -X to +X; then from 'line.offset' the washing line, line.points x xyz. Keep the asset root at the world origin. Piece 0 IS the sleeping cap: it flips over the crown between 697 and 712, so do not add another. The cat can sit on the crown from 721: the sheet is held still under it at 'cat' (offset from the moon centre).",
+  "n": 12, "grab": 695, "cat": [0, 0.1, 3.08], "tow_used": false,
+  "pieces": [{"name": "sheet", "w": 2.70, "h": 2.70}, {"name": "shirt", "w": 1.70, "h": 1.60}, {"name": "towel", "w": 1.70, "h": 2.30}, {"name": "trousers", "w": 1.40, "h": 2.00}, {"name": "socks", "w": 1.60, "h": 1.50}],
+  "line": {"offset": 2160, "points": 48, "radius": 0.03}, "pegs": [0, 4, 7, 11],
+  "poles": [[-4.50, 32.56, 9.91], [4.50, 24.46, 10.41]], "poles_let_go": [697, 699]
+}

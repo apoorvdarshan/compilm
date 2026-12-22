@@ -1,0 +1,476 @@
+namespace foley
+
+// Foley for The Moon Is Late: one 50 s stereo stem that hits the CUES in src/story.js.
+
+/// Decibels to gain.
+pub fn db(x: f64) -> f64 { std.f64.pow(10.0, x / 20.0) }
+
+/// Cat: vowel glide m-r-ow over a harmonic buzz.
+pub fn meow(sec: f64) -> Vec<f64> {
+    let r = Rng.new(404)
+    let n = samples(sec)
+    let v = Vec.with_capacity<f64>(n)
+    let ph: f64 = 0.0
+    for i in 0..n {
+        let x = i.to_f64() / n.to_f64()
+        let t = i.to_f64() / SR
+        let f0 = 430.0 + 260.0 * hill(x, -0.1, 0.34, 0.95) - 90.0 * x + 7.0 * sn(6.5 * t)
+        ph += f0 / SR
+        let open = hill(x, 0.10, 0.45, 1.0)
+        let f1 = 330.0 + 720.0 * open
+        let f2 = 1250.0 + 1150.0 * hill(x, 0.0, 0.28, 0.9) - 300.0 * x
+        let y: f64 = 0.0
+        for k in 1..16 {
+            let h = k.to_f64()
+            let f = f0 * h
+            let a = (f - f1) / (150.0 + 0.12 * f1)
+            let b = (f - f2) / 260.0
+            let c = (f - 3500.0) / 500.0
+            let g = 1.0 / (1.0 + a * a) + 0.75 / (1.0 + b * b) + 0.25 / (1.0 + c * c)
+            y += g * sn(ph * h) / std.f64.pow(h, 0.45)
+        }
+        let purr = 1.0 - 0.35 * (1.0 - std.f64.smoothstep(0.0, 0.25, x)) * (0.5 + 0.5 * sn(27.0 * t))
+        let env = std.f64.smoothstep(0.0, 0.12, x) * (1.0 - std.f64.smoothstep(0.62, 1.0, x))
+        v.push((y + 0.10 * r.bi() * open) * env * purr)
+    }
+    finish(mut v)
+    v
+}
+
+/// Cloth in wind: irregular flaps, each a snap of noise with a papery edge.
+pub fn flaps(seed: u64, sec: f64, rate: f64) -> Vec<f64> {
+    let r = Rng.new(seed)
+    let f = Svf.new()
+    let g = Svf.new()
+    let n = samples(sec)
+    let v = Vec.with_capacity<f64>(n)
+    let next: f64 = 0.0
+    let since: f64 = 1.0
+    let amp: f64 = 0.0
+    let tone: f64 = 900.0
+    for i in 0..n {
+        let t = i.to_f64() / SR
+        if t >= next {
+            next = t + r.range(0.65, 1.35) / rate
+            since = 0.0
+            amp = r.range(0.35, 1.0)
+            tone = r.range(420.0, 1150.0)
+        }
+        since += 1.0 / SR
+        let e = amp * hit(since, 0.009, 24.0) + 0.07
+        let w = r.bi()
+        let o = f.run(w, tone * (1.0 + 1.6 * ex(-since * 40.0)), 1.3)
+        let p = g.run(w, 3600.0, 0.9)
+        v.push(e * (o.bp + 0.5 * o.lp) + 0.22 * e * e * p.bp)
+    }
+    finish(mut v)
+    v
+}
+
+/// Deep mud and water moving under something enormous.
+pub fn slosh(seed: u64, sec: f64) -> Vec<f64> {
+    let r = Rng.new(seed)
+    let f = Svf.new()
+    let g = Svf.new()
+    let n = samples(sec)
+    let v = Vec.with_capacity<f64>(n)
+    for i in 0..n {
+        let t = i.to_f64() / SR
+        let x = i.to_f64() / n.to_f64()
+        let w = r.bi()
+        let pulse = 0.62 + 0.38 * sn(3.1 * t + 0.5 * x)
+        let o = f.run(w, 210.0 + 160.0 * x, 1.6)
+        let p = g.run(w, 480.0 * std.f64.pow(3.2, x) * (1.0 + 0.3 * sn(4.3 * t)), 1.4)
+        v.push((1.6 * o.lp + 0.75 * p.bp * x) * pulse * hill(x, 0.0, 0.78, 1.0) + 0.22 * sn(58.0 * t + 0.5 * sn(2.2 * t)) * hill(x, 0.0, 0.6, 1.0))
+    }
+    finish(mut v)
+    v
+}
+
+/// The water blanket: a gurgling, rising slurp.
+pub fn slurp(seed: u64, sec: f64) -> Vec<f64> {
+    let r = Rng.new(seed)
+    let f = Svf.new()
+    let g = Svf.new()
+    let n = samples(sec)
+    let v = Vec.with_capacity<f64>(n)
+    let gp: f64 = 0.0
+    for i in 0..n {
+        let x = i.to_f64() / n.to_f64()
+        gp += (9.0 + 15.0 * x) / SR
+        let gurgle = 0.55 + 0.45 * sn(gp + 0.22 * sn(gp * 0.37))
+        let c = 300.0 * std.f64.pow(7.5, x) * (1.0 + 0.22 * sn(gp))
+        let w = r.bi()
+        let o = f.run(w, c, 6.5)
+        let p = g.run(w, c * 2.3, 1.2)
+        v.push((o.bp * gurgle + 0.32 * p.bp) * hill(x, 0.0, 0.8, 1.0))
+    }
+    finish(mut v)
+    v
+}
+
+/// The cork: mouth-pop pitch leap over a sub drop.
+pub fn plop() -> Vec<f64> {
+    let r = Rng.new(2300)
+    let f = Svf.new()
+    let n = samples(0.6)
+    let v = Vec.with_capacity<f64>(n)
+    let ph: f64 = 0.0
+    let sub: f64 = 0.0
+    for i in 0..n {
+        let t = i.to_f64() / SR
+        let x = std.f64.min(1.0, t / 0.125)
+        ph += (150.0 + 760.0 * std.f64.pow(x, 1.9)) / SR
+        sub += (54.0 + 95.0 * ex(-t * 16.0)) / SR
+        let env = if t < 0.105 { std.f64.min(1.0, t / 0.003) } else { ex(-(t - 0.105) * 34.0) }
+        let o = f.run(r.bi(), 2600.0 * ex(-t * 12.0) + 260.0, 0.9)
+        v.push((sn(ph) + 0.34 * sn(2.0 * ph) + 0.15 * sn(3.0 * ph)) * env + 0.62 * sn(sub) * hit(t, 0.004, 8.0) + 0.42 * o.lp * hit(t, 0.001, 22.0))
+    }
+    finish(mut v)
+    v
+}
+
+/// Poking a cheek the size of a house: a soft rubbery blub that keeps jiggling.
+pub fn prod(f0: f64, sec: f64) -> Vec<f64> {
+    let r = Rng.new(1060)
+    let f = Svf.new()
+    let n = samples(sec)
+    let v = Vec.with_capacity<f64>(n)
+    let ph: f64 = 0.0
+    let wp: f64 = 0.0
+    for i in 0..n {
+        let t = i.to_f64() / SR
+        let x = t / sec
+        wp += (12.0 - 4.0 * x) / SR
+        let w = sn(wp)
+        ph += f0 * (1.0 + 0.7 * ex(-t * 30.0) + 0.15 * ex(-x * 2.0) * w) / SR
+        let y = sn(ph) + 0.55 * sn(2.0 * ph) * (0.7 + 0.3 * w) + 0.30 * sn(3.0 * ph) * ex(-x * 2.0) + 0.16 * sn(4.0 * ph) * ex(-x * 4.0)
+        let o = f.run(r.bi(), 1100.0, 0.8)
+        v.push(y * (0.72 + 0.28 * w) * hit(t, 0.005, 4.2 / sec) + 0.5 * o.lp * ex(-t * 70.0))
+    }
+    finish(mut v)
+    v
+}
+
+/// A boot on gravel: heel, then the crunch rolling to the toe.
+pub fn step(seed: u64) -> Vec<f64> {
+    let r = Rng.new(seed)
+    let f = Svf.new()
+    let g = Svf.new()
+    let n = samples(0.26)
+    let v = Vec.with_capacity<f64>(n)
+    let grit: f64 = 0.0
+    for i in 0..n {
+        let t = i.to_f64() / SR
+        if r.u() < 0.012 { grit = r.range(0.2, 1.0) }
+        grit *= 0.992
+        let w = r.bi()
+        let o = f.run(w * grit, 2300.0, 0.9)
+        let p = g.run(w, 240.0, 1.2)
+        let e = hill(t, -0.004, 0.012, 0.09) + 0.75 * hill(t, 0.07, 0.125, 0.25)
+        v.push(o.bp * e * 1.5 + p.lp * hit(t, 0.004, 38.0) * 1.3)
+    }
+    finish(mut v)
+    v
+}
+
+/// A burst of water: two wide noise layers and a rain of drips and clods.
+fn splash(mut b: Bus, seed: u64, at: f64, gain: f64, drips: u64, spread: f64) {
+    b.at(swish(seed, 0.55 + 0.3 * spread, 2600.0, 520.0, 0.8, 0.10), at, gain, -0.7, 0.25)
+    b.at(swish(seed + 1, 0.60 + 0.3 * spread, 2200.0, 600.0, 0.8, 0.12), at + 0.008, gain, 0.7, 0.25)
+    let r = Rng.new(seed + 2)
+    for i in 0..drips {
+        let u = r.u()
+        let when = at + 0.05 + spread * u
+        let size = r.u()
+        let f0 = 420.0 + 1500.0 * size * size
+        b.at(bubble(f0, f0 * r.range(1.4, 2.3), 0.035 + 0.06 * (1.0 - size)), when, gain * r.range(0.25, 0.8) * (1.0 - 0.6 * u), r.range(-0.85, 0.85), 0.3)
+    }
+}
+
+fn paddy(mut b: Bus) {
+    // s01: each snore out pushes a lap of water at the bank
+    let laps: Vec<f64> = [1.75, 4.35]
+    for i in 0..laps.len() {
+        let t = laps[i]
+        b.put(swish(10 + i, 0.9, 420.0, 900.0, 1.6, 0.4), t, db(-27.0), -0.5, 0.3, 0.2)
+        b.at(bubble(520.0, 900.0, 0.07), t + 0.42, db(-27.0), 0.35, 0.3)
+        b.at(bubble(690.0, 1300.0, 0.05), t + 0.60, db(-30.0), -0.2, 0.3)
+    }
+    // s04: the slow blink, two tiny wet ticks (shut, open)
+    b.at(bubble(780.0, 1250.0, 0.045), 9.2, db(-21.0), -0.12, 0.1)
+    b.at(bubble(1050.0, 1800.0, 0.040), 9.38, db(-22.0), 0.12, 0.1)
+    // s05: three prods, each braver
+    let when: Vec<f64> = [10.6, 11.2, 11.8]
+    let pitch: Vec<f64> = [233.1, 261.6, 174.6]
+    let long: Vec<f64> = [0.42, 0.42, 0.68]
+    let loud: Vec<f64> = [-13.0, -12.0, -8.5]
+    for i in 0..when.len() {
+        b.at(prod(pitch[i], long[i]), when[i], db(loud[i]), 0.12, 0.12)
+        b.at(clink(60 + i, 760.0 + 60.0 * i.to_f64(), 0.09), when[i], db(-23.0), -0.25, 0.15)
+        b.at(bubble(330.0, 760.0, 0.06), when[i] + 0.10, db(-25.0), 0.4, 0.2)
+    }
+    // s06: the roll, the frog bailing out, the flop
+    let r = Rng.new(1320)
+    b.put(slosh(1321, 1.75), 13.15, db(-10.0), -0.55, 0.0, 0.15)
+    b.put(slosh(1322, 1.75), 13.17, db(-10.0), 0.0, 0.55, 0.15)
+    b.at(creak(1323, 0.7, 24.0, 40.0, 210.0, 1.3), 13.2, db(-19.0), 0.1, 0.2)
+    for i in 0..26 {
+        let x = i.to_f64() / 26.0
+        let f0 = r.range(150.0, 420.0)
+        b.at(bubble(f0, f0 * r.range(1.6, 2.6), r.range(0.06, 0.13)), 13.25 + 1.35 * x + r.range(0.0, 0.05), db(-21.0 + 5.0 * x), r.range(-0.6, 0.6), 0.15)
+    }
+    b.at(bubble(640.0, 1500.0, 0.07), 13.72, db(-15.0), 0.55, 0.3)
+    b.at(thump(62.0, 0.5), 14.72, db(-7.5), 0.0, 0.1)
+    splash(mut b, 1470, 14.72, db(-9.0), 26, 0.55)
+    // s06: water pulled up to the chin like a quilt, then two pats and a drip
+    b.put(slurp(1540, 1.05), 15.38, db(-8.5), -0.45, 0.1, 0.12)
+    b.put(slurp(1541, 1.05), 15.39, db(-8.5), 0.45, -0.1, 0.12)
+    for i in 0..11 {
+        let x = i.to_f64() / 11.0
+        let f0 = 240.0 * std.f64.pow(2.6, x)
+        b.at(bubble(f0, f0 * 1.9, 0.085 - 0.03 * x), 15.42 + 0.92 * std.f64.pow(x, 0.85), db(-14.5 + 2.5 * x), 0.5 - x, 0.15)
+    }
+    b.at(splat(1550, 1500.0, 0.17), 16.44, db(-13.0), -0.2, 0.15)
+    b.at(splat(1551, 1250.0, 0.20), 16.64, db(-12.0), 0.2, 0.15)
+    b.at(bubble(900.0, 1750.0, 0.06), 16.90, db(-18.0), 0.3, 0.4)
+    // s07: a lamp gives up, tries again
+    let zap: Vec<f64> = [18.4, 18.78, 19.16]
+    for i in 0..zap.len() {
+        b.at(clink(180 + i, 3900.0 + 350.0 * i.to_f64(), 0.09), zap[i], db(-25.0), 0.45, 0.3)
+        b.at(creak(184 + i, 0.16, 100.0, 100.0, 1100.0, 1.0), zap[i] + 0.01, db(-28.0), 0.45, 0.2)
+    }
+}
+
+fn rope(mut b: Bus) {
+    // s08: knot, two rubs and a tug
+    b.at(creak(2040, 0.24, 70.0, 95.0, 520.0, 1.25), 20.14, db(-17.0), -0.15, 0.08)
+    b.at(creak(2041, 0.20, 80.0, 120.0, 600.0, 1.3), 20.40, db(-15.5), 0.15, 0.08)
+    b.at(splat(2042, 900.0, 0.13), 20.62, db(-14.0), 0.0, 0.08)
+    // wheelspin, engine, horn, brake and the walk back belong to the scooter stem
+    let r = Rng.new(2120)
+    // the slack runs out
+    b.at(creak(2170, 0.62, 16.0, 85.0, 330.0, 1.9), 21.62, db(-15.0), 0.1, 0.1)
+    // SNAP and twang
+    b.at(clink(2200, 1900.0, 0.05), 22.2, db(-7.0), 0.0, 0.25)
+    b.at(twang(98.0, 0.95, 0.42, 0.045), 22.2, db(-6.5), -0.25, 0.22)
+    b.at(twang(98.7, 0.95, 0.42, 0.045), 22.204, db(-8.5), 0.3, 0.22)
+    // straining: rubber-duck squeal climbing, mud sucking harder and harder
+    b.at(creak(2240, 0.60, 45.0, 210.0, 420.0, 2.1), 22.40, db(-12.5), 0.1, 0.1)
+    for i in 0..9 {
+        let x = i.to_f64() / 9.0
+        b.at(bubble(150.0 + 90.0 * x, 330.0 + 260.0 * x, 0.09), 22.42 + 0.50 * std.f64.pow(x, 0.7), db(-18.0 + 5.0 * x), r.range(-0.5, 0.5), 0.12)
+    }
+    // PLOP, then mud rain, then one last drip
+    b.at(plop(), 23.0, db(0.0), 0.0, 0.16)
+    b.at(thump(50.0, 0.55), 23.01, db(-6.0), 0.0, 0.05)
+    splash(mut b, 2310, 23.07, db(-9.0), 30, 0.50)
+    for i in 0..12 {
+        b.at(splat(2330 + i, r.range(450.0, 1300.0), r.range(0.07, 0.15)), 23.22 + 0.42 * r.u(), db(r.range(-19.0, -12.0)), r.range(-0.8, 0.8), 0.2)
+    }
+    b.at(bubble(720.0, 1700.0, 0.075), 23.80, db(-13.0), 0.2, 0.45)
+}
+
+fn village(mut b: Bus) {
+    // s09: four roofs, each a tone higher, tiles chattering after
+    let when: Vec<f64> = [24.8, 25.7, 26.6, 27.4]
+    let pitch: Vec<f64> = [130.8, 146.8, 164.8, 196.0]
+    let side: Vec<f64> = [-0.45, 0.45, -0.35, 0.3]
+    let r = Rng.new(2480)
+    for i in 0..when.len() {
+        let t = when[i]
+        let p = side[i]
+        b.at(swish(2481 + i, 0.30, 1300.0, 380.0, 1.8, 0.85), t - 0.28, db(-23.0), p, 0.15)
+        b.at(boing(pitch[i], 0.80, 0.20), t, db(-4.5), p * 0.6, 0.20)
+        b.at(thump(66.0 + 5.0 * i.to_f64(), 0.32), t, db(-6.5), p * 0.4, 0.10)
+        // wooden house takes the weight
+        b.at(clink(2490 + i, 310.0 + 25.0 * i.to_f64(), 0.14), t + 0.004, db(-12.0), p, 0.25)
+        let tiles: u64 = 6 + i
+        for k in 0..tiles {
+            let u = r.u()
+            b.at(clink(2500 + 20 * i + k, r.range(1300.0, 3300.0), r.range(0.05, 0.12)), t + 0.02 + 0.34 * u, db(-15.0 - 9.0 * u), std.f64.clamp(p + r.range(-0.4, 0.4), -1.0, 1.0), 0.3)
+        }
+    }
+    // s10: the washing line goes: swoosh, crack, wire twang, pegs popping off in a row
+    b.put(swish(2870, 0.36, 380.0, 3400.0, 1.7, 0.82), 28.60, db(-12.0), -0.7, 0.2, 0.15)
+    b.at(clink(2890, 2400.0, 0.05), 28.9, db(-7.5), 0.1, 0.35)
+    b.at(splat(2891, 5200.0, 0.10), 28.9, db(-8.0), 0.1, 0.30)
+    b.at(twang(294.0, 0.6, 0.30, 0.06), 28.905, db(-12.0), -0.2, 0.25)
+    for i in 0..7 {
+        let x = i.to_f64() / 7.0
+        b.at(clink(2900 + i, 900.0 * std.f64.pow(1.9, x), 0.06), 28.97 + 0.40 * x, db(-14.0), -0.7 + 1.4 * x, 0.25)
+    }
+    // sheets behind the moon, through s10 and closer in s11
+    b.put(flaps(2920, 2.05, 7.5), 29.0, db(-14.5), -0.6, 0.0, 0.1)
+    b.put(flaps(2921, 2.05, 6.5), 29.06, db(-14.5), 0.0, 0.7, 0.1)
+    b.at(flaps(2922, 1.95, 6.0), 31.04, db(-18.0), -0.5, 0.08)
+    b.at(flaps(2923, 1.95, 7.0), 31.02, db(-18.0), 0.5, 0.08)
+    // the cat arrives and comments
+    b.at(boing(233.1, 0.42, 0.14), 30.0, db(-10.5), 0.12, 0.12)
+    b.at(thump(92.0, 0.20), 30.0, db(-11.0), 0.12, 0.08)
+    b.at(meow(0.58), 30.27, db(-8.0), 0.15, 0.22)
+}
+
+fn hill_top(mut b: Bus) {
+    // s12: the rope complains all the way up, then goes bar tight
+    let when: Vec<f64> = [33.30, 33.92, 34.50, 34.96]
+    let r = Rng.new(3300)
+    for i in 0..when.len() {
+        let k = i.to_f64()
+        b.at(creak(3301 + i, 0.42 - 0.03 * k, 20.0 + 5.0 * k, 34.0 + 10.0 * k, 260.0 + 30.0 * k, 1.35), when[i], db(-17.5 + 1.2 * k), 0.25 - 0.15 * k, 0.12)
+    }
+    b.at(clink(3520, 520.0, 0.10), 35.2, db(-12.0), 0.0, 0.2)
+    b.at(twang(123.5, 0.8, 0.16, 0.03), 35.2, db(-10.5), 0.0, 0.2)
+    b.at(creak(3530, 0.75, 38.0, 88.0, 380.0, 1.5), 35.42, db(-14.5), 0.15, 0.12)
+    b.at(creak(3531, 0.70, 60.0, 118.0, 450.0, 1.55), 36.22, db(-14.0), -0.15, 0.12)
+    for i in 0..16 {
+        b.at(clink(3540 + i, r.range(1500.0, 3600.0), 0.035), 33.2 + 3.6 * r.u(), db(r.range(-30.0, -24.0)), r.range(-0.7, 0.7), 0.1)
+    }
+    // s13: eyelids the size of doors: one, then both
+    b.at(bubble(420.0, 980.0, 0.075), 37.4, db(-14.0), -0.25, 0.2)
+    b.at(bubble(470.0, 1120.0, 0.075), 37.9, db(-14.0), 0.25, 0.2)
+    b.at(bubble(430.0, 1010.0, 0.075), 37.94, db(-17.0), -0.2, 0.2)
+    // lift-off: the ground lets go, glass climbs with it
+    b.at(thump(74.0, 0.45), 39.5, db(-15.0), 0.0, 0.2)
+    b.put(swish(3950, 1.7, 260.0, 2600.0, 1.3, 0.62), 39.42, db(-17.0), -0.5, 0.5, 0.35)
+    b.put(swish(3951, 1.7, 240.0, 2300.0, 1.3, 0.66), 39.45, db(-17.0), 0.5, -0.5, 0.35)
+    let scale: Vec<f64> = [523.25, 587.33, 659.26, 783.99, 880.0]
+    for i in 0..22 {
+        let x = i.to_f64() / 22.0
+        let octave: u64 = if i < 10 { i / 5 } else { 1 + (i - 10) / 6 }
+        let f = scale[i % 5] * std.f64.exp2(octave.to_f64())
+        b.at(bell(f, 0.9 + 0.5 * x), 39.52 + 1.25 * std.f64.pow(x, 0.8), db(-21.0 + 3.0 * hill(x, -0.2, 0.7, 1.4)), 0.75 * sn(0.31 * i.to_f64()), 0.55)
+    }
+    // the silver wave: a breath that opens over the fields, passes and runs for the mountains
+    b.put(swish(4040, 2.7, 700.0, 3400.0, 0.9, 0.34), 40.28, db(-13.5), -0.95, -0.25, 0.4)
+    b.put(swish(4041, 2.7, 650.0, 3000.0, 0.9, 0.38), 40.32, db(-13.5), 0.95, 0.25, 0.4)
+    b.put(swish(4042, 2.3, 190.0, 520.0, 1.2, 0.36), 40.30, db(-16.0), 0.0, 0.0, 0.2)
+    let s = Rng.new(4050)
+    for i in 0..46 {
+        let x = i.to_f64() / 46.0
+        let f = scale[(s.u() * 4.99).to_u64()] * (if s.u() < 0.55 { 4.0 } else { 2.0 })
+        b.at(bell(f, s.range(0.35, 0.8)), 40.45 + 2.1 * x + s.range(0.0, 0.04), db(-22.0 - 11.0 * x + 3.0 * s.bi()), s.range(-1.0, 1.0) * (1.0 - 0.7 * x), 0.6)
+    }
+    // s15: air falling away below as we go straight up
+    b.put(swish(4280, 2.3, 300.0, 1100.0, 0.8, 0.35), 42.75, db(-25.0), -0.6, 0.6, 0.4)
+    // s16: sleeve swishing as she waves
+    for i in 0..4 {
+        let k = i.to_f64()
+        b.at(swish(4620 + i, 0.17, 1500.0, 2900.0, 1.2, 0.5), 46.12 + 0.24 * k, db(-25.0), if i % 2 == 0 { 0.25 } else { -0.25 }, 0.1)
+    }
+    // the joke: a hinge, high up, going eee ... ooo
+    b.put(creak(4760, 0.42, 150.0, 235.0, 760.0, 1.22), 47.46, db(-9.5), -0.3, 0.25, 0.4)
+    b.put(creak(4761, 0.46, 190.0, 120.0, 640.0, 0.82), 48.10, db(-12.0), 0.3, -0.25, 0.4)
+    b.put(creak(4762, 0.40, 150.0, 215.0, 740.0, 1.2), 48.84, db(-20.0), -0.2, 0.2, 0.5)
+    b.put(creak(4763, 0.40, 175.0, 120.0, 640.0, 0.85), 49.46, db(-22.0), 0.2, -0.2, 0.5)
+    // s17: walking home
+    let steps: Vec<f64> = [48.58, 48.98, 49.38, 49.74]
+    for i in 0..steps.len() {
+        let k = i.to_f64()
+        b.at(step(4860 + i), steps[i], db(-13.0 - 1.3 * k), if i % 2 == 0 { -0.12 } else { 0.12 }, 0.12)
+    }
+}
+
+/// Everything, mixed, levelled to -3.6 dBFS peak.
+pub fn render() -> Bus {
+    let b = Bus.new(TOTAL)
+    paddy(mut b)
+    rope(mut b)
+    village(mut b)
+    hill_top(mut b)
+    b.room(0.11)
+    master(mut b.l)
+    master(mut b.r)
+    let pk: f64 = 0.000001
+    for i in 0..TOTAL { pk = std.f64.max(pk, std.f64.max(std.f64.abs(b.l[i]), std.f64.abs(b.r[i]))) }
+    let g = db(-3.6) / pk
+    let fade: u64 = 4800
+    for i in 0..TOTAL {
+        let left = TOTAL - 1 - i
+        let e = if left < fade { left.to_f64() / fade.to_f64() } else { 1.0 }
+        b.l[i] = b.l[i] * g * e
+        b.r[i] = b.r[i] * g * e
+    }
+    b
+}
+
+/// Remove rumble under 32 Hz and round off only the tallest peaks.
+fn master(mut v: Vec<f64>) {
+    let f = Svf.new()
+    for i in 0..v.len() {
+        let o = f.run(v[i], 32.0, 0.71)
+        let x = o.hp
+        let a = std.f64.abs(x)
+        v[i] = if a > 0.7 { std.f64.signum(x) * (0.7 + 0.35 * std.f64.tanh((a - 0.7) / 0.35)) } else { x }
+    }
+}
+
+fn put24(mut o: std.bytes.Bytes, x: f64) {
+    let q = std.f64.round(std.f64.clamp(x, -1.0, 1.0) * 8388607.0).to_i64()
+    let u = ((q + 16777216) % 16777216).to_u64()
+    o.push_byte((u % 256).to_u8())
+    o.push_byte((u / 256 % 256).to_u8())
+    o.push_byte((u / 65536).to_u8())
+}
+
+pub fn wav(b: Bus) -> Vec<u8> {
+    let n = b.l.len()
+    let size = n * 6
+    let o = std.bytes.Bytes.with_capacity(size + 44)
+    o.push_str("RIFF")
+    o.push_u32_le((size + 36).to_u32())
+    o.push_str("WAVEfmt ")
+    o.push_u32_le(16)
+    o.push_u16_le(1)
+    o.push_u16_le(2)
+    o.push_u32_le(48000)
+    o.push_u32_le(288000)
+    o.push_u16_le(6)
+    o.push_u16_le(24)
+    o.push_str("data")
+    o.push_u32_le(size.to_u32())
+    for i in 0..n {
+        put24(mut o, b.l[i])
+        put24(mut o, b.r[i])
+    }
+    std.bytes.Bytes.into_vec(move o)
+}
+
+/// Loudest sample between two film times, in dBFS.
+pub fn peak_db(b: Bus, t0: f64, t1: f64) -> f64 {
+    let pk: f64 = 0.0000001
+    let a = samples(t0)
+    let z = std.num.min(samples(t1), b.l.len())
+    for i in a..z { pk = std.f64.max(pk, std.f64.max(std.f64.abs(b.l[i]), std.f64.abs(b.r[i]))) }
+    20.0 * std.f64.log10(pk)
+}
+
+pub fn main() needs { std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError } {
+    let b = render()
+    std.sys.Fs.write("../../sound/stems/foley.wav", wav(b))?
+    let cues: Vec<f64> = [9.2, 10.6, 11.2, 11.8, 14.72, 15.4, 18.4, 20.4, 22.2, 23.0, 24.8, 25.7, 26.6, 27.4, 28.9, 30.0, 35.2, 37.4, 37.9, 39.5, 40.4, 46.2, 47.6, 48.58]
+    for i in 0..cues.len() {
+        let t = cues[i]
+        let before = std.f64.round(peak_db(b, t - 0.06, t - 0.004) * 10.0).to_i64()
+        let after = std.f64.round(peak_db(b, t, t + 0.12) * 10.0).to_i64()
+        let ms = (t * 1000.0 + 0.5).to_u64()
+        std.sys.Stdio.write_out("cue $ms ms  before $before  after $after  (tenths of dBFS)\n")?
+    }
+}
+
+test "voices are finite and normalised" {
+    let v = plop()
+    assert v.len() == 28800
+    let pk: f64 = 0.0
+    for i in 0..v.len() {
+        assert std.f64.is_finite(v[i])
+        pk = std.f64.max(pk, std.f64.abs(v[i]))
+    }
+    assert pk > 0.99 && pk < 1.01
+}
+
+test "wav header and size" {
+    let b = Bus.new(100)
+    b.at(bubble(500.0, 900.0, 0.02), 0.0, 0.5, 0.0, 0.0)
+    assert wav(b).len() == 644
+}

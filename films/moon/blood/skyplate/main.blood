@@ -1,0 +1,318 @@
+namespace skyplate
+
+// Paints the film's sky: two cloud plates (tone, rim, tint, coverage) and one colour table with three times of day.
+// The dome shader in src/assets/sky.js only looks these up, so what the preview here shows is what Blender shows.
+
+const RAD: f64 = 0.017453292519943295
+const W: u64 = 8192
+const H: u64 = 1360
+/// Degrees above the horizon covered by a plate.
+const SPAN: f64 = 60.0
+const SS: u64 = 2
+/// Supersampled rows of context above each strip, for the rim lookup.
+const MARGIN: u64 = 26
+const STRIP: u64 = 40
+/// Azimuth of the sunset glow, degrees from +Y towards +X.
+const SUN_AZ: f64 = 10.0
+
+@derive(Copy)
+pub struct Blob {
+    cx: f64, cy: f64, cz: f64
+    tx: f64, ty: f64
+    ux: f64, uy: f64, uz: f64
+    rx: f64, ry: f64, z: f64
+    az: f64, el: f64
+    px: f64, py: f64, pr: f64
+    cloud: u64
+}
+
+@derive(Copy)
+pub struct Cloud { az: f64, base: f64, h: f64, lx: f64, ly: f64, lz: f64, tint: f64, order: f64, fade: f64, lift: f64 }
+
+pub struct Scene { blobs: Vec<Blob>, clouds: Vec<Cloud>, rng: Rng }
+
+@derive(Copy)
+pub struct Rng { s: u64 }
+
+@overflow(wrap)
+pub fn Rng.next(mut r: Rng) -> f64 {
+    r.s = r.s + 0x9E3779B97F4A7C15
+    let z = r.s
+    z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9
+    z = (z ^ (z >> 27)) * 0x94D049BB133111EB
+    z = z ^ (z >> 31)
+    (z >> 11).to_f64() / 9007199254740992.0
+}
+
+pub fn Rng.span(mut r: Rng, lo: f64, hi: f64) -> f64 { lo + (hi - lo) * r.next() }
+
+fn ss(a: f64, b: f64, x: f64) -> f64 {
+    let t = std.f64.max(0.0, std.f64.min(1.0, (x - a) / (b - a)))
+    t * t * (3.0 - 2.0 * t)
+}
+
+fn clamp1(x: f64) -> f64 { std.f64.max(-1.0, std.f64.min(1.0, x)) }
+
+/// Signed difference of two azimuths in degrees, -180..180.
+fn turn(a: f64, b: f64) -> f64 {
+    let d = a - b
+    while d > 180.0 { d -= 360.0 }
+    while d < -180.0 { d += 360.0 }
+    d
+}
+
+/// Adds one ellipse at (u, v) degrees from the cloud's foot. Returns its position for children.
+fn put(mut s: Scene, u: f64, v: f64, rx: f64, ry: f64, z: f64, pu: f64, pv: f64, pr: f64) {
+    let id = s.clouds.len() - 1
+    let c = s.clouds[id]
+    let el = c.base + v
+    let az = c.az + u / (el * RAD).cos()
+    let (sa, ca) = (az * RAD).sin_cos()
+    let (se, ce) = (el * RAD).sin_cos()
+    s.blobs.push(Blob {
+        cx: sa * ce, cy: ca * ce, cz: se, tx: ca, ty: -sa, ux: -sa * se, uy: -ca * se, uz: ce,
+        rx: rx * RAD, ry: ry * RAD, z: (z + c.order) * RAD, az: az, el: el,
+        px: (pu - u) * RAD, py: (pv - v) * RAD, pr: pr * RAD, cloud: id,
+    })
+}
+
+fn cloud(mut s: Scene, az: f64, base: f64, h: f64, tint: f64, order: f64, fade: f64) {
+    let side = clamp1(turn(SUN_AZ, az) / 35.0)
+    let lx = side * 0.5
+    let ly = 0.78
+    let lz = 0.42
+    let n = (lx * lx + ly * ly + lz * lz).sqrt()
+    s.clouds.push(Cloud { az: az, base: base, h: h, lx: lx / n, ly: ly / n, lz: lz / n, tint: tint, order: order, fade: fade, lift: 0.0 })
+}
+
+/// A cauliflower cumulus: rows of billows under a lopsided dome, each with smaller puffs round its upper edge.
+fn cumulus(mut s: Scene, az: f64, base: f64, hw: f64, h: f64, tint: f64, order: f64) {
+    cloud(mut s, az, base, h, tint, order, 1.6)
+    let lean = s.rng.span(-0.35, 0.35)
+    let size = std.f64.min(hw * 0.34, h * 0.36)
+    let y = 0.0
+    while y < h * 0.86 {
+        let up = y / h
+        let half = hw * (1.0 - up.pow(1.5) * 0.86)
+        let r0 = size * (1.0 - 0.42 * up)
+        let x = -half + r0 * 0.5
+        while x <= half - r0 * 0.4 {
+            let edge = (x / half).abs()
+            let r = r0 * s.rng.span(0.72, 1.18) * (1.0 - 0.38 * edge)
+            let u = x + lean * hw * up + s.rng.span(-0.2, 0.2) * r
+            let v = y + s.rng.span(-0.15, 0.3) * r
+            // lower billows stand in front of higher ones
+            let z = (1.0 - up) * size * 1.1 + s.rng.span(0.0, 0.25) * r
+            put(mut s, u, v, r, r, z, u, v - r * 0.5, r * 1.9)
+            puffs(mut s, u, v, r, z, 2)
+            x += r0 * s.rng.span(0.85, 1.25)
+        }
+        y += r0 * s.rng.span(0.62, 0.85)
+    }
+}
+
+fn puffs(mut s: Scene, u: f64, v: f64, r: f64, z: f64, depth: u64) {
+    let n: u64 = if depth == 2 { 7 } else { 5 }
+    for i in 0..n {
+        let a = (-12.0 + 204.0 * (i.to_f64() + s.rng.span(0.1, 0.9)) / n.to_f64()) * RAD
+        let k = s.rng.span(0.30, 0.52) * r
+        let reach = r * s.rng.span(0.74, 0.92)
+        let cu = u + a.cos() * reach
+        let cv = v + a.sin() * reach
+        let cz = z + s.rng.span(-0.25, 0.12) * r
+        put(mut s, cu, cv, k, k, cz, u, v, r * 1.25)
+        if depth > 1 && k > 0.28 { puffs(mut s, cu, cv, k, cz, depth - 1) }
+    }
+}
+
+/// A thin lens of high or far cloud, all in one tone.
+fn streak(mut s: Scene, az: f64, el: f64, half: f64, thick: f64, tint: f64, order: f64, lift: f64) {
+    cloud(mut s, az, el, thick * 2.0, tint, order, 0.0)
+    let id = s.clouds.len() - 1
+    s.clouds[id].lift = lift
+    s.clouds[id].base = el
+    let n: u64 = 5
+    for i in 0..n {
+        let t = (i.to_f64() + 0.5) / n.to_f64() * 2.0 - 1.0
+        let w = half * s.rng.span(0.30, 0.55)
+        let u = t * half * 0.8
+        let v = s.rng.span(-0.8, 0.8) * thick
+        put(mut s, u, v, w, thick * s.rng.span(0.55, 1.1) * (1.0 - 0.5 * t * t), 0.0, u, v, w)
+    }
+}
+
+/// Towers and horizon banks, slow layer.
+fn far_scene() -> Scene {
+    let s = Scene { blobs: [], clouds: [], rng: Rng { s: 20261 } }
+    // haze banks low on the horizon, all the way round
+    for i in 0..30 {
+        let az = i.to_f64() * 12.0 + s.rng.span(-4.0, 4.0)
+        let el = s.rng.span(2.2, 7.5)
+        streak(mut s, az, el, s.rng.span(6.0, 13.0), s.rng.span(0.16, 0.42), s.rng.span(0.2, 0.9), 0.0, 0.8)
+    }
+    // small far cumulus standing on the haze
+    for i in 0..26 {
+        let az = i.to_f64() * 13.8 + s.rng.span(-4.0, 4.0)
+        let hw = s.rng.span(3.2, 6.5)
+        cumulus(mut s, az, s.rng.span(1.0, 2.6), hw, hw * s.rng.span(0.55, 0.85), 0.25, 40.0 + i.to_f64())
+    }
+    // the hero towers either side of the moon, then others round the sky
+    cumulus(mut s, -23.0, 4.0, 13.5, 27.0, 0.75, 210.0)
+    cumulus(mut s, 27.0, 3.4, 12.5, 20.0, 0.65, 200.0)
+    cumulus(mut s, -4.0, 2.6, 8.0, 7.5, 0.45, 120.0)
+    cumulus(mut s, 11.0, 2.2, 6.5, 5.0, 0.4, 130.0)
+    cumulus(mut s, -58.0, 4.0, 13.0, 19.0, 0.6, 190.0)
+    cumulus(mut s, -92.0, 3.6, 14.0, 26.0, 0.8, 205.0)
+    cumulus(mut s, -121.0, 4.0, 11.0, 15.0, 0.55, 180.0)
+    cumulus(mut s, -160.0, 4.0, 14.0, 22.0, 0.7, 200.0)
+    cumulus(mut s, 64.0, 4.0, 14.0, 25.0, 0.8, 205.0)
+    cumulus(mut s, 98.0, 3.6, 12.0, 16.0, 0.6, 190.0)
+    cumulus(mut s, 131.0, 4.0, 14.0, 23.0, 0.7, 200.0)
+    cumulus(mut s, 164.0, 3.6, 10.0, 13.0, 0.5, 185.0)
+    s
+}
+
+/// Loose fair-weather puffs and high wisps, quick layer.
+fn near_scene() -> Scene {
+    let s = Scene { blobs: [], clouds: [], rng: Rng { s: 777 } }
+    for i in 0..16 {
+        let az = i.to_f64() * 22.5 + s.rng.span(-7.0, 7.0)
+        streak(mut s, az, s.rng.span(30.0, 52.0), s.rng.span(8.0, 17.0), s.rng.span(0.25, 0.6), s.rng.span(0.3, 0.9), 0.0, 0.75)
+    }
+    for i in 0..14 {
+        let az = i.to_f64() * 25.7 + 9.0 + s.rng.span(-5.0, 5.0)
+        let hw = s.rng.span(3.0, 6.0)
+        cumulus(mut s, az, s.rng.span(24.0, 43.0), hw, hw * s.rng.span(0.45, 0.62), s.rng.span(0.4, 0.95), 50.0 + i.to_f64() * 8.0)
+    }
+    for i in 0..12 {
+        let az = i.to_f64() * 30.0 + 14.0 + s.rng.span(-8.0, 8.0)
+        let hw = s.rng.span(1.4, 2.6)
+        cumulus(mut s, az, s.rng.span(16.0, 34.0), hw, hw * s.rng.span(0.4, 0.6), s.rng.span(0.3, 0.8), 20.0 + i.to_f64())
+    }
+    s
+}
+
+/// Rasterises one strip of the plate: nearest billow per supersample, then tone, rim and coverage.
+fn paint_strip(s: Scene, first_row: u64, mut out: [u8]) {
+    let w2 = W * SS
+    let rows = out.len() / (W * 4)
+    let h2 = rows * SS + MARGIN
+    let step = SPAN / (H * SS).to_f64()
+    let stepx = 360.0 / w2.to_f64()
+    let n = w2 * h2
+    let depth: Vec<f32> = Vec.with_capacity(n)
+    let who: Vec<u32> = Vec.with_capacity(n)
+    let light: Vec<f32> = Vec.with_capacity(n)
+    for _ in 0..n { depth.push(-1000.0); who.push(0); light.push(0.0) }
+    // row 0 of the working buffer is MARGIN supersamples above the strip
+    let top = SPAN - (first_row * SS).to_f64() * step + MARGIN.to_f64() * step
+    for b in s.blobs {
+        let c = s.clouds[b.cloud]
+        let re = b.ry / RAD * 1.02
+        let lo_el = std.f64.max(b.el - re, c.base - c.fade * 0.15)
+        let r0 = ((top - (b.el + re)) / step).floor()
+        let r1 = ((top - lo_el) / step).ceil()
+        if r1 < 0.0 || r0 >= h2.to_f64() { continue }
+        let ra = std.f64.max(0.0, r0).to_u64()
+        let rb = std.f64.min(h2.to_f64() - 1.0, r1).to_u64()
+        let wide = b.rx / RAD * 1.03 / ((std.f64.min(88.0, b.el.abs() + re)) * RAD).cos()
+        let x0 = ((b.az - wide + 180.0) / stepx).floor().to_i64()
+        let nx = (2.0 * wide / stepx).ceil().to_u64() + 1
+        for r in ra..rb + 1 {
+            let el = top - (r.to_f64() + 0.5) * step
+            let (se, ce) = (el * RAD).sin_cos()
+            let gh = std.f64.max(0.0, std.f64.min(1.0, (el - c.base) / c.h))
+            for k in 0..nx {
+                let xi = x0 + k.to_i64()
+                let az = ((xi.to_f64() + 0.5) * stepx - 180.0) * RAD
+                let (sa, ca) = az.sin_cos()
+                let dx0 = sa * ce
+                let dy0 = ca * ce
+                let dx = dx0 * b.tx + dy0 * b.ty
+                let dy = dx0 * b.ux + dy0 * b.uy + se * b.uz
+                let nxn = dx / b.rx
+                let nyn = dy / b.ry
+                let q = nxn * nxn + nyn * nyn
+                if q >= 1.0 { continue }
+                let nz = (1.0 - q).sqrt()
+                let zz = b.z + std.f64.min(b.rx, b.ry) * nz
+                let m = w2.to_i64()
+                let xw = (((xi % m) + m) % m).to_u64()
+                let at = r * w2 + xw
+                if zz.to_f32() <= depth[at] { continue }
+                depth[at] = zz.to_f32()
+                who[at] = (b.cloud + 1).to_u32()
+                if c.lift > 0.0 {
+                    light[at] = (c.lift + 0.12 * nyn).to_f32()
+                } else {
+                    let qx = clamp1((dx - b.px) / b.pr)
+                    let qy = clamp1((dy - b.py) / b.pr)
+                    let qz = std.f64.max(0.0, 1.0 - qx * qx - qy * qy).sqrt()
+                    let ndl = (nxn * 0.55 + qx * 0.45) * c.lx + (nyn * 0.55 + qy * 0.45) * c.ly + (nz * 0.55 + qz * 0.45) * c.lz
+                    light[at] = (ndl * 0.62 + gh * 0.52 - 0.10).to_f32()
+                }
+            }
+        }
+    }
+    // resolve
+    let inv = 1.0 / (SS * SS).to_f64()
+    for row in 0..rows {
+        for x in 0..W {
+            let tone = 0.0
+            let rim = 0.0
+            let tint = 0.0
+            let cov = 0.0
+            for j in 0..SS {
+                let r = row * SS + j + MARGIN
+                let el = top - (r.to_f64() + 0.5) * step
+                for i in 0..SS {
+                    let xs = x * SS + i
+                    let id = who[r * w2 + xs]
+                    if id == 0 { continue }
+                    let c = s.clouds[id.to_u64() - 1]
+                    let l = light[r * w2 + xs].to_f64()
+                    let a = if c.fade > 0.0 { ss(-0.15, c.fade, el - c.base) } else { 0.85 }
+                    let t = 0.52 * ss(0.20, 0.27, l) + 0.48 * ss(0.52, 0.60, l)
+                    if c.fade > 0.0 {
+                        let ox = (c.lx * 22.0).round().to_i64()
+                        let m = w2.to_i64()
+                        let xr = ((xs.to_i64() + ox + m) % m).to_u64()
+                        let up = who[(r - 13) * w2 + xr]
+                        if up != id && (up == 0 || s.clouds[up.to_u64() - 1].order < c.order) { rim += a * ss(0.18, 0.4, l) }
+                    }
+                    tone += t * a
+                    tint += c.tint * a
+                    cov += a
+                }
+            }
+            if cov <= 0.0 { continue }
+            let o = (row * W + x) * 4
+            out[o] = byte(tone / cov)
+            out[o + 1] = byte(rim / cov)
+            out[o + 2] = byte(tint / cov)
+            out[o + 3] = byte(cov * inv)
+        }
+    }
+}
+
+fn byte(x: f64) -> u8 { (std.f64.max(0.0, std.f64.min(1.0, x)) * 255.0 + 0.5).to_u8() }
+
+fn paint(s: Scene) -> image.Image needs { std.tasks.Tasks } {
+    let px: Vec<u8> = Vec.with_capacity(W * H * 4)
+    for _ in 0..W * H * 4 { px.push(0) }
+    std.tasks.par_for_chunks_mut(mut px, W * 4 * STRIP, { i, mut strip => paint_strip(s, i * STRIP, mut strip) })
+    image.Image { w: W.to_u32(), h: H.to_u32(), pixels: px }
+}
+
+pub fn main() needs { std.sys.Stdio, std.sys.Fs } fails { std.sys.IoError, image.Error } {
+    let far = far_scene()
+    let near = near_scene()
+    std.sys.Stdio.write_out("blobs ${far.blobs.len()} + ${near.blobs.len()}\n")?
+    let a = provide { std.tasks.PoolTasks } { paint(far) }
+    std.sys.Fs.write("../../data/sky_far.png", image.png_encode(a)?)?
+    let b = provide { std.tasks.PoolTasks } { paint(near) }
+    std.sys.Fs.write("../../data/sky_near.png", image.png_encode(b)?)?
+    let lut = table()
+    std.sys.Fs.write("../../data/sky_lut.png", image.png_encode(lut)?)?
+    std.sys.Fs.write("../../look/sky/blood_preview.png", image.png_encode(preview(a, b, lut))?)?
+}

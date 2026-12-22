@@ -1,0 +1,70 @@
+namespace tow
+
+@derive(Copy)
+pub struct V3 { pub x: f64, pub y: f64, pub z: f64 }
+
+pub fn v3(x: f64, y: f64, z: f64) -> V3 { V3 { x, y, z } }
+pub fn V3.plus(a: V3, b: V3) -> V3 { v3(a.x + b.x, a.y + b.y, a.z + b.z) }
+pub fn V3.minus(a: V3, b: V3) -> V3 { v3(a.x - b.x, a.y - b.y, a.z - b.z) }
+pub fn V3.times(a: V3, k: f64) -> V3 { v3(a.x * k, a.y * k, a.z * k) }
+pub fn V3.dot(a: V3, b: V3) -> f64 { a.x * b.x + a.y * b.y + a.z * b.z }
+pub fn V3.cross(a: V3, b: V3) -> V3 { v3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x) }
+pub fn V3.size(a: V3) -> f64 { a.dot(a).sqrt() }
+pub fn V3.unit(a: V3) -> V3 { a.times(1.0 / (a.size() + 0.000000001)) }
+
+/// Rows of a rotation matrix.
+@derive(Copy)
+pub struct M3 { pub a: V3, pub b: V3, pub c: V3 }
+
+pub fn M3.on(m: M3, v: V3) -> V3 { v3(m.a.dot(v), m.b.dot(v), m.c.dot(v)) }
+pub fn M3.mul(m: M3, n: M3) -> M3 {
+    let x = v3(n.a.x, n.b.x, n.c.x)
+    let y = v3(n.a.y, n.b.y, n.c.y)
+    let z = v3(n.a.z, n.b.z, n.c.z)
+    M3 { a: v3(m.a.dot(x), m.a.dot(y), m.a.dot(z)), b: v3(m.b.dot(x), m.b.dot(y), m.b.dot(z)), c: v3(m.c.dot(x), m.c.dot(y), m.c.dot(z)) }
+}
+pub fn rot_x(t: f64) -> M3 { let c = t.cos(); let s = t.sin(); M3 { a: v3(1.0, 0.0, 0.0), b: v3(0.0, c, 0.0 - s), c: v3(0.0, s, c) } }
+pub fn rot_y(t: f64) -> M3 { let c = t.cos(); let s = t.sin(); M3 { a: v3(c, 0.0, s), b: v3(0.0, 1.0, 0.0), c: v3(0.0 - s, 0.0, c) } }
+pub fn rot_z(t: f64) -> M3 { let c = t.cos(); let s = t.sin(); M3 { a: v3(c, 0.0 - s, 0.0), b: v3(s, c, 0.0), c: v3(0.0, 0.0, 1.0) } }
+
+/// Blender's XYZ euler: X first, then Y, then Z.
+pub fn euler_matrix(e: V3) -> M3 { rot_z(e.z).mul(rot_y(e.y).mul(rot_x(e.x))) }
+
+/// The shortest turn that takes unit vector `u` to unit vector `w`.
+pub fn swing_to(u: V3, w: V3) -> M3 {
+    let k = u.cross(w)
+    let c = u.dot(w)
+    let h = 1.0 / (1.0 + c + 0.000001)
+    M3 {
+        a: v3(c + h * k.x * k.x, h * k.x * k.y - k.z, h * k.x * k.z + k.y),
+        b: v3(h * k.x * k.y + k.z, c + h * k.y * k.y, h * k.y * k.z - k.x),
+        c: v3(h * k.x * k.z - k.y, h * k.y * k.z + k.x, c + h * k.z * k.z),
+    }
+}
+
+fn near(x: f64, to: f64) -> f64 { x - std.f64.TAU * ((x - to) / std.f64.TAU).round() }
+
+/// Euler angles of `m`, picked and unwrapped so they stay close to the previous frame's.
+pub fn M3.euler_near(m: M3, prev: V3) -> V3 {
+    let y = (0.0 - std.f64.clamp(m.c.x, -1.0, 1.0)).asin()
+    let x = std.f64.atan2(m.c.y, m.c.z)
+    let z = std.f64.atan2(m.b.x, m.a.x)
+    let one = v3(near(x, prev.x), near(y, prev.y), near(z, prev.z))
+    let two = v3(near(x + std.f64.PI, prev.x), near(std.f64.PI - y, prev.y), near(z + std.f64.PI, prev.z))
+    if one.minus(prev).size() <= two.minus(prev).size() { one } else { two }
+}
+
+pub fn ease(t: f64) -> f64 { let u = std.f64.clamp(t, 0.0, 1.0); u * u * (3.0 - 2.0 * u) }
+pub fn ramp(f: f64, a: f64, b: f64) -> f64 { ease((f - a) / (b - a)) }
+
+test "euler angles survive the trip through a matrix" {
+    let e = v3(0.3, 1.1, -0.7)
+    let back = euler_matrix(e).euler_near(v3(0.2, 1.0, -0.6))
+    assert back.minus(e).size() < 0.000001
+}
+
+test "swing_to turns one direction onto another" {
+    let u = v3(0.2, -0.4, 0.8).unit()
+    let w = v3(-0.5, 0.1, -0.3).unit()
+    assert swing_to(u, w).on(u).minus(w).size() < 0.0001
+}

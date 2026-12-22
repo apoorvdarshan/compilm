@@ -1,0 +1,614 @@
+namespace scootersnd
+
+// The scooter's voice for The Moon Is Late: one 50 s stereo stem, everything synthesised here.
+// Times are film seconds and follow CUES in src/story.js.
+
+const SR: f64 = 48000.0
+const N: u64 = 2_400_000
+const TAU: f64 = 6.283185307179586
+
+/// Dry left and right, plus a mono send that feeds the room.
+pub struct Bus {
+    pub l: Vec<f64>
+    pub r: Vec<f64>
+    pub wet: Vec<f64>
+}
+
+pub fn zeros(n: u64) -> Vec<f64> {
+    let v: Vec<f64> = Vec.with_capacity<f64>(n)
+    for _i in 0..n {
+        v.push(0.0)
+    }
+    v
+}
+
+/// Mix one sample in; pan -1 left .. 1 right, constant power.
+pub fn Bus.put(mut b: Bus, i: u64, x: f64, pan: f64, wet: f64) {
+    if i < N {
+        b.l[i] += x * std.f64.sqrt(0.5 * (1.0 - pan))
+        b.r[i] += x * std.f64.sqrt(0.5 * (1.0 + pan))
+        b.wet[i] += x * wet
+    }
+}
+
+/// Two-pole ringing filter: hit it with a pulse and it sings at `f`.
+@derive(Copy)
+pub struct Res {
+    pub c1: f64
+    pub c2: f64
+    pub g: f64
+    pub y1: f64
+    pub y2: f64
+}
+
+pub fn Res.new(f: f64, q: f64) -> Res {
+    let r = Res { c1: 0.0, c2: 0.0, g: 0.0, y1: 0.0, y2: 0.0 }
+    r.tune(f, q)
+    r
+}
+
+pub fn Res.tune(mut r: Res, f: f64, q: f64) {
+    let w = TAU * f / SR
+    let rad = std.f64.exp(0.0 - w / (2.0 * q))
+    r.c1 = 2.0 * rad * std.f64.cos(w)
+    r.c2 = 0.0 - rad * rad
+    r.g = std.f64.sin(w)
+}
+
+pub fn Res.step(mut r: Res, x: f64) -> f64 {
+    let y = r.g * x + r.c1 * r.y1 + r.c2 * r.y2
+    r.y2 = r.y1
+    r.y1 = y
+    y
+}
+
+/// Straight lines through (time, value) pairs stored flat; holds the ends.
+pub fn curve(c: [f64], t: f64) -> f64 {
+    let n = c.len() / 2
+    if t <= c[0] {
+        return c[1]
+    }
+    let i: u64 = 1
+    while i < n {
+        if t < c[i * 2] {
+            let t0 = c[i * 2 - 2]
+            let v0 = c[i * 2 - 1]
+            return v0 + (c[i * 2 + 1] - v0) * (t - t0) / (c[i * 2] - t0)
+        }
+        i += 1
+    }
+    c[n * 2 - 1]
+}
+
+pub fn soft(x: f64) -> f64 {
+    x / std.f64.sqrt(1.0 + x * x)
+}
+
+pub fn idx(t: f64) -> u64 {
+    (t * SR).to_u64()
+}
+
+/// Attack / hold / release envelope, 0..1, over `dur` seconds.
+pub fn env(t: f64, dur: f64, a: f64, r: f64) -> f64 {
+    if t < 0.0 || t >= dur {
+        return 0.0
+    }
+    let up = if t < a { t / a } else { 1.0 }
+    let down = if t > dur - r { (dur - t) / r } else { 1.0 }
+    up * down
+}
+
+/// Firing rate of the little two-stroke in pops per second. Under 20 you count the putts.
+pub fn rev_curve() -> Vec<f64> {
+    [
+        3.0, 43.0, 4.0, 46.0, 4.9, 48.0, 5.55, 47.0, 5.7, 44.0, 5.85, 22.0, 6.05, 13.0, 6.4, 11.5, 7.2, 11.0, 7.42, 12.5, 7.6, 8.5, 7.8, 5.5, 8.1, 4.0,
+        20.6, 9.0, 20.94, 8.0, 21.05, 13.0, 21.2, 20.0, 21.32, 46.0, 21.6, 92.0, 21.75, 82.0, 21.9, 101.0, 22.04, 92.0, 22.2, 106.0,
+        22.27, 40.0, 22.38, 18.0, 22.6, 21.0, 22.85, 29.0, 22.99, 34.0, 23.12, 90.0, 23.35, 70.0, 23.7, 41.0, 24.0, 46.0,
+        24.5, 52.0, 24.66, 31.0, 24.8, 24.0, 24.92, 80.0, 25.18, 50.0, 25.4, 55.0, 25.56, 32.0, 25.7, 24.0, 25.82, 84.0, 26.08, 52.0,
+        26.3, 57.0, 26.46, 32.0, 26.6, 23.0, 26.72, 88.0, 26.96, 54.0, 27.12, 58.0, 27.27, 32.0, 27.4, 22.0, 27.52, 93.0, 27.8, 57.0,
+        28.7, 58.0, 28.88, 56.0, 28.98, 23.0, 29.2, 28.0, 29.36, 78.0, 29.6, 54.0, 29.98, 57.0, 30.08, 30.0, 30.22, 36.0, 30.34, 70.0, 30.6, 56.0, 31.0, 58.0,
+        31.3, 53.0, 31.6, 64.0, 32.0, 60.0, 32.4, 69.0, 33.0, 66.0,
+        33.4, 61.0, 34.0, 51.0, 34.6, 42.0, 35.2, 35.0, 35.3, 17.0, 35.6, 12.5, 35.9, 14.5, 36.2, 18.0, 36.45, 23.0, 36.6, 30.0,
+        36.74, 46.0, 36.88, 28.0, 37.0, 13.0, 37.14, 9.0, 37.3, 6.0,
+    ]
+}
+
+/// How hard it is working, 0..1.
+pub fn load_curve() -> Vec<f64> {
+    [
+        3.0, 0.45, 5.6, 0.4, 5.75, 0.05, 7.3, 0.08, 7.5, 0.35, 7.8, 0.2,
+        20.6, 0.2, 21.2, 0.25, 21.35, 0.7, 22.2, 0.6, 22.24, 1.0, 22.98, 1.0, 23.05, 0.45, 23.5, 0.3, 24.0, 0.6,
+        24.5, 0.6, 24.62, 1.0, 24.81, 1.0, 24.88, 0.3, 25.2, 0.55, 25.4, 0.6, 25.52, 1.0, 25.71, 1.0, 25.78, 0.3, 26.1, 0.55,
+        26.3, 0.6, 26.42, 1.0, 26.61, 1.0, 26.68, 0.3, 26.96, 0.55, 27.12, 0.6, 27.22, 1.0, 27.41, 1.0, 27.48, 0.3, 27.8, 0.6,
+        28.88, 0.6, 28.98, 1.0, 29.2, 1.0, 29.32, 0.35, 29.6, 0.6, 30.0, 0.6, 30.07, 1.0, 30.22, 1.0, 30.32, 0.4, 30.7, 0.6, 31.3, 0.7, 33.0, 0.8,
+        35.2, 0.95, 35.3, 1.0, 36.55, 1.0, 36.7, 0.4, 36.9, 0.1, 37.3, 0.2,
+    ]
+}
+
+/// Loudness at the ear: the ride-by, then the camera close to it, then the climb.
+pub fn gain_curve() -> Vec<f64> {
+    [
+        3.0, 0.0, 3.5, 0.03, 4.1, 0.12, 4.6, 0.4, 4.9, 0.85, 5.15, 0.5, 5.55, 0.26, 5.75, 0.2, 6.1, 0.2, 6.6, 0.3, 7.0, 0.42, 7.5, 0.42, 7.92, 0.36, 7.96, 0.0,
+        20.70, 0.0, 20.71, 0.4, 20.86, 0.3, 20.89, 0.0, 20.93, 0.0, 20.94, 0.5, 21.2, 0.55, 21.5, 0.8, 22.2, 0.9, 22.3, 0.95, 22.98, 1.0, 23.1, 0.9, 23.7, 0.6,
+        24.0, 0.42, 25.0, 0.5, 26.5, 0.68, 27.8, 0.9, 27.99, 0.95, 28.02, 0.62, 28.98, 0.72, 30.0, 0.66, 30.98, 0.6, 31.02, 0.9, 32.98, 1.0,
+        33.02, 0.62, 34.5, 0.7, 35.2, 0.85, 36.5, 0.95, 36.75, 0.7, 36.99, 0.5, 37.05, 0.4, 37.26, 0.32, 37.29, 0.0,
+    ]
+}
+
+/// Where it sits in the frame.
+pub fn pan_curve() -> Vec<f64> {
+    [
+        3.0, -0.85, 4.4, -0.7, 4.9, 0.0, 5.3, 0.6, 5.7, 0.8, 6.3, 0.8, 7.0, 0.3, 8.0, 0.25,
+        20.6, 0.2, 21.3, 0.25, 22.2, 0.35, 23.0, 0.3, 23.9, 0.5, 24.0, 0.0, 27.99, 0.05, 28.0, 0.5, 30.99, -0.5, 31.0, 0.0,
+        33.0, -0.25, 35.0, 0.1, 37.0, 0.0,
+    ]
+}
+
+/// Air and distance: one-pole cutoff in Hz.
+pub fn air_curve() -> Vec<f64> {
+    [
+        3.0, 700.0, 4.1, 1600.0, 4.9, 9000.0, 5.3, 5000.0, 5.7, 2600.0, 6.3, 2600.0, 7.0, 6000.0,
+        20.6, 9000.0, 23.9, 9000.0, 24.0, 3200.0, 26.0, 5500.0, 27.9, 10000.0, 28.02, 6500.0, 30.98, 6500.0, 31.02, 11000.0,
+        33.0, 11000.0, 33.02, 6000.0, 35.2, 9000.0, 36.9, 9000.0, 37.02, 5000.0,
+    ]
+}
+
+/// Room: dry fields, a stone lane that slaps back, a wide hill.
+pub fn wet_curve() -> Vec<f64> {
+    [
+        3.0, 0.12, 8.0, 0.08, 20.6, 0.06, 23.99, 0.06, 24.0, 0.38, 27.99, 0.3, 28.0, 0.2, 30.99, 0.2, 31.0, 0.24, 32.99, 0.24, 33.0, 0.1, 37.0, 0.16,
+    ]
+}
+
+/// Chance that a pop is a dud: coughs when it starts, bogs, and dies.
+pub fn miss_curve() -> Vec<f64> {
+    [
+        3.0, 0.0, 5.8, 0.0, 6.0, 0.06, 7.4, 0.1, 7.5, 0.35, 8.0, 0.4, 20.6, 0.35, 21.05, 0.2, 21.2, 0.0, 22.3, 0.0, 22.35, 0.12, 22.9, 0.05, 23.0, 0.0,
+        28.95, 0.0, 29.0, 0.15, 29.3, 0.0, 35.25, 0.0, 35.35, 0.2, 36.3, 0.1, 36.5, 0.0, 36.9, 0.0, 37.05, 0.35,
+    ]
+}
+
+/// The two-stroke: every cycle fires one pressure pulse into a ringing exhaust pipe.
+pub fn engine(mut b: Bus) {
+    let rev = rev_curve()
+    let load = load_curve()
+    let gain = gain_curve()
+    let pan = pan_curve()
+    let air = air_curve()
+    let wet = wet_curve()
+    let miss = miss_curve()
+    let rng = std.rand.seeded(3501)
+    let body = Res.new(235.0, 2.2)
+    let pipe1 = Res.new(480.0, 4.5)
+    let pipe2 = Res.new(1050.0, 5.5)
+    let ring = Res.new(2150.0, 7.0)
+    let fins = Res.new(3700.0, 9.0)
+    let breath = Res.new(900.0, 1.6)
+    let phase: f64 = 0.0
+    let amp: f64 = 0.0
+    let since: f64 = 1.0
+    let cycle: u64 = 0
+    let whine: f64 = 0.0
+    let drift: f64 = 0.0
+    let lp1: f64 = 0.0
+    let lp2: f64 = 0.0
+    let hz: f64 = 0.0
+    let ld: f64 = 0.0
+    let gn: f64 = 0.0
+    let pn: f64 = 0.0
+    let wt: f64 = 0.0
+    let ak: f64 = 0.5
+    let ms: f64 = 0.0
+    let g: f64 = 0.0
+    for i in idx(3.0)..idx(37.4) {
+        let t = i.to_f64() / SR
+        if t > 8.1 && t < 20.6 {
+            continue
+        }
+        if i % 32 == 0 {
+            drift = drift * 0.995 + (rng.unit() - 0.5) * 0.004
+            hz = curve(rev, t) * (1.0 + drift)
+            // cartoon doppler as she whips past the lens
+            if t < 6.0 {
+                hz = hz * (1.0 - 0.13 * std.f64.tanh((t - 4.92) * 5.0))
+            }
+            ld = curve(load, t)
+            gn = curve(gain, t)
+            pn = curve(pan, t)
+            wt = curve(wet, t)
+            ms = curve(miss, t)
+            ak = 1.0 - std.f64.exp(0.0 - TAU * curve(air, t) / SR)
+            // the pipe opens up with revs and chokes under load, so the vowel changes: putt, ding, bwoh
+            let open = std.f64.clamp(hz / 100.0, 0.0, 1.1) - 0.22 * ld
+            body.tune(250.0 + 120.0 * open, 1.8)
+            pipe1.tune(560.0 + 430.0 * open, 4.5)
+            pipe2.tune(1240.0 + 850.0 * open, 5.5)
+            ring.tune(2500.0 + 900.0 * open, 7.0)
+            breath.tune(650.0 + 900.0 * open, 1.5)
+        }
+        g += (gn - g) * 0.004
+        phase += hz / SR
+        since += 1.0 / SR
+        if phase >= 1.0 {
+            phase -= 1.0
+            cycle += 1
+            since = 0.0
+            amp = (0.62 + 0.5 * ld) * (0.8 + 0.4 * rng.unit())
+            // light load: every other stroke is lazy, the ring-a-ding of a small two-stroke
+            if ld < 0.5 && cycle % 2 == 1 {
+                amp = amp * (0.45 + ld)
+            }
+            if rng.unit() < ms {
+                amp = amp * 0.12
+            }
+        }
+        let n = rng.unit() * 2.0 - 1.0
+        let exc: f64 = 0.0
+        if since < 0.05 {
+            let a = since / 0.00022
+            let c = since / 0.0011
+            exc = amp * (a * std.f64.exp(1.0 - a) - 0.42 * c * std.f64.exp(1.0 - c)) + n * amp * 0.34 * std.f64.exp(0.0 - since / 0.0035)
+        }
+        let hiss = breath.step(n * (0.03 + 0.07 * ld) * (0.4 + 0.6 * std.f64.sin(TAU * phase * 0.5)))
+        let s = body.step(exc) * 0.95 + pipe1.step(exc) * 1.15 + pipe2.step(exc) * 1.05 + ring.step(exc) * 0.6 + fins.step(exc) * 0.22 + hiss * 0.5
+        s = soft(s * (0.9 + 1.5 * ld)) * (0.95 - 0.2 * ld)
+        // belt whine: the part a phone speaker can follow
+        whine += hz * 9.0 / SR
+        whine -= std.f64.floor(whine)
+        s += (std.f64.sin(TAU * whine) + 0.4 * std.f64.sin(TAU * 2.0 * whine)) * 0.035 * std.f64.clamp((hz - 14.0) / 40.0, 0.0, 1.0)
+        lp1 += (s - lp1) * ak
+        lp2 += (lp1 - lp2) * ak
+        b.put(i, lp2 * g * 0.8, pn, wt)
+    }
+}
+
+/// Rubber or brake pad squealing: slip-stick tone gliding f0 -> f1 -> f2 with a nervous flutter.
+pub fn squeal(mut b: Bus, t0: f64, dur: f64, f0: f64, f1: f64, f2: f64, amp: f64, grit: f64, pan: f64, wet: f64, seed: u64) {
+    let rng = std.rand.seeded(seed)
+    let ph: f64 = 0.0
+    let jit: f64 = 0.0
+    let nb = Res.new(f1 * 0.55, 1.4)
+    for k in 0..idx(dur) {
+        let t = k.to_f64() / SR
+        let u = t / dur
+        if k % 16 == 0 {
+            jit = jit * 0.93 + (rng.unit() - 0.5) * 0.02
+        }
+        let f = if u < 0.35 { f0 + (f1 - f0) * u / 0.35 } else { f1 + (f2 - f1) * (u - 0.35) / 0.65 }
+        ph += f * (1.0 + jit + 0.018 * std.f64.sin(TAU * 31.0 * t)) / SR
+        ph -= std.f64.floor(ph)
+        let w = TAU * ph
+        let tone = std.f64.sin(w) + 0.45 * std.f64.sin(2.0 * w + 0.6) + 0.22 * std.f64.sin(3.0 * w + 1.1)
+        let flutter = 0.72 + 0.28 * std.f64.sin(TAU * 47.0 * t + 3.0 * jit)
+        let n = nb.step(rng.unit() * 2.0 - 1.0)
+        let e = env(t, dur, 0.018, dur * 0.4)
+        b.put(idx(t0) + k, (soft(tone * 1.3) * flutter * (1.0 - grit) + n * 0.9 * grit) * e * amp, pan, wet)
+    }
+}
+
+/// Small hard thing hit: three inharmonic partials.
+pub fn clank(mut b: Bus, t0: f64, f: f64, decay: f64, amp: f64, pan: f64, wet: f64) {
+    for k in 0..idx(decay * 6.0) {
+        let t = k.to_f64() / SR
+        let e = std.f64.exp(0.0 - t / decay) * std.f64.min(t / 0.0006, 1.0)
+        let s = std.f64.sin(TAU * f * t) + 0.6 * std.f64.sin(TAU * f * 2.31 * t) * std.f64.exp(0.0 - t / (decay * 0.6)) + 0.4 * std.f64.sin(TAU * f * 3.87 * t) * std.f64.exp(0.0 - t / (decay * 0.35))
+        b.put(idx(t0) + k, s * e * amp * 0.5, pan, wet)
+    }
+}
+
+/// A chunky boot on the road, then its heel dragging back.
+pub fn step_back(mut b: Bus, t0: f64, amp: f64, pan: f64, seed: u64) {
+    let rng = std.rand.seeded(seed)
+    let sole = Res.new(330.0, 1.8)
+    let grit = Res.new(2300.0, 1.1)
+    let ph: f64 = 0.0
+    for k in 0..idx(0.26) {
+        let t = k.to_f64() / SR
+        let n = rng.unit() * 2.0 - 1.0
+        ph += (95.0 + 130.0 * std.f64.exp(0.0 - t / 0.012)) / SR
+        let thud = std.f64.sin(TAU * ph) * std.f64.exp(0.0 - t / 0.035)
+        let knock = sole.step(n * std.f64.exp(0.0 - t / 0.012)) * 1.6
+        let crumbs = if rng.unit() < 0.14 { n } else { 0.0 }
+        let scuff = grit.step(crumbs) * env(t - 0.05, 0.2, 0.05, 0.12) * 1.4
+        b.put(idx(t0) + k, (thud * 0.7 + knock + scuff) * amp * std.f64.min(t / 0.001, 1.0), pan, 0.08)
+    }
+}
+
+/// Meep. Two friendly notes through a tin horn; `sag` lets the second half droop with embarrassment.
+pub fn horn(mut b: Bus, t0: f64, dur: f64, root: f64, sag: f64, amp: f64, pan: f64, wet: f64, cut: f64) {
+    let p1: f64 = 0.0
+    let p2: f64 = 0.0
+    let n1 = Res.new(1150.0, 3.0)
+    let n2 = Res.new(2500.0, 4.5)
+    let lp: f64 = 0.0
+    let ak = 1.0 - std.f64.exp(0.0 - TAU * cut / SR)
+    for k in 0..idx(dur + 0.06) {
+        let t = k.to_f64() / SR
+        let u = std.f64.clamp(t / dur, 0.0, 1.0)
+        let scoop = 1.0 - 0.16 * std.f64.exp(0.0 - t / 0.014)
+        let droop = 1.0 - sag * std.f64.smoothstep(0.45, 1.0, u)
+        let f = root * scoop * droop
+        p1 += f / SR
+        p1 -= std.f64.floor(p1)
+        p2 += f * 1.26 / SR
+        p2 -= std.f64.floor(p2)
+        // a clipped sine has the buzz of a diaphragm without harsh aliasing
+        let buzz = soft(3.2 * std.f64.sin(TAU * p1) + 0.9) + 0.8 * soft(3.2 * std.f64.sin(TAU * p2) + 0.9)
+        let v = buzz * 0.25 + n1.step(buzz) * 0.05 + n2.step(buzz) * 0.075
+        lp += (v - lp) * ak
+        b.put(idx(t0) + k, lp * env(t, dur + 0.05, 0.006, 0.05) * amp, pan, wet)
+    }
+}
+
+/// Back wheel spinning on the spot: knobbly tread whirr with mud flung off it.
+pub fn wheelspin(mut b: Bus, t0: f64, t1: f64) {
+    let rng = std.rand.seeded(77)
+    let tread = Res.new(900.0, 2.2)
+    let mud = Res.new(1700.0, 1.6)
+    let ph: f64 = 0.0
+    let blob: f64 = 0.0
+    let dur = t1 - t0
+    for k in 0..idx(dur) {
+        let t = k.to_f64() / SR
+        let u = t / dur
+        let rate = 26.0 + 120.0 * std.f64.smoothstep(0.0, 0.55, u)
+        if k % 64 == 0 {
+            tread.tune(500.0 + 1300.0 * std.f64.smoothstep(0.0, 0.7, u), 2.4)
+        }
+        ph += rate / SR
+        ph -= std.f64.floor(ph)
+        let n = rng.unit() * 2.0 - 1.0
+        let lug = std.f64.exp(0.0 - ph * 5.0)
+        if rng.unit() < 0.0011 {
+            blob = 0.5 + rng.unit()
+        }
+        blob = blob * 0.9985
+        let s = tread.step(n * lug) * 1.5 + mud.step(n * blob) * 0.55
+        b.put(idx(t0) + k, s * env(t, dur, 0.12, 0.03) * 0.24, 0.35, 0.06)
+    }
+}
+
+/// Free wheel ticking: pawl clicks whose rate follows `r0 -> r1` clicks per second.
+pub fn ticking(mut b: Bus, t0: f64, dur: f64, r0: f64, r1: f64, amp: f64, pan0: f64, pan1: f64, wet: f64) {
+    let ph: f64 = 0.0
+    let t: f64 = 0.0
+    let k: u64 = 0
+    while t < dur {
+        let u = t / dur
+        ph += (r0 + (r1 - r0) * u) / SR
+        if ph >= 1.0 {
+            ph -= 1.0
+            k += 1
+            let odd = if k % 2 == 0 { 1.0 } else { 1.13 }
+            clank(mut b, t0 + t, 2350.0 * odd, 0.0045, amp * (1.0 - 0.5 * u), pan0 + (pan1 - pan0) * u, wet)
+        }
+        t += 1.0 / SR
+    }
+}
+
+/// The kick starter's ratchet: a quick downward zip of teeth.
+pub fn kick(mut b: Bus, t0: f64, amp: f64) {
+    for j in 0..9 {
+        let x = j.to_f64()
+        clank(mut b, t0 + 0.013 * x - 0.0004 * x * x, 900.0 - 42.0 * x, 0.007, amp * (0.55 + 0.05 * x), 0.2, 0.06)
+    }
+    clank(mut b, t0 + 0.125, 310.0, 0.02, amp * 1.2, 0.2, 0.06)
+}
+
+/// Crate, stand and number plate jumping about after a jolt.
+pub fn rattle(mut b: Bus, t0: f64, amp: f64, pan: f64, wet: f64, seed: u64) {
+    let rng = std.rand.seeded(seed)
+    let at = t0
+    let a = amp
+    for _j in 0..7 {
+        clank(mut b, at, 620.0 + 1500.0 * rng.unit(), 0.012 + 0.014 * rng.unit(), a, pan, wet)
+        at += 0.022 + 0.034 * rng.unit()
+        a = a * 0.76
+    }
+}
+
+/// Air rushing past as she goes by.
+pub fn whoosh(mut b: Bus, mid: f64, half: f64, amp: f64) {
+    let rng = std.rand.seeded(909)
+    let f = Res.new(700.0, 1.1)
+    for k in 0..idx(half * 2.0) {
+        let t = k.to_f64() / SR - half
+        let near = 1.0 / (1.0 + 26.0 * t * t)
+        if k % 64 == 0 {
+            f.tune(420.0 + 900.0 * near, 1.1)
+        }
+        let edge = std.f64.min(1.0, (half - std.f64.abs(t)) / 0.15)
+        b.put(idx(mid - half) + k, f.step(rng.unit() * 2.0 - 1.0) * near * near * edge * amp, 0.85 * std.f64.tanh(t * 2.6), 0.08)
+    }
+}
+
+/// Four crossed delay lines: a short bright room, used mostly in the lane.
+pub fn room(mut b: Bus) {
+    let d1 = zeros(1693)
+    let d2 = zeros(2239)
+    let d3 = zeros(2917)
+    let d4 = zeros(3541)
+    let z1: f64 = 0.0
+    let z2: f64 = 0.0
+    let z3: f64 = 0.0
+    let z4: f64 = 0.0
+    for i in 0..N {
+        let x = b.wet[i]
+        let a = d1[i % 1693]
+        let c = d2[i % 2239]
+        let d = d3[i % 2917]
+        let e = d4[i % 3541]
+        z1 += (a - z1) * 0.36
+        z2 += (c - z2) * 0.36
+        z3 += (d - z3) * 0.36
+        z4 += (e - z4) * 0.42
+        let h = (z1 + z2 + z3 + z4) * 0.5
+        d1[i % 1693] = x + (z1 - h) * 0.64
+        d2[i % 2239] = x + (z2 - h) * 0.64
+        d3[i % 2917] = x + (z3 - h) * 0.64
+        d4[i % 3541] = x + (z4 - h) * 0.64
+        b.l[i] += (a + d) * 0.7
+        b.r[i] += (c + e) * 0.7
+    }
+}
+
+/// Everything that is not the engine, in story order.
+pub fn effects(mut b: Bus) {
+    // s02: past the lens, gone, brakes, and the walk of shame backwards into frame
+    whoosh(mut b, 4.92, 0.9, 0.5)
+    rattle(mut b, 5.02, 0.10, 0.3, 0.08, 11)
+    squeal(mut b, 5.7, 0.42, 2050.0, 2720.0, 1980.0, 0.30, 0.16, 0.8, 0.16, 21)
+    squeal(mut b, 5.72, 0.3, 900.0, 1000.0, 700.0, 0.16, 0.85, 0.78, 0.1, 22)
+    rattle(mut b, 6.06, 0.12, 0.78, 0.1, 12)
+    step_back(mut b, 6.34, 0.30, 0.74, 31)
+    step_back(mut b, 6.60, 0.36, 0.60, 32)
+    step_back(mut b, 6.86, 0.42, 0.45, 33)
+    step_back(mut b, 7.12, 0.40, 0.34, 34)
+    ticking(mut b, 6.3, 0.86, 17.0, 9.0, 0.15, 0.75, 0.33, 0.06)
+    squeal(mut b, 7.14, 0.10, 1900.0, 2300.0, 2150.0, 0.09, 0.1, 0.32, 0.08, 23)
+    clank(mut b, 7.98, 430.0, 0.03, 0.28, 0.25, 0.1)
+    clank(mut b, 8.04, 1240.0, 0.02, 0.12, 0.25, 0.1)
+    // s05: meep. meeeep.
+    horn(mut b, 12.3, 0.15, 523.25, 0.0, 0.74, -0.15, 0.10, 9000.0)
+    horn(mut b, 12.6, 0.40, 523.25, 0.10, 0.78, -0.15, 0.12, 9000.0)
+    // s08: kick, kick, throttle, wheelspin, and the rope wins
+    kick(mut b, 20.68, 0.26)
+    kick(mut b, 20.90, 0.32)
+    wheelspin(mut b, 21.3, 22.24)
+    squeal(mut b, 21.45, 0.78, 1150.0, 1500.0, 1720.0, 0.15, 0.3, 0.35, 0.08, 24)
+    rattle(mut b, 22.22, 0.26, 0.35, 0.08, 13)
+    squeal(mut b, 22.42, 0.13, 560.0, 700.0, 640.0, 0.2, 0.25, 0.35, 0.08, 25)
+    squeal(mut b, 22.63, 0.13, 620.0, 780.0, 720.0, 0.22, 0.25, 0.35, 0.08, 26)
+    squeal(mut b, 22.82, 0.15, 700.0, 900.0, 980.0, 0.24, 0.25, 0.35, 0.08, 27)
+    squeal(mut b, 23.06, 0.22, 1250.0, 1500.0, 900.0, 0.2, 0.3, 0.4, 0.08, 28)
+    // s09: every bounce of the moon jerks the rack
+    rattle(mut b, 24.84, 0.13, 0.0, 0.35, 14)
+    rattle(mut b, 25.74, 0.17, 0.0, 0.35, 15)
+    rattle(mut b, 26.64, 0.21, 0.0, 0.32, 16)
+    rattle(mut b, 27.44, 0.26, 0.05, 0.3, 17)
+    // s10
+    squeal(mut b, 28.94, 0.17, 700.0, 860.0, 620.0, 0.18, 0.3, 0.2, 0.2, 29)
+    rattle(mut b, 28.98, 0.2, 0.18, 0.2, 18)
+    rattle(mut b, 30.04, 0.16, -0.15, 0.2, 19)
+    // s12: slipping, catching, slipping; then the brake, the cough, and silence that wakes the moon
+    squeal(mut b, 35.24, 0.2, 980.0, 1100.0, 640.0, 0.2, 0.3, 0.1, 0.12, 40)
+    rattle(mut b, 35.22, 0.22, 0.1, 0.12, 41)
+    squeal(mut b, 35.62, 0.13, 520.0, 660.0, 600.0, 0.18, 0.25, 0.08, 0.12, 42)
+    squeal(mut b, 35.98, 0.13, 580.0, 740.0, 690.0, 0.2, 0.25, 0.05, 0.12, 43)
+    squeal(mut b, 36.30, 0.15, 660.0, 850.0, 900.0, 0.22, 0.25, 0.03, 0.12, 44)
+    squeal(mut b, 36.80, 0.17, 2100.0, 2600.0, 2050.0, 0.16, 0.12, 0.0, 0.18, 45)
+    // s16: far above, a wheel still turning, and one small meep
+    ticking(mut b, 47.1, 1.55, 15.0, 4.0, 0.10, -0.12, 0.12, 0.5)
+    horn(mut b, 47.92, 0.20, 523.25, 0.06, 0.085, 0.05, 0.35, 2600.0)
+}
+
+/// Remove rumble, find the loudest sample, scale it to `peak`.
+pub fn finish(mut b: Bus, peak: f64) -> f64 {
+    let k = std.f64.exp(0.0 - TAU * 70.0 / SR)
+    let xl: f64 = 0.0
+    let xr: f64 = 0.0
+    let yl: f64 = 0.0
+    let yr: f64 = 0.0
+    let top: f64 = 0.0
+    for i in 0..N {
+        let l = b.l[i]
+        let r = b.r[i]
+        yl = k * (yl + l - xl)
+        yr = k * (yr + r - xr)
+        xl = l
+        xr = r
+        b.l[i] = soft(yl * 0.9)
+        b.r[i] = soft(yr * 0.9)
+        top = std.f64.max(top, std.f64.max(std.f64.abs(b.l[i]), std.f64.abs(b.r[i])))
+    }
+    let g = peak / top
+    for i in 0..N {
+        b.l[i] = b.l[i] * g
+        b.r[i] = b.r[i] * g
+    }
+    g
+}
+
+pub fn push24(mut out: std.bytes.Bytes, x: f64) {
+    let v = (std.f64.clamp(x, -1.0, 1.0) * 8388607.0).to_i64()
+    let u = if v < 0 { (v + 16777216).to_u64() } else { v.to_u64() }
+    out.push_byte((u % 256).to_u8())
+    out.push_byte((u / 256 % 256).to_u8())
+    out.push_byte((u / 65536 % 256).to_u8())
+}
+
+/// 48 kHz, stereo, 24 bit.
+pub fn wav(b: Bus) -> std.bytes.Bytes {
+    let size: u32 = 14_400_000
+    let out = std.bytes.Bytes.with_capacity(14_400_044)
+    out.push_str("RIFF")
+    out.push_u32_le(size + 36)
+    out.push_str("WAVEfmt ")
+    out.push_u32_le(16)
+    out.push_u16_le(1)
+    out.push_u16_le(2)
+    out.push_u32_le(48000)
+    out.push_u32_le(288000)
+    out.push_u16_le(6)
+    out.push_u16_le(24)
+    out.push_str("data")
+    out.push_u32_le(size)
+    for i in 0..N {
+        push24(mut out, b.l[i])
+        push24(mut out, b.r[i])
+    }
+    out
+}
+
+pub fn db(x: f64) -> i64 {
+    std.f64.round(20.0 * std.f64.log10(std.f64.max(x, 0.000001))).to_i64()
+}
+
+/// Loudness of a window in whole dBFS (rms of both sides).
+pub fn level(b: Bus, t0: f64, dur: f64) -> i64 {
+    let sum: f64 = 0.0
+    let n: f64 = 0.0
+    for i in idx(t0)..idx(t0 + dur) {
+        sum += b.l[i] * b.l[i] + b.r[i] * b.r[i]
+        n += 2.0
+    }
+    db(std.f64.sqrt(sum / n))
+}
+
+pub fn report(b: Bus) -> str {
+    let s = ""
+    let marks: Vec<f64> = [2.0, 4.0, 4.85, 5.72, 6.2, 6.86, 7.6, 9.6, 12.32, 12.65, 18.0, 20.75, 21.8, 22.3, 22.6, 23.1, 24.4, 25.8, 27.6, 29.0, 30.1, 32.0, 34.0, 35.5, 36.6, 37.1, 37.5, 47.4, 47.95, 49.0]
+    for m in marks {
+        let ms = std.f64.round(m * 100.0).to_i64()
+        let v = level(b, m, 0.15)
+        s.push("${ms}cs ${v}dB  ")
+    }
+    s.push("\n")
+    s
+}
+
+pub fn main() needs { std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError } {
+    let b = Bus { l: zeros(N), r: zeros(N), wet: zeros(N) }
+    engine(mut b)
+    effects(mut b)
+    room(mut b)
+    let g = finish(mut b, 0.66)
+    let gd = db(g)
+    std.sys.Stdio.write_out("scooter stem, final gain ${gd} dB\n")?
+    std.sys.Stdio.write_out(report(b))?
+    let out = wav(b)
+    std.sys.Fs.write("../../sound/stems/scooter.wav", out.into_vec())?
+}
+
+test "curve holds its ends and interpolates" {
+    let c: Vec<f64> = [1.0, 10.0, 2.0, 20.0]
+    assert curve(c, 0.0) == 10.0
+    assert curve(c, 1.5) == 15.0
+    assert curve(c, 9.0) == 20.0
+}
+
+test "envelope is silent outside its span" {
+    assert env(-0.1, 1.0, 0.1, 0.1) == 0.0
+    assert env(0.5, 1.0, 0.1, 0.1) == 1.0
+    assert env(1.0, 1.0, 0.1, 0.1) == 0.0
+}

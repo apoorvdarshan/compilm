@@ -1,0 +1,193 @@
+namespace cloth
+
+const TW: u64 = 300
+const TH: u64 = 440
+
+@derive(Copy)
+struct Cam { eye: V3, right: V3, up: V3, ahead: V3, zoom: f64 }
+
+struct Tile { rgb: Vec<V3>, depth: Vec<f64> }
+
+fn look(eye: V3, to: V3, zoom: f64) -> Cam {
+    let ahead = to.sub(eye).unit()
+    let right = ahead.cross(v3(0.0, 0.0, 1.0)).unit()
+    Cam { eye, right, up: right.cross(ahead), ahead, zoom }
+}
+
+/// Screen x, y in pixels and depth in metres.
+fn Cam.see(c: Cam, p: V3) -> V3 {
+    let d = p.sub(c.eye)
+    let z = std.f64.max(0.05, d.dot(c.ahead))
+    let k = c.zoom * TH.to_f64() / z
+    v3(TW.to_f64() * 0.5 + d.dot(c.right) * k, TH.to_f64() * 0.5 - d.dot(c.up) * k, z)
+}
+
+fn tint(p: u64) -> V3 {
+    if p == 0 { v3(1.0, 0.98, 0.95) } else if p == 1 { v3(1.0, 0.55, 0.5) } else if p == 2 { v3(0.45, 0.8, 0.95) } else if p == 3 { v3(0.4, 0.45, 0.85) } else { v3(1.0, 0.8, 0.3) }
+}
+
+fn background(mut t: Tile, c: Cam, m: Pose) {
+    for y in 0..TH {
+        for x in 0..TW {
+            let sx = (x.to_f64() + 0.5 - TW.to_f64() * 0.5) / (c.zoom * TH.to_f64())
+            let sy = (TH.to_f64() * 0.5 - y.to_f64() - 0.5) / (c.zoom * TH.to_f64())
+            let ray = c.ahead.add(c.right.mul(sx)).add(c.up.mul(sy))
+            let k = y * TW + x
+            t.rgb[k] = v3(0.95, 0.68, 0.66).mix(v3(0.42, 0.42, 0.8), y.to_f64() / TH.to_f64() * -1.0 + 1.0)
+            t.depth[k] = 1000.0
+            if ray.z < 0.0 {
+                let d = 0.0 - c.eye.z / ray.z
+                let g = c.eye.add(ray.mul(d))
+                let odd = (std.f64.floor(g.x / 2.0) + std.f64.floor(g.y / 2.0) + 4000.0).to_u64() % 2 == 0
+                t.rgb[k] = if odd { v3(0.5, 0.45, 0.6) } else { v3(0.56, 0.5, 0.66) }
+                t.depth[k] = d
+            }
+            // the moon, squash and all
+            let o = m.into(c.eye)
+            let far = m.into(c.eye.add(ray))
+            let r = far.sub(o)
+            let a = r.dot(r)
+            let b = o.dot(r)
+            let disc = b * b - a * (o.dot(o) - 9.0)
+            if disc > 0.0 {
+                let d = (0.0 - b - std.f64.sqrt(disc)) / a
+                if d > 0.0 && d < t.depth[k] {
+                    let l = o.add(r.mul(d))
+                    let own = m.turn.turned().apply(l)
+                    let lit = l.z * 0.2 + l.x * 0.15 > 0.0 - 0.1
+                    let col = if lit { v3(1.0, 0.95, 0.78) } else { v3(0.95, 0.74, 0.58) }
+                    if own.y < 0.0 {
+                        let ax = if own.x < 0.0 { 0.0 - own.x } else { own.x }
+                        let lid = own.z - 0.35 + (ax - 1.0) * (ax - 1.0) * -0.5
+                        if ax > 0.55 && ax < 1.45 && lid > -0.08 && lid < 0.08 { col = v3(0.3, 0.15, 0.35) }
+                        if ax < 0.3 && own.z > -0.75 && own.z < -0.55 { col = v3(0.8, 0.3, 0.4) }
+                    }
+                    t.rgb[k] = col
+                    t.depth[k] = d
+                }
+            }
+        }
+    }
+}
+
+fn triangle(mut t: Tile, c: Cam, a: V3, b: V3, d: V3, col: V3) {
+    let n = b.sub(a).cross(d.sub(a)).unit()
+    let face = if n.dot(c.ahead) > 0.0 { n.mul(-1.0) } else { n }
+    let lit = face.dot(v3(0.35, -0.5, 0.79))
+    let shade = if lit > 0.15 { col } else { v3(col.x * 0.72, col.y * 0.62, col.z * 0.85) }
+    let p = c.see(a)
+    let q = c.see(b)
+    let r = c.see(d)
+    let area = (q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x)
+    if area < 0.0001 && area > -0.0001 { return }
+    let x0 = std.f64.max(0.0, std.f64.floor(std.f64.min(p.x, std.f64.min(q.x, r.x))))
+    let y0 = std.f64.max(0.0, std.f64.floor(std.f64.min(p.y, std.f64.min(q.y, r.y))))
+    let x1 = std.f64.min(TW.to_f64() - 1.0, std.f64.max(p.x, std.f64.max(q.x, r.x)))
+    let y1 = std.f64.min(TH.to_f64() - 1.0, std.f64.max(p.y, std.f64.max(q.y, r.y)))
+    let y = y0
+    while y <= y1 {
+        let x = x0
+        while x <= x1 {
+            let u = ((q.x - x) * (r.y - y) - (q.y - y) * (r.x - x)) / area
+            let v = ((r.x - x) * (p.y - y) - (r.y - y) * (p.x - x)) / area
+            let w = 1.0 - u - v
+            if u >= -0.001 && v >= -0.001 && w >= -0.001 {
+                let z = p.z * u + q.z * v + r.z * w
+                let k = y.to_u64() * TW + x.to_u64()
+                if z < t.depth[k] {
+                    t.depth[k] = z
+                    t.rgb[k] = shade
+                }
+            }
+            x += 1.0
+        }
+        y += 1.0
+    }
+}
+
+fn stroke(mut t: Tile, c: Cam, a: V3, b: V3, col: V3) {
+    let p = c.see(a)
+    let q = c.see(b)
+    let steps = std.f64.ceil(std.f64.max(1.0, p.sub(v3(q.x, q.y, p.z)).norm() * 1.5))
+    if steps > 3000.0 { return }
+    for i in 0..steps.to_u64() {
+        let v = p.mix(q, i.to_f64() / steps)
+        if v.x < 1.0 || v.y < 1.0 || v.x > TW.to_f64() - 2.0 || v.y > TH.to_f64() - 2.0 { continue }
+        let k = v.y.to_u64() * TW + v.x.to_u64()
+        if v.z - 0.06 < t.depth[k] {
+            t.rgb[k] = col
+            t.rgb[k + 1] = col
+        }
+    }
+}
+
+fn draw(mut t: Tile, c: Cam, m: Pose, film: Vec<V3>, at: u64) {
+    t.background(c, m)
+    let ink = v3(0.23, 0.14, 0.31)
+    for p in 0..PIECES {
+        for r in 0..11 {
+            for k in 0..11 {
+                let i = at + id(p, r, k)
+                let col = if (r / 2 + k / 2) % 2 == 0 { tint(p) } else { tint(p).mul(0.9) }
+                t.triangle(c, film[i], film[i + 1], film[i + N + 1], col)
+                t.triangle(c, film[i], film[i + N + 1], film[i + N], col)
+            }
+        }
+    }
+    for p in 0..PIECES {
+        for k in 0..11 {
+            t.stroke(c, film[at + id(p, 0, k)], film[at + id(p, 0, k + 1)], ink)
+            t.stroke(c, film[at + id(p, 11, k)], film[at + id(p, 11, k + 1)], ink)
+            t.stroke(c, film[at + id(p, k, 0)], film[at + id(p, k + 1, 0)], ink)
+            t.stroke(c, film[at + id(p, k, 11)], film[at + id(p, k + 1, 11)], ink)
+        }
+    }
+    for j in 0..(NL - 1) { t.stroke(c, film[at + j], film[at + j + 1], v3(0.85, 0.35, 0.3)) }
+}
+
+fn Tile.background(mut t: Tile, c: Cam, m: Pose) { background(mut t, c, m) }
+
+fn Tile.triangle(mut t: Tile, c: Cam, a: V3, b: V3, d: V3, col: V3) { triangle(mut t, c, a, b, d, col) }
+
+fn Tile.stroke(mut t: Tile, c: Cam, a: V3, b: V3, col: V3) { stroke(mut t, c, a, b, col) }
+
+/// A contact sheet for my own eyes: `view 673,695,...  side|front|back`, written as PPM.
+pub fn sheet(tow: Tow, film: Vec<V3>, frames: str, from: str) needs { std.sys.Fs, std.sys.Stdio } {
+    let list: Vec<u64> = []
+    for part in frames.split(",") { list.push(std.num.parse_u64(part) ?? FIRST) }
+    let cols: u64 = if list.len() < 6 { list.len() } else { 6 }
+    let rows = (list.len() + cols - 1) / cols
+    let all: Vec<u8> = Vec.with_capacity(cols * rows * TW * TH * 3)
+    for _ in 0..(cols * rows * TW * TH * 3) { all.push(0) }
+    let t = Tile { rgb: [], depth: [] }
+    for _ in 0..(TW * TH) {
+        t.rgb.push(v3(0.0, 0.0, 0.0))
+        t.depth.push(0.0)
+    }
+    for n in 0..list.len() {
+        let f = std.num.clamp(list[n], FIRST, FIRST + FRAMES - 1)
+        let m = tow.pose(f.to_f64())
+        let to = m.at.add(v3(0.0, 1.2, 0.0))
+        let c = if from == "front" { look(m.at.add(v3(0.6, -13.0, -4.0)), m.at.add(v3(0.0, 0.0, 0.3)), 1.2) } else if from == "back" { look(m.at.add(v3(6.0, 12.0, 2.0)), m.at, 1.1) } else if from == "set" { look(v3(16.0, 24.0, 2.5), v3(0.0, 26.0, 6.5), 0.75) } else { look(to.add(v3(16.0, 0.0, -2.0)), to, 1.15) }
+        t.draw(c, m, film, (f - FIRST) * TOTAL)
+        let ox = (n % cols) * TW
+        let oy = (n / cols) * TH
+        for y in 0..TH {
+            for x in 0..TW {
+                let v = t.rgb[y * TW + x]
+                let k = ((oy + y) * cols * TW + ox + x) * 3
+                all[k] = (v.x * 255.0).to_u8()
+                all[k + 1] = (v.y * 255.0).to_u8()
+                all[k + 2] = (v.z * 255.0).to_u8()
+            }
+        }
+    }
+    let wide = cols * TW
+    let high = rows * TH
+    let b = std.bytes.Bytes.new()
+    b.push_str("P6\n$wide $high\n255\n")
+    b.push_bytes(all)
+    std.sys.Fs.write_atomic("../../look/cloth_$from.ppm", b.view_of()) catch { std.sys.IoError { .. } => say("no picture\n") }
+}
+
+fn Tile.draw(mut t: Tile, c: Cam, m: Pose, film: Vec<V3>, at: u64) { draw(mut t, c, m, film, at) }

@@ -1,0 +1,158 @@
+namespace cloth
+
+/// Where the moon is at one moment. Squash is along world z.
+@derive(Copy)
+pub struct Pose { pub at: V3, pub turn: M3, pub wide: f64, pub tall: f64, pub speed: f64 }
+
+/// The moon's path: 14 numbers a frame, from agent 26 or the stand-in below.
+pub struct Tow { pub first: f64, pub count: u64, pub f: Vec<f64>, pub real: bool }
+
+pub const TOW_STRIDE: u64 = 14
+
+fn Tow.raw(t: Tow, i: u64) -> Pose {
+    let k = i * TOW_STRIDE
+    let sq = t.f[k + 10]
+    let tall = if sq < 0.3 { 1.0 } else { sq }
+    Pose {
+        at: v3(t.f[k + 4], t.f[k + 5], t.f[k + 6])
+        turn: euler(t.f[k + 7], t.f[k + 8], t.f[k + 9])
+        wide: 1.0 / std.f64.sqrt(tall)
+        tall
+        speed: t.f[k + 12]
+    }
+}
+
+/// The pose at a fractional frame.
+pub fn Tow.pose(t: Tow, frame: f64) -> Pose {
+    let last = t.count.to_f64() - 1.0
+    let x = std.f64.min(last, std.f64.max(0.0, frame - t.first))
+    let i = std.f64.floor(x).to_u64()
+    let j = if i + 1 < t.count { i + 1 } else { i }
+    let u = x - i.to_f64()
+    let a = t.raw(i)
+    let b = t.raw(j)
+    let m = M3 { a: a.turn.a.mix(b.turn.a, u).unit(), b: a.turn.b.mix(b.turn.b, u).unit(), c: a.turn.c.mix(b.turn.c, u).unit() }
+    Pose {
+        at: a.at.mix(b.at, u)
+        turn: m
+        wide: std.f64.lerp(a.wide, b.wide, u)
+        tall: std.f64.lerp(a.tall, b.tall, u)
+        speed: std.f64.lerp(a.speed, b.speed, u)
+    }
+}
+
+fn read_floats(raw: Vec<u8>) -> Vec<f64> {
+    let out: Vec<f64> = Vec.with_capacity(raw.len() / 4)
+    let k: u64 = 0
+    while k + 3 < raw.len() {
+        let bits: u32 = raw[k].to_u32() | (raw[k + 1].to_u32() << 8) | (raw[k + 2].to_u32() << 16) | (raw[k + 3].to_u32() << 24)
+        out.push(std.f32.from_bits(bits).to_f64())
+        k += 4
+    }
+    out
+}
+
+/// A plain bouncing path with the contract's numbers, used only until tow.bin exists.
+fn stand_in() -> Tow {
+    let f: Vec<f64> = []
+    
+    for i in 0..216 {
+        let frame = 577.0 + i.to_f64()
+        let y = 50.0 - 48.0 * i.to_f64() / 215.0
+        let phase = std.f64.fract((frame - 596.2) / 21.0 + 10.0)
+        let hop = 4.0 * phase * (1.0 - phase)
+        let hit = 1.0 - ease(0.0, 0.12, std.f64.min(phase, 1.0 - phase))
+        let row: [f64; 14] = [
+            0.0, y, 0.0, 0.0 - std.f64.HALF_PI,
+            0.35 * std.f64.sin(frame * 0.09), y + 7.6, 6.4 + 1.7 * hop,
+            0.12 * std.f64.sin(frame * 0.13), 0.28 * std.f64.sin(frame * 0.1), 0.0,
+            1.0 - 0.16 * hit, 0.0, 5.3, 0.0
+        ]
+        for x in row { f.push(x) }
+    }
+    Tow { first: 577.0, count: 216, f: f, real: false }
+}
+
+fn load_tow() -> Tow needs { std.sys.Fs } {
+    let raw: Vec<u8> = std.sys.Fs.read("../../data/tow.bin") ?? []
+    let f = read_floats(raw)
+    let count = f.len() / TOW_STRIDE
+    if count < 200 { return stand_in() }
+    Tow { first: 577.0, count: count, f: move f, real: true }
+}
+
+fn put(mut b: std.bytes.Bytes, x: f64) { b.push_u32_le(std.f32.to_bits(x.to_f32())) }
+
+fn say(s: str) needs { std.sys.Stdio } { std.sys.Stdio.write_out(s) ?? () }
+
+/// Two decimals are plenty for a printed check.
+pub fn show2(x: f64) -> str {
+    let neg = x < 0.0
+    let v = std.f64.round((if neg { 0.0 - x } else { x }) * 100.0).to_u64()
+    let whole = v / 100
+    let part = v % 100
+    let pad = if part < 10 { "0" } else { "" }
+    let sign = if neg { "-" } else { "" }
+    "$sign$whole.$pad$part"
+}
+
+fn header(s: Sim, real: bool) -> str {
+    let out: str = "{\n"
+    let stride = FLOATS
+    out.push("  \"first\": $FIRST, \"frames\": $FRAMES, \"stride\": $stride, \"step\": 1,\n")
+    out.push("  \"about\": \"World metres. Five pieces of laundry on one washing line, all one simulation: 673-694 the line hangs across the lane, at 695 (CUES.laundry_grab) the moon ploughs into it, the ends tear off and the moon wears it: line over the crown like a headband, pieces streaming behind. Each frame: 5 pieces x 12 rows x 12 columns x xyz, float index ((piece*12+row)*12+col)*3, row 0 is the pegged edge, columns run -X to +X; then from 'line.offset' the washing line, line.points x xyz. Keep the asset root at the world origin. Piece 0 IS the sleeping cap: it flips over the crown between 697 and 712, so do not add another. The cat can sit on the crown from 721: the sheet is held still under it at 'cat' (offset from the moon centre).\",\n")
+    out.push("  \"n\": 12, \"grab\": 695, \"cat\": [0, 0.1, 3.08], \"tow_used\": $real,\n")
+    out.push("  \"pieces\": [")
+    for p in 0..PIECES {
+        if p > 0 { out.push(", ") }
+        let name = piece_name(p)
+        let w = show2(piece_w(p))
+        let h = show2(piece_h(p))
+        out.push("{\"name\": \"$name\", \"w\": $w, \"h\": $h}")
+    }
+    out.push("],\n")
+    let at = PIECES * 432
+    out.push("  \"line\": {\"offset\": $at, \"points\": $NL, \"radius\": 0.03}, \"pegs\": [0, 4, 7, 11],\n")
+    let (a, b) = (s.end_a, s.end_b)
+    out.push("  \"poles\": [[${show2(a.x)}, ${show2(a.y)}, ${show2(a.z)}], [${show2(b.x)}, ${show2(b.y)}, ${show2(b.z)}]], \"poles_let_go\": [${s.free_a}, ${s.free_b}]\n}\n")
+    out
+}
+
+pub fn main() -> u8 {
+    provide { std.sys.Host } {
+        let args = std.os.args()
+        let tow = load_tow()
+        say(if tow.real { "tow: data/tow.bin\n" } else { "tow: STAND-IN path (no data/tow.bin yet)\n" })
+        let s = Sim.new(tow)
+        let film: Vec<V3> = Vec.with_capacity(FRAMES * TOTAL)
+        let bytes = std.bytes.Bytes.with_capacity(FRAMES * FLOATS * 4)
+        for f in WARM..(FIRST + FRAMES) {
+            s.frame(tow, f)
+            if f >= FIRST {
+                for i in 0..TOTAL { film.push(s.p[i]) }
+                for i in NL..TOTAL {
+                    let v = s.p[i]
+                    put(mut bytes, v.x)
+                    put(mut bytes, v.y)
+                    put(mut bytes, v.z)
+                }
+                for i in 0..NL {
+                    let v = s.p[i]
+                    put(mut bytes, v.x)
+                    put(mut bytes, v.y)
+                    put(mut bytes, v.z)
+                }
+            }
+        }
+        let head = header(s, tow.real)
+        let ok = try {
+            std.sys.Fs.write_atomic("../../data/cloth.bin", bytes.view_of())?
+            std.sys.Fs.write_atomic("../../data/cloth.json", head)?
+            true
+        } catch { std.sys.IoError { .. } => false }
+        if !ok { say("could not write ../../data/cloth.*\n") }
+        report(tow, film, s)
+        if args.len() > 1 && args[0] == "view" { sheet(tow, film, args[1], if args.len() > 2 { args[2] } else { "side" }) }
+        if ok { 0 } else { 1 }
+    }
+}

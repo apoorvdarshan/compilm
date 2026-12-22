@@ -1,0 +1,6 @@
+Package {
+    name: "skyplate"
+    version: "0.1.0"
+    entry: "skyplate.main"
+    deps: [Dep { name: "image", source: .Blood }]
+}

@@ -1,0 +1,48 @@
+// s04, frames 205-240: the frog on top of the sleeping moon. It stares. One slow blink. Croak.
+export async function build(K) {
+  const { fr, CUES, SHOTS } = K.story, [A, B] = SHOTS.s04, a = A - 6, b = B + 6, S = K.scene();
+  K.setGlobals({ dusk: 0.12, glow: 0.35 });
+  // the moon first and alone, so its top can be measured by ray at every breath
+  const moon = await K.asset('moon', {}, { location: [0, 9, 1.7], rotation: [0, 75 * Math.PI / 180, 0] });
+  if (!moon.standin) { try { moon.face(a, { lidL: 1, lidR: 1, mouth: 0.15, smile: 0.1, puff: 0.3, brow: 0, blush: 0.6 }); } catch (e) { K.problems.push('s04 face: ' + e.message); } }
+  const walk = (o, fn) => { fn(o); for (const c of o.children) walk(c, fn); };   // the moon's far-shot ink line is a fat band this close
+  walk(moon.root, o => { for (const m of o.modifiers || []) if (m.type === 'SOLIDIFY') m.thickness *= 0.28; });
+  const breath = f => Math.sin((f - A) / 36 * Math.PI * 2 - 0.9);            // one snore per shot
+  const mz = []; for (let f = a; f <= b; f += 3) mz.push([f, [0, 9, 1.7 + 0.035 * breath(f)]]); K.key(moon.root, 'location', mz);
+  const FX = 0.0, FY = 8.55;                                                  // a little to the camera side of the crown
+  const topAt = f => { S.frame_set(f); K.bpy.context.view_layer.update(); const dg = K.bpy.context.evaluated_depsgraph_get(); let z = 9;
+    for (let i = 0; i < 12; i++) { const h = S.ray_cast(dg, K.Vector([FX, FY, z]), K.Vector([0, 0, -1])); if (!h[0]) break; const p = h[1]; if (p.z < 4.95 && p.z > 4.2) return p.z; z = p.z - 0.01; } return 1.7 + Math.sqrt(9 - 0.2) + 0.035 * breath(f); };
+  const tops = []; for (let f = a; f <= b; f += 4) tops.push([f, topAt(f)]); const z0 = tops.reduce((s, r) => s + r[1], 0) / tops.length;
+  const frog = await K.asset('frog', {}, {});
+  K.key(frog.root, 'location', tops.map(([f, z]) => [f, [FX, FY, z - 0.012]])); frog.root.rotation_euler = [0.1, 0, 0.1];
+  if (!frog.standin) { const bl = fr(CUES.frog_blink), cr = fr(CUES.croak);
+    frog.idle(a, cr - 4); frog.look(a, 0, 0); frog.blink(bl - 3, 9); frog.croak(cr); }
+  const sky = await K.asset('sky', { set: 'paddy' }, {});
+  if (sky.standin) { K.sun({ energy: 3, dir: [-0.5, 0.7, -0.5] }); K.sun({ energy: 1.5, dir: [0.6, -0.7, -0.3], color: '#FF9A6A' }); }
+  await K.asset('distance', { set: 'paddy' }, {});
+  // drifting seed fluff, always moving
+  const h = i => { const x = Math.sin(i * 127.1 + 3.7) * 43758.5453; return x - Math.floor(x); }, fluff = K.glowMat('#FFF1C9', 1.2, 's04_fluff');
+  for (let i = 0; i < 14; i++) { const x = (h(i + 40) - 0.5) * 1.3, y = 8 + 1.6 * h(i), z = z0 + 1.1 * h(i + 80), o = K.sphere('s04_f' + i, 0.003 + 0.004 * h(i + 20), fluff, null, 10, 6), rows = [];
+    for (let f = a; f <= b; f += 8) { const t = (f - A) / 24; rows.push([f, [x + 0.22 * t + 0.04 * Math.sin(t * 3 + i), y, z + 0.1 * t + 0.03 * Math.sin(t * 4 + i * 2)]]); } K.key(o, 'location', rows); }
+  // a red dragonfly parks on its eye; the frog could not care less; the croak fires it off
+  const bl = fr(CUES.frog_blink), c = fr(CUES.croak), zAt = f => { const k = tops.findIndex(r => r[0] >= f), q = tops[k < 0 ? tops.length - 1 : k], w = tops[Math.max(k - 1, 0)] || q; return q[0] === w[0] ? q[1] : w[1] + (q[1] - w[1]) * (f - w[0]) / (q[0] - w[0]); };
+  const fly = dragonfly(K), P = [-0.125, -0.055, 0.452], off = [[a, [0.85, 0.3, 0.95]], [A, [0.36, 0.12, 0.82]], [A + 4, [0.13, 0.0, 0.70]], [A + 7, [0.02, -0.03, 0.72]], [A + 10, [-0.1, -0.05, 0.56]], [A + 12, P], [bl - 1, P], [bl + 1, [P[0], P[1], P[2] - 0.008]], [c - 3, P], [c, [P[0], P[1], P[2] - 0.03]], [c + 2, [-0.16, -0.1, 0.66]], [c + 5, [-0.24, -0.16, 0.92]], [c + 9, [-0.5, -0.2, 1.12]], [b, [-0.95, -0.2, 1.35]]];
+  K.key(fly.root, 'location', off.map(([f, p]) => [f, [FX + p[0], FY + p[1], zAt(f) - 0.012 + p[2]]]));
+  const rot = (f, x, y, z) => [f, [x, y, z]]; K.key(fly.root, 'rotation_euler', [rot(a, 0.5, 0.1, 3.5), rot(A + 6, 0.6, -0.1, 3.6), rot(A + 10, 0.55, 0.35, 5.7), rot(A + 12, 0.5, 0.42, 5.8), rot(c - 1, 0.5, 0.36, 5.75), rot(c + 3, 0.9, -1.6, 4.4), rot(c + 7, 0.4, -5.4, 3.6), rot(b, 0.6, -6.1, 3.5)]);
+  for (let f = a, i = 0; f <= b; f += (f >= A + 12 && f < c - 1) ? 5 : 1, i++) fly.flap(f, (f >= A + 12 && f < c - 1) ? (i % 2 ? 0.1 : 0.42) : [0.75, 0.1, -0.35, 0.2][i % 4]);
+  // low, level, patient: a quick settle in, then a creep, then a kick back when the sac pops out
+  const T = z => [0, 8.55, z0 + z]; K.cameraMove([[a, [0.12, 5.55, z0 + 0.1], T(0.42), 50], [A + 11, [0.05, 6.2, z0 + 0.07], T(0.39), 50], [c - 1, [0.0, 6.48, z0 + 0.06], T(0.38), 50], [c + 3, [0.0, 6.28, z0 + 0.06], T(0.375), 50], [b, [0.0, 6.36, z0 + 0.06], T(0.38), 50]]);
+  S.frame_set(A);
+}
+
+// Small red dragonfly, head towards +X, origin under the thorax.
+function dragonfly(K) {
+  const root = K.empty('s04_fly'), red = K.toon(['#FF5A45', '#B02A62'], { name: 's04_red', rim: 0.2 }), inkM = K.glowMat(K.PAL.ink[0], 1, 'frogink'), wingM = K.toon(['#FFFFFF', '#CFE6FF'], { name: 's04_wing', rim: 0, at: 0.12, glow: 0.05 });
+  const part = (n, r, sc, loc, m) => { const o = K.sphere('s04_' + n, r, m, root, 20, 12, sc); o.location = loc; K.ink(o, 0.0028); return o; };
+  part('thorax', 0.016, [1.35, 1, 1], [0, 0, 0.018], red); part('head', 0.0125, [0.9, 1.25, 1], [0.03, 0, 0.02], red); for (const s of [-1, 1]) part('eye' + s, 0.0085, [1, 1, 1], [0.034, s * 0.0105, 0.025], inkM);
+  for (let i = 0; i < 6; i++) part('tail' + i, 0.0098 - 0.0007 * i, [1.55, 1, 1], [-0.03 - 0.0225 * i, 0, 0.02 + 0.0012 * i * i * 0.6], red);
+  const wings = []; for (const s of [-1, 1]) for (const k of [0, 1]) { const e = K.empty(`s04_w${s}${k}`, root); e.location = [k ? -0.008 : 0.01, s * 0.006, 0.03]; const L = 0.1 - 0.008 * k, W = 0.0145 + 0.003 * k, yaw = (k ? -0.32 : 0.12), pts = [];
+    for (let i = 0; i < 28; i++) { const q = 2 * Math.PI * i / 28, u = (1 - Math.cos(q)) / 2, x = W * Math.sin(q) * (0.45 + 0.75 * u), y = L * u; pts.push([x * Math.cos(yaw) + y * Math.sin(yaw), s * (y * Math.cos(yaw) - x * Math.sin(yaw)), 0]); }
+    K.mesh(`s04_wm${s}${k}`, pts, [pts.map((_, i) => i)], wingM, e, false); K.tube(`s04_wo${s}${k}`, pts, 0.0016, inkM, e, true); wings.push([e, s, k]); }
+  const rows = wings.map(() => []); return { root, flap(f, a) { wings.forEach(([e, s, k], i) => { rows[i].push([f, [s * (k ? a * 0.8 : a), 0, 0]]); K.key(e, 'rotation_euler', rows[i], 'LINEAR'); }); } };
+}

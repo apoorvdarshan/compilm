@@ -1,0 +1,130 @@
+namespace mixer
+
+// WAV in and out. Reads 16/24/32-bit PCM and 32-bit float, mono or stereo; writes 24-bit stereo.
+
+pub struct Stereo {
+    pub l: Vec<f32>
+    pub r: Vec<f32>
+}
+
+pub struct Wav {
+    pub audio: Stereo
+    pub rate: u64
+    pub bits: u64
+    pub channels: u64
+    /// False when the file is shorter than its header says: probably still being written.
+    pub whole: bool
+}
+
+pub struct BadWav { pub why: str }
+
+fn le(b: [u8], at: u64, n: u64) -> u64 {
+    let x: u64 = 0
+    for i in 0..n { x = x | (b[at + i].to_u64() << (8 * i)) }
+    x
+}
+
+fn tag(b: [u8], at: u64, name: str) -> bool {
+    for i in 0..4 {
+        if b[at + i] != name.byte(i) { return false }
+    }
+    true
+}
+
+fn sample(b: [u8], at: u64, bits: u64, float: bool) -> f64 {
+    if float { return std.f32.from_bits(le(b, at, 4).to_u32()).to_f64() }
+    let raw = le(b, at, bits / 8).to_i64()
+    let half: i64 = 1i64 << (bits - 1).to_i64()
+    let v = if raw >= half { raw - 2 * half } else { raw }
+    v.to_f64() / half.to_f64()
+}
+
+pub fn decode(b: [u8]) -> Wav fails { BadWav } {
+    if b.len() < 12 || !tag(b, 0, "RIFF") || !tag(b, 8, "WAVE") { fail BadWav { why: "not a WAV file" } }
+    let form: u64 = 0
+    let channels: u64 = 0
+    let rate: u64 = 0
+    let bits: u64 = 0
+    let p: u64 = 12
+    while p + 8 <= b.len() {
+        let size = le(b, p + 4, 4)
+        let at = p + 8
+        if tag(b, p, "fmt ") && at + 16 <= b.len() {
+            form = le(b, at, 2)
+            channels = le(b, at + 2, 2)
+            rate = le(b, at + 4, 4)
+            bits = le(b, at + 14, 2)
+            if form == 65534 && at + 26 <= b.len() { form = le(b, at + 24, 2) }
+        }
+        if tag(b, p, "data") {
+            let float = form == 3
+            if form != 1 && form != 3 { fail BadWav { why: "unsupported WAV format $form" } }
+            if float && bits != 32 || !(bits == 16 || bits == 24 || bits == 32) { fail BadWav { why: "unsupported $bits-bit samples" } }
+            if channels != 1 && channels != 2 { fail BadWav { why: "$channels channels" } }
+            let room = b.len() - at
+            let bytes = if size < room { size } else { room }
+            let step = channels * bits / 8
+            let n = bytes / step
+            let l: Vec<f32> = Vec.with_capacity<f32>(n)
+            let r: Vec<f32> = Vec.with_capacity<f32>(n)
+            for i in 0..n {
+                let a = sample(b, at + i * step, bits, float)
+                let c = if channels == 2 { sample(b, at + i * step + bits / 8, bits, float) } else { a }
+                l.push(a.to_f32())
+                r.push(c.to_f32())
+            }
+            return Wav { audio: Stereo { l, r }, rate, bits, channels, whole: size <= room }
+        }
+        p = at + size + size % 2
+    }
+    fail BadWav { why: "no sound data yet" }
+}
+
+fn put24(mut b: std.bytes.Bytes, x: f64) {
+    let v = std.f64.round(std.f64.clamp(x, -1.0, 1.0) * 8388607.0).to_i64()
+    let u: u64 = if v < 0 { (v + 16777216).to_u64() } else { v.to_u64() }
+    b.push_byte((u & 255).to_u8())
+    b.push_byte(((u >> 8) & 255).to_u8())
+    b.push_byte(((u >> 16) & 255).to_u8())
+}
+
+pub fn encode24(a: Stereo) -> Vec<u8> {
+    let n = a.l.len()
+    let b = std.bytes.Bytes.with_capacity(44 + n * 6)
+    b.push_str("RIFF")
+    b.push_u32_le((36 + n * 6).to_u32())
+    b.push_str("WAVEfmt ")
+    b.push_u32_le(16)
+    b.push_u16_le(1)
+    b.push_u16_le(2)
+    b.push_u32_le(48000)
+    b.push_u32_le(288000)
+    b.push_u16_le(6)
+    b.push_u16_le(24)
+    b.push_str("data")
+    b.push_u32_le((n * 6).to_u32())
+    for i in 0..n {
+        put24(mut b, a.l[i].to_f64())
+        put24(mut b, a.r[i].to_f64())
+    }
+    std.bytes.Bytes.into_vec(move b)
+}
+
+test "wav survives a round trip" {
+    let l: Vec<f32> = [0.0, 0.5, -0.5, -1.0, 0.25]
+    let r: Vec<f32> = [1.0, -0.125, 0.0, 0.75, -0.25]
+    let w = decode(encode24(Stereo { l, r }))?
+    assert w.rate == 48000 && w.bits == 24 && w.channels == 2 && w.whole
+    assert w.audio.l.len() == 5
+    assert std.f64.abs(w.audio.l[1].to_f64() - 0.5) < 0.000001
+    assert std.f64.abs(w.audio.l[3].to_f64() + 1.0) < 0.000001
+    assert std.f64.abs(w.audio.r[4].to_f64() + 0.25) < 0.000001
+}
+
+test "a half-written wav is reported" {
+    let l: Vec<f32> = [0.1, 0.2, 0.3, 0.4]
+    let r: Vec<f32> = [0.1, 0.2, 0.3, 0.4]
+    let b = encode24(Stereo { l, r })
+    let w = decode(b.view_of()[0..56])?
+    assert !w.whole && w.audio.l.len() == 2
+}

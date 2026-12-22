@@ -1,0 +1,5 @@
+Package {
+    name: "rope"
+    version: "0.1.0"
+    entry: "rope.main"
+}

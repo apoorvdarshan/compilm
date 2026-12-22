@@ -1,0 +1,88 @@
+namespace cloth
+
+/// Does the segment a-b pass through the triangle?
+fn pierces(a: V3, b: V3, t0: V3, t1: V3, t2: V3) -> bool {
+    let e1 = t1.sub(t0)
+    let e2 = t2.sub(t0)
+    let d = b.sub(a)
+    let h = d.cross(e2)
+    let det = e1.dot(h)
+    if det < 0.0000001 && det > 0.0 - 0.0000001 { return false }
+    let inv = 1.0 / det
+    let s = a.sub(t0)
+    let u = s.dot(h) * inv
+    if u < 0.0 || u > 1.0 { return false }
+    let q = s.cross(e1)
+    let v = d.dot(q) * inv
+    if v < 0.0 || u + v > 1.0 { return false }
+    let t = e2.dot(q) * inv
+    t > 0.0 && t < 1.0
+}
+
+/// Cloth edges that pass through cloth in one frame; `at` is where the frame starts in `film`.
+fn crossings(film: Vec<V3>, at: u64) -> u64 {
+    let hits: u64 = 0
+    for a in NL..TOTAL {
+        let c = (a - NL) % N
+        let r = ((a - NL) % 144) / N
+        let pa = film[at + a]
+        for way in 0..2 {
+            if way == 0 && c + 1 >= N { continue }
+            if way == 1 && r + 1 >= N { continue }
+            let b = if way == 0 { a + 1 } else { a + N }
+            let pb = film[at + b]
+            let mid = pa.mix(pb, 0.5)
+            for p in 0..PIECES {
+                for y in 0..11 {
+                    for x in 0..11 {
+                        let i = id(p, y, x)
+                        let q0 = film[at + i]
+                        let far = q0.sub(mid)
+                        if far.dot(far) > 0.3 { continue }
+                        if i == a || i + 1 == a || i + N == a || i + N + 1 == a || i == b || i + 1 == b || i + N == b || i + N + 1 == b { continue }
+                        let q1 = film[at + i + 1]
+                        let q2 = film[at + i + N]
+                        let q3 = film[at + i + N + 1]
+                        if pierces(pa, pb, q0, q1, q3) || pierces(pa, pb, q0, q3, q2) { hits += 1 }
+                    }
+                }
+            }
+        }
+    }
+    hits
+}
+
+fn report(tow: Tow, film: Vec<V3>, s: Sim) needs { std.sys.Stdio } {
+    let worst_cross: u64 = 0
+    let bad_frames: u64 = 0
+    let deepest = 0.0
+    let fastest = 0.0
+    let longest = 0.0
+    let crosses: str = ""
+    for f in 0..FRAMES {
+        let at = f * TOTAL
+        let m = tow.pose((FIRST + f).to_f64())
+        for i in NL..TOTAL {
+            let v = film[at + i]
+            let deep = 3.0 - m.into(v).norm()
+            if deep > deepest { deepest = deep }
+            if f > 0 {
+                let jump = v.sub(film[at + i - TOTAL]).norm()
+                if jump > fastest { fastest = jump }
+            }
+            let c = (i - NL) % N
+            if c + 1 < N {
+                let k = (i - NL) / 144
+                let st = film[at + i + 1].sub(v).norm() / (piece_w(k) / 11.0)
+                if st > longest { longest = st }
+            }
+        }
+        let x = crossings(film, at)
+        if x > worst_cross { worst_cross = x }
+        if x > 0 { bad_frames += 1 }
+        if f % 10 == 0 { crosses.push(" $x") }
+    }
+    say("poles let go at ${s.free_a} and ${s.free_b}\n")
+    say("deepest into the moon ${show2(deepest)} m, fastest point ${show2(fastest)} m a frame, longest stretch x${show2(longest)}\n")
+    say("cloth through cloth: worst frame $worst_cross edges of 1320, $bad_frames of 120 frames have any; every 10th:$crosses\n")
+}

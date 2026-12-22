@@ -1,0 +1,480 @@
+namespace ripples
+
+// Paddy channel water for The Moon Is Late: a damped 2D wave equation with the sleeping moon as a wall in it.
+// Writes ../../data/ripples.bin + .json (64x64 heights every 2nd frame) and preview.ppm (top views + mirror views).
+
+const N: u64 = 192
+const G: u64 = 64
+const LAST: u64 = 582
+const X0: f64 = -9.0
+const Y0: f64 = 2.6
+const WX: f64 = 18.0
+const WY: f64 = 21.4
+const MY: f64 = 9.0
+const RM: f64 = 2.47
+const C: f64 = 2.7
+const NU: f64 = 0.022
+const SUB: u64 = 6
+const TAU: f64 = 6.283185307179586
+
+/// One source of waves: a wavelet at (x, y), on a ring of radius r (0 = a dot), w wide, amp in metres.
+struct Src { t: f64, dur: f64, f: f64, x: f64, y: f64, r: f64, w: f64, amp: f64, ang: f64, dir: f64, tag: u64 }
+
+const T_SNORE: u64 = 0
+const T_BLOW: u64 = 1
+const T_DRIP: u64 = 2
+const T_RIDE: u64 = 3
+const T_CROAK: u64 = 4
+const T_PROD: u64 = 5
+const T_HONK: u64 = 6
+const T_ROLL: u64 = 7
+const T_BLANKET: u64 = 8
+const T_ROPE: u64 = 9
+const T_ENGINE: u64 = 10
+const T_PLOP: u64 = 11
+const T_LIFE: u64 = 12
+
+fn tag_name(t: u64) -> str {
+    match t {
+        0 => "snore", 1 => "blow", 2 => "drip", 3 => "ride", 4 => "croak", 5 => "prod", 6 => "honk",
+        7 => "roll", 8 => "blanket", 9 => "rope", 10 => "engine", 11 => "plop", _ => "life",
+    }
+}
+
+/// Repeatable noise 0..1.
+fn hash(n: u64) -> f64 {
+    let s = std.f64.sin(n.to_f64() * 127.1 + 311.7) * 43758.5453
+    s - std.f64.floor(s)
+}
+
+fn dot(tag: u64, t: f64, x: f64, y: f64, f: f64, dur: f64, w: f64, amp: f64) -> Src {
+    Src { t: t, dur: dur, f: f, x: x, y: y, r: 0.0, w: w, amp: amp, ang: 0.0, dir: 0.0, tag: tag }
+}
+
+/// Waves from the moon's own waterline; ang/dir lean them to one side.
+fn ring(tag: u64, t: f64, f: f64, dur: f64, w: f64, amp: f64, ang: f64, dir: f64) -> Src {
+    Src { t: t, dur: dur, f: f, x: 0.0, y: MY, r: RM + 0.15, w: w, amp: amp, ang: ang, dir: dir, tag: tag }
+}
+
+fn events() -> Vec<Src> {
+    let e: Vec<Src> = []
+    let front: f64 = -1.5708
+    // Snoring: CUES.snore_in 0.4/3.0, snore_out 1.6/4.2, so one breath every 2.6 s. It stops while the moon rolls.
+    for k in 0..11 {
+        let t = 0.4 + 2.6 * (k.to_f64() - 2.0)
+        let awake = t > 12.9 && t < 15.9
+        if !awake && t < 21.9 {
+            e.push(ring(T_SNORE, t, 1.25, 1.35, 0.42, 0.062, front, 0.35))
+        }
+        if !awake && t < 20.9 {
+            e.push(dot(T_BLOW, t + 1.2, -1.2, 5.5, 2.1, 1.45, 0.32, 0.16))
+            e.push(dot(T_DRIP, t + 2.55, -0.9, 6.0, 2.4, 0.42, 0.22, 0.10))
+        }
+    }
+    // She rides past on the road: a shiver runs along the near bank.
+    for k in 0..12 {
+        let x = -7.7 + 1.4 * k.to_f64()
+        e.push(dot(T_RIDE, 4.9 + x / 8.0, x, 2.9, 2.2, 0.45, 0.28, 0.035))
+    }
+    e.push(ring(T_CROAK, 9.6, 2.2, 0.5, 0.25, 0.030, front, 0.2))
+    // Three prods, each harder, and the cheek wobbling after each one.
+    for k in 0..3 {
+        let kf = k.to_f64()
+        let t = 10.6 + 0.6 * kf
+        e.push(ring(T_PROD, t, 1.7, 0.60, 0.32, 0.075 + 0.02 * kf, front, 0.6))
+        e.push(ring(T_PROD, t + 0.22, 2.3, 0.80, 0.25, 0.030, front, 0.5))
+    }
+    for k in 0..2 {
+        let t = 12.3 + 0.3 * k.to_f64()
+        e.push(dot(T_HONK, t, -1.0, 2.9, 2.2, 0.50, 0.32, 0.11))
+        e.push(ring(T_HONK, t + 0.1, 2.3, 0.45, 0.25, 0.025, front, 0.4))
+    }
+    // Roll-over: swell to the front, trough behind, then the slap and the rocking after it.
+    e.push(ring(T_ROLL, 13.2, 0.72, 1.55, 0.70, 0.17, front, 1.6))
+    e.push(ring(T_ROLL, 14.66, 1.20, 0.85, 0.50, 0.20, front, 0.4))
+    e.push(ring(T_ROLL, 15.05, 1.60, 1.10, 0.35, 0.05, front, 0.4))
+    // Blanket: the water in front is hauled in and the pond sags, then fills again.
+    e.push(dot(T_BLANKET, 15.4, 0.0, 4.9, 0.80, 1.25, 1.10, -0.20))
+    e.push(ring(T_BLANKET, 15.4, 0.90, 1.10, 0.45, 0.10, front, 0.8))
+    // Rope: laid in the water at the knot, whipped out of it when it snaps tight.
+    for k in 0..9 {
+        let u = k.to_f64() / 8.0
+        let x = 1.3 + 2.4 * u
+        let y = 6.6 - 3.7 * u
+        e.push(dot(T_ROPE, 20.4 + 0.25 * u, x, y, 2.2, 0.45, 0.22, 0.030))
+        e.push(dot(T_ROPE, 22.2 + 0.10 * u, x, y, 2.0, 0.50, 0.24, 0.075))
+    }
+    e.push(dot(T_ENGINE, 21.2, 3.4, 2.9, 2.3, 1.05, 0.30, 0.060))
+    for k in 0..10 {
+        let h1 = hash(k * 3 + 1)
+        let h2 = hash(k * 3 + 2)
+        e.push(dot(T_ENGINE, 21.4 + 0.085 * k.to_f64(), 0.6 + 4.4 * h1, 3.0 + 2.6 * h2, 2.4, 0.42, 0.20, 0.050))
+    }
+    let pull: f64 = -1.0
+    e.push(ring(T_PLOP, 22.2, 1.5, 0.67, 0.38, 0.11, pull, 0.8))
+    e.push(ring(T_PLOP, 22.4, 2.3, 0.62, 0.28, 0.06, pull, 0.3))
+    // Plop: a hole where the moon was, the crown around it, the column that jumps up in the middle, drops raining back.
+    e.push(dot(T_PLOP, 23.0, 0.0, MY, 1.30, 0.77, 1.05, -0.30))
+    e.push(ring(T_PLOP, 22.80, 1.30, 0.77, 0.42, 0.28, pull, 0.2))
+    e.push(dot(T_PLOP, 23.34, 0.0, MY, 1.50, 0.67, 0.55, 0.50))
+    for k in 0..18 {
+        let a = TAU * hash(k * 5 + 40)
+        let r = 2.6 + 3.6 * hash(k * 5 + 41)
+        let y = std.f64.max(3.1, MY + r * std.f64.sin(a) * 0.9)
+        e.push(dot(T_PLOP, 23.28 + 0.55 * hash(k * 5 + 42), r * std.f64.cos(a), y, 2.3, 0.44, 0.22, 0.075))
+    }
+    // Pond life: one small ring somewhere every 0.7 s, so the mirror never stands still.
+    for k in 0..44 {
+        let a = -2.9 + 3.4 * hash(k * 7 + 90)
+        let r = 3.8 + 5.4 * hash(k * 7 + 91)
+        let x = std.f64.clamp(r * std.f64.cos(a), -8.0, 8.0)
+        let y = std.f64.clamp(MY + r * std.f64.sin(a), 3.2, 22.0)
+        e.push(dot(T_LIFE, -5.0 + 0.7 * k.to_f64(), x, y, 2.2, 0.46, 0.22, 0.045))
+    }
+    e
+}
+
+/// Waterline radius of the moon: it is dragged out between the rope snap and the plop.
+fn moon_r(t: f64) -> f64 {
+    if t >= 23.0 { return 0.0 }
+    RM - 1.15 * std.f64.smoothstep(22.3, 23.0, t)
+}
+
+fn px(i: u64) -> f64 { X0 + (i.to_f64() + 0.5) * WX / N.to_f64() }
+fn py(j: u64) -> f64 { Y0 + (j.to_f64() + 0.5) * WY / N.to_f64() }
+
+struct Pond { h: Vec<f64>, v: Vec<f64>, q: Vec<f64>, d: Vec<f64>, sponge: Vec<f64> }
+
+fn Pond.make() -> Pond {
+    let p = Pond { h: [], v: [], q: [], d: [], sponge: [] }
+    for j in 0..N {
+        for i in 0..N {
+            let x = px(i)
+            let y = py(j)
+            p.h.push(0.0)
+            p.v.push(0.0)
+            p.q.push(0.0)
+            p.d.push(std.f64.hypot(x, y - MY))
+            // Rice soaks the waves up at the sides and the far end; the road bank gives a little of them back.
+            let side = std.f64.smoothstep(7.2, 9.0, x.abs())
+            let far = std.f64.smoothstep(20.5, 24.0, y)
+            let near = 1.0 - std.f64.smoothstep(2.6, 3.3, y)
+            p.sponge.push(0.12 + 7.0 * side * side + 6.0 * far * far + 3.0 * near)
+        }
+    }
+    p
+}
+
+/// Adds every source that is alive at time t to the velocity field.
+fn Pond.drive(mut p: Pond, e: Vec<Src>, t: f64, dt: f64) {
+    for k in 0..e.len() {
+        let s = e[k]
+        let u = (t - s.t) / s.dur
+        if u <= 0.0 || u >= 1.0 { continue }
+        let om = TAU * s.f
+        let win = std.f64.sin(u * TAU * 0.5)
+        let a = s.amp * om * om * std.f64.sin(om * (t - s.t)) * win * win * dt
+        let reach = s.r + 3.0 * s.w
+        let ax = std.f64.cos(s.ang)
+        let ay = std.f64.sin(s.ang)
+        for j in 0..N {
+            let dy = py(j) - s.y
+            if dy.abs() > reach { continue }
+            for i in 0..N {
+                let dx = px(i) - s.x
+                if dx.abs() > reach { continue }
+                let r = std.f64.sqrt(dx * dx + dy * dy)
+                let g = (r - s.r) / s.w
+                if g.abs() > 3.0 { continue }
+                let lean = if s.r > 0.0 { 1.0 + s.dir * (dx * ax + dy * ay) / std.f64.max(r, 0.01) } else { 1.0 }
+                p.v[j * N + i] += a * lean * std.f64.exp(0.0 - g * g)
+            }
+        }
+    }
+}
+
+fn Pond.step(mut p: Pond, t: f64, dt: f64) {
+    let rm = moon_r(t)
+    let kx = (N.to_f64() / WX) * (N.to_f64() / WX)
+    let ky = (N.to_f64() / WY) * (N.to_f64() / WY)
+    for a in 0..N * N { p.q[a] = C * C * p.h[a] + NU * p.v[a] }
+    for j in 0..N {
+        for i in 0..N {
+            let a = j * N + i
+            if p.d[a] < rm { continue }
+            let q0 = p.q[a]
+            let l = if i == 0 || p.d[a - 1] < rm { q0 } else { p.q[a - 1] }
+            let r = if i + 1 == N || p.d[a + 1] < rm { q0 } else { p.q[a + 1] }
+            let d = if j == 0 || p.d[a - N] < rm { q0 } else { p.q[a - N] }
+            let u = if j + 1 == N || p.d[a + N] < rm { q0 } else { p.q[a + N] }
+            let acc = (l + r - 2.0 * q0) * kx + (d + u - 2.0 * q0) * ky
+            p.v[a] += dt * (acc - 0.6 * p.h[a])
+            p.v[a] *= 1.0 - dt * p.sponge[a]
+        }
+    }
+    for j in 0..N {
+        for i in 0..N {
+            let a = j * N + i
+            if p.d[a] < rm {
+                // Under the moon nothing shows: keep it smooth so samples at its edge are clean.
+                p.v[a] = 0.0
+                p.h[a] = 0.25 * (p.h[a - 1] + p.h[a + 1] + p.h[a - N] + p.h[a + N])
+            } else {
+                p.h[a] += dt * p.v[a]
+            }
+        }
+    }
+}
+
+/// The hole the moon leaves behind, there the moment it lets go.
+fn Pond.hole(mut p: Pond) {
+    for a in 0..N * N {
+        let g = p.d[a] / 1.25
+        if g < 3.0 { p.h[a] -= 0.60 * std.f64.exp(0.0 - g * g) }
+    }
+}
+
+/// 3x3 average down to the 64x64 grid, softly limited to about +-0.6 m.
+fn Pond.sample(p: Pond, mut out: Vec<f64>) {
+    for j in 0..G {
+        for i in 0..G {
+            let s: f64 = 0.0
+            for b in 0..3 { for a in 0..3 { s += p.h[(j * 3 + b) * N + i * 3 + a] } }
+            out.push(0.6 * std.f64.tanh(s / 9.0 / 0.6))
+        }
+    }
+}
+
+fn simulate() -> Vec<f64> {
+    let e = events()
+    let p = Pond.make()
+    let out: Vec<f64> = []
+    let dt = 1.0 / (24.0 * SUB.to_f64())
+    // Frame 1 is t = 0; start 5 s earlier so the film opens on water that is already moving.
+    let pre: u64 = 120 * SUB
+    let total = pre + (LAST - 1) * SUB
+    for n in 0..total + 1 {
+        let t = (n.to_f64() - pre.to_f64()) * dt
+        if moon_r(t) == 0.0 && moon_r(t - dt) > 0.0 { p.hole() }
+        if n >= pre && (n - pre) % (2 * SUB) == 0 { p.sample(mut out) }
+        p.drive(e, t, dt)
+        p.step(t, dt)
+    }
+    out
+}
+
+fn fix(x: f64, digits: f64) -> str {
+    let a = std.f64.round(x.abs() * digits).to_u64()
+    let d = digits.to_u64()
+    let frac = "${a % d}"
+    let want = if d == 1000 { 3 } else { 2 }
+    let pad = ""
+    while pad.len() + frac.len() < want { pad.push("0") }
+    let sign = if x < 0.0 { "-" } else { "" }
+    "$sign${a / d}.$pad$frac"
+}
+
+/// Height at world x, y in stored sample s, bilinear.
+fn height(o: Vec<f64>, s: u64, x: f64, y: f64) -> f64 {
+    let g = G.to_f64()
+    let u = std.f64.clamp((x - X0) / WX * g - 0.5, 0.0, g - 1.001)
+    let v = std.f64.clamp((y - Y0) / WY * g - 0.5, 0.0, g - 1.001)
+    let i = u.to_u64()
+    let j = v.to_u64()
+    let fu = u - i.to_f64()
+    let fv = v - j.to_f64()
+    let a = s * G * G + j * G + i
+    let lo = o[a] * (1.0 - fu) + o[a + 1] * fu
+    let hi = o[a + G] * (1.0 - fu) + o[a + G + 1] * fu
+    lo * (1.0 - fv) + hi * fv
+}
+
+struct Pic { w: u64, h: u64, d: Vec<u8> }
+
+fn Pic.put(mut p: Pic, x: u64, y: u64, r: f64, g: f64, b: f64) {
+    let a = (y * p.w + x) * 3
+    p.d[a] = (std.f64.clamp(r, 0.0, 1.0) * 255.0).to_u8()
+    p.d[a + 1] = (std.f64.clamp(g, 0.0, 1.0) * 255.0).to_u8()
+    p.d[a + 2] = (std.f64.clamp(b, 0.0, 1.0) * 255.0).to_u8()
+}
+
+@derive(Copy)
+struct Rgb { r: f64, g: f64, b: f64 }
+fn mix(a: Rgb, b: Rgb, t: f64) -> Rgb { Rgb { r: a.r + (b.r - a.r) * t, g: a.g + (b.g - a.g) * t, b: a.b + (b.b - a.b) * t } }
+
+/// Distance along a ray to the moon, or a huge number.
+fn moon_dist(ox: f64, oy: f64, oz: f64, dx: f64, dy: f64, dz: f64) -> f64 {
+    let b = ox * dx + (oy - MY) * dy + (oz - 1.7) * dz
+    let c = ox * ox + (oy - MY) * (oy - MY) + (oz - 1.7) * (oz - 1.7) - 9.0
+    let q = b * b - c
+    if q <= 0.0 || b >= 0.0 { return 1.0e9 }
+    0.0 - b - std.f64.sqrt(q)
+}
+
+/// What a ray sees: the moon, else a plain sunset gradient.
+fn look(ox: f64, oy: f64, oz: f64, dx: f64, dy: f64, dz: f64, moon: bool) -> Rgb {
+    if moon {
+        let cz = oz - 1.7
+        let cy = oy - MY
+        let b = ox * dx + cy * dy + cz * dz
+        let c = ox * ox + cy * cy + cz * cz - 9.0
+        let q = b * b - c
+        if q > 0.0 && 0.0 - b > 0.0 {
+            let k = 0.0 - b - std.f64.sqrt(q)
+            let nz = (cz + k * dz) / 3.0
+            return mix(Rgb { r: 0.95, g: 0.72, b: 0.58 }, Rgb { r: 1.0, g: 0.95, b: 0.78 }, std.f64.smoothstep(-0.35, -0.2, nz))
+        }
+    }
+    let u = std.f64.max(dz, 0.0)
+    let lo = mix(Rgb { r: 1.0, g: 0.80, b: 0.42 }, Rgb { r: 1.0, g: 0.52, b: 0.52 }, std.f64.smoothstep(0.0, 0.16, u))
+    mix(lo, Rgb { r: 0.30, g: 0.36, b: 0.78 }, std.f64.smoothstep(0.12, 0.62, u))
+}
+
+/// A strip of top views over a strip of true mirror views from the road, at the given frames.
+fn preview(o: Vec<f64>, frames: Vec<u64>) -> Pic {
+    let tw: u64 = 216
+    let th: u64 = 256
+    let mh: u64 = 300
+    let rows = (frames.len() + 5) / 6
+    let pic = Pic { w: tw * 6, h: (th + mh) * rows, d: [] }
+    for _ in 0..pic.w * pic.h * 3 { pic.d.push(0) }
+    for k in 0..frames.len() {
+        let f = frames[k]
+        let s = (f - 1) / 2
+        let rm = moon_r((f - 1).to_f64() / 24.0)
+        let ox = (k % 6) * tw
+        let oy = (k / 6) * (th + mh)
+        for j in 0..th {
+            for i in 0..tw {
+                if i < 2 || j < 2 { continue }
+                let x = X0 + WX * i.to_f64() / tw.to_f64()
+                let y = Y0 + WY * (1.0 - j.to_f64() / th.to_f64())
+                let h = height(o, s, x, y)
+                let e = height(o, s, x + 0.15, y + 0.15) - height(o, s, x - 0.15, y - 0.15)
+                if std.f64.hypot(x, y - MY) < rm { pic.put(ox + i, oy + j, 1.0, 0.95, 0.78) } else {
+                    let l = 0.5 + e * 6.0
+                    pic.put(ox + i, oy + j, 0.25 + 0.55 * l + h, 0.35 + 0.35 * l + h, 0.75 + 0.2 * l)
+                }
+            }
+        }
+        for j in 0..mh {
+            for i in 0..tw {
+                if i < 2 { continue }
+                let vx = (i.to_f64() - 108.0) / 108.0 * 0.40
+                let vz = (120.0 - j.to_f64()) / 108.0 * 0.40
+                let ln = std.f64.sqrt(vx * vx + 1.0 + vz * vz)
+                let dx = vx / ln
+                let dy = 1.0 / ln
+                let dz = vz / ln
+                let cy: f64 = -5.0
+                let cz: f64 = 3.2
+                let c = look(0.0, cy, cz, dx, dy, dz, rm > 0.0)
+                if dz < -0.001 {
+                    let k2 = 0.0 - cz / dz
+                    let wx = dx * k2
+                    let wy = cy + dy * k2
+                    let hit = rm > 0.0 && moon_dist(0.0, cy, cz, dx, dy, dz) < k2
+                    if wy < Y0 { c = Rgb { r: 0.62, g: 0.50, b: 0.68 } } else if !hit {
+                        let sx = (height(o, s, wx + 0.12, wy) - height(o, s, wx - 0.12, wy)) / 0.24
+                        let sy = (height(o, s, wx, wy + 0.12) - height(o, s, wx, wy - 0.12)) / 0.24
+                        let nl = std.f64.sqrt(sx * sx + sy * sy + 1.0)
+                        let nx = 0.0 - sx / nl
+                        let ny = 0.0 - sy / nl
+                        let nz = 1.0 / nl
+                        let dn = 2.0 * (dx * nx + dy * ny + dz * nz)
+                        let m = look(wx, wy, 0.0, dx - dn * nx, dy - dn * ny, (dz - dn * nz).abs(), rm > 0.0)
+                        c = mix(m, Rgb { r: 0.35, g: 0.30, b: 0.62 }, 0.12)
+                    }
+                }
+                pic.put(ox + i, oy + th + j, c.r, c.g, c.b)
+            }
+        }
+    }
+    pic
+}
+
+fn header(e: Vec<Src>, peak: f64) -> str {
+    let s = "{\n  \"first\": 1, \"frames\": $LAST, \"stride\": ${G * G}, \"step\": 2, \"count\": ${(LAST + 1) / 2},\n"
+    s.push("  \"nx\": $G, \"ny\": $G, \"x\": [-9, 9], \"y\": [2.6, 24], \"peak\": ${fix(peak, 1000.0)},\n")
+    s.push("  \"moon\": {\"x\": 0, \"y\": 9, \"waterline\": 2.47, \"leaves\": 23.0},\n")
+    s.push("  \"about\": \"Water height in metres on the open paddy channel, world space, frames 1-582 (last sample held after that). Float index = floor((f-1)/2)*4096 + j*64 + i. ")
+    s.push("Cell centre x = -9 + (i+0.5)*18/64, y = 2.6 + (j+0.5)*21.4/64; i grows to +X, j away from the road. Mix sample k and k+1 for odd frames. ")
+    s.push("Snore rings are about 0.02-0.09 m, the roll up to 0.35, the plop is the peak; real scale suits a true mirror, multiply by 2-3 for drawn rings. Damped but not zero at the side edges (up to 0.08 m): fade it yourself where the rice starts. ")
+    s.push("Values under the moon (radius 2.47 round 0,9 until t=22.3 s) are only a smooth fill. ")
+    s.push("events = [seconds, x, y, start radius, strength in m, name]: the rings' birth list, they spread at 2.7 m/s.\",\n  \"events\": [\n")
+    let some = false
+    for k in 0..e.len() {
+        let v = e[k]
+        if v.t < 0.0 { continue }
+        if some { s.push(",\n") }
+        some = true
+        s.push("    [${fix(v.t, 100.0)}, ${fix(v.x, 100.0)}, ${fix(v.y, 100.0)}, ${fix(v.r, 100.0)}, ${fix(v.amp.abs(), 1000.0)}, \"${tag_name(v.tag)}\"]")
+    }
+    s.push("\n  ]\n}\n")
+    s
+}
+
+/// Largest height and mean size of one stored sample, away from the moon.
+fn stats(o: Vec<f64>, s: u64) -> (f64, f64) {
+    let hi: f64 = 0.0
+    let sum: f64 = 0.0
+    for a in 0..G * G {
+        let v = o[s * G * G + a].abs()
+        hi = std.f64.max(hi, v)
+        sum += v * v
+    }
+    (hi, std.f64.sqrt(sum / (G * G).to_f64()))
+}
+
+pub fn main() needs { std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError } {
+    let o = simulate()
+    let b = std.bytes.Bytes.with_capacity(o.len() * 4)
+    let peak: f64 = 0.0
+    for a in 0..o.len() {
+        b.push_u32_le(o[a].to_f32().to_bits())
+        peak = std.f64.max(peak, o[a].abs())
+    }
+    let size = b.len()
+    std.sys.Fs.write("../../data/ripples.bin", std.bytes.Bytes.into_vec(move b))?
+    std.sys.write_text("../../data/ripples.json", header(events(), peak))?
+    std.sys.Stdio.write_out("ripples: $size bytes, ${o.len() / (G * G)} samples, peak ${fix(peak, 1000.0)} m\n")?
+    let marks: Vec<u64> = [1, 25, 49, 73, 97, 121, 145, 185, 217, 233, 257, 261, 275, 289, 299, 311, 325, 341, 357, 369, 385, 401, 493, 515, 533, 537, 545, 553, 559, 565, 571, 576]
+    for k in 0..marks.len() {
+        let r = stats(o, (marks[k] - 1) / 2)
+        std.sys.Stdio.write_out("  f${marks[k]} max ${fix(r.0, 1000.0)} rms ${fix(r.1, 1000.0)}\n")?
+    }
+    let show: Vec<u64> = [1, 31, 61, 121, 233, 265, 289, 303, 333, 361, 385, 405, 537, 549, 553, 559, 567, 576]
+    let pic = preview(o, show)
+    let img = std.bytes.Bytes.new()
+    img.push_str("P6\n${pic.w} ${pic.h}\n255\n")
+    img.push_bytes(pic.d)
+    std.sys.Fs.write("preview.ppm", std.bytes.Bytes.into_vec(move img))?
+}
+
+test "the moon leaves the water at the plop" {
+    assert moon_r(10.0) == RM
+    assert moon_r(22.9) < RM && moon_r(22.9) > 1.0
+    assert moon_r(23.0) == 0.0
+}
+
+test "numbers print with their zeros" {
+    assert fix(-1.05, 100.0) == "-1.05"
+    assert fix(0.007, 1000.0) == "0.007"
+}
+
+test "a drop makes a ring that travels and dies out" {
+    let p = Pond.make()
+    let e: Vec<Src> = [dot(T_DRIP, 0.0, 4.0, 5.0, 2.0, 0.5, 0.25, 0.1)]
+    let dt = 1.0 / 144.0
+    for n in 0..72 {
+        p.drive(e, n.to_f64() * dt, dt)
+        p.step(n.to_f64() * dt, dt)
+    }
+    let early: f64 = 0.0
+    for a in 0..N * N { early = std.f64.max(early, p.h[a].abs()) }
+    for n in 72..360 { p.step(n.to_f64() * dt, dt) }
+    let late: f64 = 0.0
+    for a in 0..N * N { late = std.f64.max(late, p.h[a].abs()) }
+    assert early > 0.002
+    assert late < early * 0.5
+}

@@ -1,0 +1,176 @@
+namespace ambience.air
+
+
+// Air, water, metal and glass.
+
+/// Wind: two independent channels, slow gusts, brighter when it blows harder.
+pub fn wind(mut m: ambience.dsp.Mix, level: [f64], gain: f64) {
+    for side in 0..2 {
+        let rng = ambience.dsp.Rng { s: 900 + side }
+        let lo = ambience.dsp.svf_new()
+        let hi = ambience.dsp.svf_new()
+        let g1: f64 = 0.0
+        let g2: f64 = 0.0
+        let amp: f64 = 0.0
+        let bright: f64 = 0.0
+        let pink: f64 = 0.0
+        let off = side.to_f64() * 1.9
+        let sp = ambience.dsp.spot(if side == 0 { -0.8 } else { 0.8 }, gain, 0.0)
+        for i in 0..ambience.dsp.TOTAL {
+            if i % 64 == 0 {
+                let t = i.to_f64() / ambience.dsp.SR
+                let gust = 0.55 + 0.25 * std.f64.sin(t * 0.83 + off) + 0.20 * std.f64.sin(t * 2.17 + off * 2.0)
+                let v = ambience.dsp.env(t, level)
+                g1 = ambience.dsp.coef(260.0 + 420.0 * gust * (0.4 + v))
+                g2 = ambience.dsp.coef(1500.0 + 1500.0 * gust * v)
+                amp = v * (0.35 + 0.65 * gust)
+                bright = 0.16 * gust * v
+            }
+            let w = ambience.dsp.white(mut rng)
+            pink = pink + (w - pink) * 0.12
+            let y = ambience.dsp.svf(mut lo, pink * 3.0, g1, 0.8).bp + ambience.dsp.svf(mut hi, w, g2, 0.9).bp * bright
+            ambience.dsp.place(mut m, i, y * amp, sp)
+        }
+    }
+}
+
+/// Leaves brushing: high noise broken into soft grains. `pan` moves it across the field.
+pub fn rustle(mut m: ambience.dsp.Mix, t0: f64, t1: f64, level: [f64], pan: [f64], bright: [f64], gain: f64, seed: u64) {
+    let rng = ambience.dsp.Rng { s: seed }
+    let f = ambience.dsp.svf_new()
+    let g: f64 = 0.0
+    let sp = ambience.dsp.spot(0.0, 0.0, 0.0)
+    let target: f64 = 0.5
+    let grain: f64 = 0.5
+    for i in ambience.dsp.at(t0)..ambience.dsp.at(t1) {
+        if i % 64 == 0 {
+            let t = i.to_f64() / ambience.dsp.SR
+            g = ambience.dsp.coef(ambience.dsp.env(t, bright))
+            sp = ambience.dsp.spot(ambience.dsp.env(t, pan), gain * ambience.dsp.env(t, level), 0.25)
+        }
+        if i % 700 == 0 {
+            let r = ambience.dsp.unit(mut rng)
+            target = 0.18 + 0.82 * r * r
+        }
+        grain = grain + (target - grain) * 0.0035
+        ambience.dsp.place(mut m, i, ambience.dsp.svf(mut f, ambience.dsp.white(mut rng), g, 0.75).bp * grain, sp)
+    }
+}
+
+/// A drop into still water: a short rising ping.
+pub fn drip(mut m: ambience.dsp.Mix, t0: f64, f: f64, s: ambience.dsp.Spot) {
+    let i0 = ambience.dsp.at(t0)
+    let ph: f64 = 0.0
+    for k in 0..5200 {
+        let x = k.to_f64() / ambience.dsp.SR
+        ph = ph + f * (1.0 + 7.0 * x) / ambience.dsp.SR
+        ambience.dsp.place(mut m, i0 + k, std.f64.sin(std.f64.TAU * ph) * std.f64.exp(-x * 52.0) * std.f64.min(1.0, x * 900.0), s)
+    }
+}
+
+/// Struck glass or a small bell; partials of a free bar, gentle attack.
+pub fn chime(mut m: ambience.dsp.Mix, t0: f64, f: f64, decay: f64, s: ambience.dsp.Spot) {
+    let i0 = ambience.dsp.at(t0)
+    let n = ambience.dsp.at(decay * 5.0)
+    for k in 0..n {
+        let x = k.to_f64() / ambience.dsp.SR
+        let d = std.f64.exp(-x / decay)
+        let w = std.f64.TAU * f * x
+        let y = std.f64.sin(w) * d + 0.22 * std.f64.sin(w * 1.003) * d
+        if f < 6000.0 { y = y + 0.30 * std.f64.sin(w * 2.756) * d * d * d }
+        if f < 3000.0 { y = y + 0.12 * std.f64.sin(w * 5.404) * std.f64.exp(-x / decay * 7.0) }
+        ambience.dsp.place(mut m, i0 + k, y * std.f64.min(1.0, x * 1400.0) * std.f64.min(1.0, (n - k).to_f64() / 400.0), s)
+    }
+}
+
+/// A far evening bell.
+pub fn gong(mut m: ambience.dsp.Mix, t0: f64, f: f64, s: ambience.dsp.Spot) {
+    let i0 = ambience.dsp.at(t0)
+    let ratio: [f64; 7] = [1.0, 2.0, 2.41, 3.01, 4.17, 5.43, 6.8]
+    let amp: [f64; 7] = [1.0, 0.8, 0.5, 0.42, 0.26, 0.16, 0.1]
+    for p in 0..7 {
+        let fall = 1.1 + 0.55 * p.to_f64()
+        for k in 0..150000 {
+            let x = k.to_f64() / ambience.dsp.SR
+            let w = std.f64.TAU * f * ratio[p] * x
+            let y = std.f64.sin(w) + 0.4 * std.f64.sin(w * 1.0035)
+            ambience.dsp.place(mut m, i0 + k, y * amp[p] * std.f64.exp(-x * fall) * std.f64.min(1.0, x * 160.0) * std.f64.min(1.0, (150000 - k).to_f64() / 5000.0), s)
+        }
+    }
+}
+
+/// Filtered noise knock.
+pub fn knock(mut m: ambience.dsp.Mix, t0: f64, f: f64, q: f64, fall: f64, s: ambience.dsp.Spot, seed: u64) {
+    let rng = ambience.dsp.Rng { s: seed }
+    let st = ambience.dsp.svf_new()
+    let g = ambience.dsp.coef(f)
+    let i0 = ambience.dsp.at(t0)
+    for k in 0..ambience.dsp.at(7.0 / fall) {
+        let x = k.to_f64() / ambience.dsp.SR
+        ambience.dsp.place(mut m, i0 + k, ambience.dsp.svf(mut st, ambience.dsp.white(mut rng), g, 1.0 / q).bp * std.f64.exp(-x * fall) * std.f64.min(1.0, x * 1200.0), s)
+    }
+}
+
+/// Far train: rumble that comes and goes, rail joints in pairs, a two-note horn.
+pub fn train(mut m: ambience.dsp.Mix, t0: f64, t1: f64, level: [f64], horn: f64, gain: f64) {
+    let rng = ambience.dsp.Rng { s: 77 }
+    let st = ambience.dsp.svf_new()
+    let g = ambience.dsp.coef(330.0)
+    let sp = ambience.dsp.spot(0.0, gain, 0.35)
+    for i in ambience.dsp.at(t0)..ambience.dsp.at(t1) {
+        let t = i.to_f64() / ambience.dsp.SR
+        let e = ambience.dsp.env(t, level)
+        sp = if i % 256 == 0 { ambience.dsp.spot(0.75 - 1.1 * (t - t0) / (t1 - t0), gain, 0.35) } else { sp }
+        ambience.dsp.place(mut m, i, ambience.dsp.svf(mut st, ambience.dsp.white(mut rng), g, 1.2).bp * e * (0.8 + 0.2 * std.f64.sin(t * 23.0)), sp)
+    }
+    let t = t0 + 0.3
+    let j: u64 = 0
+    while t < t1 {
+        let e = ambience.dsp.env(t, level) * gain * 2.6
+        let s = ambience.dsp.spot(0.75 - 1.1 * (t - t0) / (t1 - t0), e, 0.7)
+        knock(mut m, t, 720.0, 2.2, 34.0, s, 500 + j)
+        knock(mut m, t + 0.15, 610.0, 2.2, 30.0, s, 540 + j)
+        t = t + 0.71
+        j += 1
+    }
+    let i0 = ambience.dsp.at(horn)
+    let hs = ambience.dsp.spot(0.1, gain * 0.75, 1.2)
+    let pa: f64 = 0.0
+    let pb: f64 = 0.0
+    let n = ambience.dsp.at(1.05)
+    for k in 0..n {
+        let u = k.to_f64() / n.to_f64()
+        let bend = 1.0 - 0.018 * std.f64.smoothstep(0.35, 1.0, u)
+        pa = pa + 440.0 * bend / ambience.dsp.SR
+        pb = pb + 587.33 * bend / ambience.dsp.SR
+        let a = std.f64.TAU * pa
+        let b = std.f64.TAU * pb
+        let y = std.f64.sin(a) + 0.45 * std.f64.sin(2.0 * a) + 0.2 * std.f64.sin(3.0 * a) + std.f64.sin(b) + 0.4 * std.f64.sin(2.0 * b) + 0.15 * std.f64.sin(3.0 * b)
+        ambience.dsp.place(mut m, i0 + k, y * 0.4 * std.f64.min(1.0, u * 9.0) * std.f64.min(1.0, (1.0 - u) * 4.0), hs)
+    }
+}
+
+/// A lamp that cannot make up its mind: mains buzz switched by `gate`.
+pub fn lamp(mut m: ambience.dsp.Mix, t0: f64, t1: f64, gate: [f64], s: ambience.dsp.Spot) {
+    let st = ambience.dsp.svf_new()
+    let g = ambience.dsp.coef(1900.0)
+    for i in ambience.dsp.at(t0)..ambience.dsp.at(t1) {
+        let t = i.to_f64() / ambience.dsp.SR
+        let c = std.f64.sin(std.f64.TAU * 60.0 * t)
+        let pulse = std.f64.pow(c * c, 14.0)
+        ambience.dsp.place(mut m, i, ambience.dsp.svf(mut st, pulse, g, 0.7).bp * ambience.dsp.env(t, gate) * 6.0, s)
+    }
+}
+
+/// Firefly: a tiny soft note that floats upward.
+pub fn firefly(mut m: ambience.dsp.Mix, t0: f64, f: f64, s: ambience.dsp.Spot) {
+    let i0 = ambience.dsp.at(t0)
+    let ph: f64 = 0.0
+    let n: u64 = 13000
+    for k in 0..n {
+        let u = k.to_f64() / n.to_f64()
+        ph = ph + f * (1.0 + 0.5 * u * u) / ambience.dsp.SR
+        let e = std.f64.sin(std.f64.PI * u)
+        ambience.dsp.place(mut m, i0 + k, std.f64.sin(std.f64.TAU * ph) * e * e, s)
+    }
+}

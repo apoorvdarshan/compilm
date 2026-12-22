@@ -1,0 +1,224 @@
+namespace mixer
+
+// Loudness (ITU-R BS.1770), true peak and the look-ahead limiter.
+
+pub const RATE: u64 = 48000
+pub const HOP: u64 = 4800
+
+@derive(Copy)
+struct Biquad { b0: f64, b1: f64, b2: f64, a1: f64, a2: f64, z1: f64 = 0.0, z2: f64 = 0.0 }
+
+@inline
+fn Biquad.step(mut q: Biquad, x: f64) -> f64 {
+    let y = q.b0 * x + q.z1
+    q.z1 = q.b1 * x - q.a1 * y + q.z2
+    q.z2 = q.b2 * x - q.a2 * y
+    y
+}
+
+// K-weighting at 48 kHz, coefficients from the standard.
+fn shelf() -> Biquad { Biquad { b0: 1.53512485958697, b1: -2.69169618940638, b2: 1.19839281085285, a1: -1.69065929318241, a2: 0.73248077421585 } }
+fn rlb() -> Biquad { Biquad { b0: 1.0, b1: -2.0, b2: 1.0, a1: -1.99004745483398, a2: 0.99007225036621 } }
+
+/// Second-order Butterworth high-pass.
+fn highpass(hz: f64) -> Biquad {
+    let w = std.f64.TAU * hz / 48000.0
+    let c = std.f64.cos(w)
+    let al = std.f64.sin(w) / 1.4142135623730951
+    let a0 = 1.0 + al
+    Biquad { b0: (1.0 + c) / 2.0 / a0, b1: (0.0 - 1.0 - c) / a0, b2: (1.0 + c) / 2.0 / a0, a1: -2.0 * c / a0, a2: (1.0 - al) / a0 }
+}
+
+pub fn db(x: f64) -> f64 { if x < 0.000001 { -120.0 } else { 20.0 * std.f64.log10(x) } }
+pub fn lin(d: f64) -> f64 { std.f64.exp(d * 0.11512925464970229) }
+
+/// K-weighted energy of every 100 ms, both channels added. `gain` is per sample, or empty for 1.
+pub fn hops(a: Stereo, scale: f64, gain: [f32]) -> Vec<f64> {
+    let s0 = shelf()
+    let s1 = shelf()
+    let h0 = rlb()
+    let h1 = rlb()
+    let out: Vec<f64> = []
+    let sum: f64 = 0.0
+    let flat = gain.len() == 0
+    let n = a.l.len()
+    for i in 0..n {
+        let g = if flat { scale } else { scale * gain[i].to_f64() }
+        let x = h0.step(s0.step(a.l[i].to_f64() * g))
+        let y = h1.step(s1.step(a.r[i].to_f64() * g))
+        sum += x * x + y * y
+        if i % HOP == HOP - 1 {
+            out.push(sum / HOP.to_f64())
+            sum = 0.0
+        }
+    }
+    out
+}
+
+fn loud(z: f64) -> f64 { if z < 0.000000000001 { -120.0 } else { 10.0 * std.f64.log10(z) - 0.691 } }
+
+/// Integrated loudness in LUFS with both gates; -120 when there is nothing to hear.
+pub fn lufs(h: [f64]) -> f64 {
+    let gate: f64 = -70.0
+    let mean: f64 = 0.0
+    for pass in 0..2 {
+        let sum: f64 = 0.0
+        let n: f64 = 0.0
+        for j in 3..h.len() {
+            let z = (h[j] + h[j - 1] + h[j - 2] + h[j - 3]) / 4.0
+            if loud(z) > gate {
+                sum += z
+                n += 1.0
+            }
+        }
+        if n < 0.5 { return -120.0 }
+        mean = sum / n
+        if pass == 0 { gate = std.f64.max(-70.0, loud(mean) - 10.0) }
+    }
+    loud(mean)
+}
+
+/// Plain loudness between two hops, for the per-shot table.
+pub fn span_lufs(h: [f64], from: u64, to: u64) -> f64 {
+    let sum: f64 = 0.0
+    for j in from..to { sum += h[j] }
+    loud(sum / (to - from).to_f64())
+}
+
+const TAPS: u64 = 12
+
+/// Loudest point of either channel between sample i and i+1, seen at 4x the rate.
+pub fn peaks(a: Stereo) -> Vec<f32> {
+    let k: Vec<f64> = []
+    for p in 1..4 {
+        for t in 0..TAPS {
+            let x = t.to_f64() - 5.0 - p.to_f64() / 4.0
+            let s = std.f64.sin(std.f64.PI * x) / (std.f64.PI * x)
+            let c = std.f64.cos(std.f64.PI * x / 13.0)
+            k.push(s * c * c)
+        }
+    }
+    let n = a.l.len()
+    let out: Vec<f32> = Vec.with_capacity<f32>(n)
+    for i in 0..n {
+        let top = std.f64.max(std.f64.abs(a.l[i].to_f64()), std.f64.abs(a.r[i].to_f64()))
+        // far below full scale there is nothing to catch between samples
+        if top > 0.02 && i >= 5 && i + 7 <= n {
+            for p in 0..3 {
+                let x: f64 = 0.0
+                let y: f64 = 0.0
+                for t in 0..TAPS {
+                    let c = k[p * TAPS + t]
+                    x += c * a.l[i + t - 5].to_f64()
+                    y += c * a.r[i + t - 5].to_f64()
+                }
+                top = std.f64.max(top, std.f64.max(std.f64.abs(x), std.f64.abs(y)))
+            }
+        }
+        out.push(top.to_f32())
+    }
+    out
+}
+
+pub fn highest(p: [f32]) -> f64 {
+    let m: f32 = 0.0
+    for x in p {
+        if x > m { m = x }
+    }
+    m.to_f64()
+}
+
+const LOOK: u64 = 240
+const KNEE: f64 = 0.5
+const TOP: f64 = 0.876
+
+/// Below the knee nothing happens; above it the level bends smoothly towards TOP and never passes it.
+fn wanted(x: f64) -> f64 {
+    if x <= KNEE { return 1.0 }
+    (KNEE + (TOP - KNEE) * std.f64.tanh((x - KNEE) / (TOP - KNEE))) / x
+}
+
+/// Limiter gain per sample: looks 5 ms ahead, glides down, recovers over about 140 ms.
+pub fn limiter(pk: [f32], drive: f64) -> Vec<f32> {
+    let n = pk.len()
+    let want: Vec<f64> = Vec.with_capacity<f64>(n)
+    for x in pk { want.push(wanted(x.to_f64() * drive)) }
+    // sliding minimum over [i, i+LOOK], from the back, with a queue of candidate positions
+    let low: Vec<f64> = Vec.with_capacity<f64>(n)
+    let q: Vec<u64> = Vec.with_capacity<u64>(n)
+    let head: u64 = 0
+    let next: u64 = 0
+    let back = 1.0 - std.f64.exp(-1.0 / (0.14 * 48000.0))
+    let env: f64 = 1.0
+    for i in 0..n {
+        while next < n && next <= i + LOOK {
+            while q.len() > head && want[q[q.len() - 1]] >= want[next] { q.truncate(q.len() - 1) }
+            q.push(next)
+            next += 1
+        }
+        while q[head] < i { head += 1 }
+        env = std.f64.min(want[q[head]], env + (1.0 - env) * back)
+        low.push(env)
+    }
+    let out: Vec<f32> = Vec.with_capacity<f32>(n)
+    let sum = low[0] * (LOOK + 1).to_f64()
+    for i in 0..n {
+        let gone = if i > LOOK { low[i - LOOK - 1] } else { low[0] }
+        sum += low[i] - gone
+        out.push((sum / (LOOK + 1).to_f64()).to_f32())
+    }
+    out
+}
+
+fn sine(hz: f64, amp: f64, seconds: f64) -> Stereo {
+    let l: Vec<f32> = []
+    let r: Vec<f32> = []
+    for i in 0..(seconds * 48000.0).to_u64() {
+        let x = (amp * std.f64.sin(std.f64.TAU * hz * i.to_f64() / 48000.0)).to_f32()
+        l.push(x)
+        r.push(x)
+    }
+    Stereo { l, r }
+}
+
+test "a stereo 997 Hz sine at -20 dBFS measures -20 LUFS" {
+    let v = lufs(hops(sine(997.0, 0.1, 3.0), 1.0, []))
+    assert std.f64.abs(v + 20.0) < 0.1
+}
+
+test "silence is gated out of the loudness" {
+    let a = sine(997.0, 0.1, 3.0)
+    for i in 0..240000 {
+        a.l.push(0.0)
+        a.r.push(0.0)
+    }
+    assert std.f64.abs(lufs(hops(a, 1.0, [])) + 20.0) < 0.6
+}
+
+test "true peak sees between the samples" {
+    // a quarter-rate sine sampled off its crests: samples reach 0.707, the wave reaches 1
+    let l: Vec<f32> = []
+    let r: Vec<f32> = []
+    for i in 0..4800 {
+        l.push(std.f64.sin(std.f64.HALF_PI * i.to_f64() + 0.7853981633974483).to_f32())
+        r.push(0.0)
+    }
+    let a = Stereo { l, r }
+    assert std.f64.abs(highest(a.l) - 0.70710678) < 0.001
+    assert std.f64.abs(highest(peaks(a)) - 1.0) < 0.03
+}
+
+test "the limiter holds its ceiling and leaves quiet sound alone" {
+    let a = sine(220.0, 0.3, 1.0)
+    let hot = sine(220.0, 3.0, 0.2)
+    for i in 0..hot.l.len() {
+        a.l.push(hot.l[i])
+        a.r.push(hot.r[i])
+    }
+    let pk = peaks(a)
+    let g = limiter(pk, 1.0)
+    let top: f64 = 0.0
+    for i in 0..g.len() { top = std.f64.max(top, (pk[i] * g[i]).to_f64()) }
+    assert top < 0.8765
+    assert g[20000] > 0.9999
+}

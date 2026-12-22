@@ -1,0 +1,323 @@
+namespace foley
+
+// Small synthesis kit: noise, filter, bubbles, strings, creaks. Every voice is a mono Vec<f64>; the Bus pans it into film time.
+
+pub const SR: f64 = 48000.0
+pub const TOTAL: u64 = 2400000
+
+pub struct Rng { s: u64 }
+
+pub fn Rng.new(seed: u64) -> Rng { Rng { s: (seed + 77) ^ 0x9E3779B97F4A7C15 } }
+
+/// Uniform 0..1.
+pub fn Rng.u(mut r: Rng) -> f64 {
+    let x = r.s
+    x = x ^ (x << 13)
+    x = x ^ (x >> 7)
+    x = x ^ (x << 17)
+    r.s = x
+    (x >> 11).to_f64() / 9007199254740992.0
+}
+
+/// Uniform -1..1.
+pub fn Rng.bi(mut r: Rng) -> f64 { r.u() * 2.0 - 1.0 }
+
+pub fn Rng.range(mut r: Rng, a: f64, b: f64) -> f64 { a + (b - a) * r.u() }
+
+/// Two-pole state variable filter, safe to sweep every sample.
+pub struct Svf { a: f64, b: f64 }
+
+@derive(Copy)
+pub struct Bands { lp: f64, bp: f64, hp: f64 }
+
+pub fn Svf.new() -> Svf { Svf { a: 0.0, b: 0.0 } }
+
+pub fn Svf.run(mut s: Svf, x: f64, fc: f64, q: f64) -> Bands {
+    let f = std.f64.clamp(fc, 20.0, 20000.0)
+    let g = std.f64.tan(std.f64.PI * f / SR)
+    let k = 1.0 / q
+    let a1 = 1.0 / (1.0 + g * (g + k))
+    let a2 = g * a1
+    let a3 = g * a2
+    let v3 = x - s.b
+    let v1 = a1 * s.a + a2 * v3
+    let v2 = s.b + a2 * s.a + a3 * v3
+    s.a = 2.0 * v1 - s.a
+    s.b = 2.0 * v2 - s.b
+    Bands { lp: v2, bp: k * v1, hp: x - k * v1 - v2 }
+}
+
+pub fn sn(x: f64) -> f64 { std.f64.sin(std.f64.TAU * x) }
+
+pub fn ex(x: f64) -> f64 { std.f64.exp(x) }
+
+/// Fast attack, exponential fall.
+pub fn hit(t: f64, attack: f64, rate: f64) -> f64 {
+    if t < 0.0 { return 0.0 }
+    if t < attack { t / attack } else { ex(-(t - attack) * rate) }
+}
+
+/// Smooth 0-1-0 hill between a and b with its top at p.
+pub fn hill(t: f64, a: f64, p: f64, b: f64) -> f64 {
+    if t <= a { return 0.0 }
+    if t >= b { return 0.0 }
+    if t < p { std.f64.smoothstep(a, p, t) } else { 1.0 - std.f64.smoothstep(p, b, t) }
+}
+
+pub fn samples(sec: f64) -> u64 { (sec * SR).to_u64() }
+
+/// Short fades so no voice starts or stops with a click.
+pub fn finish(mut v: Vec<f64>) {
+    let n = v.len()
+    let f: u64 = 240
+    if n > 2 * f {
+        for i in 0..f { v[n - 1 - i] = v[n - 1 - i] * i.to_f64() / f.to_f64() }
+    }
+    let pk: f64 = 0.000001
+    for i in 0..n { pk = std.f64.max(pk, std.f64.abs(v[i])) }
+    for i in 0..n { v[i] = v[i] / pk }
+}
+
+pub struct Bus { l: Vec<f64>, r: Vec<f64>, sl: Vec<f64>, sr: Vec<f64> }
+
+pub fn silence(n: u64) -> Vec<f64> {
+    let v = Vec.with_capacity<f64>(n)
+    for i in 0..n { v.push(0.0) }
+    v
+}
+
+pub fn Bus.new(n: u64) -> Bus { Bus { l: silence(n), r: silence(n), sl: silence(n), sr: silence(n) } }
+
+/// Mix a voice in at film time `at`, moving from pan p0 to p1 (-1..1), with `send` into the room.
+pub fn Bus.put(mut b: Bus, v: Vec<f64>, at: f64, gain: f64, p0: f64, p1: f64, send: f64) {
+    let start = (at * SR).to_i64()
+    let n = v.len()
+    let total = b.l.len().to_i64()
+    for i in 0..n {
+        let k = start + i.to_i64()
+        if k >= 0 && k < total {
+            let pan = p0 + (p1 - p0) * i.to_f64() / n.to_f64()
+            let a = (pan + 1.0) * 0.25 * std.f64.PI
+            let j = k.to_u64()
+            let l = v[i] * gain * std.f64.cos(a)
+            let r = v[i] * gain * std.f64.sin(a)
+            b.l[j] += l
+            b.r[j] += r
+            b.sl[j] += l * send
+            b.sr[j] += r * send
+        }
+    }
+}
+
+/// One voice, fixed pan.
+pub fn Bus.at(mut b: Bus, v: Vec<f64>, at: f64, gain: f64, pan: f64, send: f64) { b.put(v, at, gain, pan, pan, send) }
+
+/// Small bright room: 6 damped combs and 2 allpasses per side, added to the dry bus.
+pub fn Bus.room(mut b: Bus, wet: f64) {
+    room_side(b.sl, mut b.l, 0, wet)
+    room_side(b.sr, mut b.r, 37, wet)
+}
+
+fn room_side(input: Vec<f64>, mut out: Vec<f64>, spread: u64, wet: f64) {
+    let n = input.len()
+    let sum = silence(n)
+    let sizes: Vec<u64> = [1557, 1777, 1993, 2251, 2473, 2711]
+    for c in 0..sizes.len() {
+        let len = sizes[c] + spread
+        let line = silence(len)
+        let p: u64 = 0
+        let low: f64 = 0.0
+        for i in 0..n {
+            let y = line[p]
+            low = low * 0.32 + y * 0.68
+            line[p] = input[i] + low * 0.80
+            sum[i] += y
+            p += 1
+            if p == len { p = 0 }
+        }
+    }
+    let ap: Vec<u64> = [331, 113]
+    for c in 0..ap.len() {
+        let len = ap[c] + spread
+        let line = silence(len)
+        let p: u64 = 0
+        for i in 0..n {
+            let d = line[p]
+            let y = d - 0.5 * sum[i]
+            line[p] = sum[i] + 0.5 * y
+            sum[i] = y
+            p += 1
+            if p == len { p = 0 }
+        }
+    }
+    for i in 0..n { out[i] += sum[i] * wet }
+}
+
+// ---- building-block voices ----
+
+/// A bubble or drip: a sine whose pitch climbs as the hole closes.
+pub fn bubble(f0: f64, f1: f64, sec: f64) -> Vec<f64> {
+    let n = samples(sec)
+    let v = Vec.with_capacity<f64>(n)
+    let ph: f64 = 0.0
+    for i in 0..n {
+        let t = i.to_f64() / SR
+        let x = t / sec
+        ph += f0 * std.f64.pow(f1 / f0, x * x) / SR
+        v.push((sn(ph) + 0.18 * sn(2.0 * ph)) * hit(t, 0.002, 4.5 / sec))
+    }
+    finish(mut v)
+    v
+}
+
+/// Wet slap: a low-passed noise burst that darkens.
+pub fn splat(seed: u64, fc: f64, sec: f64) -> Vec<f64> {
+    let r = Rng.new(seed)
+    let f = Svf.new()
+    let n = samples(sec)
+    let v = Vec.with_capacity<f64>(n)
+    for i in 0..n {
+        let t = i.to_f64() / SR
+        let o = f.run(r.bi(), fc * (0.35 + 0.65 * ex(-t * 9.0 / sec)), 1.1)
+        v.push((o.lp + 0.5 * o.bp) * hit(t, 0.003, 6.0 / sec))
+    }
+    finish(mut v)
+    v
+}
+
+/// Noise through one swept band. Envelope is a hill topping at `peak` (0..1 of the length).
+pub fn swish(seed: u64, sec: f64, f0: f64, f1: f64, q: f64, peak: f64) -> Vec<f64> {
+    let r = Rng.new(seed)
+    let f = Svf.new()
+    let n = samples(sec)
+    let v = Vec.with_capacity<f64>(n)
+    for i in 0..n {
+        let x = i.to_f64() / n.to_f64()
+        let o = f.run(r.bi(), f0 * std.f64.pow(f1 / f0, x), q)
+        v.push((o.bp + 0.12 * o.lp) * hill(x, 0.0, peak, 1.0))
+    }
+    finish(mut v)
+    v
+}
+
+/// Low body thump with a pitch drop; `f` is where it lands.
+pub fn thump(f: f64, sec: f64) -> Vec<f64> {
+    let n = samples(sec)
+    let v = Vec.with_capacity<f64>(n)
+    let ph: f64 = 0.0
+    for i in 0..n {
+        let t = i.to_f64() / SR
+        ph += f * (1.0 + 1.9 * ex(-t * 34.0)) / SR
+        v.push((sn(ph) + 0.3 * sn(2.0 * ph) + 0.14 * sn(3.0 * ph)) * hit(t, 0.003, 5.0 / sec))
+    }
+    finish(mut v)
+    v
+}
+
+/// Struck hard thing (tile, peg, bamboo, pebble): four stretched partials and a tick.
+pub fn clink(seed: u64, f: f64, sec: f64) -> Vec<f64> {
+    let r = Rng.new(seed)
+    let n = samples(sec)
+    let v = Vec.with_capacity<f64>(n)
+    let d1 = r.range(1.45, 1.62)
+    let d2 = r.range(2.2, 2.5)
+    let d3 = r.range(3.1, 3.6)
+    for i in 0..n {
+        let t = i.to_f64() / SR
+        let k = 6.0 / sec
+        let x = sn(f * t) * ex(-t * k) + 0.6 * sn(f * d1 * t) * ex(-t * k * 1.5) + 0.4 * sn(f * d2 * t) * ex(-t * k * 2.2) + 0.25 * sn(f * d3 * t) * ex(-t * k * 3.0)
+        v.push((x + 0.7 * r.bi() * ex(-t * 900.0)) * std.f64.min(1.0, t / 0.0006))
+    }
+    finish(mut v)
+    v
+}
+
+/// Rope or hinge creak: stick-slip pulses, r0..r1 per second, ringing three woody bands around `body` Hz.
+pub fn creak(seed: u64, sec: f64, r0: f64, r1: f64, body: f64, rise: f64) -> Vec<f64> {
+    let r = Rng.new(seed)
+    let fa = Svf.new()
+    let fb = Svf.new()
+    let fc = Svf.new()
+    let n = samples(sec)
+    let v = Vec.with_capacity<f64>(n)
+    let ph: f64 = 1.0
+    let amp: f64 = 0.0
+    for i in 0..n {
+        let x = i.to_f64() / n.to_f64()
+        ph += (r0 + (r1 - r0) * std.f64.smoothstep(0.0, 1.0, x)) / SR
+        if ph >= 1.0 {
+            ph = r.u() * 0.22
+            amp = r.range(0.55, 1.0)
+        }
+        let e = amp * (1.0 + 0.4 * r.bi())
+        amp *= 0.93
+        let up = 1.0 + (rise - 1.0) * x
+        let a = fa.run(e, body * up, 9.0)
+        let b = fb.run(e, body * 2.37 * up, 11.0)
+        let c = fc.run(e, body * 4.6 * up, 8.0)
+        v.push((a.bp + 0.8 * b.bp + 0.5 * c.bp) * hill(x, 0.0, 0.45, 1.0))
+    }
+    finish(mut v)
+    v
+}
+
+/// Plucked thick string. `bend` is the extra pitch at the pluck, `wob` the wobble depth.
+pub fn twang(f0: f64, sec: f64, bend: f64, wob: f64) -> Vec<f64> {
+    let n = samples(sec)
+    let v = silence(n)
+    let ph: f64 = 0.0
+    for i in 0..n {
+        let t = i.to_f64() / SR
+        let wobble = wob * ex(-t * 2.2) * sn(7.5 * t + 1.6 * t * t)
+        ph += f0 * (1.0 + bend * ex(-t * 11.0) + wobble) / SR
+        let x: f64 = 0.0
+        for k in 1..19 {
+            let h = k.to_f64()
+            let amp = std.f64.sin(h * 0.61) / std.f64.pow(h, 0.72)
+            x += amp * ex(-t * (2.2 + 0.62 * h)) * sn(ph * h * (1.0 + 0.0006 * h * h))
+        }
+        v[i] = x * std.f64.min(1.0, t / 0.0012)
+    }
+    finish(mut v)
+    v
+}
+
+/// The cartoon spring: a jaw-harp buzz whose vowel and pitch wobble faster as it settles.
+pub fn boing(f0: f64, sec: f64, depth: f64) -> Vec<f64> {
+    let n = samples(sec)
+    let v = silence(n)
+    let ph: f64 = 0.0
+    let wp: f64 = 0.0
+    for i in 0..n {
+        let t = i.to_f64() / SR
+        let x = t / sec
+        wp += (4.6 + 7.5 * x) / SR
+        let w = sn(wp + 0.25)
+        let fall = ex(-x * 2.4)
+        ph += f0 * (1.0 + 0.85 * ex(-t * 24.0)) * (1.0 + depth * fall * w) / SR
+        let vowel = 560.0 * std.f64.exp2(0.35 + 1.05 * w * (0.45 + 0.55 * fall))
+        let y: f64 = 0.0
+        for k in 1..15 {
+            let h = k.to_f64()
+            let d = std.f64.log2(f0 * h / vowel)
+            let g = 0.16 / h + ex(-d * d * 2.6) * 0.8
+            y += g * sn(ph * h)
+        }
+        v[i] = y * hit(t, 0.004, 3.3 / sec)
+    }
+    finish(mut v)
+    v
+}
+
+/// High glass bell for shimmer.
+pub fn bell(f: f64, sec: f64) -> Vec<f64> {
+    let n = samples(sec)
+    let v = Vec.with_capacity<f64>(n)
+    for i in 0..n {
+        let t = i.to_f64() / SR
+        let k = 5.0 / sec
+        v.push((sn(f * t) * ex(-t * k) + 0.32 * sn(f * 2.004 * t) * ex(-t * k * 1.8) + 0.14 * sn(f * 3.01 * t) * ex(-t * k * 3.0)) * std.f64.min(1.0, t / 0.006))
+    }
+    finish(mut v)
+    v
+}

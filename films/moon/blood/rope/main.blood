@@ -1,0 +1,375 @@
+namespace rope
+
+/// Verlet rope for The Moon Is Late: 40 points from the scooter hitch to the moon's tie point.
+const N: u64 = 40
+const FPS: f64 = 24.0
+const SUB: u64 = 40
+const ITER: u64 = 14
+const MOON_R: f64 = 3.0
+const ROPE_R: f64 = 0.06
+
+@derive(Copy)
+pub struct V3 { pub x: f64, pub y: f64, pub z: f64 }
+
+pub fn v3(x: f64, y: f64, z: f64) -> V3 { V3 { x, y, z } }
+pub fn V3.plus(a: V3, b: V3) -> V3 { v3(a.x + b.x, a.y + b.y, a.z + b.z) }
+pub fn V3.minus(a: V3, b: V3) -> V3 { v3(a.x - b.x, a.y - b.y, a.z - b.z) }
+pub fn V3.times(a: V3, k: f64) -> V3 { v3(a.x * k, a.y * k, a.z * k) }
+pub fn V3.dot3(a: V3, b: V3) -> f64 { a.x * b.x + a.y * b.y + a.z * b.z }
+pub fn V3.size(a: V3) -> f64 { a.dot3(a).sqrt() }
+pub fn V3.unit(a: V3) -> V3 { a.times(1.0 / (a.size() + 0.000000001)) }
+pub fn mix3(a: V3, b: V3, t: f64) -> V3 { a.plus(b.minus(a).times(t)) }
+
+pub fn sat(x: f64) -> f64 { if x < 0.0 { 0.0 } else { if x > 1.0 { 1.0 } else { x } } }
+pub fn ease(x: f64) -> f64 { let t = sat(x); t * t * (3.0 - 2.0 * t) }
+
+/// Blender's XYZ Euler order: X first, then Y, then Z.
+pub fn euler(p: V3, r: V3) -> V3 {
+    let a = v3(p.x, p.y * r.x.cos() - p.z * r.x.sin(), p.y * r.x.sin() + p.z * r.x.cos())
+    let b = v3(a.x * r.y.cos() + a.z * r.y.sin(), a.y, a.z * r.y.cos() - a.x * r.y.sin())
+    v3(b.x * r.z.cos() - b.y * r.z.sin(), b.x * r.z.sin() + b.y * r.z.cos(), b.z)
+}
+
+/// Shortest way from h round a ball (centre c, radius r) to a point t on its skin.
+pub fn wrap_len(h: V3, t: V3, c: V3, r: f64) -> f64 {
+    let u = h.minus(c)
+    let d = u.size()
+    if d <= r { return t.minus(h).size() }
+    let k = sat((u.unit().dot3(t.minus(c).unit()) + 1.0) * 0.5) * 2.0 - 1.0
+    let full = k.acos()
+    let free = (r / d).acos()
+    if full <= free { t.minus(h).size() } else { (d * d - r * r).sqrt() + r * (full - free) }
+}
+
+@derive(Copy)
+pub enum Ground { Paddy, Lane, Hill }
+
+/// One film frame of what the rope is tied to.
+@derive(Copy)
+pub struct Pose { pub hitch: V3, pub tie: V3, pub moon: V3, pub floor: f64 }
+
+pub struct Clip {
+    pub name: str
+    pub first: u64
+    pub ground: Ground
+    pub poses: Vec<Pose>
+    pub length: f64
+    pub twang: f64
+    pub extra: str
+}
+
+pub struct Solved { pub pts: Vec<V3>, pub tension: Vec<f64>, pub worst: f64 }
+
+fn floor_at(g: Ground, p: V3, floor: f64) -> f64 {
+    match g {
+        .Paddy => if p.y < 1.6 { 0.5 } else { if p.y < 2.6 { 0.5 - (p.y - 1.6) * 0.5 } else { 0.0 } },
+        .Lane => 0.0,
+        .Hill => if p.x.abs() < 4.0 && p.y.abs() < 4.0 { 0.0 } else { if p.x > -40.0 && p.x < 0.0 && (p.y - road_y(p.x)).abs() < 2.2 { road_z(p.x) } else { floor - 6.0 } },
+    }
+}
+
+/// The hill road in closed form, from notes/hill_set.md.
+pub fn road_y(x: f64) -> f64 {
+    let u = (x + 40.0) / 40.0
+    let v = 1.0 - u
+    -6.0 * v * v * (1.0 + 2.0 * u) + 8.0 * (std.f64.TAU * u).sin() * (std.f64.PI * u).sin()
+}
+pub fn road_z(x: f64) -> f64 {
+    let u = (x + 40.0) / 40.0
+    -16.0 * (1.0 - (1.25 * u - 0.25 * u * u * u * u * u))
+}
+
+fn mix_pose(a: Pose, b: Pose, t: f64) -> Pose {
+    Pose { hitch: mix3(a.hitch, b.hitch, t), tie: mix3(a.tie, b.tie, t), moon: mix3(a.moon, b.moon, t), floor: a.floor + (b.floor - a.floor) * t }
+}
+
+/// One substep: inertia, gravity, then length, ground and moon constraints.
+fn substep(mut p: Vec<V3>, mut q: Vec<V3>, g: Ground, at: Pose, rest: f64, dt: f64, drag: f64) {
+    let keep = (0.0 - drag * dt).exp()
+    for i in 1..N - 1 {
+        let now = p[i]
+        let wet = now.z < floor_at(g, now, at.floor) + ROPE_R + 0.03
+        let k = if wet { (0.0 - 6.0 * dt).exp() } else { keep }
+        let v = now.minus(q[i]).times(k)
+        q[i] = now
+        p[i] = v3(now.x + v.x, now.y + v.y, now.z + v.z - 11.0 * dt * dt)
+    }
+    p[0] = at.hitch
+    p[N - 1] = at.tie
+    // fibres rubbing: neighbours share a little speed, which rounds loops without shortening them
+    let left = v3(0.0, 0.0, 0.0)
+    for i in 1..N - 1 {
+        let own = p[i].minus(q[i])
+        let next = p[i + 1].minus(q[i + 1])
+        if i > 1 && i < N - 2 { q[i] = p[i].minus(own.times(0.96).plus(left.plus(next).times(0.02))) }
+        left = own
+    }
+    for sweep in 0..ITER {
+        for j in 0..N - 1 {
+            let i = if sweep % 2 == 0 { j } else { N - 2 - j }
+            let d = p[i + 1].minus(p[i])
+            let len = d.size() + 0.000000001
+            // rope pulls but never pushes; a whisper of push keeps points from piling up
+            let off = (len - rest) / len
+            let err = if off > 0.0 { off } else { off * 0.004 }
+            let wa: f64 = if i == 0 { 0.0 } else { 1.0 }
+            let wb: f64 = if i + 1 == N - 1 { 0.0 } else { 1.0 }
+            let w = wa + wb
+            p[i] = p[i].plus(d.times(err * wa / w))
+            p[i + 1] = p[i + 1].minus(d.times(err * wb / w))
+        }
+        for i in 1..N - 1 {
+            let c = p[i].minus(at.moon)
+            let r = c.size()
+            if r < MOON_R + ROPE_R { p[i] = at.moon.plus(c.times((MOON_R + ROPE_R) / (r + 0.000000001))) }
+            let low = floor_at(g, p[i], at.floor) + ROPE_R * 0.6
+            if p[i].z < low { p[i] = v3(p[i].x, p[i].y, low) }
+        }
+    }
+}
+
+pub fn solve(c: Clip) -> Solved {
+    let p: Vec<V3> = []
+    let q: Vec<V3> = []
+    let one = c.poses[0]
+    // start as a hanging bow of the right length, so slack settles into one clean loop
+    let gap = one.tie.minus(one.hitch).size()
+    let spare = if c.length > gap { ((c.length - gap) * gap * 0.375).sqrt() } else { 0.0 }
+    for i in 0..N {
+        let t = i.to_f64() / (N - 1).to_f64()
+        let line = mix3(one.hitch, one.tie, t)
+        let sag = 4.0 * t * (1.0 - t) * spare
+        let x = v3(line.x - sag * 0.55 + 0.35 * (std.f64.TAU * 1.5 * t).sin() * 4.0 * t * (1.0 - t) * sat(spare), line.y, line.z - sag * 0.8)
+        let o = x.minus(one.moon)
+        let y = if o.size() < MOON_R + ROPE_R { one.moon.plus(o.unit().times(MOON_R + ROPE_R)) } else { x }
+        p.push(y)
+        q.push(y)
+    }
+    let dt = 1.0 / FPS / SUB.to_f64()
+    let segs = (N - 1).to_f64()
+    let base = c.length / segs
+    // settle: four seconds held still
+    for _ in 0..96 * SUB { substep(mut p, mut q, c.ground, one, base, dt, 2.5) }
+    let out: Vec<V3> = []
+    let tension: Vec<f64> = []
+    let worst: f64 = 0.0
+    let ring: f64 = 0.0
+    let age: f64 = 100.0
+    let before: f64 = 0.0
+    for f in 0..c.poses.len() {
+        let to = c.poses[f]
+        let from = if f == 0 { to } else { c.poses[f - 1] }
+        let need = wrap_len(to.hitch, to.tie, to.moon, MOON_R + ROPE_R)
+        let need0 = wrap_len(from.hitch, from.tie, from.moon, MOON_R + ROPE_R)
+        for s in 0..SUB {
+            let t = (s + 1).to_f64() / SUB.to_f64()
+            let want = (need0 + (need - need0) * t) * 1.003
+            let rest = (if want > c.length { want } else { c.length }) / segs
+            substep(mut p, mut q, c.ground, mix_pose(from, to, t), rest, dt, 0.9)
+        }
+        let tight = ease((need / c.length - 0.93) / 0.07)
+        // a cartoon twang whenever slack turns tight in a hurry: a standing wave we can see at 24 fps
+        if tight > 0.85 && before <= 0.85 && age > 9.0 {
+            let pull = sat((need - need0) * 8.0)
+            ring = c.twang * (0.35 + 0.65 * pull)
+            age = 0.0
+        }
+        before = tight
+        let secs = age / FPS
+        let along = to.tie.minus(to.hitch).unit()
+        let side = v3(0.0 - along.y, along.x, 0.0).unit()
+        let up = v3(side.y * along.z, 0.0 - side.x * along.z, side.x * along.y - side.y * along.x).unit()
+        let a1 = ring * (0.0 - 2.6 * secs).exp() * (std.f64.TAU * 5.2 * secs + 1.2).sin()
+        let a2 = ring * 0.45 * (0.0 - 3.4 * secs).exp() * (std.f64.TAU * 7.7 * secs + 0.6).sin()
+        for i in 0..N {
+            let t = i.to_f64() / segs
+            let w1 = (std.f64.PI * t).sin()
+            let w2 = (std.f64.TAU * t).sin()
+            let x = p[i].plus(up.times((a1 * w1 + a2 * w2) * -1.0)).plus(side.times(a1 * w1 * 0.35))
+            out.push(x)
+            if i > 0 {
+                let e = (p[i].minus(p[i - 1]).size() / base - 1.0).abs()
+                if e > worst { worst = e }
+            }
+        }
+        age += 1.0
+        tension.push(tight)
+    }
+    Solved { pts: move out, tension: move tension, worst }
+}
+
+// ---------- s08: the rope is tied, the scooter pulls, the moon pops out ----------
+const S08_FIRST: u64 = 475
+const S08_COUNT: u64 = 108
+const THROTTLE: f64 = 510.0
+const SNAP: f64 = 534.0
+const PLOP: f64 = 553.0
+/// Hitch and tie in scooter and moon space (kept in step with the assets).
+const HITCH: V3 = V3 { x: -0.87, y: 0.0, z: 0.33 }
+
+pub fn s08_scooter(f: f64) -> f64 {
+    if f <= THROTTLE { return 3.0 }
+    if f <= SNAP { return 3.0 + 2.77 * ((f - THROTTLE) / (SNAP - THROTTLE)).pow(2.1) }
+    let t = (f - SNAP) / FPS
+    let jerk = 0.42 * (0.0 - 5.0 * t).exp() * (std.f64.TAU * 2.6 * t).sin()
+    let strain = 0.22 * ease((f - SNAP - 5.0) / 14.0)
+    let held = 5.77 + jerk + strain
+    if f <= PLOP { return held }
+    let u = (f - PLOP) / FPS
+    held + 6.4 * u * u / (u * u * 0.55 + 0.32)  * 0.62
+}
+
+pub fn s08_moon(f: f64) -> V3 {
+    let pull = ease((f - SNAP) / (PLOP - SNAP))
+    let rock = if f > SNAP { (std.f64.TAU * 3.0 * (f - SNAP) / FPS).sin() * 0.05 * pull } else { 0.0 }
+    let stuck = v3(0.16 * pull + rock, 9.0 - 0.2 * pull, 1.7 + 0.1 * pull)
+    if f <= PLOP { return stuck }
+    let u = (f - PLOP) / FPS
+    let hop = 5.2 - 3.4 * (0.0 - 2.7 * u).exp() * (4.6 * u).cos()
+    v3(stuck.x + 4.4 * ease((u - 0.05) / 1.5), stuck.y - 3.6 * ease(u / 1.35), hop)
+}
+
+/// Rolled on its back (as s06 leaves it) until the plop, then it swings round so the rope pulls on its underside.
+pub fn s08_turn(f: f64) -> V3 {
+    let u = (f - PLOP) / FPS
+    if u <= 0.0 { return v3(-0.87 + 0.05 * ease((f - SNAP) / 19.0), 0.0, 0.0) }
+    let swing = 1.0 - (0.0 - 2.4 * u).exp() * (5.0 * u).cos()
+    v3(-0.82 + 0.5 * swing, -0.6 * swing, 0.12 * swing)
+}
+
+fn s08_clip() -> Clip {
+    let poses: Vec<Pose> = []
+    let sc = ""
+    let mo = ""
+    let ro = ""
+    for i in 0..S08_COUNT {
+        let f = (S08_FIRST + i).to_f64()
+        let x = s08_scooter(f)
+        let moon = s08_moon(f)
+        let hitch = v3(x + HITCH.x, HITCH.y, 0.5 + HITCH.z)
+        let turn = s08_turn(f)
+        let dir = euler(TIE.unit(), turn)
+        poses.push(Pose { hitch, tie: moon.plus(dir.times(MOON_R)), moon, floor: 0.0 })
+        if i > 0 { sc.push(","); mo.push(","); ro.push(",") }
+        std.text.push_f64(mut sc, x, 3)
+        sc.push(",0,0.5")
+        std.text.push_f64(mut mo, moon.x, 3)
+        mo.push(",")
+        std.text.push_f64(mut mo, moon.y, 3)
+        mo.push(",")
+        std.text.push_f64(mut mo, moon.z, 3)
+        std.text.push_f64(mut ro, turn.x, 3)
+        ro.push(",")
+        std.text.push_f64(mut ro, turn.y, 3)
+        ro.push(",")
+        std.text.push_f64(mut ro, turn.z, 3)
+    }
+    let extra = "\"snap\": 534, \"plop\": 553, \"scooter\": [$sc], \"moon\": [$mo], \"moon_rot\": [$ro], "
+    Clip { name: "rope_s08", first: S08_FIRST, ground: .Paddy, poses: move poses, length: 8.0, twang: 0.42, extra: move extra }
+}
+
+// ---------- the other three read agent 26's motion ----------
+struct Sheet { first: u64, step: u64, stride: u64, v: Vec<f64> }
+
+fn read_sheet(name: str) -> Sheet needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed, std.json.Bad } {
+    let text = std.sys.Fs.read_text("../../data/$name.json")?
+    let head = std.json.Cursor.new(text)
+    let first = head.field("first")?.as_u64()?
+    let step = head.field("step")?.as_u64()?
+    let stride = head.field("stride")?.as_u64()?
+    let raw = std.sys.Fs.read("../../data/$name.bin")?
+    let v: Vec<f64> = []
+    for i in 0..raw.len() / 4 {
+        let b = raw[i * 4].to_u32() | (raw[i * 4 + 1].to_u32() << 8) | (raw[i * 4 + 2].to_u32() << 16) | (raw[i * 4 + 3].to_u32() << 24)
+        v.push(std.f32.from_bits(b).to_f64())
+    }
+    Sheet { first, step, stride, v: move v }
+}
+
+fn Sheet.vec(s: Sheet, f: u64, at: u64) -> V3 { v3(s.v[f * s.stride + at], s.v[f * s.stride + at + 1], s.v[f * s.stride + at + 2]) }
+
+/// Where the rope is tied on the moon, in the moon's own space (unit vector).
+const TIE: V3 = V3 { x: 0.0, y: -0.2425, z: -0.9701 }
+
+fn towed(name: str, out: str, g: Ground) -> Clip needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed, std.json.Bad } {
+    let s = read_sheet(name)?
+    let poses: Vec<Pose> = []
+    for f in 0..s.v.len() / s.stride {
+        let at = s.vec(f, 0)
+        let yaw = s.v[f * s.stride + 3]
+        let hitch = at.plus(euler(HITCH, v3(0.0, 0.0, yaw)))
+        let moon = s.vec(f, 4)
+        poses.push(Pose { hitch, tie: moon.plus(euler(TIE, s.vec(f, 7)).times(MOON_R)), moon, floor: at.z })
+    }
+    let length = fit_length(poses)
+    Clip { name: out.clone(), first: s.first, ground: g, poses: move poses, length, twang: 0.2, extra: "" }
+}
+
+fn risen() -> Clip needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed, std.json.Bad } {
+    let s = read_sheet("rise")?
+    let poses: Vec<Pose> = []
+    for f in 0..s.v.len() / s.stride {
+        let moon = s.vec(f, 0)
+        let hitch = s.vec(f, 7).plus(euler(HITCH, s.vec(f, 10)))
+        poses.push(Pose { hitch, tie: moon.plus(euler(TIE, s.vec(f, 3)).times(MOON_R)), moon, floor: -30.0 })
+    }
+    let length = fit_length(poses)
+    Clip { name: "rope_rise", first: s.first, ground: .Hill, poses: move poses, length, twang: 0.25, extra: "" }
+}
+
+/// 8 m unless the motion clearly asks for another length; the rope never looks longer than the pull.
+fn fit_length(poses: Vec<Pose>) -> f64 {
+    let all: Vec<f64> = []
+    for p in poses { all.push(wrap_len(p.hitch, p.tie, p.moon, MOON_R + ROPE_R)) }
+    all.sort_by { a, b => if a < b { .Less } else { if a > b { .Greater } else { .Equal } } }
+    std.f64.clamp(all[all.len() * 85 / 100], 4.0, 9.0)
+}
+
+fn save(c: Clip) needs { std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError } {
+    let s = solve(c)
+    let bin = std.bytes.Bytes.new()
+    let low = v3(1000.0, 1000.0, 1000.0)
+    let bad: u64 = 0
+    for p in s.pts {
+        bin.push_u32_le(p.x.to_f32().to_bits())
+        bin.push_u32_le(p.y.to_f32().to_bits())
+        bin.push_u32_le(p.z.to_f32().to_bits())
+        if !(p.x.is_finite() && p.y.is_finite() && p.z.is_finite()) { bad += 1 }
+        if p.z < low.z { low = p }
+    }
+    let ten = ""
+    let first_tight: u64 = 0
+    for i in 0..s.tension.len() {
+        if i > 0 { ten.push(",") }
+        std.text.push_f64(mut ten, s.tension[i], 3)
+        if first_tight == 0 && s.tension[i] > 0.85 { first_tight = c.first + i }
+    }
+    let name = c.name.clone()
+    let frames = c.poses.len()
+    let head = "{\"first\": ${c.first}, \"frames\": $frames, \"stride\": 120, \"step\": 1, \"length\": ${std.text.fmt_f64_fixed(c.length, 3)}, "
+    head.push("${c.extra}\"tension\": [$ten], ")
+    head.push("\"about\": \"40 rope points xyz, hitch first, moon tie last; tension 0..1 per frame. rope_s08 also has scooter xyz (origin on ground) and moon centre xyz and moon_rot (XYZ euler) per frame, 3 numbers each\"}\n")
+    std.sys.Fs.write_atomic("../../data/$name.bin", bin.view_of())?
+    std.sys.Fs.write_atomic("../../data/$name.json", std.bytes.of_str(head))?
+    std.sys.Stdio.write_out("$name: $frames frames from ${c.first}, length ${std.text.fmt_f64_fixed(c.length, 2)}, first tight $first_tight, worst stretch ${std.text.fmt_f64_fixed(s.worst, 3)}, lowest z ${std.text.fmt_f64_fixed(low.z, 2)}, bad $bad\n")?
+}
+
+pub fn main() needs { std.sys.Host } fails { std.sys.IoError } {
+    save(s08_clip())?
+    try { save(towed("tow", "rope_tow", .Lane)?)? } catch { _ => std.sys.Stdio.write_out("tow: not ready\n")? }
+    try { save(towed("climb", "rope_climb", .Hill)?)? } catch { _ => std.sys.Stdio.write_out("climb: not ready\n")? }
+    try { save(risen()?)? } catch { _ => std.sys.Stdio.write_out("rise: not ready\n")? }
+}
+
+test "wrap length is straight when the ball is out of the way, longer when it is not" {
+    let c = v3(0.0, 0.0, 0.0)
+    assert (wrap_len(v3(5.0, 0.0, 0.0), v3(3.0, 0.0, 0.0), c, 3.0) - 2.0).abs() < 0.001
+    assert wrap_len(v3(5.0, 0.0, 0.0), v3(-3.0, 0.0, 0.0), c, 3.0) > 8.5
+}
+
+test "the s08 rope reaches its full length at the snap cue" {
+    let c = s08_clip()
+    let at = c.poses[534 - S08_FIRST]
+    let need = wrap_len(at.hitch, at.tie, at.moon, MOON_R + ROPE_R)
+    assert (need - 8.0).abs() < 0.12
+}

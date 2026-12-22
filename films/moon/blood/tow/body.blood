@@ -1,0 +1,39 @@
+namespace tow
+
+pub const FPS: f64 = 24.0
+/// Physics steps per film frame.
+pub const SUB: u64 = 40
+pub const ROPE: f64 = 8.0
+/// Scooter hitch and moon tie, each in its own space (scooter.js, moon.js).
+pub const HITCH: V3 = V3 { x: -0.87, y: 0.0, z: 0.33 }
+pub const TIE: V3 = V3 { x: 0.0, y: -0.7275, z: -2.9103 }
+
+/// How the sleepy ball lolls and wobbles: euler angles, their speed, and the squash (1 = round, less = flat).
+@derive(Copy)
+pub struct Body { pub rot: V3, pub spin: V3, pub q: f64, pub qv: f64 }
+
+pub fn Body.rest(rot: V3) -> Body { Body { rot, spin: v3(0.0, 0.0, 0.0), q: 1.0, qv: 0.0 } }
+
+/// Head loll: a soft spring back to `rest`, plus whatever torque the bump or the rope gives.
+pub fn Body.loll(mut b: Body, rest: V3, torque: V3, k: f64, c: f64, h: f64) {
+    let a = rest.minus(b.rot).times(k).minus(b.spin.times(c)).plus(torque)
+    b.spin = b.spin.plus(a.times(h))
+    b.rot = b.rot.plus(b.spin.times(h))
+}
+
+/// Jelly: `hold` > 0 presses the squash to `want`; otherwise it rings at about 3 Hz.
+pub fn Body.jelly(mut b: Body, want: f64, hold: bool, h: f64) {
+    let k = if hold { 5200.0 } else { 380.0 }
+    let c = if hold { 110.0 } else { 7.0 }
+    b.qv = b.qv + (k * (want - b.q) - c * b.qv) * h
+    b.q = std.f64.clamp(b.q + b.qv * h, 0.58, 1.24)
+}
+
+pub fn Body.tie(b: Body, centre: V3) -> V3 { centre.plus(euler_matrix(b.rot).on(TIE)) }
+
+/// Rope pull on the moon end, 0 when slack. `apart` is how fast the ends separate.
+pub fn rope_pull(gap: V3, apart: V3, k: f64, c: f64) -> f64 {
+    let len = gap.size()
+    if len <= ROPE { return 0.0 }
+    std.f64.max(0.0, k * (len - ROPE) + c * apart.dot(gap.unit()))
+}

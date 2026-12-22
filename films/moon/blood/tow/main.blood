@@ -1,0 +1,15 @@
+namespace tow
+
+fn say(s: str) needs { std.sys.Stdio } fails { std.sys.IoError } { std.sys.Stdio.write_out(s)? }
+
+pub fn main() needs { std.sys.Host } fails { std.sys.IoError } {
+    let r = lane()
+    let s = Sheet { name: "tow", first: LANE_FIRST, rows: r.rows.clone(), extra: "\"pitch\": ${list(r.pitch)}, \"pull\": ${list(r.pull)}, ", about: "per frame: scooter x,y,z,heading, moon x,y,z, moon euler rx,ry,rz, squash (scale along world up, 1 = round), lean (rad, + to her right), speed m/s, contact (1 roof, 0.5 soft). Header extras per frame: pitch = wheelie rad, pull = rope tension (0 slack)" }
+    s.save()?
+    for f in [596u64, 618, 639, 659, 695, 721] {
+        let low = 9.0
+        for k in f..f + 7 { low = std.f64.min(low, s.at(k, 10)) }
+        say("tow cue $f: moon x ${n2(s.at(f, 4))} z ${n2(s.at(f, 6))} contact ${n2(s.at(f - 1, 13))}->${n2(s.at(f, 13))} flattest ${n2(low)}\n")?
+    }
+    say("tow end y ${n2(s.at(LANE_LAST, 1))}\n")?
+}

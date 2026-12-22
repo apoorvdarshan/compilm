@@ -1,0 +1,206 @@
+namespace ambience.life
+
+
+// Living things: frogs, crickets, cicadas, people.
+
+/// One frog note: a train of damped formant pings. rate, f1, f2 glide from a to b.
+@derive(Copy)
+pub struct Croak { pub ra: f64, pub rb: f64, pub f1a: f64, pub f1b: f64, pub f2a: f64, pub f2b: f64, pub dur: f64, pub damp: f64, pub body: f64 }
+
+pub fn croak(mut m: ambience.dsp.Mix, t0: f64, c: Croak, s: ambience.dsp.Spot, seed: u64) {
+    let rng = ambience.dsp.Rng { s: seed }
+    let i0 = ambience.dsp.at(t0)
+    let n = ambience.dsp.at(c.dur)
+    let ph: f64 = 1.0
+    let tau: f64 = 0.0
+    let f1 = c.f1a
+    let f2 = c.f2a
+    let amp: f64 = 1.0
+    for k in 0..n {
+        let u = k.to_f64() / n.to_f64()
+        ph = ph + (c.ra + (c.rb - c.ra) * u) / ambience.dsp.SR
+        if ph >= 1.0 {
+            ph = ph - 1.0
+            tau = 0.0
+            f1 = c.f1a + (c.f1b - c.f1a) * u
+            f2 = c.f2a + (c.f2b - c.f2a) * u
+            amp = ambience.dsp.span(mut rng, 0.82, 1.0)
+        }
+        let d = std.f64.exp(-tau * c.damp)
+        let w = std.f64.TAU * tau
+        let y = std.f64.sin(w * f1) + 0.62 * std.f64.sin(w * f2) * d + 0.22 * std.f64.sin(w * (f2 * 1.62)) * d * d
+        y = y * d * amp + c.body * std.f64.sin(w * f1 * 0.5) * d
+        let e = std.f64.min(1.0, u * 9.0) * std.f64.min(1.0, (1.0 - u) * 7.0)
+        ambience.dsp.place(mut m, i0 + k, std.f64.tanh(y * 1.25) * e, s)
+        tau += 1.0 / ambience.dsp.SR
+    }
+}
+
+/// Rows of crickets that stridulate: `count` syllables per chirp, one chirp per `period`.
+pub fn cricket(mut m: ambience.dsp.Mix, t0: f64, t1: f64, f: f64, count: u64, period: f64, gain: f64, pan: f64, send: f64, level: [f64], seed: u64) {
+    let rng = ambience.dsp.Rng { s: seed }
+    let t = t0
+    while t < t1 {
+        let g = ambience.dsp.env(t, level) * gain
+        if g > 0.0004 {
+            let sp = ambience.dsp.spot(pan, g * ambience.dsp.span(mut rng, 0.75, 1.0), send)
+            let fc = f * ambience.dsp.span(mut rng, 0.995, 1.005)
+            for q in 0..count {
+                let i0 = ambience.dsp.at(t + q.to_f64() * 0.031)
+                let n: u64 = 860
+                let a = 0.55 + 0.45 * q.to_f64() / count.to_f64()
+                for k in 0..n {
+                    let u = k.to_f64() / n.to_f64()
+                    let e = std.f64.sin(std.f64.PI * u)
+                    let w = std.f64.TAU * fc * (1.0 - 0.012 * u) * k.to_f64() / ambience.dsp.SR
+                    ambience.dsp.place(mut m, i0 + k, (std.f64.sin(w) + 0.12 * std.f64.sin(2.0 * w)) * e * e * a, sp)
+                }
+            }
+        }
+        t = t + period * ambience.dsp.span(mut rng, 0.9, 1.12)
+    }
+}
+
+/// Bell cricket: a long shimmering "riiiin", two wings slightly apart in pitch and place.
+pub fn bellcricket(mut m: ambience.dsp.Mix, t0: f64, t1: f64, f: f64, period: f64, gain: f64, pan: f64, send: f64, level: [f64], seed: u64) {
+    let rng = ambience.dsp.Rng { s: seed }
+    let t = t0
+    while t < t1 {
+        let dur = period * ambience.dsp.span(mut rng, 0.6, 0.72)
+        let g = ambience.dsp.env(t + 0.2, level) * gain
+        if g > 0.0004 {
+            let a = ambience.dsp.spot(std.f64.max(-1.0, pan - 0.25), g, send)
+            let b = ambience.dsp.spot(std.f64.min(1.0, pan + 0.25), g, send)
+            let i0 = ambience.dsp.at(t)
+            let n = ambience.dsp.at(dur)
+            for k in 0..n {
+                let u = k.to_f64() / n.to_f64()
+                let x = k.to_f64() / ambience.dsp.SR
+                let e = std.f64.pow(std.f64.sin(std.f64.PI * std.f64.pow(u, 0.7)), 1.3)
+                let am = 0.5 - 0.5 * std.f64.cos(std.f64.TAU * 25.0 * x)
+                ambience.dsp.place(mut m, i0 + k, std.f64.sin(std.f64.TAU * f * x) * e * am, a)
+                ambience.dsp.place(mut m, i0 + k, std.f64.sin(std.f64.TAU * (f + 9.0) * x) * e * am, b)
+            }
+        }
+        t = t + period * ambience.dsp.span(mut rng, 0.95, 1.1)
+    }
+}
+
+/// Evening cicada: "kana-kana-kana", speeding up while it sinks and fades.
+pub fn cicada(mut m: ambience.dsp.Mix, t0: f64, dur: f64, f: f64, gain: f64, pan: f64, send: f64) {
+    let sp = ambience.dsp.spot(pan, gain, send)
+    let t: f64 = 0.0
+    while t < dur {
+        let u = t / dur
+        let rate = 5.6 + 5.2 * u
+        let loud = std.f64.min(1.0, 0.35 + t * 1.8) * (1.0 - 0.8 * u * u)
+        let fc = f * (1.0 + 0.02 * (1.0 - u) - 0.05 * u * u)
+        let i0 = ambience.dsp.at(t0 + t)
+        let n = ambience.dsp.at(1.25 / rate)
+        let ph: f64 = 0.0
+        for k in 0..n {
+            let x = k.to_f64() / ambience.dsp.SR
+            let v = k.to_f64() / n.to_f64()
+            ph = ph + fc * (1.012 - 0.05 * v) / ambience.dsp.SR
+            let e = (1.0 - std.f64.exp(-x * 260.0)) * std.f64.exp(-x * 17.0) * std.f64.min(1.0, (1.0 - v) * 6.0)
+            let am = 0.78 + 0.22 * std.f64.sin(std.f64.TAU * 92.0 * x)
+            let w = std.f64.TAU * ph
+            ambience.dsp.place(mut m, i0 + k, (std.f64.sin(w) + 0.28 * std.f64.sin(w * 0.5 + 0.4) + 0.1 * std.f64.sin(w * 1.5)) * e * am * loud, sp)
+        }
+        t = t + 1.0 / rate
+    }
+}
+
+@derive(Copy)
+pub struct Vowel { pub a: f64, pub b: f64, pub c: f64 }
+
+pub fn vowel(i: u64) -> Vowel {
+    match i {
+        0 => Vowel { a: 820.0, b: 1250.0, c: 2600.0 },
+        1 => Vowel { a: 330.0, b: 2250.0, c: 3000.0 },
+        2 => Vowel { a: 380.0, b: 1100.0, c: 2400.0 },
+        3 => Vowel { a: 520.0, b: 1900.0, c: 2600.0 },
+        _ => Vowel { a: 500.0, b: 900.0, c: 2500.0 },
+    }
+}
+
+/// One wordless syllable: pitch p0 -> p1 -> p2, vowel v0 -> v1.
+pub fn syllable(mut m: ambience.dsp.Mix, t0: f64, dur: f64, p0: f64, p1: f64, p2: f64, v0: Vowel, v1: Vowel, s: ambience.dsp.Spot, seed: u64) {
+    let rng = ambience.dsp.Rng { s: seed }
+    let i0 = ambience.dsp.at(t0)
+    let n = ambience.dsp.at(dur)
+    let ph: f64 = 0.0
+    let f1 = ambience.dsp.svf_new()
+    let f2 = ambience.dsp.svf_new()
+    let f3 = ambience.dsp.svf_new()
+    let g1: f64 = 0.0
+    let g2: f64 = 0.0
+    let g3: f64 = 0.0
+    let low: f64 = 0.0
+    for k in 0..n {
+        let u = k.to_f64() / n.to_f64()
+        if k % 64 == 0 {
+            let q = std.f64.smoothstep(0.15, 0.8, u)
+            g1 = ambience.dsp.coef(v0.a + (v1.a - v0.a) * q)
+            g2 = ambience.dsp.coef(v0.b + (v1.b - v0.b) * q)
+            g3 = ambience.dsp.coef(v0.c + (v1.c - v0.c) * q)
+        }
+        let p = if u < 0.5 { p0 + (p1 - p0) * u * 2.0 } else { p1 + (p2 - p1) * (u * 2.0 - 1.0) }
+        let vib = 1.0 + 0.008 * std.f64.sin(std.f64.TAU * 5.3 * k.to_f64() / ambience.dsp.SR)
+        ph = ph + p * vib / ambience.dsp.SR
+        if ph >= 1.0 { ph = ph - 1.0 }
+        // glottal buzz: a ramp whose corner is rounded so it does not alias
+        let dt = p / ambience.dsp.SR
+        let src = 1.0 - 2.0 * ph
+        if ph < dt { let z = 1.0 - ph / dt; src = src - z * z }
+        if ph > 1.0 - dt { let z = 1.0 - (1.0 - ph) / dt; src = src + z * z }
+        src = src + 0.06 * ambience.dsp.white(mut rng)
+        let edge = src - low
+        low = low + edge * 0.07
+        let y = ambience.dsp.svf(mut f1, edge, g1, 0.16).bp + 1.1 * ambience.dsp.svf(mut f2, edge, g2, 0.10).bp + 0.7 * ambience.dsp.svf(mut f3, edge, g3, 0.10).bp
+        let e = std.f64.min(1.0, u * 6.0) * std.f64.min(1.0, (1.0 - u) * 3.5)
+        ambience.dsp.place(mut m, i0 + k, y * e * 2.6, s)
+    }
+}
+
+/// Someone chatting without words between t0 and t1, following `level`.
+pub fn talker(mut m: ambience.dsp.Mix, t0: f64, t1: f64, f0: f64, gain: f64, pan: f64, send: f64, level: [f64], seed: u64) {
+    let rng = ambience.dsp.Rng { s: seed }
+    let t = t0 + ambience.dsp.unit(mut rng) * 0.4
+    let v = vowel(ambience.dsp.next(mut rng) % 5)
+    while t < t1 {
+        let words = 3 + ambience.dsp.next(mut rng) % 5
+        let ask = ambience.dsp.unit(mut rng) < 0.6
+        for w in 0..words {
+            let dur = ambience.dsp.span(mut rng, 0.09, 0.19)
+            let u = w.to_f64() / words.to_f64()
+            let p = f0 * (1.12 - 0.2 * u) * ambience.dsp.span(mut rng, 0.94, 1.08)
+            let last = w + 1 == words
+            let end = p * 0.95
+            if last {
+                dur = dur * 1.7
+                end = if ask { p * 1.5 } else { p * 0.78 }
+            }
+            let to = vowel(ambience.dsp.next(mut rng) % 5)
+            let g = ambience.dsp.env(t, level) * gain * ambience.dsp.span(mut rng, 0.6, 1.0)
+            if g > 0.0004 {
+                syllable(mut m, t, dur, p, p, end, v, to, ambience.dsp.spot(pan, g, send), ambience.dsp.next(mut rng))
+            }
+            v = to
+            t = t + dur * ambience.dsp.span(mut rng, 0.92, 1.15)
+        }
+        t = t + ambience.dsp.span(mut rng, 0.12, 0.55)
+    }
+}
+
+/// A small crowd making one sound together.
+pub fn crowd(mut m: ambience.dsp.Mix, t0: f64, dur: f64, bend: [f64; 3], from: u64, to: u64, gain: f64, seed: u64) {
+    let rng = ambience.dsp.Rng { s: seed }
+    let base: [f64; 7] = [128.0, 236.0, 262.0, 152.0, 330.0, 205.0, 390.0]
+    for i in 0..7 {
+        let p = base[i] * ambience.dsp.span(mut rng, 0.96, 1.05)
+        let d = dur * ambience.dsp.span(mut rng, 0.8, 1.1)
+        let s = ambience.dsp.spot(-0.75 + 0.25 * i.to_f64(), gain * ambience.dsp.span(mut rng, 0.6, 1.0), 0.5)
+        syllable(mut m, t0 + ambience.dsp.unit(mut rng) * 0.11, d, p * bend[0], p * bend[1], p * bend[2], vowel(from), vowel(to), s, ambience.dsp.next(mut rng))
+    }
+}

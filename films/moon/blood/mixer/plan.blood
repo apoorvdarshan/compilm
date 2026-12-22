@@ -1,0 +1,137 @@
+namespace mixer
+
+// The balance of the film. Everything a director may want to change is in this file.
+// Column order everywhere: music, moon voice, scooter, ambience, foley.
+
+pub const N: u64 = 5
+pub const LENGTH: u64 = 2400000
+pub const TARGET: f64 = -14.0
+
+/// Loudness each stem is brought to before the shot gains, so no agent's level can spoil the mix.
+const LEVEL: [f64; 5] = [-20.0, -18.0, -21.0, -30.0, -18.0]
+/// The most a stem may be turned up or down to get there.
+const MAX_TRIM: f64 = 15.0
+/// Half the length of the glide across a cut, seconds.
+const GLIDE: [f64; 5] = [0.30, 0.15, 0.10, 0.25, 0.08]
+
+@derive(Copy)
+struct Shot { from: f64, db: [f64; 5] }
+
+const SHOTS: [Shot; 17] = [
+    Shot { from: 0.0,  db: [-4.0,  1.0,  0.0,  2.0,  0.0] },   // s01 the snore is the joke
+    Shot { from: 4.0,  db: [-3.0, -5.0,  2.0,  1.0,  0.0] },   // s02 ride by, brake, walk back
+    Shot { from: 7.0,  db: [ 1.0, -2.0, -3.0,  0.0,  0.0] },   // s03 hero frame: music opens up
+    Shot { from: 8.5,  db: [-9.0, -8.0, -9.0,  6.0,  0.0] },   // s04 the frog has the floor
+    Shot { from: 10.0, db: [-6.0, -4.0,  3.0,  1.0,  2.0] },   // s05 pole, honk, nothing
+    Shot { from: 13.0, db: [-3.0,  2.0, -6.0, -1.0,  1.0] },   // s06 roll over, water blanket
+    Shot { from: 17.0, db: [-4.0, -9.0, -6.0,  5.0,  1.0] },   // s07 village murmur
+    Shot { from: 20.0, db: [-1.0, -2.0,  0.0, -3.0,  3.0] },   // s08 rope, snap, plop
+    Shot { from: 24.0, db: [ 2.0, -2.0, -3.0, -4.0,  3.0] },   // s09 the chase
+    Shot { from: 28.0, db: [ 2.0, -2.0, -3.0, -4.0,  2.0] },   // s10 laundry and cat
+    Shot { from: 31.0, db: [ 2.0,  1.0, -1.0, -5.0,  0.0] },   // s11 her face, the snore behind
+    Shot { from: 33.0, db: [ 0.0, -3.0,  0.0, -3.0,  1.0] },   // s12 the engine suffers
+    Shot { from: 37.0, db: [-5.0,  3.0,  0.0,  1.0, -1.0] },   // s13 the yawn
+    Shot { from: 40.0, db: [ 3.0, -1.0, -6.0, -1.0,  0.0] },   // s14 it rises: music is everything
+    Shot { from: 43.0, db: [ 3.5, -2.0, -6.0,  1.0,  0.0] },   // s15 stars
+    Shot { from: 46.0, db: [ 1.5,  0.0,  0.0,  0.0,  1.0] },   // s16 wave, hanging scooter
+    Shot { from: 48.5, db: [ 2.0, -1.0, -2.0,  1.0,  2.0] },   // s17 the walk home, title
+]
+
+@derive(Copy)
+struct Move { from: f64, to: f64, fall: f64, back: f64, db: [f64; 5] }
+
+/// Holes and lifts on the beats: comedy needs the quiet just before and just after.
+const MOVES: [Move; 14] = [
+    Move { from: 5.85,  to: 6.25,  fall: 0.12, back: 0.15, db: [-9.0, 0.0, 0.0, 2.0, 0.0] },     // she is gone: empty road
+    Move { from: 9.55,  to: 10.0,  fall: 0.15, back: 0.25, db: [-6.0, -6.0, 0.0, 2.0, 0.0] },    // croak
+    Move { from: 12.88, to: 13.12, fall: 0.06, back: 0.15, db: [-14.0, 0.0, 0.0, 2.0, 0.0] },    // honked, and nothing happens
+    Move { from: 22.08, to: 22.18, fall: 0.10, back: 0.02, db: [-10.0, -10.0, 0.0, -8.0, 0.0] }, // breath before the rope snaps
+    Move { from: 22.86, to: 22.98, fall: 0.10, back: 0.02, db: [-12.0, -10.0, -8.0, -10.0, 0.0] }, // breath before the plop
+    Move { from: 23.0,  to: 23.35, fall: 0.01, back: 0.25, db: [-4.0, 0.0, -3.0, 0.0, 2.0] },    // plop
+    Move { from: 35.2,  to: 36.35, fall: 0.12, back: 0.25, db: [-5.0, -4.0, 4.0, -3.0, 0.0] },   // rope tight, the engine nearly stalls
+    Move { from: 36.95, to: 37.26, fall: 0.25, back: 0.05, db: [-9.0, -9.0, 7.0, -6.0, -3.0] },  // its last coughs
+    Move { from: 37.32, to: 37.40, fall: 0.06, back: 0.04, db: [0.0, -32.0, 0.0, 0.0, -32.0] },  // nobody makes a sound...
+    Move { from: 37.32, to: 37.62, fall: 0.06, back: 0.50, db: [-32.0, 0.0, -12.0, -24.0, 0.0] }, // ...and the silence wakes the moon
+    Move { from: 38.3,  to: 39.3,  fall: 0.25, back: 0.35, db: [-6.0, 0.0, -3.0, -4.0, -3.0] },  // the yawn
+    Move { from: 47.6,  to: 47.85, fall: 0.10, back: 0.10, db: [0.0, -4.0, 2.0, -3.0, 3.0] },    // the scooter creaks up there
+    Move { from: 47.90, to: 48.20, fall: 0.10, back: 0.25, db: [-7.0, -7.0, 9.0, -6.0, -5.0] },  // one far-off meep
+    Move { from: 48.8,  to: 50.0,  fall: 0.15, back: 0.10, db: [1.5, 0.0, 0.0, 0.0, 0.0] },      // title chord
+]
+
+/// Side-chain: how many dB the row's stem gives way when the column's stem is loud.
+const DUCK: [[f64; 5]; 5] = [
+    [0.0, 5.0, 3.0, 0.0, 6.0],   // music gives way to voice, scooter, foley
+    [0.0, 0.0, 0.0, 0.0, 2.0],   // voice
+    [5.0, 2.5, 0.0, 0.0, 6.0],   // scooter: to the music only while the engine runs on
+    [2.0, 4.0, 4.0, 0.0, 6.0],   // ambience
+    [0.0, 0.0, 0.0, 0.0, 0.0],   // foley always lands
+]
+const MAX_DUCK: f64 = 9.0
+
+/// The engine never stops from 20.9 to 37.3 s. In that stretch it is a bed under the music; everywhere
+/// else, and while it nearly stalls, the scooter is the event and the music gives way to it.
+fn bed(t: f64) -> f64 {
+    let on = std.f64.smoothstep(20.9, 21.2, t) * (1.0 - std.f64.smoothstep(36.6, 36.9, t))
+    let stall = std.f64.smoothstep(35.05, 35.2, t) * (1.0 - std.f64.smoothstep(36.35, 36.6, t))
+    on * (1.0 - stall)
+}
+
+/// How much of a DUCK entry counts at a time.
+fn weight(quiet: u64, loud: u64, t: f64) -> f64 {
+    if quiet == 2 && loud == 0 { return bed(t) }
+    if quiet == 0 && loud == 2 { return 1.0 - bed(t) }
+    // nothing pushes the last coughs or the meep down
+    if quiet == 2 && (t > 36.9 && t < 37.4 || t > 47.7) { return 0.0 }
+    1.0
+}
+
+/// Beats that must read, printed stem by stem after every mix.
+fn beats() -> Vec<(f64, f64, str)> {
+    [
+        (22.2, 22.4, "rope snap"), (23.0, 23.2, "plop"), (24.8, 25.0, "bounce 1"), (25.7, 25.9, "bounce 2"),
+        (26.6, 26.8, "bounce 3"), (27.4, 27.6, "bounce 4"), (35.2, 36.2, "near-stall"),
+        (37.33, 37.4, "the gap"), (47.92, 48.12, "far meep"),
+    ]
+}
+
+/// Ducking starts at LOW dBFS (RMS of the louder stem) and is complete at HIGH.
+const LOW: f64 = -36.0
+const HIGH: f64 = -22.0
+
+/// Beats a stem has to answer: an empty one is reported, because nobody here can hear it.
+fn cues() -> Vec<(f64, u64, str)> {
+    [
+        (0.4, 1, "snore_in"), (1.6, 1, "snore_out"), (3.0, 1, "snore_in"), (4.2, 1, "snore_out"),
+        (4.9, 2, "ride_by"), (5.7, 2, "brake"), (6.3, 2, "back_in"), (9.6, 3, "croak"),
+        (10.6, 4, "prod"), (11.2, 4, "prod"), (11.8, 4, "prod"), (12.3, 2, "honk"), (12.6, 2, "honk"),
+        (13.2, 4, "roll_start"), (15.4, 4, "blanket"), (15.4, 1, "blanket"), (21.2, 2, "throttle"),
+        (22.2, 4, "rope_snap"), (23.0, 4, "plop"), (24.8, 4, "bounce"), (25.7, 4, "bounce"),
+        (26.6, 4, "bounce"), (27.4, 4, "bounce"), (28.9, 4, "laundry_grab"), (30.0, 4, "cat_lands"),
+        (33.0, 2, "climb"), (35.2, 4, "rope_tight"), (38.5, 1, "yawn"), (39.5, 4, "lift"),
+        (40.4, 0, "silver_wave"), (42.8, 3, "stars_on"), (47.6, 0, "scooter_seen"), (48.8, 0, "title"),
+    ]
+}
+
+/// Planned gain of a stem at a time, in dB: the shot table with glides, plus the moves.
+fn planned(s: u64, t: f64) -> f64 {
+    let d = SHOTS[0].db[s]
+    for i in 1..17 {
+        let c = SHOTS[i].from
+        let w = GLIDE[s]
+        d += (SHOTS[i].db[s] - SHOTS[i - 1].db[s]) * std.f64.smoothstep(c - w, c + w, t)
+    }
+    for m in MOVES {
+        d += m.db[s] * std.f64.smoothstep(m.from - m.fall, m.from, t) * (1.0 - std.f64.smoothstep(m.to, m.to + m.back, t))
+    }
+    d
+}
+
+test "shot gains settle inside each shot and stay in order" {
+    assert std.f64.abs(planned(0, 2.0) + 4.0) < 0.001
+    assert std.f64.abs(planned(0, 42.0) - 3.0) < 0.001
+    assert std.f64.abs(planned(0, 13.0) + 4.5 + 14.0) < 0.001
+    // the gap before the moon wakes is shut in every stem, and the voice is back in time for the eye
+    for s in 0..N { assert planned(s, 37.36) < planned(s, 37.0) - 10.0 }
+    assert planned(1, 37.45) > 0.0
+    for i in 1..17 { assert SHOTS[i].from > SHOTS[i - 1].from }
+}

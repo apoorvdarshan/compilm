@@ -1,0 +1,337 @@
+namespace cloth
+
+pub const FIRST: u64 = 673
+pub const FRAMES: u64 = 120
+/// The laundry hangs and settles from here, unseen.
+pub const WARM: u64 = 610
+pub const GRAB: f64 = 695.0
+/// Points on the washing line; they come first in `Sim.p`.
+pub const NL: u64 = 48
+pub const PIECES: u64 = 5
+pub const N: u64 = 12
+pub const TOTAL: u64 = 768
+pub const FLOATS: u64 = 2304
+pub const LINE: f64 = 13.0
+/// Cloth rides this far from the moon's centre.
+pub const SKIN: f64 = 3.09
+const STEPS: u64 = 16
+const ROUNDS: u64 = 5
+/// How much of the line, each way from its middle, sticks to the moon.
+const BAND: f64 = 3.25
+const TILT: f64 = 0.36
+
+@derive(Copy)
+pub struct Rod { pub a: u64, pub b: u64, pub rest: f64, pub k: f64, pub slack: bool }
+
+@derive(Copy)
+pub struct Peg { pub v: u64, pub j: u64, pub t: f64 }
+
+@derive(Copy)
+pub struct Pair { pub a: u64, pub b: u64, pub gap: f64 }
+
+pub struct Sim {
+    pub p: Vec<V3>
+    pub q: Vec<V3>
+    pub w: Vec<f64>
+    pub rods: Vec<Rod>
+    pub pegs: Vec<Peg>
+    pub near: Vec<Pair>
+    /// Where each stuck line point was, relative to the moon, when it was caught.
+    pub caught: Vec<V3>
+    pub grab_turn: M3
+    pub end_a: V3
+    pub end_b: V3
+    pub free_a: u64
+    pub free_b: u64
+}
+
+pub fn piece_name(p: u64) -> str {
+    if p == 0 { "sheet" } else if p == 1 { "shirt" } else if p == 2 { "towel" } else if p == 3 { "trousers" } else { "socks" }
+}
+
+pub fn piece_w(p: u64) -> f64 { if p == 0 { 2.7 } else if p == 1 { 1.7 } else if p == 2 { 1.7 } else if p == 3 { 1.4 } else { 1.6 } }
+
+pub fn piece_h(p: u64) -> f64 { if p == 0 { 2.7 } else if p == 1 { 1.6 } else if p == 2 { 2.3 } else if p == 3 { 2.0 } else { 1.5 } }
+
+fn piece_s(p: u64) -> f64 { if p == 0 { 0.0 } else if p == 1 { 0.0 - 2.7 } else if p == 2 { 2.7 } else if p == 3 { 0.0 - 5.1 } else { 5.2 } }
+
+pub fn id(p: u64, r: u64, c: u64) -> u64 { NL + p * 144 + r * N + c }
+
+fn line_s(j: u64) -> f64 { LINE * (j.to_f64() / (NL - 1).to_f64() - 0.5) }
+
+fn wave(x: f64) -> f64 { std.f64.sin(x) }
+
+/// Evening breeze plus gusts, and the flutter of cloth dragged through air.
+fn air(at: V3, frame: f64, m: Pose, piece: u64, moving: f64) -> V3 {
+    let t = frame / 24.0
+    let ph = piece.to_f64() * 1.9
+    let g = 0.8 * wave(t * 2.1 + at.y * 0.5 + ph) + 0.5 * wave(t * 3.7 - at.x * 0.9 + ph * 2.0)
+    let breeze = v3(0.5 + 0.7 * g, 1.3 + 0.9 * g, 0.25 * wave(t * 2.9 + at.x))
+    let back = at.y - m.at.y
+    let run = back * 2.6 - t * 13.5 + ph
+    let flap = moving * (1.7 + 0.35 * std.f64.max(0.0, back))
+    let shake = v3(flap * wave(run), 0.0, flap * 0.75 * wave(run * 0.83 + at.x * 1.1 + 1.0))
+    // the air right behind the moon travels with it
+    let side = v3(at.x - m.at.x, 0.0, at.z - m.at.z).norm()
+    let wake = 0.45 * moving * ease(0.5, 2.5, back) * (1.0 - ease(2.4, 3.4, side)) * std.f64.exp(0.0 - std.f64.max(0.0, back) / 6.0)
+    breeze.add(shake).add(v3(0.0, 0.0 - m.speed * wake, 0.0))
+}
+
+fn Pose.out(m: Pose, l: V3) -> V3 { m.at.add(v3(l.x * m.wide, l.y * m.wide, l.z * m.tall)) }
+
+fn Pose.into(m: Pose, w: V3) -> V3 {
+    let d = w.sub(m.at)
+    v3(d.x / m.wide, d.y / m.wide, d.z / m.tall)
+}
+
+/// The spot on the moon where a point of the line ends up, before the moon turns.
+fn band_spot(s: f64) -> V3 {
+    let a = s / SKIN
+    let up = v3(0.0, 0.0 - std.f64.sin(TILT), std.f64.cos(TILT))
+    v3(std.f64.sin(a), 0.0, 0.0).add(up.mul(std.f64.cos(a)))
+}
+
+pub fn Sim.new(tow: Tow) -> Sim {
+    let hit = tow.pose(GRAB)
+    // the line crosses the lane at a slant, so the side camera sees the washing face on
+    let mid = v3(0.0, hit.at.y - 2.75, hit.at.z + 1.35)
+    let half = v3(4.5, 0.0 - 4.05, 0.55)
+    let end_a = mid.sub(half).add(v3(0.0, 0.0, 1.3))
+    let end_b = mid.add(half).add(v3(0.0, 0.0, 0.7))
+    let p: Vec<V3> = Vec.with_capacity(TOTAL)
+    let w: Vec<f64> = Vec.with_capacity(TOTAL)
+    for j in 0..NL {
+        let u = j.to_f64() / (NL - 1).to_f64()
+        p.push(end_a.mix(end_b, u).add(v3(0.0, 0.0, 0.0 - 5.0 * u * (1.0 - u))))
+        w.push(if j == 0 || j + 1 == NL { 0.0 } else { 0.7 })
+    }
+    let rods: Vec<Rod> = []
+    let pegs: Vec<Peg> = []
+    let seg = LINE / (NL - 1).to_f64()
+    for j in 0..(NL - 1) { rods.push(Rod { a: j, b: j + 1, rest: seg, k: 1.0, slack: false }) }
+    for j in 0..(NL - 2) { rods.push(Rod { a: j, b: j + 2, rest: seg * 2.0, k: 0.05, slack: false }) }
+    for k in 0..PIECES {
+        let dw = piece_w(k) / 11.0
+        let dh = piece_h(k) / 11.0
+        for r in 0..N {
+            for c in 0..N {
+                let s = piece_s(k) + (c.to_f64() / 11.0 - 0.5) * piece_w(k) * 0.95
+                let x = (s / LINE + 0.5) * (NL - 1).to_f64()
+                let j = std.f64.floor(x).to_u64()
+                let t = x - j.to_f64()
+                let top = p[j].mix(p[j + 1], t)
+                p.push(top.add(v3(0.02 * wave(c.to_f64() * 1.7 + r.to_f64()), 0.02, 0.0 - dh * r.to_f64())))
+                w.push(1.0)
+                if r == 0 && (c == 0 || c == 4 || c == 7 || c == 11) { pegs.push(Peg { v: id(k, r, c), j, t }) }
+                let a = id(k, r, c)
+                if c + 1 < N { rods.push(Rod { a, b: a + 1, rest: dw, k: 0.9, slack: false }) }
+                if r + 1 < N { rods.push(Rod { a, b: a + N, rest: dh, k: 0.9, slack: false }) }
+                let dg = std.f64.sqrt(dw * dw + dh * dh)
+                if c + 1 < N && r + 1 < N {
+                    rods.push(Rod { a, b: a + N + 1, rest: dg, k: 0.25, slack: false })
+                    rods.push(Rod { a: a + 1, b: a + N, rest: dg, k: 0.25, slack: false })
+                }
+                if c + 2 < N { rods.push(Rod { a, b: a + 2, rest: dw * 2.0, k: 0.07, slack: false }) }
+                if r + 2 < N { rods.push(Rod { a, b: a + N * 2, rest: dh * 2.0, k: 0.07, slack: false }) }
+                if c + 4 < N { rods.push(Rod { a, b: a + 4, rest: dw * 2.6, k: 0.05, slack: true }) }
+                if r + 4 < N { rods.push(Rod { a, b: a + N * 4, rest: dh * 2.6, k: 0.05, slack: true }) }
+            }
+        }
+    }
+    let q = p.clone()
+    Sim { p: move p, q: move q, w: move w, rods: move rods, pegs: move pegs, near: [], caught: [], grab_turn: hit.turn, end_a, end_b, free_a: 0, free_b: 0 }
+}
+
+/// Points close enough to touch during the next frame.
+fn Sim.find_near(mut s: Sim) {
+    s.near.clear()
+    for a in NL..TOTAL {
+        let pa = (a - NL) / 144
+        let ra = ((a - NL) % 144) / N
+        let ca = (a - NL) % N
+        let at = s.p[a]
+        for b in (a + 1)..TOTAL {
+            let d = s.p[b].sub(at)
+            if d.dot(d) > 0.36 { continue }
+            let pb = (b - NL) / 144
+            let small = std.f64.min(piece_w(pa), piece_w(pb)) / 11.0
+            if pa == pb {
+                let rb = ((b - NL) % 144) / N
+                let cb = (b - NL) % N
+                let dr = if rb > ra { rb - ra } else { ra - rb }
+                let dc = if cb > ca { cb - ca } else { ca - cb }
+                if dr <= 2 && dc <= 2 { continue }
+            }
+            s.near.push(Pair { a, b, gap: small * 0.98 })
+        }
+    }
+}
+
+/// How firmly the big sheet is being thrown over the crown.
+fn cap_pull(t: f64) -> f64 { ease(696.0, 700.0, t) * (1.0 - ease(710.0, 716.0, t)) }
+
+pub fn Sim.frame(mut s: Sim, tow: Tow, f: u64) {
+    s.find_near()
+    for k in 0..STEPS {
+        let t = f.to_f64() - 1.0 + (k + 1).to_f64() / STEPS.to_f64()
+        s.step(tow, t)
+    }
+}
+
+fn Sim.step(mut s: Sim, tow: Tow, t: f64) {
+    let dt = 1.0 / 24.0 / STEPS.to_f64()
+    let now = tow.pose(t)
+    let was = tow.pose(t - 1.0 / STEPS.to_f64())
+    let worn = ease(695.0, 703.0, t)
+    // forces
+    for i in 0..TOTAL {
+        if s.w[i] == 0.0 {
+            s.q[i] = s.p[i]
+            continue
+        }
+        let v = s.p[i].sub(s.q[i]).mul(1.0 / dt)
+        let a = v3(0.0, 0.0, 0.0 - 8.0)
+        if i < NL {
+            let wind = air(s.p[i], t, now, 0, worn).sub(v)
+            a = a.add(wind.mul(0.9))
+        } else {
+            let k = (i - NL) / 144
+            let r = ((i - NL) % 144) / N
+            let c = (i - NL) % N
+            let l = if c > 0 { i - 1 } else { i }
+            let e = if c + 1 < N { i + 1 } else { i }
+            let u = if r > 0 { i - N } else { i }
+            let d = if r + 1 < N { i + N } else { i }
+            let n = s.p[e].sub(s.p[l]).cross(s.p[d].sub(s.p[u])).unit()
+            let wind = air(s.p[i], t, now, k, worn).sub(v)
+            let vn = wind.dot(n)
+            let push = 1.25 * vn * (if vn < 0.0 { 0.0 - vn } else { vn })
+            let cap = 0.5 * (if vn < 0.0 { 0.0 - vn } else { vn }) / dt
+            a = a.add(n.mul(std.f64.max(0.0 - cap, std.f64.min(cap, push)))).add(wind.mul(0.55))
+            if k == 0 {
+                let pull = cap_pull(t)
+                if pull > 0.0 {
+                    // the sheet's own spot on the crown, reached over the top
+                    let x = (c.to_f64() / 11.0 - 0.5) * piece_w(0) * 0.95 / SKIN
+                    let back = r.to_f64() / 11.0 * piece_h(0) / SKIN * ease(696.0, 706.0, t) - TILT
+                    let dir = v3(std.f64.sin(x), std.f64.cos(x) * std.f64.sin(back), std.f64.cos(x) * std.f64.cos(back))
+                    let lift = SKIN + 1.1 * r.to_f64() / 11.0 * std.f64.sin(std.f64.PI * ease(696.0, 712.0, t))
+                    let spot = now.out(now.turn.apply(s.grab_turn.turned().apply(dir)).mul(lift))
+                    let vm = now.at.sub(was.at).mul(1.0 / dt)
+                    a = a.mul(1.0 - pull).add(spot.sub(s.p[i]).mul(260.0 * pull)).add(vm.sub(v).mul(22.0 * pull))
+                }
+            }
+        }
+        v = v.add(a.mul(dt)).mul(0.9985)
+        let sp = v.norm()
+        if sp > 26.0 { v = v.mul(26.0 / sp) }
+        s.q[i] = s.p[i]
+        s.p[i] = s.p[i].add(v.mul(dt))
+    }
+    s.hold_line(now, t)
+    for round in 0..ROUNDS {
+        for rod in s.rods {
+            let d = s.p[rod.b].sub(s.p[rod.a])
+            let len = d.norm() + 0.0000001
+            if rod.slack && len > rod.rest { continue }
+            let wa = s.w[rod.a]
+            let wb = s.w[rod.b]
+            if wa + wb == 0.0 { continue }
+            let g = d.mul(rod.k * (len - rod.rest) / len / (wa + wb))
+            s.p[rod.a] = s.p[rod.a].add(g.mul(wa))
+            s.p[rod.b] = s.p[rod.b].sub(g.mul(wb))
+        }
+        for peg in s.pegs {
+            let wa = s.w[peg.j] * (1.0 - peg.t)
+            let wb = s.w[peg.j + 1] * peg.t
+            let hook = s.p[peg.j].mix(s.p[peg.j + 1], peg.t)
+            let d = hook.sub(s.p[peg.v])
+            let share = 1.0 + wa * (1.0 - peg.t) + wb * peg.t
+            let g = d.mul(1.0 / share)
+            s.p[peg.v] = s.p[peg.v].add(g)
+            s.p[peg.j] = s.p[peg.j].sub(g.mul(wa))
+            s.p[peg.j + 1] = s.p[peg.j + 1].sub(g.mul(wb))
+        }
+        if round % 2 == 0 {
+            for pr in s.near {
+                let d = s.p[pr.b].sub(s.p[pr.a])
+                let dd = d.dot(d)
+                if dd >= pr.gap * pr.gap { continue }
+                let len = std.f64.sqrt(dd) + 0.0000001
+                let g = d.mul(0.4 * (len - pr.gap) / len)
+                s.p[pr.a] = s.p[pr.a].add(g)
+                s.p[pr.b] = s.p[pr.b].sub(g)
+            }
+        }
+        s.touch(now, was, t)
+    }
+}
+
+/// Moon, roofs and ground. Cloth on the moon mostly moves with it.
+fn Sim.touch(mut s: Sim, now: Pose, was: Pose, t: f64) {
+    let cat = t > 721.0
+    for i in 0..TOTAL {
+        if s.w[i] == 0.0 { continue }
+        let p = s.p[i]
+        let l = now.into(p)
+        let r = l.norm()
+        if r < SKIN {
+            let on = now.out(l.mul(SKIN / (r + 0.0000001)))
+            let ride = on.sub(was.out(was.turn.apply(now.turn.turned().apply(now.into(on)))))
+            let slip = on.sub(s.q[i]).sub(ride)
+            let n = l.unit()
+            let along = slip.sub(n.mul(slip.dot(n)))
+            let under = cat && i >= NL && l.z > 2.9 && std.f64.sqrt(l.x * l.x + l.y * l.y) < 0.75
+            let grip = if t < 703.0 { 0.04 } else if under { 0.9 } else { 0.10 }
+            p = on.sub(along.mul(grip))
+        }
+        if p.z < 0.12 { p.z = 0.12 }
+        // roofs either side of the lane, except over the open lot
+        let ax = if p.x < 0.0 { 0.0 - p.x } else { p.x }
+        let lot = p.x > 0.0 && p.y > 18.0 && p.y < 30.0
+        if ax > 2.95 && !lot && t > 700.0 {
+            let roof = 5.6 + 0.5 * (ax - 2.95)
+            if p.z < roof {
+                if roof - p.z < ax - 2.95 { p.z = roof } else { p.x = if p.x < 0.0 { 0.0 - 2.95 } else { 2.95 } }
+            }
+        }
+        s.p[i] = p
+    }
+}
+
+/// The two ends, and the part of the line the moon has caught.
+fn Sim.hold_line(mut s: Sim, now: Pose, t: f64) {
+    let last = NL - 1
+    let frame = std.f64.ceil(t).to_u64()
+    if s.free_a == 0 {
+        s.p[0] = s.end_a
+        if t > GRAB + 1.0 && (s.p[4].sub(s.p[0]).norm() > 4.0 * LINE / last.to_f64() * 1.02 || t > GRAB + 5.0) {
+            s.free_a = frame
+            s.w[0] = 0.7
+        }
+    }
+    if s.free_b == 0 {
+        s.p[last] = s.end_b
+        if t > GRAB + 2.0 && (s.p[last - 4].sub(s.p[last]).norm() > 4.0 * LINE / last.to_f64() * 1.02 || t > GRAB + 7.0) {
+            s.free_b = frame
+            s.w[last] = 0.7
+        }
+    }
+    if t < GRAB { return }
+    let since = now.turn
+    if s.caught.len() == 0 {
+        s.grab_turn = now.turn
+        for j in 0..NL { s.caught.push(now.into(s.p[j])) }
+    }
+    let rel = s.grab_turn.turned()
+    let go = ease(GRAB, GRAB + 11.0, t)
+    for j in 0..NL {
+        let u = line_s(j)
+        if u > BAND || u < 0.0 - BAND { continue }
+        let from = s.caught[j]
+        let dir = from.unit().mix(band_spot(u), go).unit()
+        let r = std.f64.max(SKIN, std.f64.lerp(from.norm(), SKIN, go))
+        s.p[j] = now.out(since.apply(rel.apply(dir)).mul(r))
+        s.w[j] = 0.0
+    }
+}

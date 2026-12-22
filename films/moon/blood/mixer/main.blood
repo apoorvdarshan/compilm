@@ -1,0 +1,363 @@
+namespace mixer
+
+// Mixes every stem in ../../sound/stems into ../../out/mix.wav (24-bit, 48 kHz, 50.000 s).
+//   ./mix              music.wav is the score; if music_b.wav exists too, it goes into out/mix_b.wav
+//   ./mix music_b      the rival is the score of out/mix.wav
+//   ./mix test         writes test tones into ./tones and mixes those instead
+// Steps: level each stem, shot gains and moves (plan.blood), ducking, limiter to about -14 LUFS.
+
+const STEP: u64 = 48
+const TICKS: u64 = 50000
+
+fn names(score: str) -> Vec<str> { [score.clone(), "moonvoice", "scooter", "ambience", "foley"] }
+
+/// One decimal, padded on the left to `width`.
+fn d1(x: f64, width: u64) -> str {
+    let v = (std.f64.abs(x) * 10.0 + 0.5).to_u64()
+    let minus = if x < 0.0 && v > 0 { "-" } else { "" }
+    let s = if x <= -119.0 { "--" } else { "$minus${v / 10}.${v % 10}" }
+    pad_left(s, width)
+}
+
+fn pad_left(s: str, width: u64) -> str {
+    let out = ""
+    for i in s.len()..width { out.push(" ") }
+    out.push(s)
+    out
+}
+
+fn pad(s: str, width: u64) -> str {
+    let out = s.clone()
+    for i in s.len()..width { out.push(" ") }
+    out
+}
+
+fn say(s: str) needs { std.sys.Stdio } fails { std.sys.IoError } { std.sys.Stdio.write_out("$s\n")? }
+
+/// Exactly 50 s: pads with silence or cuts.
+fn fit(mut v: Vec<f32>) {
+    v.truncate(LENGTH)
+    while v.len() < LENGTH { v.push(0.0) }
+}
+
+struct Stem {
+    audio: Stereo
+    there: bool
+    trim: f64 = 0.0
+}
+
+fn nothing() -> Stem { Stem { audio: Stereo { l: [], r: [] }, there: false } }
+
+/// Reads one stem, prints what it is like, and works out the trim that brings it to its level.
+fn load(dir: str, name: str, slot: u64) -> Stem needs { std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError } {
+    let path = "$dir/$name.wav"
+    if !std.sys.Fs.exists(path)? {
+        say("  ${pad(name, 10)} MISSING")?
+        return nothing()
+    }
+    let bytes = std.sys.Fs.read(path)?
+    let got = try { decode(bytes)? } catch {
+        BadWav { why } => {
+            say("  ${pad(name, 10)} SKIPPED: $why")?
+            return nothing()
+        }
+    }
+    if got.rate != RATE {
+        say("  ${pad(name, 10)} SKIPPED: ${got.rate} Hz, the contract says 48000")?
+        return nothing()
+    }
+    let notes = ""
+    let n = got.audio.l.len()
+    let top = std.f64.max(highest_abs(got.audio.l), highest_abs(got.audio.r))
+    if !got.whole { notes.push("  ! cut short, still being written?") }
+    if n != LENGTH { notes.push("  ! $n samples, not $LENGTH") }
+    if got.channels == 1 { notes.push("  ! mono") }
+    if db(top) > -2.95 { notes.push("  ! peak over -3") }
+    let a = got.audio
+    fit(mut a.l)
+    fit(mut a.r)
+    // a phone adds both channels into one small speaker: keep what is wide from vanishing there
+    let mono = mono_loss(a)
+    if mono < -2.5 {
+        let share = lin(mono) * lin(mono)
+        let keep = std.f64.max(0.3, std.f64.sqrt(0.778 * share / (1.0 - share)))
+        narrow(mut a, keep)
+        notes.push("  (narrowed to ${(keep * 100.0).to_u64()} %: lost ${d1(0.0 - mono, 0)} dB in mono)")
+    }
+    let level = lufs(hops(a, 1.0, []))
+    if level < -119.0 {
+        say("  ${pad(name, 10)} SILENT$notes")?
+        return nothing()
+    }
+    let trim = std.f64.clamp(LEVEL[slot] - level, 0.0 - MAX_TRIM, MAX_TRIM)
+    if std.f64.abs(LEVEL[slot] - level) > MAX_TRIM { notes.push("  ! trim is at its limit") }
+    let small = bass_loss(a)
+    if small < -6.0 { notes.push("  ! mostly bass: a phone speaker loses ${d1(0.0 - small, 0)} dB of it") }
+    say("  ${pad(name, 10)} peak ${d1(db(top), 6)} dBFS  ${d1(level, 6)} LUFS  trim ${d1(trim, 5)} dB$notes")?
+    Stem { audio: move a, there: true, trim }
+}
+
+fn highest_abs(v: [f32]) -> f64 {
+    let m: f64 = 0.0
+    for x in v { m = std.f64.max(m, std.f64.abs(x.to_f64())) }
+    m
+}
+
+/// What is left when both channels are added into one speaker, in dB.
+fn mono_loss(a: Stereo) -> f64 {
+    let both: f64 = 0.000000001
+    let mid: f64 = 0.000000001
+    for i in 0..a.l.len() {
+        let x = a.l[i].to_f64()
+        let y = a.r[i].to_f64()
+        both += (x * x + y * y) / 2.0
+        mid += (x + y) * (x + y) / 4.0
+    }
+    10.0 * std.f64.log10(mid / both)
+}
+
+fn narrow(mut a: Stereo, keep: f64) {
+    for i in 0..a.l.len() {
+        let mid = (a.l[i].to_f64() + a.r[i].to_f64()) / 2.0
+        let side = (a.l[i].to_f64() - a.r[i].to_f64()) / 2.0 * keep
+        a.l[i] = (mid + side).to_f32()
+        a.r[i] = (mid - side).to_f32()
+    }
+}
+
+/// What is left above 250 Hz, about where a phone speaker starts, in dB.
+fn bass_loss(a: Stereo) -> f64 {
+    let hl = highpass(250.0)
+    let hr = highpass(250.0)
+    let all: f64 = 0.000000001
+    let high: f64 = 0.000000001
+    for i in 0..a.l.len() {
+        let x = a.l[i].to_f64()
+        let y = a.r[i].to_f64()
+        let u = hl.step(x)
+        let v = hr.step(y)
+        all += x * x + y * y
+        high += u * u + v * v
+    }
+    10.0 * std.f64.log10(high / all)
+}
+
+test "narrowing a wide stem keeps it alive in mono" {
+    let a = Stereo { l: [], r: [] }
+    for i in 0..4800 {
+        let t = std.f64.TAU * i.to_f64() / 4800.0
+        a.l.push((std.f64.sin(t * 40.0) + std.f64.sin(t * 60.0) * 1.5).to_f32())
+        a.r.push((std.f64.sin(t * 40.0) - std.f64.sin(t * 60.0) * 1.5).to_f32())
+    }
+    let before = mono_loss(a)
+    let share = lin(before) * lin(before)
+    narrow(mut a, std.f64.sqrt(0.778 * share / (1.0 - share)))
+    assert before < -5.0
+    assert std.f64.abs(mono_loss(a) + 2.5) < 0.05
+}
+
+/// Mean power of every millisecond.
+fn powers(a: Stereo) -> Vec<f64> {
+    let out: Vec<f64> = Vec.with_capacity<f64>(TICKS)
+    for k in 0..TICKS {
+        let sum: f64 = 0.0
+        for i in k * STEP..(k + 1) * STEP {
+            let x = a.l[i].to_f64()
+            let y = a.r[i].to_f64()
+            sum += x * x + y * y
+        }
+        out.push(sum / (2 * STEP).to_f64())
+    }
+    out
+}
+
+/// 0..1: how strongly a stem asks the others to give way. Rises 15 ms early, falls over about 200 ms.
+fn asking(pow: [f64], gain: [f64]) -> Vec<f64> {
+    let out: Vec<f64> = Vec.with_capacity<f64>(TICKS)
+    let env: f64 = 0.0
+    let slow: f64 = 0.0
+    for k in 0..TICKS {
+        let j = std.num.min(k + 15, TICKS - 1)
+        let g = lin(gain[j])
+        env += (pow[j] * g * g - env) * 0.12
+        let x = std.f64.smoothstep(LOW, HIGH, 10.0 * std.f64.log10(env + 0.000000000001))
+        slow += (x - slow) * (if x > slow { 0.12 } else { 0.005 })
+        out.push(slow)
+    }
+    out
+}
+
+/// RMS dBFS of a stem in the finished mix between two milliseconds (before the limiter); -120 when silent.
+fn level_between(pow: [f64], gain: [f64], from: u64, to: u64, drive: f64) -> f64 {
+    if pow.len() == 0 { return -120.0 }
+    let e: f64 = 0.0
+    for k in from..to {
+        let g = lin(gain[k])
+        e += pow[k] * g * g
+    }
+    let v = 10.0 * std.f64.log10(e / (to - from).to_f64() + 0.000000000001) + drive
+    if v < -80.0 { -120.0 } else { v }
+}
+
+/// The whole mix of one set of stems.
+fn mix(dir: str, score: str, out: str) -> bool needs { std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError } {
+    say("\n$out  (score: $score)")?
+    let who = names(score)
+    let stems: Vec<Stem> = []
+    let found: u64 = 0
+    for s in 0..N {
+        stems.push(load(dir, who[s], s)?)
+        if stems[s].there { found += 1 }
+    }
+    for f in std.sys.Fs.list(dir)? {
+        let known = f.name == "mix.wav" || f.name == "music.wav" || f.name == "music_b.wav"
+        for w in who { known = known || f.name == "$w.wav" }
+        if f.name.ends_with(".wav") && !known { say("  ${f.name} is not in the plan: left out")? }
+    }
+    if found == 0 {
+        say("  no stems to mix: nothing written")?
+        return false
+    }
+
+    // planned gains, then who gives way to whom
+    let plan: Vec<Vec<f64>> = []
+    let pow: Vec<Vec<f64>> = []
+    let ask: Vec<Vec<f64>> = []
+    for s in 0..N {
+        let g: Vec<f64> = []
+        for k in 0..TICKS { g.push(stems[s].trim + planned(s, k.to_f64() / 1000.0)) }
+        let p: Vec<f64> = if stems[s].there { powers(stems[s].audio) } else { [] }
+        ask.push(if stems[s].there { asking(p, g) } else { [] })
+        plan.push(move g)
+        pow.push(move p)
+    }
+    let final_db: Vec<Vec<f64>> = []
+    for s in 0..N {
+        let g: Vec<f64> = []
+        for k in 0..TICKS {
+            let d: f64 = 0.0
+            for o in 0..N {
+                if stems[o].there { d += DUCK[s][o] * ask[o][k] * weight(s, o, k.to_f64() / 1000.0) }
+            }
+            g.push(plan[s][k] - std.f64.min(d, MAX_DUCK))
+        }
+        final_db.push(move g)
+    }
+
+    // sum
+    let bus = Stereo { l: [], r: [] }
+    fit(mut bus.l)
+    fit(mut bus.r)
+    for s in 0..N {
+        if stems[s].there {
+            for k in 0..TICKS {
+                let a = lin(final_db[s][k])
+                let b = lin(final_db[s][std.num.min(k + 1, TICKS - 1)])
+                for i in 0..STEP {
+                    let g = (a + (b - a) * i.to_f64() / STEP.to_f64()).to_f32()
+                    let at = k * STEP + i
+                    bus.l[at] += stems[s].audio.l[at] * g
+                    bus.r[at] += stems[s].audio.r[at] * g
+                }
+            }
+        }
+    }
+    // no rumble a phone cannot play, no click at either end
+    let hl = highpass(32.0)
+    let hr = highpass(32.0)
+    for i in 0..LENGTH {
+        let left = LENGTH - 1 - i
+        let e = std.f64.min(1.0, std.f64.min(i.to_f64() / 240.0, left.to_f64() / 7200.0))
+        let e2 = e * e * (3.0 - 2.0 * e)
+        bus.l[i] = (hl.step(bus.l[i].to_f64()) * e2).to_f32()
+        bus.r[i] = (hr.step(bus.r[i].to_f64()) * e2).to_f32()
+    }
+
+    // push into the limiter until the result, not the input, sits at the target
+    let pk = peaks(bus)
+    let drive = TARGET - lufs(hops(bus, 1.0, []))
+    let gain: Vec<f32> = []
+    for pass in 0..8 {
+        gain = limiter(pk, lin(drive))
+        let miss = TARGET - lufs(hops(bus, lin(drive), gain))
+        if std.f64.abs(miss) < 0.05 { break }
+        if pass < 7 { drive += miss }
+    }
+    let push = lin(drive)
+    let deep: f32 = 1.0
+    let busy: u64 = 0
+    for i in 0..LENGTH {
+        if gain[i] < deep { deep = gain[i] }
+        if gain[i] < 0.7079 { busy += 1 }
+        let g = (push * gain[i].to_f64()).to_f32()
+        bus.l[i] = bus.l[i] * g
+        bus.r[i] = bus.r[i] * g
+    }
+    let h = hops(bus, 1.0, [])
+    std.sys.Fs.write(out, encode24(bus))?
+
+    // what each shot sounds like, for people who cannot listen
+    say("  RMS dBFS per shot after gains, ducking and drive (-- = silent)")?
+    say("  shot   music   voice scooter ambient   foley |  mix LUFS")?
+    for i in 0..17 {
+        let from = (SHOTS[i].from * 1000.0 + 0.5).to_u64()
+        let to = if i == 16 { TICKS } else { (SHOTS[i + 1].from * 1000.0 + 0.5).to_u64() }
+        let row = if i < 9 { "  s0${i + 1}" } else { "  s${i + 1}" }
+        for s in 0..N {
+            row.push(d1(level_between(pow[s], final_db[s], from, to, drive), 8))
+        }
+        row.push(" | ")
+        row.push(d1(span_lufs(h, from / 100, to / 100), 9))
+        say(row)?
+    }
+    for b in beats() {
+        let from = (b.0 * 1000.0 + 0.5).to_u64()
+        let to = (b.1 * 1000.0 + 0.5).to_u64()
+        let row = "  "
+        for s in 0..N { row.push(d1(level_between(pow[s], final_db[s], from, to, drive), 8)) }
+        row.push("   ${b.2} ${d1(b.0, 0)}")
+        say(row)?
+    }
+    let empty = ""
+    for c in cues() {
+        if stems[c.1].there {
+            let k0 = (c.0 * 1000.0 + 0.5).to_u64() - 60
+            if level_between(pow[c.1], final_db[c.1], k0, k0 + 360, drive) < -48.0 { empty.push("  ${c.2}@${d1(c.0, 0)} (${who[c.1]})") }
+        }
+    }
+    if empty.len() > 0 { say("  ! nothing heard at:$empty")? }
+    let top = highest(peaks(bus))
+    say("  ${d1(lufs(h), 0)} LUFS, true peak ${d1(db(top), 0)} dBTP, drive ${d1(drive, 0)} dB, limiter up to ${d1(0.0 - db(deep.to_f64()), 0)} dB and over 3 dB for ${d1(busy.to_f64() * 100.0 / LENGTH.to_f64(), 0)} % of the film")?
+    say("  wrote $out: ${bus.l.len()} samples, $found of $N stems")?
+    true
+}
+
+pub fn main() -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Env } {
+    let args = std.os.args()
+    let word = if args.len() > 0 { args[0].clone() } else { "music" }
+    try {
+        if word == "test" {
+            write_tones("tones")?
+            return if mix("tones", "music", "tones/mix.wav")? { 0 } else { 1 }
+        }
+        if word != "music" && word != "music_b" {
+            say("usage: ./mix [music | music_b | test]")?
+            return 2
+        }
+        let dir = "../../sound/stems"
+        std.sys.Fs.make_dir_all("../../out")?
+        let rival = if word == "music" { "music_b" } else { "music" }
+        let have = std.sys.Fs.exists("$dir/$word.wav")?
+        let other = std.sys.Fs.exists("$dir/$rival.wav")?
+        // the score that exists wins if the wanted one is not there yet
+        let score = if !have && other { rival.clone() } else { word.clone() }
+        let ok = mix(dir, score, "../../out/mix.wav")?
+        if have && other { let _ = mix(dir, rival, "../../out/mix_${if rival == "music" { "a" } else { "b" }}.wav")? }
+        if ok { 0 } else { 1 }
+    } catch {
+        std.sys.IoError { .. } => {
+            std.sys.Stdio.eprintln("mixer: could not read or write a file")
+            1
+        }
+    }
+}

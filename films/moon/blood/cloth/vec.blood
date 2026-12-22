@@ -1,0 +1,62 @@
+namespace cloth
+
+/// Three numbers: metres, or metres per second.
+@derive(Copy)
+pub struct V3 { pub x: f64, pub y: f64, pub z: f64 }
+
+/// Rows of a rotation.
+@derive(Copy)
+pub struct M3 { pub a: V3, pub b: V3, pub c: V3 }
+
+pub fn v3(x: f64, y: f64, z: f64) -> V3 { V3 { x, y, z } }
+
+pub fn V3.add(a: V3, b: V3) -> V3 { v3(a.x + b.x, a.y + b.y, a.z + b.z) }
+
+pub fn V3.sub(a: V3, b: V3) -> V3 { v3(a.x - b.x, a.y - b.y, a.z - b.z) }
+
+pub fn V3.mul(a: V3, k: f64) -> V3 { v3(a.x * k, a.y * k, a.z * k) }
+
+pub fn V3.dot(a: V3, b: V3) -> f64 { a.x * b.x + a.y * b.y + a.z * b.z }
+
+pub fn V3.cross(a: V3, b: V3) -> V3 { v3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x) }
+
+pub fn V3.norm(a: V3) -> f64 { std.f64.sqrt(a.dot(a)) }
+
+pub fn V3.unit(a: V3) -> V3 { a.mul(1.0 / (a.norm() + 0.000000001)) }
+
+pub fn V3.mix(a: V3, b: V3, t: f64) -> V3 { a.add(b.sub(a).mul(t)) }
+
+pub fn M3.apply(m: M3, v: V3) -> V3 { v3(m.a.dot(v), m.b.dot(v), m.c.dot(v)) }
+
+pub fn M3.turned(m: M3) -> M3 {
+    M3 { a: v3(m.a.x, m.b.x, m.c.x), b: v3(m.a.y, m.b.y, m.c.y), c: v3(m.a.z, m.b.z, m.c.z) }
+}
+
+/// Blender's XYZ euler: turn about X, then Y, then Z.
+pub fn euler(x: f64, y: f64, z: f64) -> M3 {
+    let (sx, cx) = std.f64.sin_cos(x)
+    let (sy, cy) = std.f64.sin_cos(y)
+    let (sz, cz) = std.f64.sin_cos(z)
+    M3 {
+        a: v3(cy * cz, sx * sy * cz - cx * sz, cx * sy * cz + sx * sz)
+        b: v3(cy * sz, sx * sy * sz + cx * cz, cx * sy * sz - sx * cz)
+        c: v3(0.0 - sy, sx * cy, cx * cy)
+    }
+}
+
+pub fn ease(lo: f64, hi: f64, x: f64) -> f64 {
+    let t = std.f64.min(1.0, std.f64.max(0.0, (x - lo) / (hi - lo)))
+    t * t * (3.0 - 2.0 * t)
+}
+
+test "euler turns x to y" {
+    let v = euler(0.0, 0.0, std.f64.HALF_PI).apply(v3(1.0, 0.0, 0.0))
+    assert std.f64.max(v.x, 0.0) < 0.000001
+    assert v.y > 0.999999
+}
+
+test "turned undoes a rotation" {
+    let m = euler(0.3, 0.9, 0.0 - 0.4)
+    let v = v3(1.0, 2.0, 3.0)
+    assert m.turned().apply(m.apply(v)).sub(v).norm() < 0.000001
+}

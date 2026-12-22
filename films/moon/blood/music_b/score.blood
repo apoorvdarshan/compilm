@@ -1,0 +1,566 @@
+namespace music_b
+
+// The theme, in scale degrees: 5 1' | 7 3 | 6 5 | b6 1' 2' | 3' 1' | 2' 1' 7 | (1').
+// The scooter interrupts it at bar 4 in the opening, the tow plays it as city pop, the rise plays it whole,
+// the hanging scooter steals its last note, and the title finally gives it back.
+
+/// Sleepy waltz grid: bars of 1.3 s from the first snore.
+fn op(bar: f64, beat: f64) -> f64 { 0.4 + 1.3 * bar + 1.3 / 3.0 * beat }
+
+/// Tow grid: 133.3 bpm from the plop. Its sixteenths land on every roof bounce, the laundry and the cat.
+fn tow(beat: f64) -> f64 { 23.0 + 0.45 * beat }
+
+/// Rising waltz grid: six bars of 1.35 s from lift-off to the scooter gag.
+fn wz(bar: f64, beat: f64) -> f64 { 39.5 + 1.35 * bar + 0.45 * beat }
+
+pub fn score(mut x: Mix) {
+    opening(mut x)
+    ride_and_hero(mut x)
+    frog_and_prods(mut x)
+    roll_and_village(mut x)
+    knot(mut x)
+    groove(mut x)
+    climb(mut x)
+    waking(mut x)
+    rise(mut x)
+    ending(mut x)
+}
+
+fn box(mut x: Mix, t: f64, m: f64, a: f64) {
+    tine(mut x, Note { t: t, m: m, a: a, pan: (m - 80.0) / 30.0, wet: 0.45, d: 4.0 })
+}
+
+fn pz(mut x: Mix, t: f64, m: f64, a: f64, pan: f64) {
+    pizz(mut x, Note { t: t, m: m, a: a, pan: pan, wet: 0.22, d: 0.8 })
+}
+
+fn hp(mut x: Mix, t: f64, m: f64, a: f64, d: f64) {
+    harp(mut x, Note { t: t, m: m, a: a, pan: (m - 64.0) / 45.0, wet: 0.4, d: d })
+}
+
+fn pad(mut x: Mix, t: f64, d: f64, ms: [f64], a: f64, atk: f64, rel: f64, open: f64, grow: f64) {
+    for i in 0..ms.len() {
+        choir(mut x, Note { t: t, m: ms[i], a: a, pan: 0.25 * (i.to_f64() - 1.5) / 1.5, wet: 0.5, d: d }, atk, rel, open, grow)
+    }
+}
+
+fn bow(mut x: Mix, t: f64, d: f64, ms: [f64], a: f64, atk: f64, rel: f64, cut: f64, grow: f64) {
+    for i in 0..ms.len() {
+        strings(mut x, Note { t: t, m: ms[i], a: a, pan: 0.3 * (1.5 - i.to_f64()) / 1.5, wet: 0.4, d: d }, atk, rel, cut, grow)
+    }
+}
+
+/// 0-4.9 s: the music box falls asleep with the moon; the choir breathes with its snores.
+fn opening(mut x: Mix) {
+    box(mut x, 0.02, 74.0, 0.13)
+    box(mut x, 0.21, 78.0, 0.17)
+    let tune: Vec<(f64, f64, f64)> = [(0.0, 0.0, 81.0), (0.0, 2.0, 86.0), (1.0, 0.0, 85.0), (1.0, 2.0, 78.0), (2.0, 0.0, 83.0), (2.0, 2.0, 81.0), (3.0, 0.0, 82.0)]
+    for i in 0..7 { box(mut x, op(tune[i].0, tune[i].1), tune[i].2, 0.30) }
+    let low: Vec<f64> = [50.0, 54.0, 55.0, 55.0]
+    let mid: Vec<f64> = [66.0, 64.0, 66.0, 64.0]
+    let top: Vec<f64> = [69.0, 69.0, 71.0, 70.0]
+    for b in 0..3 {
+        let q = b.to_f64()
+        hp(mut x, op(q, 0.0), low[b], 0.30, 1.4)
+        hp(mut x, op(q, 1.0), mid[b], 0.13, 0.9)
+        hp(mut x, op(q, 1.02), top[b], 0.13, 0.9)
+        hp(mut x, op(q, 2.0), mid[b], 0.10, 0.9)
+        hp(mut x, op(q, 2.02), top[b], 0.10, 0.9)
+    }
+    hp(mut x, op(3.0, 0.0), 55.0, 0.28, 0.9)
+    // breath in 0.4-1.6, out; in 3.0-4.2, out
+    pad(mut x, 0.0, 1.6, [50.0, 57.0, 62.0, 66.0], 0.050, 1.3, 1.3, 0.25, 0.3)
+    pad(mut x, 2.75, 1.45, [55.0, 59.0, 62.0, 66.0], 0.050, 1.3, 0.9, 0.35, 0.3)
+}
+
+/// 4.9-8.6 s: pizzicato chases the scooter across the frame, stops dead, tiptoes back, then the hero bloom.
+fn ride_and_hero(mut x: Mix) {
+    let run: Vec<f64> = [62.0, 66.0, 69.0, 71.0, 74.0, 76.0, 78.0, 81.0, 83.0, 81.0, 83.0, 86.0]
+    for i in 0..12 {
+        let u = i.to_f64() / 11.0
+        let near = 1.0 - 1.3 * (u - 0.42) * (u - 0.42)
+        pz(mut x, 4.48 + 0.1 * i.to_f64(), run[i], 0.36 * near, -0.85 + 1.75 * u)
+    }
+    pz(mut x, 4.68, 50.0, 0.34, -0.4)
+    pz(mut x, 4.88, 57.0, 0.30, -0.1)
+    pz(mut x, 5.08, 50.0, 0.32, 0.2)
+    pz(mut x, 5.28, 57.0, 0.26, 0.5)
+    pz(mut x, 5.70, 45.0, 0.36, 0.8)
+    // walks it back in, pretending nothing happened
+    pz(mut x, 6.30, 45.0, 0.34, 0.7)
+    pz(mut x, 6.42, 61.0, 0.17, 0.6)
+    pz(mut x, 6.53, 47.0, 0.34, 0.45)
+    pz(mut x, 6.65, 62.0, 0.18, 0.35)
+    pz(mut x, 6.76, 49.0, 0.36, 0.2)
+    pz(mut x, 6.88, 64.0, 0.20, 0.1)
+    // HERO 7.0
+    let up: Vec<f64> = [38.0, 45.0, 50.0, 54.0, 57.0, 61.0, 64.0, 66.0, 69.0, 74.0, 76.0, 78.0, 81.0, 85.0]
+    for i in 0..14 { hp(mut x, 7.0 + 0.036 * i.to_f64(), up[i], 0.27, 1.5) }
+    pad(mut x, 7.0, 1.25, [50.0, 57.0, 62.0, 66.0, 69.0, 76.0], 0.085, 0.22, 0.55, 0.85, 0.35)
+    bow(mut x, 7.0, 1.25, [38.0, 50.0, 57.0, 66.0, 74.0], 0.050, 0.25, 0.5, 2200.0, 0.4)
+    swell(mut x, Note { t: 6.75, m: 0.0, a: 0.10, wet: 0.4, d: 1.6 }, 0.25, 1500.0, 9000.0)
+    box(mut x, 7.05, 81.0, 0.30)
+    box(mut x, 7.45, 86.0, 0.32)
+    box(mut x, 7.85, 90.0, 0.34)
+}
+
+/// 8.5-13.2 s: deadpan. Leave holes for the croak, the prods and the horn.
+fn frog_and_prods(mut x: Mix) {
+    pz(mut x, 8.72, 50.0, 0.34, -0.1)
+    pz(mut x, 8.90, 45.0, 0.34, -0.1)
+    box(mut x, 9.20, 95.0, 0.13)
+    box(mut x, 9.235, 96.0, 0.13)
+    pz(mut x, 9.92, 45.0, 0.36, 0.0)
+    // tiptoe up the chromatic stairs, one step per prod
+    pz(mut x, 10.20, 45.0, 0.32, -0.3)
+    pz(mut x, 10.40, 49.0, 0.30, -0.3)
+    pz(mut x, 10.90, 46.0, 0.32, -0.3)
+    pz(mut x, 11.05, 50.0, 0.30, -0.3)
+    pz(mut x, 11.50, 47.0, 0.32, -0.3)
+    pz(mut x, 11.65, 51.0, 0.30, -0.3)
+    for k in 0..3 {
+        let q = k.to_f64()
+        let t = 10.6 + 0.6 * q
+        pz(mut x, t, 64.0 + q, 0.26 + 0.03 * q, 0.1)
+        pz(mut x, t + 0.008, 67.0 + q, 0.24 + 0.03 * q, 0.2)
+        pz(mut x, t + 0.016, 73.0 + q, 0.26 + 0.03 * q, 0.3)
+        box(mut x, t + 0.02, 85.0 + q, 0.09)
+    }
+    // two honks alone, then: ba-dum
+    pz(mut x, 12.90, 45.0, 0.36, 0.0)
+    pz(mut x, 13.06, 38.0, 0.46, 0.0)
+}
+
+/// 13.2-20 s: the slow roll, the blanket cadence, then the empty sky over the village.
+fn roll_and_village(mut x: Mix) {
+    bow(mut x, 13.2, 1.45, [43.0, 50.0, 58.0, 64.0], 0.045, 0.7, 0.35, 1200.0, 0.9)
+    pad(mut x, 13.2, 1.5, [55.0, 58.0, 62.0, 64.0], 0.045, 0.8, 0.4, 0.5, 0.9)
+    let down: Vec<f64> = [86.0, 82.0, 81.0, 79.0, 76.0, 74.0, 70.0, 69.0, 67.0, 64.0, 62.0, 58.0, 57.0, 55.0, 52.0, 50.0]
+    for i in 0..16 {
+        let u = i.to_f64() / 15.0
+        hp(mut x, 13.35 + 1.4 * std.f64.pow(u, 0.8), down[i], 0.10 + 0.12 * u, 1.0)
+    }
+    for i in 0..14 { tom(mut x, 13.6 + 0.085 * i.to_f64(), 38.0, 0.05 + 0.012 * i.to_f64(), 0.0) }
+    tom(mut x, 14.8, 36.0, 0.42, 0.0)
+    // blanket: the theme's last three notes, very small. Asleep again.
+    pad(mut x, 14.85, 1.75, [50.0, 57.0, 62.0, 66.0], 0.060, 0.5, 0.7, 0.3, 0.0)
+    hp(mut x, 14.80, 38.0, 0.34, 2.0)
+    hp(mut x, 15.40, 55.0, 0.24, 1.0)
+    hp(mut x, 15.85, 57.0, 0.22, 1.0)
+    hp(mut x, 16.32, 50.0, 0.28, 1.4)
+    box(mut x, 15.40, 90.0, 0.26)
+    box(mut x, 15.85, 88.0, 0.23)
+    box(mut x, 16.32, 86.0, 0.24)
+    // village
+    hp(mut x, 17.0, 47.0, 0.34, 2.2)
+    hp(mut x, 17.02, 54.0, 0.18, 2.0)
+    pad(mut x, 17.0, 1.45, [47.0, 54.0, 59.0, 62.0, 66.0], 0.058, 0.45, 0.6, 0.15, 0.2)
+    box(mut x, 17.20, 78.0, 0.27)
+    box(mut x, 17.80, 83.0, 0.27)
+    // lamp flicker
+    for i in 0..9 {
+        let q = i.to_f64()
+        pz(mut x, 18.40 + 0.052 * q, if i % 2 == 0 { 88.0 } else { 89.0 }, 0.17 - 0.014 * q, 0.35)
+    }
+    hp(mut x, 18.55, 40.0, 0.32, 1.6)
+    pad(mut x, 18.55, 1.25, [52.0, 55.0, 59.0, 62.0, 66.0], 0.055, 0.35, 0.5, 0.35, 0.3)
+    box(mut x, 18.95, 81.0, 0.24)
+    box(mut x, 19.40, 74.0, 0.24)
+    box(mut x, 19.80, 78.0, 0.20)
+}
+
+/// 20-23 s: tie it, tug it, open the throttle, rope snaps tight.
+fn knot(mut x: Mix) {
+    pz(mut x, 20.40, 69.0, 0.34, -0.2)
+    pz(mut x, 20.50, 76.0, 0.34, 0.2)
+    pz(mut x, 20.60, 74.0, 0.30, 0.0)
+    pz(mut x, 20.80, 57.0, 0.34, 0.0)
+    pz(mut x, 20.80, 64.0, 0.30, 0.0)
+    pz(mut x, 20.81, 69.0, 0.30, 0.0)
+    let lift: Vec<f64> = [33.0, 45.0, 33.0, 45.0]
+    for i in 0..8 {
+        let q = i.to_f64()
+        let u = q / 7.0
+        bass(mut x, Note { t: 21.2 + 0.125 * q, m: lift[i % 4], a: 0.26 + 0.16 * u, wet: 0.04, d: 0.10 }, 0.3 + 0.7 * u)
+        snare(mut x, 21.2 + 0.125 * q, 0.03 + 0.13 * u * u)
+        hat(mut x, 21.2 + 0.125 * q, 0.05 + 0.08 * u, 0.02)
+        hat(mut x, 21.2625 + 0.125 * q, 0.03 + 0.06 * u, 0.012)
+    }
+    bow(mut x, 21.2, 0.95, [57.0, 62.0, 64.0, 67.0], 0.040, 0.5, 0.05, 2600.0, 1.6)
+    swell(mut x, Note { t: 21.2, m: 0.0, a: 0.20, wet: 0.15, d: 1.02 }, 0.97, 500.0, 9000.0)
+    // the rope: a pluck, then one thin note stretching upwards
+    pz(mut x, 22.2, 88.0, 0.40, 0.0)
+    pz(mut x, 22.2, 45.0, 0.40, 0.0)
+    let thin = saw(1318.0, 2600.0)
+    sing(mut x, Note { t: 22.2, m: 90.0, a: 0.060, wet: 0.3, d: 0.74 }, Sing { atk: 0.05, rel: 0.03, voices: 2, detune: 0.05, vib: 0.28, rate: 8.5, from: -3.0, glide: 0.5, width: 0.3, grow: 1.5 }, thin, thin)
+}
+
+fn comp(mut x: Mix, b: f64, d: f64, ms: [f64], a: f64) {
+    for i in 0..ms.len() {
+        epiano(mut x, Note { t: tow(b) + 0.003 * i.to_f64(), m: ms[i], a: a, pan: -0.35 + 0.22 * i.to_f64(), wet: 0.16, d: 0.45 * d })
+    }
+}
+
+fn hit(mut x: Mix, b: f64, ms: [f64], a: f64) {
+    for i in 0..ms.len() {
+        stab(mut x, Note { t: tow(b), m: ms[i] + 12.0, a: a, pan: 0.3 - 0.2 * i.to_f64(), wet: 0.22, d: 0.13 })
+    }
+    comp(mut x, b, 0.45, ms, a * 1.1)
+}
+
+fn bs(mut x: Mix, b: f64, m: f64, d: f64) {
+    let pop = m > 52.5
+    bass(mut x, Note { t: tow(b), m: m, a: if pop { 0.36 } else { 0.42 }, wet: 0.03, d: 0.45 * d }, if pop { 1.0 } else { 0.35 })
+}
+
+fn lead(mut x: Mix, b: f64, m: f64, d: f64) {
+    let ta = reed(1.0)
+    let tb = reed(0.45)
+    sing(mut x, Note { t: tow(b), m: m, a: 0.165, pan: 0.05, wet: 0.24, d: 0.45 * d }, Sing { atk: 0.012, rel: 0.07, voices: 2, detune: 0.05, vib: 0.22, rate: 5.8, from: -1.0, glide: 0.022, mt: 0.12, width: 0.25 }, ta, tb)
+    pluck(mut x, Note { t: tow(b), m: m - 12.0, a: 0.24, pan: -0.15, wet: 0.16, d: 0.45 * d + 0.1 }, 0.5, 0.2, 0.13)
+}
+
+/// 23-33 s: city pop. The bass takes the pickup bar alone, then the theme is dragged through town.
+fn groove(mut x: Mix) {
+    // plop, and a bass fill climbing out of the mud
+    kick(mut x, 23.0, 0.50)
+    hit(mut x, 0.0, [55.0, 61.0, 66.0, 71.0], 0.085)
+    let fill: Vec<(f64, f64, f64)> = [(0.0, 33.0, 0.4), (1.0, 45.0, 0.2), (1.25, 57.0, 0.12), (1.5, 55.0, 0.12), (1.75, 52.0, 0.2), (2.25, 57.0, 0.12), (2.5, 50.0, 0.12), (2.75, 49.0, 0.2), (3.0, 40.0, 0.2), (3.25, 52.0, 0.12), (3.5, 41.0, 0.2), (3.75, 42.0, 0.22)]
+    for i in 0..12 { bs(mut x, fill[i].0, fill[i].1, fill[i].2) }
+    for i in 0..8 { hat(mut x, tow(2.0 + 0.25 * i.to_f64()), if i % 2 == 0 { 0.10 } else { 0.06 }, 0.02) }
+    clap(mut x, tow(2.0), 0.22)
+    snare(mut x, tow(3.0), 0.26)
+    snare(mut x, tow(3.25), 0.12)
+    tom(mut x, tow(3.5), 50.0, 0.30, -0.3)
+    tom(mut x, tow(3.75), 45.0, 0.32, 0.3)
+    // bass line, beats 4-22
+    let line: Vec<(f64, f64, f64)> = [
+        (4.0, 43.0, 0.45), (4.75, 43.0, 0.12), (5.0, 55.0, 0.15), (5.5, 50.0, 0.2), (6.0, 43.0, 0.4), (6.5, 55.0, 0.12), (6.75, 43.0, 0.12), (7.0, 55.0, 0.15), (7.25, 50.0, 0.12), (7.5, 47.0, 0.2), (7.75, 44.0, 0.18),
+        (8.0, 45.0, 0.45), (8.75, 45.0, 0.12), (9.0, 57.0, 0.15), (9.5, 52.0, 0.15), (9.75, 45.0, 0.45), (10.5, 57.0, 0.12), (10.75, 55.0, 0.12), (11.0, 52.0, 0.2), (11.5, 49.0, 0.2), (11.75, 41.0, 0.18),
+        (12.0, 42.0, 0.35), (12.5, 54.0, 0.12), (12.75, 52.0, 0.12), (13.0, 42.0, 0.4), (13.5, 54.0, 0.12), (13.75, 49.0, 0.12), (14.0, 42.0, 0.3), (14.5, 45.0, 0.2), (15.0, 46.0, 0.2), (15.5, 47.0, 0.35),
+        (17.0, 47.0, 0.35), (17.5, 59.0, 0.12), (17.75, 54.0, 0.12), (18.0, 38.0, 0.4), (18.5, 50.0, 0.12), (18.75, 48.0, 0.12), (19.0, 38.0, 0.2), (19.25, 50.0, 0.12), (19.5, 42.0, 0.2), (19.75, 42.0, 0.15),
+        (20.0, 43.0, 0.45), (20.75, 43.0, 0.12), (21.0, 55.0, 0.15), (21.5, 43.0, 0.2), (21.75, 41.0, 0.15)
+    ]
+    for i in 0..46 { bs(mut x, line[i].0, line[i].1, line[i].2) }
+    // drums: four on the floor, claps on 2 and 4, open hat off the beat; the cat (15.5) stops everybody
+    for i in 4..22 {
+        let b = i.to_f64()
+        if i != 16 {
+            kick(mut x, tow(b), 0.36)
+            if i % 2 == 1 { snare(mut x, tow(b), 0.22) }
+            if i % 2 == 1 { clap(mut x, tow(b), 0.20) }
+            hat(mut x, tow(b), 0.09, 0.018)
+            hat(mut x, tow(b + 0.25), 0.055, 0.014)
+            if i != 15 {
+                hat(mut x, tow(b + 0.5), 0.12, 0.055)
+                hat(mut x, tow(b + 0.75), 0.06, 0.014)
+            }
+        }
+    }
+    kick(mut x, tow(9.75), 0.40)
+    kick(mut x, tow(15.5), 0.46)
+    snare(mut x, tow(16.75), 0.16)
+    // harmony: G maj9, A13, F#m11, Bm9 D9, G maj9
+    let g9: Vec<f64> = [59.0, 62.0, 66.0, 69.0]
+    let a13: Vec<f64> = [55.0, 61.0, 66.0, 71.0]
+    let f11: Vec<f64> = [57.0, 61.0, 64.0, 71.0]
+    let b9: Vec<f64> = [57.0, 61.0, 62.0, 66.0]
+    let d9: Vec<f64> = [60.0, 64.0, 66.0, 69.0]
+    // brass on the bounces, the laundry and the cat
+    hit(mut x, 4.0, g9, 0.075)
+    hit(mut x, 6.0, g9, 0.065)
+    hit(mut x, 8.0, a13, 0.075)
+    hit(mut x, 9.75, a13, 0.070)
+    hit(mut x, 13.0, f11, 0.075)
+    hit(mut x, 15.5, b9, 0.085)
+    comp(mut x, 5.5, 0.3, g9, 0.07)
+    comp(mut x, 7.5, 0.4, g9, 0.07)
+    comp(mut x, 9.0, 0.3, a13, 0.07)
+    comp(mut x, 11.0, 0.4, a13, 0.07)
+    comp(mut x, 12.0, 0.5, f11, 0.07)
+    comp(mut x, 14.5, 0.4, f11, 0.07)
+    comp(mut x, 17.0, 0.5, b9, 0.08)
+    comp(mut x, 18.0, 0.4, d9, 0.08)
+    comp(mut x, 19.5, 0.4, d9, 0.08)
+    comp(mut x, 20.0, 0.6, g9, 0.08)
+    comp(mut x, 21.5, 0.3, g9, 0.08)
+    bow(mut x, tow(4.0), 1.70, [62.0, 66.0, 74.0], 0.026, 0.12, 0.12, 3200.0, 0.2)
+    bow(mut x, tow(8.0), 1.70, [61.0, 67.0, 73.0], 0.026, 0.12, 0.12, 3200.0, 0.2)
+    bow(mut x, tow(12.0), 1.50, [61.0, 64.0, 69.0], 0.026, 0.12, 0.05, 3200.0, 0.4)
+    bow(mut x, tow(17.0), 0.40, [62.0, 66.0, 73.0], 0.028, 0.06, 0.08, 3200.0, 0.2)
+    bow(mut x, tow(18.0), 0.85, [60.0, 66.0, 76.0], 0.030, 0.08, 0.08, 3400.0, 0.5)
+    bow(mut x, tow(20.0), 0.88, [62.0, 66.0, 78.0], 0.032, 0.05, 0.08, 3600.0, 0.3)
+    // laundry whips away
+    swell(mut x, Note { t: 28.55, m: 0.0, a: 0.13, wet: 0.2, d: 0.8 }, 0.4, 700.0, 8000.0)
+    // the theme, pushed and pulled off the beat
+    let tune: Vec<(f64, f64, f64)> = [
+        (4.0, 81.0, 1.3), (5.5, 83.0, 0.4), (6.0, 86.0, 1.3), (7.5, 85.0, 1.9),
+        (9.75, 78.0, 0.7), (10.5, 81.0, 0.4), (11.0, 81.0, 0.4), (11.5, 83.0, 1.2),
+        (13.0, 81.0, 0.8), (14.0, 78.0, 0.4), (14.5, 81.0, 0.4), (15.0, 83.0, 0.4), (15.5, 86.0, 0.3),
+        (17.0, 85.0, 0.4), (17.5, 86.0, 0.4), (18.0, 88.0, 0.9), (19.0, 84.0, 0.4), (19.5, 88.0, 0.4),
+        (20.0, 90.0, 1.4), (21.5, 88.0, 0.4)
+    ]
+    for i in 0..20 {
+        lead(mut x, tune[i].0, tune[i].1, tune[i].2)
+        box(mut x, tow(tune[i].0), tune[i].1 + 12.0, 0.055)
+    }
+    // the cat settles in the hole it made
+    pz(mut x, tow(16.0), 93.0, 0.20, 0.3)
+    pz(mut x, tow(16.25), 97.0, 0.22, 0.4)
+    pz(mut x, tow(16.5), 93.0, 0.16, 0.3)
+}
+
+/// 32.9-37 s: up the hill. The bass climbs a semitone at a time; after the rope goes tight every step costs more.
+fn climb(mut x: Mix) {
+    let steps: Vec<f64> = [22.0, 23.0, 24.0, 25.0, 26.0, 27.0]
+    let root: Vec<f64> = [40.0, 41.0, 42.0, 43.0, 44.0, 45.0]
+    let va: Vec<f64> = [55.0, 56.0, 57.0, 59.0, 59.0, 61.0]
+    let vb: Vec<f64> = [59.0, 59.0, 61.0, 62.0, 62.0, 64.0]
+    let vc: Vec<f64> = [62.0, 62.0, 64.0, 64.0, 65.0, 67.0]
+    let top: Vec<f64> = [76.0, 77.0, 78.0, 79.0, 80.0, 81.0]
+    let la: Vec<f64> = [71.0, 71.0, 73.0, 74.0, 74.0]
+    let lb: Vec<f64> = [74.0, 74.0, 76.0, 76.0, 77.0]
+    for i in 0..5 {
+        let b = steps[i]
+        let v: Vec<f64> = [va[i], vb[i], vc[i]]
+        bs(mut x, b, root[i], 0.4)
+        bs(mut x, b + 0.5, root[i] + 12.0, 0.2)
+        comp(mut x, b, 0.35, v, 0.08)
+        comp(mut x, b + 0.5, 0.25, v, 0.06)
+        kick(mut x, tow(b), 0.42)
+        snare(mut x, tow(b + 0.5), 0.16)
+        hat(mut x, tow(b + 0.25), 0.06, 0.014)
+        hat(mut x, tow(b + 0.5), 0.10, 0.04)
+        hat(mut x, tow(b + 0.75), 0.07, 0.014)
+        lead(mut x, b, top[i], 0.42)
+        lead(mut x, b + 0.5, la[i], 0.2)
+        lead(mut x, b + 0.75, lb[i], 0.2)
+        bow(mut x, tow(b), 0.42, [vb[i], vc[i], top[i]], 0.034 + 0.003 * i.to_f64(), 0.05, 0.08, 3200.0, 0.3)
+    }
+    // rope tight 35.2: three heavy steps, slowing: A7, A#dim, B7
+    let when: Vec<f64> = [35.17, 35.72, 36.32]
+    let long: Vec<f64> = [0.50, 0.54, 0.62]
+    let r3: Vec<f64> = [45.0, 46.0, 47.0]
+    let w0: Vec<f64> = [61.0, 61.0, 63.0]
+    let w1: Vec<f64> = [64.0, 64.0, 66.0]
+    let w2: Vec<f64> = [67.0, 67.0, 69.0]
+    let w3: Vec<f64> = [81.0, 82.0, 83.0]
+    for i in 0..3 {
+        let t = when[i]
+        let q = i.to_f64()
+        kick(mut x, t, 0.46)
+        tom(mut x, t, 41.0 + q, 0.34, 0.0)
+        bass(mut x, Note { t: t, m: r3[i], a: 0.46, wet: 0.04, d: long[i] * 0.9 }, 0.6)
+        bass(mut x, Note { t: t + long[i] * 0.5, m: r3[i] + 12.0, a: 0.30, wet: 0.04, d: 0.10 }, 1.0)
+        bow(mut x, t, long[i] * 0.92, [r3[i], w0[i], w1[i], w2[i], w3[i]], 0.052 + 0.006 * q, 0.06, 0.10, 3400.0, 0.7)
+        // strings strain in tremolo
+        let steps8 = 6 + 2 * i
+        for k in 0..steps8 {
+            let z = k.to_f64() / steps8.to_f64()
+            pz(mut x, t + long[i] * z, w3[i] - 12.0, 0.10 + 0.10 * z, -0.4)
+            pz(mut x, t + long[i] * (z + 0.5 / steps8.to_f64()), w3[i], 0.10 + 0.10 * z, 0.4)
+        }
+    }
+}
+
+/// 37-39.5 s: one eye, both eyes, and a yawn the music holds its breath for.
+fn waking(mut x: Mix) {
+    box(mut x, 37.40, 83.0, 0.30)
+    box(mut x, 37.90, 83.0, 0.26)
+    box(mut x, 37.93, 88.0, 0.32)
+    pad(mut x, 38.25, 1.05, [47.0, 54.0, 57.0, 64.0], 0.036, 0.6, 0.18, 0.6, 0.6)
+    swell(mut x, Note { t: 38.7, m: 0.0, a: 0.14, wet: 0.4, d: 0.95 }, 0.84, 900.0, 9000.0)
+    let up: Vec<f64> = [71.0, 73.0, 76.0, 78.0, 80.0]
+    for i in 0..5 { hp(mut x, 39.20 + 0.06 * i.to_f64(), up[i], 0.13 + 0.02 * i.to_f64(), 0.8) }
+}
+
+/// 39.5-47.6 s: the whole theme at last, a wide waltz in E, one bar per breath.
+fn rise(mut x: Mix) {
+    let root: Vec<f64> = [40.0, 44.0, 45.0, 45.0, 47.0, 35.0]
+    let ca: Vec<f64> = [59.0, 59.0, 61.0, 60.0, 59.0, 57.0]
+    let cb: Vec<f64> = [64.0, 63.0, 64.0, 64.0, 64.0, 64.0]
+    let cc: Vec<f64> = [66.0, 66.0, 68.0, 66.0, 68.0, 66.0]
+    let cd: Vec<f64> = [71.0, 71.0, 73.0, 69.0, 71.0, 69.0]
+    for i in 0..6 {
+        let b = i.to_f64()
+        let gr = 1.0 + 0.09 * b
+        let last = if i == 5 { 1.26 } else { 1.33 }
+        let sus = if i == 5 { 0.84 } else { last }
+        let v: Vec<f64> = [root[i] + 12.0, ca[i], cc[i], cd[i]]
+        pad(mut x, wz(b, 0.0), sus, [cb[i]], 0.066 * gr, 0.16, 0.12, 0.95, 0.15)
+        bow(mut x, wz(b, 0.0), sus, [cb[i]], 0.044 * gr, 0.12, 0.12, 2600.0, 0.15)
+        if i == 5 {
+            pad(mut x, wz(b, 2.0), 0.38, [63.0], 0.066 * gr, 0.08, 0.1, 0.95, 0.15)
+            bow(mut x, wz(b, 2.0), 0.38, [63.0], 0.044 * gr, 0.06, 0.1, 2600.0, 0.15)
+        }
+        pad(mut x, wz(b, 0.0), last, v, 0.066 * gr, 0.16, 0.22, 0.95, 0.15)
+        bow(mut x, wz(b, 0.0), last, [root[i], root[i] + 7.0, cd[i]], 0.044 * gr, 0.12, 0.2, 2600.0, 0.15)
+        kick(mut x, wz(b, 0.0), 0.24)
+        tom(mut x, wz(b, 0.0), 40.0, 0.20, 0.0)
+        bass(mut x, Note { t: wz(b, 0.0), m: root[i], a: 0.34 * gr, wet: 0.08, d: 0.85 }, 0.05)
+        // oom-pah-pah on harp and pizzicato
+        for k in 1..3 {
+            let t = wz(b, k.to_f64())
+            hp(mut x, t, ca[i], 0.17, 0.9)
+            hp(mut x, t + 0.012, if i == 5 && k == 2 { 63.0 } else { cb[i] }, 0.17, 0.9)
+            hp(mut x, t + 0.024, cd[i], 0.17, 0.9)
+            pz(mut x, t, cc[i], 0.13, -0.35)
+            hat(mut x, t, 0.030, 0.05)
+        }
+        // quavers of moonlight
+        for k in 0..6 {
+            let arp: Vec<f64> = [ca[i] + 12.0, cc[i] + 12.0, cd[i] + 12.0, cb[i] + 24.0, cd[i] + 12.0, cc[i] + 12.0]
+            hp(mut x, wz(b, 0.5 * k.to_f64()), arp[k], 0.085, 0.9)
+        }
+    }
+    let tune: Vec<(f64, f64, f64, f64)> = [
+        (0.0, 0.0, 83.0, 2.0), (0.0, 2.0, 88.0, 1.0), (1.0, 0.0, 87.0, 2.0), (1.0, 2.0, 80.0, 1.0),
+        (2.0, 0.0, 85.0, 2.0), (2.0, 2.0, 83.0, 1.0), (3.0, 0.0, 84.0, 1.0), (3.0, 1.0, 88.0, 1.0), (3.0, 2.0, 90.0, 1.0),
+        (4.0, 0.0, 92.0, 2.0), (4.0, 2.0, 88.0, 1.0), (5.0, 0.0, 90.0, 1.0), (5.0, 1.0, 88.0, 1.0), (5.0, 2.0, 87.0, 0.86)
+    ]
+    for i in 0..14 {
+        let e = tune[i]
+        let t = wz(e.0, e.1)
+        let d = 0.45 * e.3
+        let gr = 1.0 + 0.05 * e.0
+        strings(mut x, Note { t: t, m: e.2 - 12.0, a: 0.150 * gr, pan: -0.1, wet: 0.45, d: d * 0.97 }, 0.05, 0.12, 4200.0, 0.1)
+        strings(mut x, Note { t: t, m: e.2, a: 0.062 * gr, pan: 0.15, wet: 0.5, d: d * 0.97 }, 0.06, 0.12, 5000.0, 0.1)
+        choir(mut x, Note { t: t, m: e.2 - 12.0, a: 0.085 * gr, pan: 0.0, wet: 0.5, d: d * 0.97 }, 0.07, 0.12, 1.0, 0.1)
+        box(mut x, t, e.2, 0.21)
+        box(mut x, t + 0.008, e.2 + 12.0, 0.07)
+    }
+    // the answer: a horn-ish line walking up inside
+    let inner: Vec<(f64, f64, f64, f64)> = [(0.0, 1.0, 68.0, 2.0), (1.0, 1.0, 66.0, 2.0), (2.0, 1.0, 64.0, 1.0), (2.0, 2.0, 68.0, 1.0), (3.0, 0.0, 69.0, 3.0), (4.0, 1.0, 71.0, 2.0), (5.0, 0.0, 69.0, 2.8)]
+    for i in 0..7 {
+        let e = inner[i]
+        strings(mut x, Note { t: wz(e.0, e.1), m: e.2 - 12.0, a: 0.070, pan: 0.35, wet: 0.4, d: 0.45 * e.3 }, 0.08, 0.12, 900.0, 0.2)
+    }
+    // silver wave 40.4-42.6: a harp sweep running out over the fields and back
+    let pent: Vec<f64> = [52.0, 56.0, 59.0, 61.0, 64.0, 66.0, 68.0, 71.0, 73.0, 76.0, 78.0, 80.0, 83.0, 85.0, 88.0, 90.0, 92.0, 95.0]
+    for i in 0..18 {
+        let q = i.to_f64()
+        harp(mut x, Note { t: 40.4 + 0.058 * q, m: pent[i], a: 0.15, pan: -0.8 + 1.6 * q / 17.0, wet: 0.5, d: 1.2 })
+        harp(mut x, Note { t: 41.55 + 0.058 * q, m: pent[17 - i], a: 0.11 - 0.003 * q, pan: 0.8 - 1.6 * q / 17.0, wet: 0.5, d: 1.0 })
+    }
+    swell(mut x, Note { t: 40.3, m: 0.0, a: 0.15, wet: 0.5, d: 2.5 }, 0.48, 1500.0, 11000.0)
+    // stars 42.8-45.0: scattered tines, thickening
+    let star: Vec<f64> = [95.0, 100.0, 90.0, 102.0, 95.0, 107.0, 100.0, 90.0, 102.0, 95.0, 100.0, 107.0, 102.0, 95.0, 100.0, 107.0, 104.0, 100.0]
+    for i in 0..18 {
+        let u = i.to_f64() / 17.0
+        let t = 42.8 + 2.2 * std.f64.pow(u, 0.8)
+        tine(mut x, Note { t: t, m: star[i], a: 0.055 + 0.02 * u, pan: std.f64.sin(2.4 * i.to_f64()) * 0.9, wet: 0.7, d: 3.0 })
+    }
+    // she waves
+    box(mut x, 46.36, 95.0, 0.13)
+    box(mut x, 46.52, 100.0, 0.14)
+    swell(mut x, Note { t: 46.4, m: 0.0, a: 0.14, wet: 0.3, d: 1.2 }, 0.98, 900.0, 9000.0)
+}
+
+/// 47.6-50 s: the tonic never comes. Ba-dum. Then it does.
+fn ending(mut x: Mix) {
+    pz(mut x, 47.62, 87.0, 0.30, 0.0)
+    pz(mut x, 47.62, 47.0, 0.42, 0.0)
+    // the scooter swings: one drooping "dwoon"
+    sing(mut x, Note { t: 47.86, m: 57.0, a: 0.16, wet: 0.25, d: 0.26 }, Sing { atk: 0.01, rel: 0.12, voices: 1, vib: 0.5, rate: 9.0, from: 9.0, glide: 0.09, mt: 0.1 }, reed(1.0), reed(0.2))
+    pz(mut x, 48.24, 52.0, 0.36, -0.1)
+    pz(mut x, 48.42, 47.0, 0.40, 0.1)
+    // title
+    let roll: Vec<f64> = [40.0, 47.0, 52.0, 56.0, 59.0, 63.0, 66.0, 68.0, 71.0, 76.0]
+    for i in 0..10 { hp(mut x, 48.80 + 0.034 * i.to_f64(), roll[i], 0.24, 1.2) }
+    pad(mut x, 48.8, 0.55, [52.0, 59.0, 64.0, 66.0, 68.0], 0.062, 0.12, 0.6, 0.35, 0.0)
+    bow(mut x, 48.8, 0.5, [40.0, 52.0, 59.0, 68.0], 0.034, 0.12, 0.6, 1500.0, 0.0)
+    box(mut x, 48.80, 88.0, 0.32)
+    box(mut x, 49.12, 95.0, 0.16)
+    box(mut x, 49.36, 100.0, 0.12)
+}
+
+/// Section fader: sleepy is small, the tow is big, the rise is biggest.
+fn fader(t: f64) -> f64 {
+    let p: Vec<(f64, f64)> = [
+        (0.0, 0.62), (4.3, 0.62), (4.8, 0.85), (6.9, 0.90), (7.0, 1.0), (8.5, 1.0), (8.7, 0.85), (13.0, 0.85), (13.3, 0.80), (14.8, 0.85), (15.3, 0.58),
+        (17.0, 0.58), (20.2, 0.58), (20.4, 0.80), (21.2, 0.85), (22.2, 1.10), (22.95, 1.0), (23.0, 1.35), (36.9, 1.45), (37.3, 0.70), (38.2, 0.70), (39.4, 0.80),
+        (39.5, 0.92), (47.5, 1.15), (47.6, 1.05), (48.7, 1.0), (48.8, 0.80), (50.0, 0.80)
+    ]
+    for i in 1..p.len() {
+        if t < p[i].0 { return std.f64.lerp(p[i - 1].1, p[i].1, (t - p[i - 1].0) / (p[i].0 - p[i - 1].0)) }
+    }
+    0.8
+}
+
+/// Reverb return level: tails are cut where the joke needs silence.
+fn air(t: f64) -> f64 {
+    let g: f64 = 1.0
+    let cuts: Vec<(f64, f64)> = [(5.72, 6.30), (8.52, 8.72), (22.20, 22.21), (22.96, 23.0), (29.99, 30.45), (37.0, 37.38), (47.6, 48.78)]
+    for i in 0..7 {
+        let a = cuts[i].0
+        let b = cuts[i].1
+        if t > a && t < b + 0.02 {
+            let dn = std.f64.max(0.10, 1.0 - (t - a) / 0.16)
+            g = std.f64.min(g, dn)
+        }
+    }
+    g
+}
+
+/// Whole-mix chokes: everything stops with the brake, the rope, the plop, the hilltop and the gag.
+fn choke(t: f64) -> f64 {
+    let g: f64 = 1.0
+    let cuts: Vec<(f64, f64)> = [(5.86, 6.28), (8.56, 8.70), (22.94, 22.995), (36.97, 37.37), (47.58, 47.615)]
+    for i in 0..5 {
+        let a = cuts[i].0
+        let b = cuts[i].1
+        if t > a && t < b {
+            let dn = std.f64.max(0.0, 1.0 - (t - a) / 0.05)
+            let up = std.f64.max(0.0, 1.0 - (b - t) / 0.012)
+            g = std.f64.max(dn * dn, up)
+        }
+    }
+    g
+}
+
+/// Reverb, chokes, gentle glue, DC block, final level and a clean last sample.
+pub fn master(mut x: Mix) {
+    let peak: f64 = 0.0
+    let pl: f64 = 0.0
+    let pr: f64 = 0.0
+    let ql: f64 = 0.0
+    let qr: f64 = 0.0
+    let env: f64 = 0.0
+    let down: f64 = 1.0
+    let duck: f64 = 1.0
+    let ll: f64 = 0.0
+    let lr: f64 = 0.0
+    let lift: f64 = 1.0
+    for i in 0..N {
+        let t = i.to_f64() / SR
+        if i % 16 == 0 {
+            duck = air(t)
+            lift = fader(t)
+            down = choke(t) * std.f64.min(1.0, (50.0 - t) / 0.45) * std.f64.min(1.0, t / 0.01)
+        }
+        let a = (x.l[i] + 0.048 * duck * x.wl[i]) * down * lift
+        let b = (x.r[i] + 0.048 * duck * x.wr[i]) * down * lift
+        ql = a - pl + 0.9965 * ql
+        qr = b - pr + 0.9965 * qr
+        pl = a
+        pr = b
+        // high shelf: +5 dB above about 2.6 kHz, for phone speakers
+        ll += (ql - ll) * 0.29
+        lr += (qr - lr) * 0.29
+        let ha = ql + 0.8 * (ql - ll)
+        let hb = qr + 0.8 * (qr - lr)
+        let lvl = std.f64.max(std.f64.abs(ha), std.f64.abs(hb))
+        env = if lvl > env { env + (lvl - env) * 0.004 } else { env + (lvl - env) * 0.00012 }
+        let c = if env > 0.42 { std.f64.pow(0.42 / env, 0.5) } else { 1.0 }
+        let ya = std.f64.tanh(1.1 * ha * c)
+        let yb = std.f64.tanh(1.1 * hb * c)
+        x.l[i] = ya
+        x.r[i] = yb
+        peak = std.f64.max(peak, std.f64.max(std.f64.abs(ya), std.f64.abs(yb)))
+    }
+    let g = 0.65 / std.f64.max(peak, 0.0001)
+    for i in 0..N {
+        x.l[i] = x.l[i] * g
+        x.r[i] = x.r[i] * g
+    }
+}

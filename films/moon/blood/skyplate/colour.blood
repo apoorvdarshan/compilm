@@ -1,0 +1,152 @@
+namespace skyplate
+
+// The colour table, 256 x 192: rows 0-95 sky, 96-191 cloud; each has three 32-row bands (sunset, afterglow, night).
+// Along x: sky = sqrt(elevation / 90 deg), cloud = tone. Down a band: 0 facing away from the sunset, 1 facing it.
+
+@derive(Copy)
+pub struct Rgb { r: f64, g: f64, b: f64 }
+
+fn lin(v: u64) -> f64 {
+    let x = v.to_f64() / 255.0
+    if x <= 0.04045 { x / 12.92 } else { ((x + 0.055) / 1.055).pow(2.4) }
+}
+
+fn srgb(x: f64) -> f64 {
+    let v = std.f64.max(0.0, std.f64.min(1.0, x))
+    if v <= 0.0031308 { v * 12.92 } else { 1.055 * v.pow(1.0 / 2.4) - 0.055 }
+}
+
+fn hex(v: u64) -> Rgb { Rgb { r: lin((v >> 16) & 255), g: lin((v >> 8) & 255), b: lin(v & 255) } }
+
+pub fn Rgb.mix(a: Rgb, b: Rgb, t: f64) -> Rgb { Rgb { r: a.r + (b.r - a.r) * t, g: a.g + (b.g - a.g) * t, b: a.b + (b.b - a.b) * t } }
+
+@derive(Copy)
+struct Stop { at: f64, c: u64 }
+
+/// Colour of a list of stops at x, mixed in display space so gradients stay clean.
+fn ramp(stops: [Stop], x: f64) -> Rgb {
+    if x <= stops[0].at { return hex(stops[0].c) }
+    for i in 1..stops.len() {
+        if x <= stops[i].at {
+            let t = (x - stops[i - 1].at) / (stops[i].at - stops[i - 1].at)
+            return hex(stops[i - 1].c).mix(hex(stops[i].c), t)
+        }
+    }
+    hex(stops[stops.len() - 1].c)
+}
+
+/// Sky stops by elevation in degrees: [towards the sunset, away from it].
+fn sky(band: u64, el: f64, prox: f64) -> Rgb {
+    let toward = match band {
+        0 => ramp([Stop { at: 0.0, c: 0xFFF0A6 }, Stop { at: 4.0, c: 0xFFD27C }, Stop { at: 11.0, c: 0xFFA67A }, Stop { at: 20.0, c: 0xFF8FA0 }, Stop { at: 31.0, c: 0xC98AE0 }, Stop { at: 44.0, c: 0x6F86EA }, Stop { at: 62.0, c: 0x3A66D8 }, Stop { at: 90.0, c: 0x2A4DBE }], el),
+        1 => ramp([Stop { at: 0.0, c: 0xFFC77E }, Stop { at: 4.0, c: 0xFF9C78 }, Stop { at: 10.0, c: 0xFF7397 }, Stop { at: 18.0, c: 0xD364C6 }, Stop { at: 29.0, c: 0x8A5EDD }, Stop { at: 43.0, c: 0x4F56D2 }, Stop { at: 62.0, c: 0x3040B4 }, Stop { at: 90.0, c: 0x26329A }], el),
+        _ => ramp([Stop { at: 0.0, c: 0xCDEBFF }, Stop { at: 5.0, c: 0xA4D2FF }, Stop { at: 13.0, c: 0x74AFFA }, Stop { at: 25.0, c: 0x4C85EC }, Stop { at: 42.0, c: 0x335FD4 }, Stop { at: 62.0, c: 0x2745B4 }, Stop { at: 90.0, c: 0x1F3598 }], el),
+    }
+    let away = match band {
+        0 => ramp([Stop { at: 0.0, c: 0xFFC2A0 }, Stop { at: 7.0, c: 0xFFA0AE }, Stop { at: 17.0, c: 0xD795DE }, Stop { at: 30.0, c: 0x8A90EE }, Stop { at: 50.0, c: 0x4A72E0 }, Stop { at: 90.0, c: 0x2A4DBE }], el),
+        1 => ramp([Stop { at: 0.0, c: 0xF596B8 }, Stop { at: 7.0, c: 0xD07CD0 }, Stop { at: 17.0, c: 0x9268DC }, Stop { at: 32.0, c: 0x5659D4 }, Stop { at: 55.0, c: 0x3342B8 }, Stop { at: 90.0, c: 0x26329A }], el),
+        _ => ramp([Stop { at: 0.0, c: 0x9CC8FF }, Stop { at: 9.0, c: 0x6FA6F6 }, Stop { at: 24.0, c: 0x467CE6 }, Stop { at: 45.0, c: 0x3058CC }, Stop { at: 90.0, c: 0x1F3598 }], el),
+    }
+    away.mix(toward, prox)
+}
+
+/// Cloud stops by tone: underside, body, lit top. Last stop is the rim colour, read at tone 1.
+fn body(band: u64, tone: f64, prox: f64) -> Rgb {
+    let toward = match band {
+        0 => ramp([Stop { at: 0.0, c: 0xB877C8 }, Stop { at: 0.48, c: 0xFF8E9C }, Stop { at: 0.92, c: 0xFFCB9A }, Stop { at: 1.0, c: 0xFFF6CF }], tone),
+        1 => ramp([Stop { at: 0.0, c: 0x7650C4 }, Stop { at: 0.48, c: 0xD060BE }, Stop { at: 0.92, c: 0xFF94A2 }, Stop { at: 1.0, c: 0xFFDDA0 }], tone),
+        _ => ramp([Stop { at: 0.0, c: 0x5C7FE0 }, Stop { at: 0.48, c: 0x98BDFA }, Stop { at: 0.92, c: 0xE2F1FF }, Stop { at: 1.0, c: 0xFFFFFF }], tone),
+    }
+    let away = match band {
+        0 => ramp([Stop { at: 0.0, c: 0x9A7AD8 }, Stop { at: 0.48, c: 0xEE95BE }, Stop { at: 0.92, c: 0xFFCDB8 }, Stop { at: 1.0, c: 0xFFEBD2 }], tone),
+        1 => ramp([Stop { at: 0.0, c: 0x5F50C6 }, Stop { at: 0.48, c: 0xA468D0 }, Stop { at: 0.92, c: 0xEF97C4 }, Stop { at: 1.0, c: 0xFFC9C0 }], tone),
+        _ => ramp([Stop { at: 0.0, c: 0x4E72D8 }, Stop { at: 0.48, c: 0x86ADF4 }, Stop { at: 0.92, c: 0xCFE4FF }, Stop { at: 1.0, c: 0xF4FAFF }], tone),
+    }
+    away.mix(toward, prox)
+}
+
+fn table() -> image.Image {
+    let px: Vec<u8> = Vec.with_capacity(256 * 192 * 4)
+    for y in 0..192 {
+        let band = (y / 32) % 3
+        let prox = (y % 32).to_f64() / 31.0
+        for x in 0..256 {
+            let t = x.to_f64() / 255.0
+            let c = if y < 96 { sky(band, t * t * 90.0, prox) } else { body(band, t, prox) }
+            px.push(byte(srgb(c.r)))
+            px.push(byte(srgb(c.g)))
+            px.push(byte(srgb(c.b)))
+            px.push(255)
+        }
+    }
+    image.Image { w: 256, h: 192, pixels: px }
+}
+
+fn look(lut: image.Image, group: u64, band: u64, x: f64, prox: f64) -> Rgb {
+    let u = std.f64.max(0.0, std.f64.min(1.0, x)) * 255.0
+    let i = std.f64.min(254.0, u.floor()).to_u64()
+    let y = (group * 3 + band) * 32 + (prox * 31.0 + 0.5).to_u64()
+    let o = (y * 256 + i) * 4
+    let a = Rgb { r: lin(lut.pixels[o].to_u64()), g: lin(lut.pixels[o + 1].to_u64()), b: lin(lut.pixels[o + 2].to_u64()) }
+    let b = Rgb { r: lin(lut.pixels[o + 4].to_u64()), g: lin(lut.pixels[o + 5].to_u64()), b: lin(lut.pixels[o + 6].to_u64()) }
+    a.mix(b, u - i.to_f64())
+}
+
+fn at_dusk(lut: image.Image, group: u64, x: f64, prox: f64, dusk: f64) -> Rgb {
+    let k1 = std.f64.min(1.0, dusk / 0.55)
+    let k2 = std.f64.max(0.0, (dusk - 0.55) / 0.45)
+    look(lut, group, 0, x, prox).mix(look(lut, group, 1, x, prox), k1).mix(look(lut, group, 2, x, prox), k2)
+}
+
+/// The same lookup the dome shader does.
+fn shade(plate: image.Image, lut: image.Image, under: Rgb, az: f64, el: f64, prox: f64, dusk: f64) -> Rgb {
+    if el < 0.0 || el >= SPAN { return under }
+    let fx = ((az + 180.0) / 360.0 * W.to_f64()).floor().to_u64() % W
+    let fy = std.f64.min(H.to_f64() - 1.0, (SPAN - el) / SPAN * H.to_f64()).to_u64()
+    let o = (fy * W + fx) * 4
+    let a = plate.pixels[o + 3].to_f64() / 255.0
+    if a <= 0.0 { return under }
+    let tone = plate.pixels[o].to_f64() / 255.0
+    let rim = plate.pixels[o + 1].to_f64() / 255.0
+    let tint = plate.pixels[o + 2].to_f64() / 255.0
+    let near = std.f64.max(0.0, std.f64.min(1.0, prox + (tint - 0.5) * 0.3))
+    let c = at_dusk(lut, 1, tone * 0.92, near, dusk).mix(at_dusk(lut, 1, 1.0, near, dusk), rim)
+    let haze = 0.7 * (-el / 6.0).exp()
+    under.mix(c.mix(under, haze), a)
+}
+
+/// Contact sheet of views from inside the dome: yaw, pitch, dusk per panel.
+fn preview(far: image.Image, near: image.Image, lut: image.Image) -> image.Image {
+    let pw: u64 = 360
+    let ph: u64 = 640
+    let views: Vec<(f64, f64, f64)> = [(0.0, 14.0, 0.0), (0.0, 14.0, 0.3), (0.0, 14.0, 0.6), (0.0, 16.0, 1.0), (-90.0, 14.0, 0.65), (0.0, 62.0, 1.0)]
+    let n = views.len()
+    let px: Vec<u8> = Vec.with_capacity(pw * n * ph * 4)
+    for y in 0..ph {
+        for v in views {
+            let (yaw, pitch, dusk) = v
+            let (sp, cp) = (pitch * RAD).sin_cos()
+            for x in 0..pw {
+                let half = (27.0 * RAD).tan()
+                let sx = ((x.to_f64() + 0.5) / pw.to_f64() * 2.0 - 1.0) * half * pw.to_f64() / ph.to_f64()
+                let sy = (1.0 - (y.to_f64() + 0.5) / ph.to_f64() * 2.0) * half
+                let fy = cp - sy * sp
+                let fz = sp + sy * cp
+                let len = (sx * sx + fy * fy + fz * fz).sqrt()
+                let el = (fz / len).asin() / RAD
+                let az = turn(sx.atan2(fy) / RAD + yaw, 0.0)
+                let prox = 1.0 - turn(az, SUN_AZ).abs() / 180.0
+                let p = prox.pow(2.2)
+                let e = std.f64.max(0.0, el)
+                let c = at_dusk(lut, 0, (e / 90.0).sqrt(), p, dusk)
+                c = shade(far, lut, c, az, el, p, dusk)
+                c = shade(near, lut, c, az, el, p, dusk)
+                px.push(byte(srgb(c.r)))
+                px.push(byte(srgb(c.g)))
+                px.push(byte(srgb(c.b)))
+                px.push(255)
+            }
+        }
+    }
+    image.Image { w: (pw * n).to_u32(), h: ph.to_u32(), pixels: px }
+}

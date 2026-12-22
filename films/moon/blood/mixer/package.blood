@@ -1,0 +1,5 @@
+Package {
+    name: "mixer"
+    version: "0.1.0"
+    entry: "mixer.main"
+}

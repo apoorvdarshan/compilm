@@ -1,0 +1,132 @@
+// The players: one name per instrument, clocks that turn beats into film seconds, and phrase/chord helpers.
+namespace music.band
+
+@derive(Copy, Eq)
+pub enum Inst { Pizz, Bass, Harp, Celesta, Glock, Wood, Timp, Clar, Flute, Horn, Bassoon, Tuba, Accord, Viol, Pad, Tri }
+
+@derive(Copy)
+pub enum Clock { Even { t0: f64, beat: f64 }, Polka }
+
+/// Beat -> film seconds. Polka marks sit on the roof bounces, the laundry grab, the cat, the climb and the rope.
+pub fn Clock.at(c: Clock, x: f64) -> f64 {
+    match c {
+        .Even { t0, beat } => t0 + x * beat,
+        .Polka => {
+            let marks: [(f64, f64)] = [
+                (0.0, 23.9), (2.0, 24.8), (4.0, 25.7), (6.0, 26.6), (8.0, 27.4), (12.0, 28.9), (15.0, 30.0), (23.0, 33.0), (29.0, 35.2), (33.0, 37.0)
+            ]
+            for i in 0..marks.len() - 1 {
+                let a = marks[i]
+                let z = marks[i + 1]
+                if x < z.0 { return a.1 + (x - a.0) * (z.1 - a.1) / (z.0 - a.0) }
+            }
+            37.0 + (x - 33.0) * 0.45
+        },
+    }
+}
+
+fn hump(f: f64, mid: f64, wide: f64) -> f64 {
+    let x = (f - mid) / wide
+    std.f64.exp(-x * x)
+}
+
+/// Harmonic tables: fixed formants, so low and high notes keep the same character.
+fn table(i: Inst, m: f64) -> Vec<f64> {
+    let f = music.synth.hz(m)
+    let out: Vec<f64> = []
+    for k in 1..=22 {
+        let x = k.to_f64()
+        let h = x * f
+        let odd = k % 2 == 1
+        let a: f64 = match i {
+            .Clar => (if odd { 1.0 } else { 0.05 + 0.02 * x }) / std.f64.pow(x, 1.05) * std.f64.exp(-h / 5200.0),
+            .Flute => 1.0 / std.f64.pow(x, 1.7) * std.f64.exp(-h / 6000.0),
+            .Horn => 1.0 / std.f64.pow(x, 0.6) * (std.f64.exp(-h / 700.0) + 0.02),
+            .Bassoon => (hump(h, 470.0, 260.0) + 0.35 * hump(h, 1180.0, 420.0) + 0.09) / std.f64.pow(x, 0.35) * std.f64.exp(-h / 4000.0),
+            .Tuba => std.f64.exp(-h / 330.0) + 0.02 / x,
+            _ => (0.5 + hump(h, 1500.0, 900.0)) / std.f64.pow(x, 0.75) * std.f64.exp(-h / 4500.0),
+        }
+        out.push(a)
+    }
+    out
+}
+
+pub fn play(mut b: music.synth.Bus, i: Inst, n: music.synth.Note) {
+    let x = music.synth.Shape {}
+    match i {
+        .Pizz => {
+            music.synth.pluck(mut b, n, 0.95 * std.f64.pow(2.0, (60.0 - n.m) / 22.0), 0.75, 0.16, 0.3)
+            music.synth.pluck(mut b, music.synth.Note { t: n.t + 0.007, m: n.m + 0.06, v: n.v * 0.5, pan: n.pan + 0.1, ..n }, 0.8, 0.9, 0.2, 0.35)
+            music.synth.modal(mut b, music.synth.Note { m: 55.0, v: n.v * 0.16, ..n }, [(1.0, 1.0, 0.09), (1.52, 0.7, 0.07), (2.7, 0.3, 0.04)], 0.2)
+        },
+        .Bass => {
+            music.synth.pluck(mut b, n, 1.3, 0.95, 0.22, 0.14)
+            music.synth.modal(mut b, music.synth.Note { m: 43.0, v: n.v * 0.12, ..n }, [(1.0, 1.0, 0.1), (2.3, 0.5, 0.05)], 0.1)
+        },
+        .Harp => music.synth.pluck(mut b, n, 3.2 * std.f64.pow(2.0, (60.0 - n.m) / 24.0), 1.25, 0.25, 0.45),
+        .Celesta => music.synth.modal(mut b, n, [(1.0, 1.0, 1.7), (2.0, 0.12, 0.9), (4.0, 0.3, 0.6), (9.2, 0.05, 0.12)], 0.55),
+        .Glock => music.synth.modal(mut b, n, [(1.0, 1.0, 2.2), (2.756, 0.45, 1.1), (5.404, 0.18, 0.4)], 0.5),
+        .Wood => music.synth.modal(mut b, n, [(1.0, 1.0, 0.11), (2.42, 0.5, 0.06), (4.3, 0.15, 0.03)], 0.22),
+        .Tri => music.synth.modal(mut b, n, [(1.0, 0.6, 0.7), (1.58, 1.0, 0.9), (2.37, 0.7, 0.6), (3.21, 0.4, 0.4)], 0.35),
+        .Timp => {
+            music.synth.modal(mut b, n, [(1.0, 1.0, 1.5), (1.5, 0.55, 1.0), (1.98, 0.35, 0.7), (2.44, 0.2, 0.4)], 0.35)
+            music.synth.noise(mut b, music.synth.Note { d: 0.05, v: n.v * 0.25, ..n }, 80.0, 900.0, 0.0, 0.2)
+        },
+        .Clar => music.synth.tone(mut b, n, table(i, n.m), music.synth.Shape { atk: 0.018, rel: 0.035, vib: 0.1, breath: 0.12, send: 0.32, ..x }),
+        .Flute => music.synth.tone(mut b, n, table(i, n.m), music.synth.Shape { atk: 0.025, rel: 0.04, vib: 0.17, rate: 5.6, breath: 0.35, send: 0.42, ..x }),
+        .Horn => music.synth.tone(mut b, n, table(i, n.m), music.synth.Shape { atk: 0.06, rel: 0.1, vib: 0.05, breath: 0.05, send: 0.5, ..x }),
+        .Bassoon => music.synth.tone(mut b, n, table(i, n.m), music.synth.Shape { atk: 0.012, rel: 0.03, vib: 0.08, breath: 0.08, send: 0.25, ..x }),
+        .Tuba => music.synth.tone(mut b, n, table(i, n.m), music.synth.Shape { atk: 0.02, rel: 0.035, send: 0.18, ..x }),
+        .Accord => {
+            music.synth.tone(mut b, music.synth.Note { m: n.m + 0.07, v: n.v * 0.6, pan: n.pan - 0.08, ..n }, table(i, n.m), music.synth.Shape { atk: 0.012, rel: 0.025, send: 0.2, ..x })
+            music.synth.tone(mut b, music.synth.Note { m: n.m - 0.07, v: n.v * 0.6, pan: n.pan + 0.08, ..n }, table(i, n.m), music.synth.Shape { atk: 0.014, rel: 0.025, send: 0.2, ..x })
+        },
+        .Viol => music.synth.bowed(mut b, n, music.synth.Shape { atk: 0.045, rel: 0.07, vib: 0.16, rate: 5.7, send: 0.45, ..x }, 7),
+        .Pad => music.synth.bowed(mut b, n, music.synth.Shape { atk: 0.2, rel: 0.16, vib: 0.1, rate: 5.0, send: 0.45, ..x }, 5),
+    }
+}
+
+/// A line: (beat, beats, midi). hold < 1 shortens each note; touching notes slide a little when legato.
+pub fn line(mut b: music.synth.Bus, i: Inst, c: Clock, v: f64, pan: f64, hold: f64, ns: [(f64, f64, f64)]) {
+    let last: f64 = -99.0
+    let lm: f64 = 0.0
+    for n in ns {
+        let t = c.at(n.0)
+        let d = (c.at(n.0 + n.1) - t) * hold
+        let from = if hold > 0.9 && std.f64.abs(last - n.0) < 0.01 { lm } else { 0.0 }
+        play(mut b, i, music.synth.Note { t, d, m: n.2, v, pan, from })
+        last = n.0 + n.1
+        lm = n.2
+    }
+}
+
+/// Notes together at second t, spread over strum seconds and across the stage.
+pub fn chord(mut b: music.synth.Bus, i: Inst, t: f64, d: f64, v: f64, pan: f64, strum: f64, ns: [f64]) {
+    let n = ns.len().to_f64()
+    for k in 0..ns.len() {
+        let x = k.to_f64()
+        play(mut b, i, music.synth.Note { t: t + strum * x, d: d - strum * x, m: ns[k], v, pan: pan + 0.24 * (x / n - 0.5) })
+    }
+}
+
+/// A run over a scale from midi lo, steps notes, between t0 and t1; bend > 1 speeds up towards the end.
+pub fn run(mut b: music.synth.Bus, i: Inst, t0: f64, t1: f64, v: f64, bend: f64, ring: f64, ns: [f64]) {
+    let n = ns.len().to_f64()
+    for k in 0..ns.len() {
+        let u = k.to_f64() / n
+        let t = t0 + (t1 - t0) * (1.0 - std.f64.pow(1.0 - u, bend))
+        play(mut b, i, music.synth.Note { t, d: ring, m: ns[k], v: v * (0.65 + 0.35 * u), pan: 0.25 + 0.5 * u })
+    }
+}
+
+test "polka lands on the bounces" {
+    let c: Clock = .Polka
+    assert std.f64.abs(c.at(4.0) - 25.7) < 0.0001
+    assert std.f64.abs(c.at(12.0) - 28.9) < 0.0001
+    assert std.f64.abs(c.at(29.0) - 35.2) < 0.0001
+}
+
+/// One note with its own shape: slides, wobbles, droops.
+pub fn bent(mut b: music.synth.Bus, i: Inst, n: music.synth.Note, s: music.synth.Shape) {
+    music.synth.tone(mut b, n, table(i, n.m), s)
+}

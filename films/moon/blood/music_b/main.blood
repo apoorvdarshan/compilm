@@ -1,0 +1,40 @@
+namespace music_b
+
+pub fn main() needs { std.sys.Stdio, std.sys.Fs } fails { std.sys.IoError } {
+    let x = Mix { l: zeros(N), r: zeros(N), wl: zeros(N), wr: zeros(N) }
+    score(mut x)
+    reverb(mut x, 0.80, 0.28)
+    master(mut x)
+    let b = std.bytes.Bytes.with_capacity(N * 6 + 64)
+    let size = (N * 6).to_u32()
+    b.push_str("RIFF")
+    b.push_u32_le(36 + size)
+    b.push_str("WAVEfmt ")
+    b.push_u32_le(16)
+    b.push_u16_le(1)
+    b.push_u16_le(2)
+    b.push_u32_le(48000)
+    b.push_u32_le(288000)
+    b.push_u16_le(6)
+    b.push_u16_le(24)
+    b.push_str("data")
+    b.push_u32_le(size)
+    for i in 0..N {
+        b.push_u24_le(pcm(x.l[i]))
+        b.push_u24_le(pcm(x.r[i]))
+    }
+    std.sys.Fs.write("../../sound/stems/music_b.wav", std.bytes.Bytes.into_vec(move b))?
+    std.sys.Stdio.write_out("music_b.wav written\n")?
+}
+
+/// Signed 24-bit two's complement in the low bits of a u32.
+pub fn pcm(v: f64) -> u32 {
+    let k = std.f64.round(std.f64.clamp(v, -1.0, 1.0) * 8388607.0).to_i64()
+    if k < 0 { (16777216 + k).to_u32() } else { k.to_u32() }
+}
+
+test "pcm covers both signs" {
+    assert pcm(0.0) == 0
+    assert pcm(1.0) == 8388607
+    assert pcm(-1.0) == 8388609
+}

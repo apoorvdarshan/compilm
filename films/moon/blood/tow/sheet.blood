@@ -1,0 +1,28 @@
+namespace tow
+
+/// One clip: 14 numbers per frame, plus named per-frame extras that go into the JSON header.
+pub struct Sheet { pub name: str, pub first: u64, pub rows: Vec<f64>, pub extra: str, pub about: str }
+
+pub fn Sheet.frames(s: Sheet) -> u64 { s.rows.len() / 14 }
+pub fn Sheet.at(s: Sheet, frame: u64, col: u64) -> f64 { s.rows[(frame - s.first) * 14 + col] }
+
+pub fn Sheet.save(s: Sheet) needs { std.sys.Fs } fails { std.sys.IoError } {
+    let bin = std.bytes.Bytes.new()
+    for x in s.rows { bin.push_u32_le(x.to_f32().to_bits()) }
+    let head = "{\"first\": ${s.first}, \"frames\": ${s.frames()}, \"stride\": 14, \"step\": 1, ${s.extra}\"about\": \"${s.about}\"}\n"
+    let name = s.name.clone()
+    std.sys.Fs.write_atomic("../../data/$name.bin", bin.view_of())?
+    std.sys.Fs.write_atomic("../../data/$name.json", std.bytes.of_str(head))?
+}
+
+pub fn list(v: Vec<f64>) -> str {
+    let s = "["
+    for i in 0..v.len() {
+        if i > 0 { s.push(",") }
+        std.text.push_f64(mut s, v[i], 3)
+    }
+    s.push("]")
+    s
+}
+
+pub fn n2(x: f64) -> str { std.text.fmt_f64_fixed(x, 2) }

@@ -13,13 +13,28 @@ p.add_argument('--dist', type=float, default=1.0); p.add_argument('--lens', type
 p.add_argument('--pct', type=int); p.add_argument('--samples', type=int); a = p.parse_args()
 stamp = time.strftime('%H%M%S') + f'_{os.getpid() % 1000:03d}'; look = f'{F}/look/{a.name}'; os.makedirs(look, exist_ok=True)
 P = dict(kind=a.kind, name=a.name, opts=json.loads(a.opts), views=a.views.split(','), frame=a.frame, frames=[int(x) for x in a.frames.split(',')] if a.frames else None, dist=a.dist, lens=a.lens, z=a.z, look=look, stamp=stamp, pct=a.pct or (45 if a.kind == 'asset' else 50), samples=a.samples or 12)
+BOSS = os.environ.get('MOON_DIRECTOR') == '1'
+if not BOSS:  # keep previews small so 50 people can share three workers
+    P['pct'] = min(P['pct'], 45); P['samples'] = min(P['samples'], 10)
+    if P['frames'] and len(P['frames']) > 4: print('note: previews are capped at 4 frames, dropped', P['frames'][4:]); P['frames'] = P['frames'][:4]
 N = int(os.environ.get('MOON_WORKERS', '3')); t0 = time.time(); held = None
+Q = '/tmp/moon-q'; os.makedirs(Q, exist_ok=True); me = f"{0 if BOSS else 1}-{time.time_ns()}-{os.getpid()}"; open(f'{Q}/{me}', 'w').close()
+import atexit; atexit.register(lambda: os.path.exists(f'{Q}/{me}') and os.unlink(f'{Q}/{me}'))
+def alive(t):
+    try: os.kill(int(t.rsplit('-', 1)[1]), 0); return True
+    except (OSError, ValueError):
+        try: os.unlink(f'{Q}/{t}')
+        except OSError: pass
+        return False
 while held is None:
-    for i in range(N):
-        fh = open(f'/tmp/moon-w{i}.lock', 'w')
-        try: fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB); held = (i, fh); break
-        except OSError: fh.close()
-    else: time.sleep(0.7)
+    first = next((t for t in sorted(os.listdir(Q)) if t == me or alive(t)), me)
+    if first == me:
+        for i in range(N):
+            fh = open(f'/tmp/moon-w{i}.lock', 'w')
+            try: fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB); held = (i, fh); break
+            except OSError: fh.close()
+    if held is None: time.sleep(0.4)
+os.unlink(f'{Q}/{me}')
 wait = time.time() - t0; S = f'moon-w{held[0]}'
 def ba(*args): return subprocess.run(['ba', '--session', S, *args], cwd=F, capture_output=True, text=True, stdin=subprocess.DEVNULL)
 def go(): return ba('script', '--timeout_ms', '420000', '--root', F, '--module_paths', f'{F}/src', '--params', json.dumps(P), f'{F}/src/run.js')

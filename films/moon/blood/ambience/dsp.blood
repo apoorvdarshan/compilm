@@ -1,0 +1,213 @@
+namespace ambience.dsp
+
+pub const SR: f64 = 48000.0
+pub const TOTAL: u64 = 2400000
+
+@derive(Copy)
+pub struct Rng { pub s: u64 }
+
+@overflow(wrap)
+pub fn next(mut r: Rng) -> u64 {
+    r.s = r.s + 0x9E3779B97F4A7C15
+    let z: u64 = r.s
+    z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9
+    z = (z ^ (z >> 27)) * 0x94D049BB133111EB
+    z ^ (z >> 31)
+}
+
+/// 0..1
+pub fn unit(mut r: Rng) -> f64 {
+    (next(mut r) >> 12).to_f64() / 4503599627370496.0
+}
+
+/// -1..1
+pub fn white(mut r: Rng) -> f64 {
+    unit(mut r) * 2.0 - 1.0
+}
+
+pub fn span(mut r: Rng, a: f64, b: f64) -> f64 {
+    a + (b - a) * unit(mut r)
+}
+
+/// Dry and reverb-send buses, stereo.
+pub struct Mix { pub l: Vec<f64>, pub r: Vec<f64>, pub wl: Vec<f64>, pub wr: Vec<f64> }
+
+pub fn silent(n: u64) -> Vec<f64> {
+    let v = Vec.with_capacity<f64>(n)
+    for _k in 0..n { v.push(0.0) }
+    v
+}
+
+pub fn mix_new() -> Mix {
+    Mix { l: silent(TOTAL), r: silent(TOTAL), wl: silent(TOTAL), wr: silent(TOTAL) }
+}
+
+/// Where a voice sits: left gain, right gain, reverb send.
+@derive(Copy)
+pub struct Spot { pub gl: f64, pub gr: f64, pub send: f64 }
+
+/// pan -1..1, equal power
+pub fn spot(pan: f64, gain: f64, send: f64) -> Spot {
+    let a = (pan + 1.0) * 0.25 * std.f64.PI
+    Spot { gl: gain * std.f64.cos(a), gr: gain * std.f64.sin(a), send: send }
+}
+
+@inline
+pub fn place(mut m: Mix, i: u64, x: f64, s: Spot) {
+    if i < TOTAL {
+        let a = x * s.gl
+        let b = x * s.gr
+        m.l[i] = m.l[i] + a
+        m.r[i] = m.r[i] + b
+        m.wl[i] = m.wl[i] + a * s.send
+        m.wr[i] = m.wr[i] + b * s.send
+    }
+}
+
+/// Sample index of a film time.
+pub fn at(t: f64) -> u64 {
+    if t <= 0.0 { return 0 }
+    (t * SR).to_u64()
+}
+
+/// Breakpoints t0,v0,t1,v1,.. straight lines between.
+pub fn env(t: f64, p: [f64]) -> f64 {
+    let n = p.len()
+    if t <= p[0] { return p[1] }
+    let i: u64 = 2
+    while i < n {
+        if t < p[i] {
+            let a = p[i - 2]
+            return p[i - 1] + (p[i + 1] - p[i - 1]) * (t - a) / (p[i] - a)
+        }
+        i += 2
+    }
+    p[n - 1]
+}
+
+@derive(Copy)
+pub struct Svf { pub a: f64, pub b: f64 }
+
+@derive(Copy)
+pub struct Tap { pub lp: f64, pub bp: f64, pub hp: f64 }
+
+pub fn svf_new() -> Svf { Svf { a: 0.0, b: 0.0 } }
+
+/// Filter coefficient of a frequency in Hz.
+pub fn coef(fc: f64) -> f64 {
+    let (s, c) = std.f64.sin_cos(std.f64.PI * fc / SR)
+    s / c
+}
+
+/// State variable filter; k = 1/Q; bp has unit gain at the centre.
+@inline
+pub fn svf(mut s: Svf, x: f64, g: f64, k: f64) -> Tap {
+    let v1 = (s.a + g * (x - s.b)) / (1.0 + g * (g + k))
+    let v2 = s.b + g * v1
+    s.a = 2.0 * v1 - s.a
+    s.b = 2.0 * v2 - s.b
+    Tap { lp: v2, bp: v1 * k, hp: x - k * v1 - v2 }
+}
+
+struct Line { buf: Vec<f64>, at: u64, low: f64 }
+
+fn line(n: u64) -> Line { Line { buf: silent(n), at: 0, low: 0.0 } }
+
+fn comb(mut c: Line, x: f64, fb: f64, damp: f64) -> f64 {
+    let y = c.buf[c.at]
+    c.low = y + (c.low - y) * damp
+    c.buf[c.at] = x + c.low * fb
+    c.at += 1
+    if c.at == c.buf.len() { c.at = 0 }
+    y
+}
+
+fn allpass(mut c: Line, x: f64) -> f64 {
+    let y = c.buf[c.at]
+    c.buf[c.at] = x + y * 0.5
+    c.at += 1
+    if c.at == c.buf.len() { c.at = 0 }
+    y - x * 0.5
+}
+
+fn room(input: [f64], mut out: Vec<f64>, off: u64, gain: f64) {
+    let c1 = line(1687 + off)
+    let c2 = line(1931 + off)
+    let c3 = line(2203 + off)
+    let c4 = line(2473 + off)
+    let c5 = line(2777 + off)
+    let c6 = line(3089 + off)
+    let a1 = line(601 + off)
+    let a2 = line(241 + off)
+    let pre = 820u64
+    for i in pre..TOTAL {
+        let x = input[i - pre]
+        let y = comb(mut c1, x, 0.83, 0.34) + comb(mut c2, x, 0.82, 0.36) + comb(mut c3, x, 0.81, 0.38)
+        y = y + comb(mut c4, x, 0.80, 0.40) + comb(mut c5, x, 0.78, 0.42) + comb(mut c6, x, 0.76, 0.44)
+        out[i] = out[i] + allpass(mut a2, allpass(mut a1, y)) * gain
+    }
+}
+
+/// Adds the open-valley reverb of both sends to the dry bus.
+pub fn valley(mut m: Mix, gain: f64) {
+    room(m.wl.view_of(), mut m.l, 0, gain)
+    room(m.wr.view_of(), mut m.r, 37, gain)
+}
+
+/// Rumble cut, gentle knee, fades at both ends. Returns the peak.
+pub fn finish(mut v: Vec<f64>) -> f64 {
+    let s = svf_new()
+    let g = coef(60.0)
+    let peak: f64 = 0.0
+    for i in 0..TOTAL {
+        let x = svf(mut s, v[i], g, 1.41).hp
+        let a = std.f64.max(x, -x)
+        if a > 0.42 {
+            let y = 0.42 + 0.24 * std.f64.tanh((a - 0.42) / 0.24)
+            x = if x < 0.0 { -y } else { y }
+        }
+        let t = i.to_f64() / SR
+        x = x * std.f64.min(1.0, t / 0.02) * std.f64.min(1.0, (50.0 - t) / 0.35)
+        v[i] = x
+        peak = std.f64.max(peak, std.f64.max(x, -x))
+    }
+    peak
+}
+
+/// 24-bit stereo WAV.
+pub fn wav(l: [f64], r: [f64]) -> std.bytes.Bytes {
+    let n = l.len()
+    let b = std.bytes.Bytes.with_capacity(n * 6 + 44)
+    let size: u32 = (n * 6).to_u32()
+    b.push_str("RIFF")
+    b.push_u32_le(size + 36)
+    b.push_str("WAVEfmt ")
+    b.push_u32_le(16)
+    b.push_u16_le(1)
+    b.push_u16_le(2)
+    b.push_u32_le(48000)
+    b.push_u32_le(288000)
+    b.push_u16_le(6)
+    b.push_u16_le(24)
+    b.push_str("data")
+    b.push_u32_le(size)
+    for i in 0..n {
+        push24(mut b, l[i])
+        push24(mut b, r[i])
+    }
+    b
+}
+
+fn push24(mut b: std.bytes.Bytes, x: f64) {
+    let q: i64 = (std.f64.clamp(x, -1.0, 1.0) * 8388607.0).to_i64()
+    b.push_byte((q & 255).to_u8())
+    b.push_byte(((q >> 8) & 255).to_u8())
+    b.push_byte(((q >> 16) & 255).to_u8())
+}
+
+test "env and wav" {
+    assert env(1.5, [1.0, 0.0, 2.0, 1.0]) == 0.5
+    assert env(9.0, [1.0, 0.0, 2.0, 1.0]) == 1.0
+    let b = wav([0.0, -1.0], [0.5, 1.0])
+    assert b.len() == 56
+}
