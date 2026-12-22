@@ -198,7 +198,7 @@ async function store(K, w, { root, parts }, key) {
   if (S.get('rice_t') != null) { const fc = curves(S).find(f => f.data_path === '["rice_t"]'); note.scene.rice_t = { rows: points(fc), how: fc.keyframe_points[0].interpolation }; } else throw Error('rice has no clock');
   root['pd_note'] = JSON.stringify(note);
   const col = D.collections.new('paddy_' + key); S.collection.children.link(col); for (const o of family(root)) { for (const c of Array.from(o.users_collection)) c.objects.unlink(o); col.objects.link(o); }
-  const f = await ba.session.save({ path: fileOf(w), copy: true, compress: true }); return `${fileOf(w)} ${Math.round(f.bytes / 1024)} KB`;
+  const f = await ba.session.save({ path: fileOf(w), copy: true, compress: false }); /* unpacking cost half the loading time */ return `${fileOf(w)} ${Math.round(f.bytes / 1024)} KB`;
 }
 
 function recall(K, w, key, lap = () => {}) {
@@ -224,7 +224,7 @@ function recall(K, w, key, lap = () => {}) {
 // motion and the handles, and leaves two pairs of stills in look/paddy_set (bake_<tag>_made_*.png, bake_<tag>_loaded_*.png).
 async function bake(K, opts) {
   const { D } = K, S = K.scene(), say = x => K.problems.push('BAKED ' + x), want = flags(opts), tag = opts.tag || 0; let t0 = Date.now(); const lap = () => { const v = ((Date.now() - t0) / 1000).toFixed(2); t0 = Date.now(); return v + ' s'; };
-  for (const n of ['floor', 'sun']) { const o = D.objects.get(n); if (o) D.objects.remove(o); } K.setGlobals({ dusk: 0.1, glow: 0.35 });
+  for (const n of ['floor', 'sun']) { const o = D.objects.get(n); if (o) D.objects.remove(o); } K.setGlobals({ dusk: opts.dusk ?? 0.1, glow: 0.35 });
   const key = hashOf(K, want); say('hash ' + lap()); const old = await make(K, want); say('made in JavaScript ' + lap()); say('saved ' + await store(K, want, old, key) + ' ' + lap());
   await K.asset('sky', { set: 'paddy' }); say('sky ' + lap()); const water = await K.asset('water', { set: 'paddy' }); say('water ' + lap()); const moon = await K.asset('moon', { asleep: true }, { location: [0, 9, 1.7], rotation: [0, 75 * Math.PI / 180, 0] }); water.mirror?.([moon]);
   const sign = r => family(r).map(o => [o.name, o.type, o.parent?.name, o.data?.vertices?.length, Array.from(o.data?.materials || []).map(m => m?.name), Array.from(o.modifiers || []).map(m => [m.name, m.type]), o.instance_type, o.hide_render, o.visible_shadow, o.show_instancer_for_render, o.animation_data?.action?.name, o.type === 'LIGHT' ? o.data.energy : 0].join('|')).sort();

@@ -400,8 +400,9 @@ fn flood(seeds: Vec<u64>, through: [bool], mut seen: Vec<bool>, w: u64, h: u64) 
 }
 
 /// Deep-shade pockets closed in on all sides by solid cloud. At dusk their blue-violet is the sky's own, so they read as holes.
-/// Deep shade that reaches the outline or the faded base is a real underside and is left alone. The mask is one texel wider than the pocket.
-fn pockets(px: [u8], w: u64, h: u64) -> Vec<bool> {
+/// Deep shade that reaches the outline, or the soft underside of a small cloud, is left alone. The mask is one texel wider than the pocket.
+/// From row `haze` down the towers dissolve into the horizon haze, which does not count as open sky.
+fn pockets(px: [u8], w: u64, h: u64, haze: u64) -> Vec<bool> {
     let n = w * h
     let deep: Vec<bool> = Vec.with_capacity(n)
     let seen: Vec<bool> = Vec.with_capacity(n)
@@ -418,9 +419,9 @@ fn pockets(px: [u8], w: u64, h: u64) -> Vec<bool> {
         for i in area {
             let x = i % w
             let y = i / w
-            if y == 0 || y + 1 == h || px[i * 4 + 3] < 250 { closed = false }
+            if y == 0 || y + 1 == h || (y < haze && px[i * 4 + 3] < 250) { closed = false }
             for j in [y * w + (x + 1) % w, y * w + (x + w - 1) % w, i - std.num.min(i, w), std.num.min(i + w, n - 1)] {
-                if px[j * 4 + 3] < 250 { closed = false }
+                if y < haze && px[j * 4 + 3] < 250 { closed = false }
             }
             if !closed { break }
         }
@@ -454,12 +455,12 @@ fn pinholes(mut px: Vec<u8>, w: u64, h: u64) {
     }
 }
 
-fn paint(s: Scene) -> image.Image needs { std.tasks.Tasks } {
+fn paint(s: Scene, haze: u64) -> image.Image needs { std.tasks.Tasks } {
     let px: Vec<u8> = Vec.with_capacity(W * H * 4)
     for _ in 0..W * H * 4 { px.push(0) }
     let first: Vec<bool> = []
     std.tasks.par_for_chunks_mut(mut px, W * 4 * STRIP, { i, mut strip => paint_strip(s, first, i * STRIP, mut strip) })
-    let lift = pockets(px, W, H)
+    let lift = pockets(px, W, H, haze)
     std.tasks.par_for_chunks_mut(mut px, W * 4 * STRIP, { i, mut strip => paint_strip(s, lift, i * STRIP, mut strip) })
     pinholes(mut px, W, H)
     bleed(mut px)
@@ -468,8 +469,9 @@ fn paint(s: Scene) -> image.Image needs { std.tasks.Tasks } {
 
 /// Paints both plates and the table into a folder. Every file is written under a temporary name and renamed when whole.
 fn paint_all(dir: str) needs { std.sys.Fs, std.tasks.Tasks } fails { std.sys.IoError, image.Error } {
-    let a = paint(far_scene())
-    let b = paint(near_scene())
+    // the towers' feet fade out below 3.7 degrees
+    let a = paint(far_scene(), ((SPAN - 3.7) / SPAN * H.to_f64()).to_u64())
+    let b = paint(near_scene(), H)
     let lut = table()
     std.sys.Fs.write_atomic("$dir/sky_far.png", image.png_encode(a)?)?
     std.sys.Fs.write_atomic("$dir/sky_near.png", image.png_encode(b)?)?
@@ -537,7 +539,7 @@ test "only pockets closed in by cloud are lifted" {
             px.push(if y == 0 { 0 } else { 255 })
         }
     }
-    let m = pockets(px, 9, 7)
+    let m = pockets(px, 9, 7, 7)
     assert m[3 * 9 + 4] && m[2 * 9 + 3] && m[4 * 9 + 5]
     assert !m[9 + 1] && !m[3 * 9 + 6]
     // a see-through speck inside closes, the sky stays open

@@ -65,7 +65,7 @@ export function backupSky(K) {
 function foreground(K, cam, a, b, lens) {
   const H = (i, j = 0) => { const v = Math.sin(i * 127.1 + j * 311.7 + 4.1) * 43758.5453; return v - Math.floor(v); }, T = 18 / lens, PIV = -1.1;
   const clumps = [0, 1, 2].map(i => { const e = K.empty('s01_fg' + i, cam); e.location = [0, PIV, 0]; return e; });
-  const dark = ['#2A2560', '#3B2F7C', '#1D4468'].map((c, i) => K.glowMat(c, 1, 's01_grass' + i)), reds = ['#C4274E', '#8C1F5E'].map((c, i) => K.glowMat(c, 1, 's01_lily' + i)), stem = K.glowMat('#27406B', 1, 's01_stem');
+  const dark = ['#2A2560', '#3B2F7C', '#1D4468'].map((c, i) => K.glowMat(c, 1, 's01_grass' + i)), stem = K.glowMat('#27406B', 1, 's01_stem');
   const parts = dark.map(() => ({ v: [], f: [] }));
   // u -1..1 across the frame, frac = height in the frame (0 bottom, 1 top), d = metres from the lens
   for (let i = 0; i < 230; i++) {
@@ -74,12 +74,22 @@ function foreground(K, cam, a, b, lens) {
     for (let k = 0; k <= 5; k++) { const t = k / 5, ww = w * (1 - t ** 2.2) + 0.0005, xx = x + lean * t * t, y = top - h + h * t - PIV; v.push([xx - ww, y, -d], [xx + ww, y, -d]); if (k) f.push([o + 2 * k - 2, o + 2 * k - 1, o + 2 * k + 1, o + 2 * k]); }
   }
   parts.forEach((p, i) => { const g = K.mesh('s01_blades' + i, p.v, p.f, dark[i], clumps[i], false); g.visible_shadow = false; });
-  // lilies a little farther out, so they stay flowers and not red blurs: seven petals curling back, long fine stamens
+  // Lilies: the field set's own flower (paddy_set `lily`: flat petal ribbons curling back, fine stamens), redrawn smooth for this close,
+  // in dark crimson, tipped towards the lens so the ribbons show their faces. Farther out than the grass, so soft but still flowers.
+  const curve = (P, n) => Array.from({ length: n + 1 }, (_, q) => { const t = q / n * (P.length - 1), k = Math.min(P.length - 2, Math.floor(t)), x = t - k, g = m => P[Math.max(0, Math.min(P.length - 1, m))];
+    return [0, 1].map(c => { const [p0, p1, p2, p3] = [k - 1, k, k + 1, k + 2].map(m => g(m)[c]); return 0.5 * (2 * p1 + (p2 - p0) * x + (2 * p0 - 5 * p1 + 4 * p2 - p3) * x * x + (3 * p1 - p0 - 3 * p2 + p3) * x * x * x); }); });
+  const PETAL = curve([[0.03, 0], [0.3, 0.3], [0.65, 0.46], [0.95, 0.38], [1.12, 0.15], [1.08, -0.1], [0.93, -0.18]], 18), STAMEN = curve([[0.03, 0.02], [0.45, 0.2], [0.95, 0.42], [1.38, 0.82], [1.52, 1.22]], 14);
+  const tone = [['#C22A48', '#8F1B44'], ['#99204A', '#6E1A4A']].map((q, i) => q.map((c, k) => K.glowMat(c, 1, `s01_petal${i}${k}`))), fine = ['#D9506A', '#B03A62'].map((c, i) => K.glowMat(c, 1, 's01_stamen' + i));
   [[-0.93, 2.2, 0.27, 0], [-0.7, 2.5, 0.185, 1], [-1.02, 2.6, 0.19, 1], [0.95, 2.3, 0.25, 1], [0.76, 2.1, 0.165, 0], [1.03, 2.6, 0.17, 0]].forEach(([u, d, frac, m], i) => {
-    const hh = T * d, c = [u * hh * 0.5625, (2 * frac - 1) * hh - PIV, -d], r = hh * (0.085 + 0.02 * H(i, 9)), p = clumps[i % 3], add = (n, pts, w, mat) => { const t = K.tube(n, pts, w, mat, p); t.visible_shadow = false; };
-    add('s01_stem' + i, [[c[0] - u * 0.05 * hh, c[1] - 0.9 * hh, c[2]], [c[0] - u * 0.015 * hh, c[1] - 0.4 * hh, c[2]], c], 0.006 * hh, stem);
-    for (let k = 0; k < 7; k++) { const q = 2 * Math.PI * k / 7 + i, at = (z, w, mat, turn, P) => add(z + i + '_' + k, P.map(([s, y]) => [c[0] + Math.cos(q + turn) * s * r, c[1] + y * r, c[2] + Math.sin(q + turn) * s * r]), w * hh, mat);
-      at('s01_pet', 0.0085, reds[m], 0, [[0, 0], [0.35, 0.34], [0.75, 0.5], [1.05, 0.34], [1.1, 0.08], [0.98, -0.06]]); at('s01_sta', 0.0028, reds[m], 0.45, [[0, 0], [0.7, 0.5], [1.25, 0.95], [1.6, 1.35]]); }
+    const hh = T * d, c = [u * hh * 0.5625, (2 * frac - 1) * hh - PIV, -d], r = hh * (0.092 + 0.02 * H(i, 9)), p = clumps[i % 3], tip = 0.62 + 0.25 * H(i, 10), roll = -u * 0.16 + 0.24 * (H(i, 11) - 0.5);
+    // flower space (x right, y away from the lens, z along the stem) -> camera space (x right, y up, z towards us)
+    const at = (x, y, z) => { const up = z * Math.cos(tip) + y * Math.sin(tip), to = z * Math.sin(tip) - y * Math.cos(tip); return [c[0] + r * (x * Math.cos(roll) + up * Math.sin(roll)), c[1] + r * (up * Math.cos(roll) - x * Math.sin(roll)), c[2] + r * to]; };
+    const V = [[], []], F = [[], []], N = 9;
+    for (let k = 0; k < N; k++) { const q = 2 * Math.PI * (k + 0.35 * (H(i * 20 + k, 12) - 0.5)) / N + i, L = 0.86 + 0.24 * H(i * 20 + k, 13), lift = 0.85 + 0.35 * H(i * 20 + k, 14), v = V[k % 2], f = F[k % 2], o = v.length, ca = Math.cos(q), sa = Math.sin(q);
+      PETAL.forEach(([s_, z], n) => { const t = n / 18, w = 0.012 + 0.088 * Math.sin(Math.PI * t ** 0.85) ** 0.9 * (1 - 0.35 * t); v.push(at(ca * s_ * L - sa * w, sa * s_ * L + ca * w, z * lift), at(ca * s_ * L + sa * w, sa * s_ * L - ca * w, z * lift)); if (n) f.push([o + 2 * n - 2, o + 2 * n - 1, o + 2 * n + 1, o + 2 * n]); }); }
+    V.forEach((v, k) => { const g = K.mesh(`s01_petals${i}_${k}`, v, F[k], tone[m][k], p, false); g.visible_shadow = false; });
+    for (let k = 0; k < 6; k++) { const q = 2 * Math.PI * (k + 0.5 * H(i * 20 + k, 15)) / 6 + i + 0.4, L = 0.85 + 0.25 * H(i * 20 + k, 16), t = K.tube(`s01_stamen${i}_${k}`, STAMEN.map(([s_, z]) => at(Math.cos(q) * s_ * L, Math.sin(q) * s_ * L, z * L)), 0.015 * r, fine[m], p); t.data.splines[0].points.foreach_set('radius', STAMEN.map((_, n) => n === 14 ? 1.7 : 1.1 - 0.5 * n / 14)); t.visible_shadow = false; }
+    const st = K.tube('s01_stem' + i, curve([[-u * 0.06, -0.95], [-u * 0.035, -0.5], [0, 0]], 10).map(([x, y]) => [c[0] + x * hh, c[1] + y * hh, c[2]]), 0.0055 * hh, stem, p); st.visible_shadow = false;
   });
   clumps.forEach((e, i) => { const R = []; for (let f = a - 6; f <= b + 6; f += 2) R.push([f, [0, 0, 0.011 * Math.sin(f * 0.11 + i * 1.4) + 0.005 * Math.sin(f * 0.27 + i) - 0.014 * snore(f).out]]); K.key(e, 'rotation_euler', R); });
 }

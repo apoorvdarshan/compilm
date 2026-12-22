@@ -13,4 +13,5 @@
   `data/wind.bin`, plus the opts above. `shot`, `preview` and `dusk` change nothing in the file. An asset added to `make()` must be added to `BAKED`.
 - Bake and self-check: `MOON_DIRECTOR=1 tools/bk asset paddy_set --opts '{"bake":true,"tag":"x","pct":40}' --views front --pct 5`. It compares all
   objects, five moments of motion and the train, birds and gust handles, and leaves `look/paddy_set/bake_x_made_*.png` and `bake_x_loaded_*.png`.
+  Add `"dusk":0.5` to compare at another hour. The file is saved unpacked (30 MB) because unpacking took half the loading time.
 - `{fresh:true}` skips the file and always builds in JavaScript.

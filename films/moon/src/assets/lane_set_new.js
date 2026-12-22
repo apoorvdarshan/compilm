@@ -73,7 +73,7 @@ export async function build(K, opts = {}) {
   let fresh = !hand; if (fresh) { [hand, lamps, still] = await make(K, shot, log, lap, names); for (const c of [hand, lamps, still]) { c['lane_key'] = key; c.use_fake_user = true; }
     // never store a mix: not if a source changed while this ran, or so recently that an older version of it may already have been loaded
     const now = sources(PICKS), late = Object.keys(files).filter(f => { try { return now[f] !== files[f] || Date.now() / 1000 - fs.stat(f === 'lane_set.js' ? `src/assets/${PICKS.lane_set || 'lane_set'}.js` : f).modified_at < (Date.now() - t0) / 1000 + (opts.bake ? 10 : 300); } catch (e) { return files[f] !== 'none'; } });
-    if (late.length) K.problems.push('info: lane_set not saved, edited just now: ' + late.join(', ')); else try { const f = await ba.session.save({ path, copy: true, compress: true }); fs.write(side, JSON.stringify({ key, bytes: f.bytes, files })); lap(`saved ${Math.round(f.bytes / 1024)} KB`); } catch (e) { K.problems.push('lane_set not saved: ' + String(e.message || e).slice(0, 160)); } }
+    if (!shot) K.problems.push('info: whole lane (no shot named) is not stored'); else if (late.length) K.problems.push('info: lane_set not saved, edited just now: ' + late.join(', ')); else try { const f = await ba.session.save({ path, copy: true, compress: true }); fs.write(side, JSON.stringify({ key, bytes: f.bytes, files })); lap(`saved ${Math.round(f.bytes / 1024)} KB`); } catch (e) { K.problems.push('lane_set not saved: ' + String(e.message || e).slice(0, 160)); } }
   for (const c of [hand, lamps, still]) scene.collection.children.link(c); const root = Array.from(hand.all_objects).find(o => o.name.startsWith('lane_root')); lap('placed');
   const editable = () => { if (!fresh && !edit) { scene.collection.children.unlink(lamps); lamps = get(1); scene.collection.children.link(lamps); fresh = true; } return Array.from(lamps.all_objects); };
   if (opts.bake) K.problems.push('info: ' + log.join(', '), 'info: key covers ' + Object.keys(files).join(', ')); (await import('../kit.js')).timings.push(['lane:', log.filter(l => /^(key|hand|lamps \d|still|placed)/.test(l)).join(' ')]);
@@ -247,7 +247,9 @@ async function make(K, shot, log, lap, names) {
   for (const o of all) { if (o === root || o.type === 'EMPTY' || (o.hide_render && !goneNames.has(o.name))) continue; const to = into[/^lane_(poles|wires_long|puddle)/.test(o.name) ? 0 : o.type === 'LIGHT' || goneNames.has(o.name) || Array.from(o.keys()).includes('lane_lamp') ? 1 : 2]; to.add(o.name); if (sway.has(o.name)) for (let q = o; q && q.name !== root.name; q = q.parent) { to.add(q.name); chain.add(q.name); } }
   for (const o of all) { if (o.name === root.name || !into.some(t => t.has(o.name))) continue; if (!chain.has(o.name)) { o.parent = into[0].has(o.name) ? root : null; o.matrix_world = at.get(o.name); } else if (o.parent && o.parent.name === root.name) o.parent = null; }
   for (const o of all) { for (const c of Array.from(o.users_collection)) c.objects.unlink(o); into.forEach((t, i) => { if (t.has(o.name)) cols[i].objects.link(o); }); }
-  for (const o of all.filter(o => !into.some(t => t.has(o.name)))) D.objects.remove(o); // else their meshes are saved too mark('collected ' + cols.map(c => c.all_objects.length).join('+'));
+  for (const o of all.filter(o => !into.some(t => t.has(o.name)))) D.objects.remove(o); // else their meshes are saved too
+  // points on a half-millimetre grid pack a little better
+  for (const me of new Set(cols.flatMap(c => Array.from(c.all_objects)).filter(o => o.type === 'MESH' && !o.data.shape_keys).map(o => o.data.name))) { const v = D.meshes.get(me).vertices, co = new Float32Array(v.length * 3); v.foreach_get('co', co); for (let i = 0; i < co.length; i++) co[i] = Math.round(co[i] * 2048) / 2048; v.foreach_set('co', co); D.meshes.get(me).update(); } mark('collected ' + cols.map(c => c.all_objects.length).join('+'));
   return cols;
 }
 
