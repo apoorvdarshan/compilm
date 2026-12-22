@@ -7,4 +7,4 @@
 - Plates: `cd blood/skyplate && blood run --release` rewrites data/sky_far.png, sky_near.png, sky_lut.png (colours are in colour.blood) and look/sky/blood_preview.png.
 - Loading it twice in one shot is safe: the second call returns the first sky (its opts are ignored).
 - Water copies the material called 'sky_dome': do not rename it.
-
+- `blood run --release -- view DIR OUT yaw pitch lens dusk frame` writes one 1080x1920 view of the sky alone, filtered like the renderer: check clouds at 1:1 without a render slot. Plates are written to a temp name and renamed.

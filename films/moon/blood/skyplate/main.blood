@@ -401,7 +401,6 @@ fn load(path: str) -> image.Image needs { std.sys.Fs } fails { std.sys.IoError, 
 
 /// blood run --release                                        paints into ../../data
 /// blood run --release -- paint DIR                           paints somewhere else first
-/// blood run --release -- seams DIR                           counts straight seams in the plates
 /// blood run --release -- view DIR OUT yaw pitch lens dusk frame   one 1080x1920 film view, filtered like the renderer
 pub fn main() needs { std.sys.Stdio, std.sys.Fs, std.sys.Env } fails { std.sys.IoError, image.Error, std.Malformed } {
     let args = std.os.args()
@@ -410,10 +409,6 @@ pub fn main() needs { std.sys.Stdio, std.sys.Fs, std.sys.Env } fails { std.sys.I
     if args[0] == "paint" { return provide { std.tasks.PoolTasks } { paint_all(dir)? } }
     let far = load("$dir/sky_far.png")?
     let near = load("$dir/sky_near.png")?
-    if args[0] == "seams" {
-        std.sys.Stdio.write_out("far ${seams(far)}  near ${seams(near)}\n")?
-        return
-    }
     let lut = load("$dir/sky_lut.png")?
     let n: Vec<f64> = []
     for i in 3..8 { n.push(std.num.parse_f64(args[i])?) }

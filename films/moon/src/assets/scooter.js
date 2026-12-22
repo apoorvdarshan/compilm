@@ -182,7 +182,9 @@ export async function build(K, opts = {}) {
   const put = (ob, path, index, f, v, interp = 'BEZIER') => { const id = ob.name + path + index; let fc = curves.get(id);
     if (!fc) { ob.animation_data_create(); if (!ob.animation_data.action) ob.animation_data.action = D.actions.new(ob.name + '_act'); const a = ob.animation_data.action; fc = index === null ? a.fcurve_ensure_for_datablock(ob, path) : a.fcurve_ensure_for_datablock(ob, path, { index }); curves.set(id, fc); }
     const k = fc.keyframe_points.insert(f, v); k.interpolation = interp; };
-  const roll = (f, m, interp) => { for (const w of [wr, wf]) put(w, 'rotation_euler', 1, f, m / WR, interp); };
+  // Five spokes at 24 fps look like they spin backwards above 36 degrees a frame (0.14 m), so the visible turn is capped at 27.
+  let rolled = null; const roll = (f, m, interp) => { let q = m / WR; if (rolled && f > rolled.f) { const d = q - rolled.t, cap = 0.47 * (f - rolled.f); rolled = { f, t: q, q: rolled.q + Math.max(-cap, Math.min(cap, d)) }; q = rolled.q; } else rolled = { f, t: q, q };
+    for (const w of [wr, wf]) put(w, 'rotation_euler', 1, f, q, interp); };
   const tilt = (f, a, interp) => put(lean, 'rotation_euler', 0, f, a, interp);
   const pitch = (f, a, interp) => put(pitchN, 'rotation_euler', 1, f, -a, interp);
   const steer = (f, a, interp) => put(sTurn, 'rotation_euler', 2, f, a, interp);
