@@ -170,7 +170,7 @@ export async function build(K, opts = {}) {
   const beam = K.mesh('sc_beam', beamV, beamF, lampMat('sc_beam_' + L, (nt, m) => { const tc = nt.nodes.new('ShaderNodeTexCoord'), sx = nt.nodes.new('ShaderNodeSeparateXYZ'); nt.links.new(tc.outputs.get('Object'), sx.inputs.get('Vector'));
     const fade = math(nt, 'POWER', math(nt, 'MAXIMUM', math(nt, 'SUBTRACT', 1, math(nt, 'DIVIDE', sx.outputs.get('X'), L)), 0), 1.4), edge = math(nt, 'POWER', facingOut(nt), 1.3);
     clear(nt, m, math(nt, 'MULTIPLY', math(nt, 'MULTIPLY', fade, edge), math(nt, 'MULTIPLY', lampNode(nt), 0.85)), '#FFE9A0', 1.05); }), lampAt);
-  const halo = K.sphere('sc_halo', 0.34, lampMat('sc_halo', (nt, m) => clear(nt, m, math(nt, 'MULTIPLY', math(nt, 'POWER', facingOut(nt), 3), math(nt, 'MULTIPLY', lampNode(nt), 0.5)), '#FFEDB0', 1.1)), lampAt, 32, 16);
+  const halo = K.sphere('sc_halo', 0.34, lampMat('sc_halo', (nt, m) => clear(nt, m, math(nt, 'MULTIPLY', math(nt, 'POWER', facingOut(nt), 3), math(nt, 'MULTIPLY', lampNode(nt), 0.7)), '#FFEDB0', 1.1)), lampAt, 32, 16); halo.data.flip_normals(); // only its far side draws, so the head stays clean and the glow sits around it
   const sd = D.lights.new('sc_spot', 'SPOT'); sd.energy = 0; sd.color = hex('#FFE3A0').slice(0, 3); sd.spot_size = 0.75; sd.spot_blend = 0.5; sd.shadow_soft_size = 0.08; const spot = K.link(D.objects.new('sc_spot', sd), lampAt); spot.rotation_euler = [0, -PI / 2 + 0.06, 0]; spot.location = [0.06, 0, 0];
   for (const o of [beam, halo]) { o.visible_shadow = false; o.hide_render = true; o.color = [0, 0, 0, 1]; } lens.color = [0, 0, 0, 1];
 

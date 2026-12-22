@@ -1,5 +1,5 @@
 // Storybook Japanese houses, 2 storeys. FRONT FACES -Y, origin on the ground in the middle of the front wall; the house runs back to +Y.
-// Lane use: left side (x<0) location [-3.2, y, 0], rotation [0, 0, +PI/2]; right side (x>0) [3.2, y, 0], rotation [0, 0, -PI/2].
+// Lane use: left side (x<0) location [-3.6, y, 0], rotation [0, 0, +PI/2]; right side (x>0) [3.6, y, 0], rotation [0, 0, -PI/2].
 // opts: variant 0-5, lit 0..1 (share of windows switched on; left out = follows the global glow), lamp true = real point light at the door,
 //       keys [[frame, 0..1], ..] = same as calling light() for each, all true = row of six, night true = preview at dusk 0.7.
 // returns {root, size:[width, depth, ridge height], lit(v), light(frame, v), sockets:{lamp, line, roof}}. Second copies share all mesh data.
