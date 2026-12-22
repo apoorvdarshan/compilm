@@ -236,6 +236,9 @@ async function make(K, s07, log, lap, names) {
   for (const o of all) { if (o.name === root.name || !into.some(t => t.has(o.name))) continue; if (!chain.has(o.name)) { o.parent = into[0].has(o.name) ? root : null; o.matrix_world = at.get(o.name); } else if (o.parent && o.parent.name === root.name) o.parent = null; }
   for (const o of all) { for (const c of Array.from(o.users_collection)) c.objects.unlink(o); into.forEach((t, i) => { if (t.has(o.name)) cols[i].objects.link(o); }); }
   for (const o of all.filter(o => !into.some(t => t.has(o.name)))) D.objects.remove(o); // else their meshes are saved too
+  // Assets look meshes and materials up by name (D.meshes.get('props_lamp_post0_post')) and would build a shot's own lamp post or hydrangea from
+  // baked pieces. So everything baked gets a name of its own; lane_ names stay, shots use them.
+  { const data = new Map(); for (const c of cols) for (const o of c.all_objects) if (o.data) { data.set(o.type + o.data.name, o.data); if (o.type === 'MESH') for (const m of o.data.materials) if (m) data.set('M' + m.name, m); } for (const d of data.values()) if (!d.name.startsWith('lane_')) d.name = 'baked_' + d.name; }
   mark('collected ' + cols.map(c => c.all_objects.length).join('+')); return cols;
 }
 
