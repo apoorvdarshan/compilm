@@ -8,3 +8,10 @@ data/*.tmp
 
 # baked shader and mesh caches, loaded by src/assets
 !data/*.blend
+# big set bakes are rebuilt from source on first use
+data/lane_set*.blend
+data/lane_set*.json
+data/hill_set*.blend
+data/hill_set*.json
+data/paddy_set*.blend
+data/paddy_set*.json
