@@ -86,6 +86,9 @@ export async function build(K) {
   const tree = roots => { const out = [], walk = o => { if (!out.includes(o)) { out.push(o); for (const k of o.children) walk(k); } }; roots.filter(Boolean).forEach(walk); return out; };
   const showOnly = (roots, rows) => { for (const o of tree(roots)) if (!o.hide_render) K.key(o, 'hide_render', rows, 'CONSTANT'); };
   showOnly([rope.root, rope.hitch?.root], [[F0 - 2, 0], [CB, 1]]); showOnly([rope.bow?.root], [[F0 - 2, 0], [CB, 1], [CC, 0]]);
+  // set-ups B and C: camera x y z, target x y z, lens
+  const camB = curve([[CB, [5.3, -6.35, 4.75, 4.0, 3.98, 1.86, 24]], [THR + 14, [5.45, -6.1, 4.7, 4.2, 3.98, 1.83, 24]], [SNAP, [5.56, -6.0, 4.66, 4.42, 3.98, 1.72, 24]], [CC - 1, [5.6, -5.9, 4.6, 4.52, 3.98, 1.7, 24.2]]]);
+  const camC = curve([[532, [3.95, -8.7, 3.1, 2.75, 5, 2.75, 30]], [PLOP - 1, [3.9, -8.2, 3.0, 2.75, 5, 2.85, 31.5]], [PLOP + 2, [3.95, -8.2, 2.9, 2.3, 5, 3.7, 33]], [PLOP + 8, [4.1, -8.5, 2.6, 2.2, 5, 5.0, 34]], [F1, [4.3, -8.9, 2.5, 2.9, 5, 5.0, 33]]]);
   // the pull: one fat rope from where it leaves the water, on the moon's right side, through empty air to the hitch.
   // Same three-strand rope asset, fed with our own forty points: a lazy sag until the snap, then a ruler with a twang. Its last two points dive under
   // the surface. After the cut it is the same rope with Blood's bend, and its end comes up out of the water to the real tie point (553-556).
@@ -93,12 +96,17 @@ export async function build(K) {
   const tieAt = {}; for (let f = CC; f <= F1; f++) { K.scene().frame_set(f); vl.update(); tieAt[f] = W(moon.sockets.tie); }
   const m0 = mposC(CC), wet = [m0[0] + 2, m0[1] - 1.3, -0.12], endAt = f => { if (f < CC) { const e = entryAt(f); return [e[0] - 0.05, e[1] + 0.14, -0.4]; } const u = [0, 0.45, 0.85][f - CC] ?? 1; return wet.map((x, k) => lerp(x, tieAt[f][k], u)); };
   K.key(entry, 'location', bake(endAt), 'LINEAR');
-  const N = 40, pts = new Float32Array(frames.length * N * 3), slack = curve([[F0, 1.5], [CB, 1.45], [THR, 1.4], [THR + 14, 1.25], [THR + 20, 0.8], [SNAP - 2, 0.28], [SNAP, 0], [F1, 0]]), ground = y => (y < 1.6 ? 0.5 : y < 2.6 ? lerp(0.5, 0.0, y - 1.6) : 0) + 0.09;
+  // Every frame is ONE smooth curve as the camera sees it: the chord, plus a lazy belly (slack) or a sideways twang (taut), or Blood's bend after the cut.
+  // Where that would dip into road or bank, the point slides towards the lens along its own view ray: clear of the ground, unmoved in the picture.
+  const N = 40, pts = new Float32Array(frames.length * N * 3), slack = curve([[F0, 1.3], [CB, 1.15], [THR, 1.05], [THR + 12, 0.95], [THR + 18, 0.75], [SNAP - 2, 0.4], [SNAP, 0], [F1, 0]]);
   const BL = rope.data, blood = (f, i) => { const k = clamp(Math.round((f - BL.first) / (BL.step || 1)), 0, Math.floor(BL.f32.length / 120) - 1) * 120 + i * 3; return [BL.f32[k], BL.f32[k + 1], BL.f32[k + 2]]; };
-  frames.forEach((f, k) => { if (f >= CC) { const p0 = blood(f, 0), p1 = blood(f, N - 1), u = clamp((f - CC + 1) / 4); for (let i = 0; i < N; i++) { const q = blood(f, i); pts.set(q.map((x, j) => lerp(lerp(p0[j], p1[j], i / (N - 1)), x, u)), (k * N + i) * 3); } return; }
-    const w = wheelie(f), a = [sx(f) - PIV - 0.3 * Math.cos(w) - 0.33 * Math.sin(w), yS(f), 0.5 - 0.3 * Math.sin(w) + 0.33 * Math.cos(w)], b = entryAt(f), sg = slack(f), tw = f >= SNAP ? 0.42 * Math.exp(-(f - SNAP) / 5.5) * Math.cos((f - SNAP) * Math.PI / 2 + 0.5) : 0;
-    for (let i = 0; i < N; i++) { const t = i / (N - 1), bow = 4 * t * (1 - t), wig = f < SNAP ? 0.05 * sg * Math.sin(f * 0.8 - t * 9) * bow : 0, x = lerp(a[0], b[0], t) - 0.35 * sg * bow * (1 - t), y = lerp(a[1], b[1], t); let z = lerp(a[2], b[2], t) - sg * 0.95 * bow + wig + tw * Math.sin(Math.PI * t) + 0.35 * tw * Math.sin(3 * Math.PI * t);
-      if (f < SNAP && t > 0.02 && t < 0.98) z = Math.max(z, ground(y)); pts.set(i === N - 1 ? endAt(f) : i === N - 2 ? [b[0] - 0.03, b[1] + 0.1, -0.12] : [x, y, z], (k * N + i) * 3); } });
+  const hitchAt = f => { const w = wheelie(f); return [sx(f) - PIV - 0.3 * Math.cos(w) - 0.33 * Math.sin(w), yS(f), 0.5 - 0.3 * Math.sin(w) + 0.33 * Math.cos(w)]; };
+  const floor = y => y < 1.85 ? 0.66 : lerp(0.66, 0.03, clamp((y - 1.85) / 5)); // rope centre never lower: road 0.5, crest of the bank 0.54, then a straight ramp to the water
+  const ropeAt = f => { const a = hitchAt(f), b = f < CC ? entryAt(f) : endAt(f), cam = f < CC ? camB(f) : camC(f), sg = f < CC ? slack(f) : 0, tw = f >= SNAP && f < CC ? 0.2 * Math.exp(-(f - SNAP) / 4.5) * Math.cos((f - SNAP) * Math.PI / 2 + 0.4) : 0, p0 = blood(f, 0), p1 = blood(f, N - 1), u = clamp((f - CC + 1) / 4), out = [];
+    for (let i = 0; i < N; i++) { const t = i / (N - 1), bow = 4 * t * (1 - t), e = f < CC ? [-0.5 * sg * bow + tw * Math.sin(Math.PI * t) + 0.4 * tw * Math.sin(3 * Math.PI * t), 0, -0.62 * sg * bow * (1 + 0.04 * Math.sin(f * 0.8 - t * 6))] : blood(f, i).map((x, k) => (x - lerp(p0[k], p1[k], t)) * u), q = a.map((x, k) => lerp(x, b[k], t) + e[k]);
+      const n = (floor(q[1]) - q[2]) / (cam[2] - q[2]), k = 0.5 * (n + Math.sqrt(n * n + 4e-4)) * clamp(t / 0.12) * clamp((1 - t) / 0.12); out.push(q.map((x, j) => x + (cam[j] - x) * k)); }
+    if (f < CC) { out[N - 2] = [b[0] - 0.03, b[1] + 0.1, -0.12]; out[N - 1] = endAt(f); } return out; };
+  frames.forEach((f, k) => ropeAt(f).forEach((q, i) => pts.set(q, (k * N + i) * 3)));
   let pull = null; try { const m = await import('../assets/rope.js'); pull = await m.build({ ...K, blood: () => ({ first: F0, frames: frames.length, stride: 120, step: 1, length: 8, tension: [0], f32: pts }) }, { from: sc.sockets.hitch, to: entry, moon: moon.root, radius: 0.09, ink: 0.022, bow: false, knotRadius: 0.05, twist: 0.8 }); } catch (e) { K.problems.push('s08 rope: ' + String(e.message || e).slice(0, 200)); }
   if (pull) showOnly([pull.root, pull.hitch?.root], [[F0 - 2, 1], [CB, 0]]);
 
@@ -191,8 +199,6 @@ export async function build(K) {
 
   // ---------------------------------------------------------------- camera: linear bake so the two inner cuts stay hard and the hits can jolt
   const camA = curve([[F0, [-0.42, -3.15, 1.14, -0.6, 0.3, 1.28, 33]], [KNOT - 1, [-0.46, -3.0, 1.12, -0.62, 0.3, 1.26, 34]], [KNOT + 2, [-0.48, -2.85, 1.12, -0.63, 0.3, 1.24, 34]], [CB, [-0.52, -2.75, 1.12, -0.62, 0.3, 1.3, 34]]]);
-  const camB = curve([[CB, [5.3, -6.35, 4.75, 4.0, 3.98, 1.86, 24]], [THR + 14, [5.45, -6.1, 4.7, 4.2, 3.98, 1.83, 24]], [SNAP, [5.56, -6.0, 4.66, 4.42, 3.98, 1.72, 24]], [CC - 1, [5.6, -5.9, 4.6, 4.52, 3.98, 1.7, 24.2]]]);
-  const camC = curve([[532, [3.95, -8.7, 3.1, 2.75, 5, 2.75, 30]], [PLOP - 1, [3.9, -8.2, 3.0, 2.75, 5, 2.85, 31.5]], [PLOP + 2, [3.95, -8.2, 2.9, 2.3, 5, 3.7, 33]], [PLOP + 8, [4.1, -8.5, 2.6, 2.2, 5, 5.0, 34]], [F1, [4.3, -8.9, 2.5, 2.9, 5, 5.0, 33]]]);
   const jolt = f => [[KNOT, 0.012], [SNAP, 0.16], [PLOP, 0.26]].reduce((a, [h, s]) => f >= h && f < h + 9 ? a + s * Math.exp(-(f - h) / 2.6) * (Math.floor((f - h) / 2) % 2 ? -1 : 1) : a, 0);
   K.cameraMove(frames.map(f => { const c = f < CB ? camA(f) : f < CC ? camB(f) : camC(f), j = jolt(f), r = f >= THR && f < THR + 12 ? shake(f, 0.005) : 0; return [f, [c[0], c[1], c[2] + j * 0.25 + r], [c[3], c[4], c[5] + j + r], c[6]]; }), 'LINEAR');
   if (set.water && set.water.mirror) { try { set.water.mirror([moon]); } catch (err) { K.problems.push('s08 mirror: ' + String(err.message || err).slice(0, 200)); } } // last: the reflected moon follows the real one

@@ -246,7 +246,8 @@ async function make(K, shot, log, lap, names) {
   const cols = names.map(n => D.collections.new(n)), all = tree_(root), at = new Map(all.map(o => [o.name, o.matrix_world.copy()])), into = cols.map(() => new Set()), chain = new Set(); into[0].add(root.name);
   for (const o of all) { if (o === root || o.type === 'EMPTY' || (o.hide_render && !goneNames.has(o.name))) continue; const to = into[/^lane_(poles|wires_long|puddle)/.test(o.name) ? 0 : o.type === 'LIGHT' || goneNames.has(o.name) || Array.from(o.keys()).includes('lane_lamp') ? 1 : 2]; to.add(o.name); if (sway.has(o.name)) for (let q = o; q && q.name !== root.name; q = q.parent) { to.add(q.name); chain.add(q.name); } }
   for (const o of all) { if (o.name === root.name || !into.some(t => t.has(o.name))) continue; if (!chain.has(o.name)) { o.parent = into[0].has(o.name) ? root : null; o.matrix_world = at.get(o.name); } else if (o.parent && o.parent.name === root.name) o.parent = null; }
-  for (const o of all) { for (const c of Array.from(o.users_collection)) c.objects.unlink(o); into.forEach((t, i) => { if (t.has(o.name)) cols[i].objects.link(o); }); } mark('collected ' + cols.map(c => c.all_objects.length).join('+'));
+  for (const o of all) { for (const c of Array.from(o.users_collection)) c.objects.unlink(o); into.forEach((t, i) => { if (t.has(o.name)) cols[i].objects.link(o); }); }
+  for (const o of all.filter(o => !into.some(t => t.has(o.name)))) D.objects.remove(o); // else their meshes are saved too mark('collected ' + cols.map(c => c.all_objects.length).join('+'));
   return cols;
 }
 
@@ -282,9 +283,9 @@ function weld(K, root, all, lamps, wild) {
   for (const o of all) { if (o.type !== 'MESH') continue; const hidden = o.hide_render, w = wild.has(o.name); let moving = false; for (let q = o; q; q = q.parent) if (busy(q)) moving = true;
     if (hidden || moving || o.children.length || o.modifiers.length || o.constraints.length || /^(lane_|tree_)/.test(o.name) || !Array.from(o.data.materials).every(plain) || o.matrix_world.determinant() < 0) { if (w && !hidden) gone.push(o); continue; }
     const li = lampOf.get(o.name), lv = li === undefined && Array.from(o.keys()).includes('lit') ? o['lit'].toFixed(2) : '', id = [w ? 'wild' : '', li ?? '', lv, o.visible_shadow, li === undefined && !lv ? Math.floor(o.matrix_world.translation.y / 20) : ''].join('|'); if (!groups.has(id)) groups.set(id, { w, li, list: [] }); groups.get(id).list.push(o); }
-  let n = 0; for (const { w, li, list } of groups.values()) { const t = D.objects.new('lane_weld' + n, D.meshes.new('lane_weld' + n)); n++; K.link(t, root); t.visible_shadow = list[0].visible_shadow; if (Array.from(list[0].keys()).includes('lit')) { const v = list[0]['lit']; t['lit'] = 0.5; t['lit'] = v; }
-    if (li !== undefined) { const names = new Set(list.map(o => o.name)); lamps[li].obs = [...lamps[li].obs.filter(o => !names.has(o.name)), t]; }
-    C.view_layer.update(); for (const o of Array.from(C.selected_objects)) o.select_set(false); for (const o of [t, ...list]) { o.hide_select = false; o.select_set(true); } C.view_layer.objects.active = t; bpy.ops.object.join(); if (w) gone.push(t); }
+  let n = 0; for (const q of groups.values()) { const { list } = q, t = q.t = D.objects.new('lane_weld' + n, D.meshes.new('lane_weld' + n)); n++; K.link(t, root); t.visible_shadow = list[0].visible_shadow; if (Array.from(list[0].keys()).includes('lit')) { const v = list[0]['lit']; t['lit'] = 0.5; t['lit'] = v; } }
+  C.view_layer.update(); for (const { w, li, list, t } of groups.values()) { if (li !== undefined) { const names = new Set(list.map(o => o.name)); lamps[li].obs = [...lamps[li].obs.filter(o => !names.has(o.name)), t]; }
+    for (const o of Array.from(C.selected_objects)) o.select_set(false); for (const o of [t, ...list]) { o.hide_select = false; o.select_set(true); } C.view_layer.objects.active = t; bpy.ops.object.join(); if (w) gone.push(t); }
   K.problems.push(`info: welded into ${n}; own-coordinate materials ${Array.from(seen).filter(q => !q[1]).map(q => q[0]).join(' ')}`); return gone;
 }
 

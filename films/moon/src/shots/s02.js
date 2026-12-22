@@ -75,7 +75,7 @@ export async function build(K) {
     nt.links.new(o.outputs.get('Alpha'), x.inputs[0]); nt.links.new(t.outputs.get('BSDF'), x.inputs[1]); nt.links.new(e.outputs.get('Emission'), x.inputs[2]); nt.links.new(x.outputs.get('Shader'), out.inputs.get('Surface')); return m; });
   let n = 0;
   const puff = (f0, f1, at) => { // at(f) -> [x, y, z, radius, alpha]; a wobbly disc that faces the camera
-    const id = n++, v = Array.from({ length: 40 }, (_, k) => { const a = k * Math.PI / 20, r = 1 + 0.06 * Math.cos(5 * a + id * 1.7) + 0.03 * Math.cos(3 * a + id); return [r * Math.cos(a), 0, 0.92 * r * Math.sin(a)]; });
+    const id = n++, v = Array.from({ length: 40 }, (_, k) => { const a = k * Math.PI / 20, r = 1 + 0.012 * Math.cos(5 * a + id * 1.7) + 0.03 * Math.cos(3 * a + id); return [r * Math.cos(a), 0, 0.92 * r * Math.sin(a)]; });
     const ob = K.mesh('s02_puff' + id, v, [v.map((_, k) => k)], cream[id % 2], null, false), L = [], C = [], Q = []; ob.visible_shadow = false;
     for (let f = f0; f <= f1; f++) { const [x, y, z, r, al] = at(f); L.push([f, [x, y - 0.004 * id, z]]); C.push([f, [r, r, r]]); Q.push([f, [1, 1, 1, al]]); }
     K.key(ob, 'location', L, 'LINEAR'); K.key(ob, 'scale', C, 'LINEAR'); K.key(ob, 'color', Q, 'LINEAR'); K.key(ob, 'hide_render', [[f0 - 1, 1], [f0, 0], [f1, 1]], 'CONSTANT');
@@ -83,7 +83,7 @@ export async function build(K) {
   for (let i = 0; i < 4; i++) puff(98, 136, f => { // four of them, always overlapping, streaming back from the exhaust
     const c = (f + i * 3) / 12, u = c - Math.floor(c), h = hash(Math.floor(c) * 4 + i); return [roadX(f) - 0.93 - 0.72 * u, -0.4, ROAD + 0.17 + (0.2 + 0.12 * h) * u, 0.07 + 0.15 * u, 0.95 * (1 - u) ** 0.8]; });
   for (const [d, life, x, y, z, r] of [[-1, 17, 1.75, 0.3, 0.34, 0.4], [-1, 14, 1.4, -0.35, 0.2, 0.28], [0, 18, 1.95, -0.6, 0.26, 0.42], [0, 13, 1.12, -0.1, 0.15, 0.2], [1, 16, 1.6, -0.2, 0.58, 0.3], [2, 12, 0.92, -0.45, 0.12, 0.14]])
-    puff(BRAKE + d, BRAKE + d + life, f => { const u = (f - BRAKE - d) / life, e = 1 - (1 - u) ** 2.4; return [lerp(2.6, x, e), y, ROAD + lerp(0.1, z, e), r * (0.35 + 0.75 * e), 0.95 * (1 - smooth((u - 0.25) / 0.75))]; });
+    puff(BRAKE + d, BRAKE + d + life, f => { const u = (f - BRAKE - d) / life, e = 1 - (1 - u) ** 4; return [lerp(2.4, x, e), y, ROAD + lerp(0.1, z, e), r * (0.35 + 0.75 * e), 0.95 * (1 - smooth((u - 0.25) / 0.75))]; });
 
   // ---- camera: tries to follow her, loses her, stays with the moon, then pushes in on the stare while the scooter rolls out left
   const cam = (f, x, y, z, tx, tz, lens) => [f, [x, y, z], [tx, 9, tz], lens];

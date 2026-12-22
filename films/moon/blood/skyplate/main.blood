@@ -13,6 +13,8 @@ const SS: u64 = 2
 const MARGIN: u64 = 26
 const STRIP: u64 = 40
 const NONE: u64 = std.u64.MAX
+/// Tone of a cloud's normal shade, between the deep underside (0) and the lit top (1).
+const BODY: f64 = 0.52
 /// Rim width in supersamples: up, and sideways towards the sunset.
 const RIM: u64 = 13
 const RIM_SIDE: f64 = 22.0
@@ -233,7 +235,8 @@ fn billow_light(b: Blob, c: Cloud, x: f64, y: f64, z: f64, gh: f64) -> f64 {
 }
 
 /// Rasterises one strip of the plate: nearest billow per supersample, then tone, rim and coverage.
-fn paint_strip(s: Scene, first_row: u64, mut out: [u8]) {
+/// Texels marked in `lift` (empty on the first pass) never go darker than the cloud's normal shade.
+fn paint_strip(s: Scene, lift: [bool], first_row: u64, mut out: [u8]) {
     let w2 = W * SS
     let rows = out.len() / (W * 4)
     let h2 = rows * SS + MARGIN
@@ -300,6 +303,7 @@ fn paint_strip(s: Scene, first_row: u64, mut out: [u8]) {
             let rim = 0.0
             let tint = 0.0
             let cov = 0.0
+            let least = if lift.len() > 0 && lift[(first_row + row) * W + x] { BODY } else { 0.0 }
             for j in 0..SS {
                 let r = row * SS + j + MARGIN
                 let el = top - (r.to_f64() + 0.5) * step
@@ -316,18 +320,16 @@ fn paint_strip(s: Scene, first_row: u64, mut out: [u8]) {
                     let c = s.clouds[id.to_u64() - 1]
                     let l = light[r * w2 + xs].to_f64()
                     let a = std.f64.max(v, ss(-0.15, c.fade, el - c.base))
-                    let t = 0.52 * ss(0.20, 0.27, l) + 0.48 * ss(0.52, 0.60, l)
+                    let t = std.f64.max(least, BODY * ss(0.20, 0.27, l) + (1.0 - BODY) * ss(0.52, 0.60, l))
                     // rim: anything open between here and one rim width towards the light, so it tapers into crevices
                     let m = w2.to_i64()
-                    let open = false
-                    for k in 1..RIM + 1 {
+                    let open = for k in 1..RIM + 1 {
                         let ox = (c.lx * RIM_SIDE * k.to_f64() / RIM.to_f64()).round().to_i64()
                         let up = who[(r - k) * w2 + ((xs.to_i64() + ox + m) % m).to_u64()]
                         if up != id && (up == 0 || s.clouds[up.to_u64() - 1].order < c.order) {
-                            open = true
-                            break
+                            break true
                         }
-                    }
+                    } else { false }
                     if open { rim += a * ss(0.28, 0.46, l) }
                     tone += t * a
                     tint += c.tint * a
@@ -376,10 +378,90 @@ fn bleed(mut px: Vec<u8>) {
     }
 }
 
+/// Texels reachable from `seeds` over texels where `through` holds; columns wrap round the sky.
+fn flood(seeds: Vec<u64>, through: [bool], mut seen: Vec<bool>, w: u64, h: u64) -> Vec<u64> {
+    let queue = seeds.clone()
+    for i in seeds { seen[i] = true }
+    let head: u64 = 0
+    while head < queue.len() {
+        let i = queue[head]
+        head += 1
+        let x = i % w
+        let y = i / w
+        let near: [u64; 4] = [y * w + (x + 1) % w, y * w + (x + w - 1) % w, if y > 0 { i - w } else { i }, if y + 1 < h { i + w } else { i }]
+        for j in near {
+            if through[j] && !seen[j] {
+                seen[j] = true
+                queue.push(j)
+            }
+        }
+    }
+    queue
+}
+
+/// Deep-shade pockets closed in on all sides by solid cloud. At dusk their blue-violet is the sky's own, so they read as holes.
+/// Deep shade that reaches the outline or the faded base is a real underside and is left alone. The mask is one texel wider than the pocket.
+fn pockets(px: [u8], w: u64, h: u64) -> Vec<bool> {
+    let n = w * h
+    let deep: Vec<bool> = Vec.with_capacity(n)
+    let seen: Vec<bool> = Vec.with_capacity(n)
+    let mask: Vec<bool> = Vec.with_capacity(n)
+    for i in 0..n {
+        deep.push(px[i * 4 + 3] >= 8 && px[i * 4] < 130)
+        seen.push(false)
+        mask.push(false)
+    }
+    for s in 0..n {
+        if !deep[s] || seen[s] { continue }
+        let area = flood([s], deep, mut seen, w, h)
+        let closed = true
+        for i in area {
+            let x = i % w
+            let y = i / w
+            if y == 0 || y + 1 == h || px[i * 4 + 3] < 250 { closed = false }
+            for j in [y * w + (x + 1) % w, y * w + (x + w - 1) % w, i - std.num.min(i, w), std.num.min(i + w, n - 1)] {
+                if px[j * 4 + 3] < 250 { closed = false }
+            }
+            if !closed { break }
+        }
+        if !closed { continue }
+        for i in area {
+            let x = i % w
+            for dy in 0..3 {
+                for dx in 0..3 { mask[(i / w + dy - 1) * w + (x + w + dx - 1) % w] = true }
+            }
+        }
+    }
+    mask
+}
+
+/// Closes see-through specks the open sky cannot reach.
+fn pinholes(mut px: Vec<u8>, w: u64, h: u64) {
+    let thin: Vec<bool> = Vec.with_capacity(w * h)
+    let seen: Vec<bool> = Vec.with_capacity(w * h)
+    for i in 0..w * h {
+        thin.push(px[i * 4 + 3] < 250)
+        seen.push(false)
+    }
+    let edge: Vec<u64> = []
+    for x in 0..w {
+        if thin[x] { edge.push(x) }
+        if thin[(h - 1) * w + x] { edge.push((h - 1) * w + x) }
+    }
+    flood(edge, thin, mut seen, w, h)
+    for i in 0..w * h {
+        if thin[i] && !seen[i] && px[i * 4 + 3] > 0 { px[i * 4 + 3] = 255 }
+    }
+}
+
 fn paint(s: Scene) -> image.Image needs { std.tasks.Tasks } {
     let px: Vec<u8> = Vec.with_capacity(W * H * 4)
     for _ in 0..W * H * 4 { px.push(0) }
-    std.tasks.par_for_chunks_mut(mut px, W * 4 * STRIP, { i, mut strip => paint_strip(s, i * STRIP, mut strip) })
+    let first: Vec<bool> = []
+    std.tasks.par_for_chunks_mut(mut px, W * 4 * STRIP, { i, mut strip => paint_strip(s, first, i * STRIP, mut strip) })
+    let lift = pockets(px, W, H)
+    std.tasks.par_for_chunks_mut(mut px, W * 4 * STRIP, { i, mut strip => paint_strip(s, lift, i * STRIP, mut strip) })
+    pinholes(mut px, W, H)
     bleed(mut px)
     image.Image { w: W.to_u32(), h: H.to_u32(), pixels: px }
 }
@@ -402,7 +484,7 @@ fn load(path: str) -> image.Image needs { std.sys.Fs } fails { std.sys.IoError, 
 /// blood run --release                                        paints into ../../data
 /// blood run --release -- paint DIR                           paints somewhere else first
 /// blood run --release -- view DIR OUT yaw pitch lens dusk frame   one 1080x1920 film view, filtered like the renderer
-pub fn main() needs { std.sys.Stdio, std.sys.Fs, std.sys.Env } fails { std.sys.IoError, image.Error, std.Malformed } {
+pub fn main() needs { std.sys.Fs, std.sys.Env } fails { std.sys.IoError, image.Error, std.Malformed } {
     let args = std.os.args()
     if args.is_empty() { return provide { std.tasks.PoolTasks } { paint_all("../../data")? } }
     let dir = args[1]
@@ -441,4 +523,26 @@ test "light runs on across the edge of a billow into its puffs" {
         last = l
     }
     for p in s.blobs { assert p.z == s.blobs[p.root].z }
+}
+
+test "only pockets closed in by cloud are lifted" {
+    // 9 x 7: solid cloud in the middle rows, sky above; one closed pocket at (4, 3), one deep patch at (1, 1) touching the sky
+    let px: Vec<u8> = []
+    for y in 0..7 {
+        for x in 0..9 {
+            let deep = (x == 4 && y == 3) || (x == 1 && y == 1)
+            px.push(if deep { 0 } else { 255 })
+            px.push(0)
+            px.push(0)
+            px.push(if y == 0 { 0 } else { 255 })
+        }
+    }
+    let m = pockets(px, 9, 7)
+    assert m[3 * 9 + 4] && m[2 * 9 + 3] && m[4 * 9 + 5]
+    assert !m[9 + 1] && !m[3 * 9 + 6]
+    // a see-through speck inside closes, the sky stays open
+    px[(4 * 9 + 6) * 4 + 3] = 128
+    pinholes(mut px, 9, 7)
+    assert px[(4 * 9 + 6) * 4 + 3] == 255
+    assert px[3] == 0
 }
