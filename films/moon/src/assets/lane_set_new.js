@@ -67,19 +67,21 @@ export async function build(K, opts = {}) {
   if (!opts.bake && fs.exists(side) && fs.exists(path)) try { const head = JSON.parse(fs.read(side));
     if (head.key !== key) K.problems.push(`info: lane_set makes ${tag} again (slow, once), changed: ` + ([...new Set([...Object.keys(files), ...Object.keys(head.files)])].filter(f => files[f] !== head.files[f]).join(', ') || 'opts'));
     else { hand = get(0); lap('hand'); lamps = get(1, !edit); lap('lamps'); still = get(2, true); lap('still'); } } catch (e) { for (const c of [hand, lamps, still]) if (c) D.collections.remove(c); hand = lamps = still = null; K.problems.push('info: lane_set, making it again: ' + String(e.message || e).slice(0, 160)); }
-  let fresh = !hand; if (fresh) { [hand, lamps, still] = await make(K, s07, log, lap, names); for (const c of [hand, lamps, still]) { c['lane_key'] = key; c.use_fake_user = true; }
-    // never store a mix: not if a source changed while this ran, or so recently that an older version of it may already have been loaded
-    const now = sources(PICKS), late = Object.keys(files).filter(f => { try { return now[f] !== files[f] || Date.now() / 1000 - fs.stat(f === 'lane_set.js' ? `src/assets/${PICKS.lane_set || 'lane_set'}.js` : f).modified_at < (Date.now() - t0) / 1000 + (opts.bake ? 10 : 300); } catch (e) { return files[f] !== 'none'; } });
-    if (late.length) K.problems.push('info: lane_set not saved, edited just now: ' + late.join(', ')); else try { const f = await ba.session.save({ path, copy: true, compress: true }); fs.write(side, JSON.stringify({ key, bytes: f.bytes, files })); lap(`saved ${Math.round(f.bytes / 1024)} KB`); } catch (e) { K.problems.push('lane_set not saved: ' + String(e.message || e).slice(0, 160)); } }
-  for (const c of [hand, lamps, still]) scene.collection.children.link(c); const root = Array.from(hand.all_objects).find(o => o.name.startsWith('lane_root')); lap('placed');
+  // Never store a mix: a source edited just now may already have been loaded in its older version. Then the lane is built the plain way, without weld.
+  let fresh = !hand; if (fresh) { const self = `src/assets/${PICKS.lane_set || 'lane_set'}.js`, young = Object.keys(files).filter(f => { try { return Date.now() / 1000 - fs.stat(f === 'lane_set.js' ? self : f).modified_at < (opts.bake ? 10 : 300); } catch (e) { return false; } });
+    if (opts.bake && young.length) throw Error('nothing baked, edited seconds ago, run it again: ' + young.join(', '));
+    [hand, lamps, still] = await make(K, s07, log, lap, names, young.length > 0);
+    if (young.length) K.problems.push('info: lane_set built without baking (slower), edited in the last 5 minutes: ' + young.join(', ')); else { for (const c of [hand, lamps, still]) { c['lane_key'] = key; c.use_fake_user = true; }
+      const now = sources(PICKS), changed = Object.keys(files).filter(f => now[f] !== files[f]); if (changed.length) K.problems.push('info: lane_set not stored, changed meanwhile: ' + changed.join(', ')); else try { const f = await ba.session.save({ path, copy: true, compress: true }); fs.write(side, JSON.stringify({ key, bytes: f.bytes, files })); lap(`saved ${Math.round(f.bytes / 1024)} KB`); } catch (e) { K.problems.push('lane_set not stored: ' + String(e.message || e).slice(0, 160)); } } }
+  if (hand !== lamps) for (const c of [hand, lamps, still]) scene.collection.children.link(c); const root = Array.from(hand.all_objects).find(o => o.name.startsWith('lane_root')); lap('placed');
   const editable = () => { if (!fresh && !edit) { scene.collection.children.unlink(lamps); lamps = get(1); scene.collection.children.link(lamps); fresh = true; } return Array.from(lamps.all_objects); };
-  if (opts.bake) K.problems.push('info: ' + log.join(', '), 'info: key covers ' + Object.keys(files).join(', ')); (await import('../kit.js')).timings.push(['lane:', log.filter(l => /^(key|hand|lamps \d|still|placed)/.test(l)).join(' ')]);
+  if (opts.bake) K.problems.push('info: ' + log.join(', '), 'info: key covers ' + Object.keys(files).join(', ')); (await import('../kit.js')).timings.push(['lane:', log.filter(l => /^(key|hand|lamps \d|still|saved|placed)/.test(l)).join(' ')]);
 
   if (opts.mirror !== false) try { const ev = scene.eevee; ev.use_raytracing = true; ev.ray_tracing_method = 'SCREEN'; const q = ev.ray_tracing_options; q.resolution_scale = '1'; q.trace_max_roughness = 0.2; q.use_denoise = false; q.screen_trace_quality = 0.5; } catch (e) { K.problems.push('lane mirror: ' + String(e.message || e).slice(0, 160)); }
   const ctl = controls(K, editable); lap('ready');
   let sky = null; if (opts.sky !== false) { sky = await K.asset('sky', { set: 'village', yaw: 0 }); lap('sky'); const far = await K.asset('distance', { set: 'village' }); lap('distance'); if (!opts.preview) { sky.root.parent = root; far.root.parent = root; } }
   const trueMirror = () => { for (const o of Array.from(hand.all_objects)) if (o.name.startsWith('lane_puddles')) o.data.materials[0] = puddleMat(K); }; const out = { root, sky, ...ctl, trueMirror, lot: { x: [3, 17], y: [18, 30] } }; Object.defineProperty(out, 'lamps', { get: ctl.list, enumerable: false });
-  if (opts.preview) return preview(K, opts.preview, out, [hand, lamps, still].flatMap(c => Array.from(c.all_objects)), log);
+  if (opts.preview) return preview(K, opts.preview, out, [...new Set([hand, lamps, still])].flatMap(c => Array.from(c.all_objects)), log);
   return out;
 }
 
@@ -99,7 +101,7 @@ function controls(K, editable) {
 
 // Everything below up to "bake outlines" is the picture; the weld after it must not change a pixel. To check: git show 4b4df01:<this file> is the same
 // lane built without any baking (put it in src/assets under another name and render with --picks lane_set=<name>).
-async function make(K, s07, log, lap, names) {
+async function make(K, s07, log, lap, names, plainWay) {
   const { D, toon, hex, empty, key } = K, root = empty('lane_root');
 
   // ---- materials ---------------------------------------------------------------------------------------------------
@@ -220,14 +222,15 @@ async function make(K, s07, log, lap, names) {
   const sh = shrub(0); sh.key = ''; for (const [kind, variant, x, y, s] of [['bush', 1, 5.2, 30.1, 1], ['bush', 1, 8, 30.2, 1], ['hydrangea', 0, 6.6, 17.7, 0.9], ['bush', 1, 9.4, 17.9, 1], ['bush', 0, -3.5, 14.8, 0.6], ['hydrangea', 1, -3.5, 30, 0.7], ['hydrangea', 2, 3.5, 45.2, 0.7], ['bush', 0, -3.5, 45.2, 0.6], ['bush', 0, 3.5, 60.4, 0.7], ['bush', 0, -4.4, 79.6, 1.3], ['bush', 0, 4.4, 79.8, 1.4], ['bush', 1, -1.6, 80, 1.2], ['bush', 1, 1.6, 80.2, 1.2]]) await place('trees', { kind, variant, seed: Math.round(y), count: 7, detail: y > 50 ? 0 : 1 }, [x, y, 0], 0, s, sh);
   mark('props');
   // ---- bake outlines, weld, then the keys: parts that switch off, and lights that play by themselves ----------------------------------------------
-  const off = new Set(wild.filter(o => o.type !== 'EMPTY').map(o => o.name)); outlines(K, tree_(root)); mark('outlines');
-  const gone = weld(K, root, tree_(root), lamps, off); mark('weld'); const goneNames = new Set(gone.map(o => o.name)), sway = new Set(tree_(root).filter(o => { for (let q = o; q; q = q.parent) if (busy(q)) return true; return false; }).map(o => o.name)), drop = new Set(tree_(root).filter(o => o.hide_render && !busy(o)).map(o => o.name));
+  const off = new Set(wild.filter(o => o.type !== 'EMPTY').map(o => o.name)); if (!plainWay) { outlines(K, tree_(root)); mark('outlines'); }
+  const gone = plainWay ? tree_(root).filter(o => off.has(o.name)) : weld(K, root, tree_(root), lamps, off); mark('weld'); const goneNames = new Set(gone.map(o => o.name)), sway = new Set(tree_(root).filter(o => { for (let q = o; q; q = q.parent) if (busy(q)) return true; return false; }).map(o => o.name)), drop = new Set(tree_(root).filter(o => o.hide_render && !busy(o)).map(o => o.name));
   for (const o of gone) key(o, 'hide_render', [[1, 0], [673, 1], [745, 0]], 'CONSTANT');
   for (const l of lamps) { let f = 571; while (f < 792 && moonAt(f)[0] > l.y + 3.5) f++; put(K, l, [[1, l.hi], [560, l.hi], ...(f <= 572 ? [] : [[561, l.lo], ...pops(l, f)])]); }
   mark('keys');
 
   // notes for controls(), then three collections: [hand, lamps, still]. Parts that move by themselves, or whose matrix is skewed, keep their parents.
   lamps.forEach((l, i) => { const t = w => [i, l.y.toFixed(3), l.lo, l.hi, l.pop, w].join('|'); for (const o of l.obs) o['lane_lamp'] = t(0); for (const [, w, o] of l.lights) o['lane_lamp'] = t(w); });
+  if (plainWay) { const one = { all_objects: tree_(root) }; return [one, one, one]; }
   K.bpy.context.view_layer.update(); const cols = names.map(n => D.collections.new(n)), all = tree_(root), at = new Map(all.map(o => [o.name, o.matrix_world.copy()])), into = cols.map(() => new Set()), chain = new Set(); into[0].add(root.name);
   const skewed = m => { const c = [0, 1, 2].map(i => [m.row(0)[i], m.row(1)[i], m.row(2)[i]]), n = c.map(v => Math.hypot(...v) || 1); return [[0, 1], [0, 2], [1, 2]].some(([a, b]) => Math.abs(c[a][0] * c[b][0] + c[a][1] * c[b][1] + c[a][2] * c[b][2]) / n[a] / n[b] > 1e-5); };
   // the two bushes at the back of the lot are switched off by s10
