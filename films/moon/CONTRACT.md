@@ -55,7 +55,7 @@ Read `src/story.js` (clock, shots, cues) and `src/kit.js` (helpers) first. Your 
   `ripples`, `wind`, `fireflies`, `stars`, `cloth`: layout in the header's `about`.
 
 ## Working rules
-- `cd /private/var/folders/lz/q5g78gnn0039f4ks9758z0ym0000gn/T/opencode/moon/films/moon` first, then RELATIVE paths only.
+- `cd films/moon` first, then RELATIVE paths only.
 - Edit only the files your section names. Never edit kit.js, story.js, picks.js, tools/ or another agent's file. No git commands
   (the director commits). No installs, no network, no posting, no subagents of your own.
 - Render ONLY with `tools/bk` (`tools/bk -h`): three Blender workers are shared by everybody, so a call may queue. Never start a Baku

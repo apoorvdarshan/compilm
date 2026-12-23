@@ -1,6 +1,6 @@
 # cut.py OUT A|B s10 s11 .. : joins the rough clips of consecutive shots and lays the matching stretch of the mix under them
 import sys,subprocess,json,os
-F='/private/var/folders/lz/q5g78gnn0039f4ks9758z0ym0000gn/T/opencode/moon/films/moon'; out,mix,*S=sys.argv[1:]
+F=os.path.dirname(os.path.dirname(os.path.dirname(os.path.realpath(__file__)))); out,mix,*S=sys.argv[1:]
 sh=json.loads(subprocess.run(['node','--input-type=module','-e',f"import('{F}/src/story.js').then(m=>console.log(JSON.stringify(m.SHOTS)))"],capture_output=True,text=True).stdout)
 a,b=sh[S[0]][0],sh[S[-1]][1]; assert all(sh[S[i]][1]+1==sh[S[i+1]][0] for i in range(len(S)-1)),'not consecutive'
 n=0; lst='/tmp/moon-cut.txt'
