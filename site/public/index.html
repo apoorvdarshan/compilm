@@ -42,6 +42,27 @@
 {
   "@context": "https://schema.org",
   "@type": "VideoObject",
+  "name": "The Moon Is Late",
+  "description": "The moon overslept in a rice field, so a girl ties it to her scooter and tows it to the sky. A 52-second animated short with no dialogue.",
+  "thumbnailUrl": [
+    "https://compilm.com/images/moon-1920.jpg"
+  ],
+  "datePublished": "2026-12-23",
+  "uploadDate": "2026-12-23T15:27:37Z",
+  "duration": "PT53S",
+  "url": "https://www.youtube.com/shorts/LDo7vZrSzB4",
+  "embedUrl": "https://www.youtube.com/embed/LDo7vZrSzB4",
+  "publisher": {
+    "@type": "Organization",
+    "name": "Compilm",
+    "url": "https://compilm.com/"
+  }
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoObject",
   "name": "Eyes",
   "description": "She scratches an itch in her palm, and it opens and looks at her. A 46-second anime horror short that loops, drawn in Three.js and GLSL.",
   "thumbnailUrl": [
@@ -211,35 +232,50 @@
       <h2 class="section-title" id="films-title">Films</h2>
 
       <!-- films:start -->
-      <article class="film" id="eyes">
+      <article class="film" id="moon">
         <figure class="film-frame">
           <picture>
-            <source type="image/webp" srcset="/images/eyes-960.webp 960w, /images/eyes-1920.webp 1920w" sizes="(min-width: 1308px) 1180px, 100vw">
-            <img src="/images/eyes-1920.jpg" srcset="/images/eyes-960.jpg 960w, /images/eyes-1920.jpg 1920w" sizes="(min-width: 1308px) 1180px, 100vw"
-                 width="1920" height="818" alt="The moon has opened into a huge blue eye in a sky crowded with smaller eyes, seen through power lines. Beside it is the title Eyes.">
+            <source type="image/webp" srcset="/images/moon-960.webp 960w, /images/moon-1920.webp 1920w" sizes="(min-width: 1308px) 1180px, 100vw">
+            <img src="/images/moon-1920.jpg" srcset="/images/moon-960.jpg 960w, /images/moon-1920.jpg 1920w" sizes="(min-width: 1308px) 1180px, 100vw"
+                 width="1920" height="818" alt="A girl on a teal scooter tows the sleeping moon up a hill road on a rope, above a valley of rice terraces at dusk. The moon wears a striped nightcap and an orange cat rides on top. Beside it is the title The Moon Is Late.">
           </picture>
         </figure>
         <div class="film-head">
-          <h3 class="film-title">Eyes</h3>
+          <h3 class="film-title">The Moon Is Late</h3>
           <p class="film-status">Out now</p>
         </div>
         <div class="prose">
-          <p>A girl scratches an itch in her palm, and an eye opens there and looks at her. Then eyes open on her bedroom walls, in the corridor, on a neon street in the rain and across the whole sky.</p>
-          <p class="credits">46 seconds. Directed by Apoorv Darshan. Anime horror with no dialogue and nothing bloody. Every picture is drawn in code. It has flashing images.</p>
+          <p>The sun has set and there's no moon, because it's asleep in a rice field. A girl ties it to her scooter and tows it through the village and up a hill, until it wakes and rises. Her scooter is still tied to it.</p>
+          <p class="credits">52 seconds. Directed by Apoorv Darshan. A cartoon with no dialogue. Claude Opus 5.6 made it with a team of 50 AI agents.</p>
         </div>
         <dl class="film-facts">
-          <div><dt>Made by</dt><dd>Claude Fable 5.2</dd></div>
-          <div><dt>Language</dt><dd>JavaScript, GLSL and Python</dd></div>
-          <div><dt>Tech stack</dt><dd>Three.js on WebGL 2 in WebKit, sound synthesised in Python, and FFmpeg</dd></div>
+          <div><dt>Made by</dt><dd>Claude Opus 5.6</dd></div>
+          <div><dt>Language</dt><dd>JavaScript and Blood</dd></div>
+          <div><dt>Tech stack</dt><dd>Blender 5.3 through Baku, motion and sound generated in Blood, and FFmpeg</dd></div>
         </dl>
         <div class="actions">
-          <a class="button" href="https://www.youtube.com/shorts/WcqhOe35-3s">Watch on YouTube</a>
-          <a href="/films/eyes/">About the film</a>
-          <a href="https://github.com/apoorvdarshan/compilm/tree/main/films/eyes">Read the code</a>
+          <a class="button" href="https://www.youtube.com/shorts/LDo7vZrSzB4">Watch on YouTube</a>
+          <a href="/films/moon/">About the film</a>
+          <a href="https://github.com/apoorvdarshan/compilm/tree/main/films/moon">Read the code</a>
         </div>
       </article>
 
       <div class="film-grid">
+        <article class="film-card" id="eyes">
+          <a class="film-card-frame" href="/films/eyes/" aria-label="About Eyes">
+            <picture>
+              <source type="image/webp" srcset="/images/eyes-960.webp 960w" sizes="(min-width: 900px) 380px, 100vw">
+              <img src="/images/eyes-960.jpg" width="960" height="409" alt="The moon has opened into a huge blue eye in a sky crowded with smaller eyes, seen through power lines. Beside it is the title Eyes." loading="lazy" decoding="async">
+            </picture>
+          </a>
+          <h3 class="film-card-title"><a href="/films/eyes/">Eyes</a></h3>
+          <p class="film-card-text">A girl scratches an itch in her palm, and an eye opens there and looks at her. Then eyes open on her bedroom walls, in the corridor, on a neon street in the rain and across the whole sky.</p>
+          <p class="film-card-meta">46 seconds · Claude Fable 5.2 · JavaScript, GLSL and Python</p>
+          <div class="film-card-links">
+            <a href="https://www.youtube.com/shorts/WcqhOe35-3s">Watch</a>
+            <a href="https://github.com/apoorvdarshan/compilm/tree/main/films/eyes">Code</a>
+          </div>
+        </article>
         <article class="film-card" id="freefall">
           <a class="film-card-frame" href="/films/freefall/" aria-label="About Free Fall">
             <picture>
@@ -341,6 +377,7 @@
         <table>
           <thead><tr><th scope="col">Film</th><th scope="col">Length</th><th scope="col">Made by</th><th scope="col">Language</th><th scope="col">Tech stack</th></tr></thead>
           <tbody>
+            <tr><th scope="row"><a href="/films/moon/">The Moon Is Late</a></th><td data-label="Length">52 seconds</td><td data-label="Made by">Claude Opus 5.6</td><td data-label="Language">JavaScript and Blood</td><td data-label="Tech stack">Blender 5.3 through Baku, motion and sound generated in Blood, and FFmpeg</td></tr>
             <tr><th scope="row"><a href="/films/eyes/">Eyes</a></th><td data-label="Length">46 seconds</td><td data-label="Made by">Claude Fable 5.2</td><td data-label="Language">JavaScript, GLSL and Python</td><td data-label="Tech stack">Three.js on WebGL 2 in WebKit, sound synthesised in Python, and FFmpeg</td></tr>
             <tr><th scope="row"><a href="/films/freefall/">Free Fall</a></th><td data-label="Length">60 seconds</td><td data-label="Made by">GPT-6.3 Astra Fast</td><td data-label="Language">JavaScript, GLSL and Python</td><td data-label="Tech stack">Three.js on WebGL 2 in WebKit, AI-generated backgrounds, a Python score and FFmpeg</td></tr>
             <tr><th scope="row"><a href="/films/anyway/">…anyway</a></th><td data-label="Length">21 seconds</td><td data-label="Made by">Claude Opus 5.5</td><td data-label="Language">JavaScript and GLSL</td><td data-label="Tech stack">Three.js on WebGL, drawn in headless Chrome; ffmpeg; ElevenLabs for the voice, music and sound</td></tr>
@@ -364,7 +401,7 @@
         </div>
         <div>
           <h3>Inside the films</h3>
-          <p>Our first five originals were made entirely in code, with Blender or Three.js. In <a href="/films/freefall/">Free Fall</a>, Pip flies past 3D balconies and awnings against four AI-generated paintings of a seaside town. Every picture in <a href="/films/eyes/">Eyes</a> is drawn in code, with no image files or 3D models.</p>
+          <p>Our first five originals were made entirely in code, with Blender or Three.js. In <a href="/films/freefall/">Free Fall</a>, Pip flies past 3D balconies and awnings against four AI-generated paintings of a seaside town. Every picture in <a href="/films/eyes/">Eyes</a> is drawn in code, with no image files or 3D models. In <a href="/films/moon/">The Moon Is Late</a>, small programs work out the motion, paint the clouds and make every sound.</p>
         </div>
         <div>
           <h3>Open source</h3>

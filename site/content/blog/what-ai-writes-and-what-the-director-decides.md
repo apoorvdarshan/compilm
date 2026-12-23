@@ -25,7 +25,7 @@ Some things cannot be checked by a script. The AI can measure that a voice line 
 
 ## Credits
 
-Apoorv Darshan directs the films. Claude Opus 5.5 made [blink](/films/blink/), [satellite](/films/satellite/) and […anyway](/films/anyway/). Claude Fable 5.2 made [seed](/films/seed/), [four](/films/four/) and [Eyes](/films/eyes/). GPT-6.3 Astra Fast made [Free Fall](/films/freefall/).
+Apoorv Darshan directs the films. Claude Opus 5.5 made [blink](/films/blink/), [satellite](/films/satellite/) and […anyway](/films/anyway/). Claude Fable 5.2 made [seed](/films/seed/), [four](/films/four/) and [Eyes](/films/eyes/). GPT-6.3 Astra Fast made [Free Fall](/films/freefall/). Claude Opus 5.6 made [The Moon Is Late](/films/moon/).
 
 ## For a commissioned film
 

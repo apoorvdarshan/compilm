@@ -223,6 +223,18 @@ Apoorv Darshan. Website https://compilm.com.
   recordings reused from four. Stereo mix at 48 kHz, about -14 LUFS. Stills: `/images/eyes/still-205.jpg`,
   `still-1038.jpg`, `still-1071.jpg` (1080×1920). `/images/eyes/dev.jpg` (1500×630) is the cover of the DEV article.
 
+**The Moon Is Late** (the eighth Compilm original):
+- 52.5 seconds, 24 fps, 1,260 frames, 1080×1920 (9:16), stereo, no dialogue. A cartoon. Directed by Apoorv Darshan.
+  Claude Opus 5.6 worked with a team of 50 parallel AI agents. Watch: https://www.youtube.com/shorts/LDo7vZrSzB4.
+  Source: https://github.com/apoorvdarshan/compilm/tree/main/films/moon
+- Story: the sun has set but the moon is asleep, face down in a flooded rice field. A girl on a scooter prods it and
+  honks at it; it rolls over and pulls the pond up like a blanket. She ties it to her scooter and tows it through the
+  village (roofs, a washing line, a cat) and up a hill, where it wakes, yawns and rises. Her scooter is still tied to it.
+- 17 shots in Blender 5.3 (EEVEE, 32 samples), scripted in JavaScript through Baku (https://github.com/anomalyco/baku).
+  Fourteen programs in Blood (https://blood-lang.org) make the motion data, the cloud plates (8,192 pixels wide), the
+  music and all the sound. No recordings, no downloaded models. Render: 1 hour 49 minutes on a MacBook Air M4.
+- Sound: 48 kHz stereo, about -14 LUFS. Stills: `/images/moon/still-186.jpg`, `still-762.jpg`, `still-1150.jpg` (1080×1920).
+
 **Packages** (prices in US dollars; 50% to start, 50% on delivery, except the title sting, which is paid in
 full when you book; the client gets the finished film in the formats they need and the source files that made it,
 and the film stays private unless the client wants it shown):
@@ -247,7 +259,7 @@ page; Contra only loads it on the sites allowed in its embed settings (compilm.c
 
 Hubs are generated automatically: `/films/`, `/for/`, `/how/`, `/guides/`, `/compare/`, `/blog/`.
 
-- Films: `/films/eyes/`, `/films/freefall/`, `/films/anyway/`, `/films/four/`, `/films/seed/`, `/films/satellite/`, `/films/blink/`
+- Films: `/films/moon/`, `/films/eyes/`, `/films/freefall/`, `/films/anyway/`, `/films/four/`, `/films/seed/`, `/films/satellite/`, `/films/blink/`
 - Packages: `/work/title-sting/`, `/work/teaser/`, `/work/launch-film/`, `/work/custom/`
 - Launch films for: `/for/app-launches/`, `/for/saas/`, `/for/product-hunt/`, `/for/open-source/`,
   `/for/ai-startups/`, `/for/developer-tools/`, `/for/mobile-apps/`, `/for/games/`, `/for/crowdfunding/`,
