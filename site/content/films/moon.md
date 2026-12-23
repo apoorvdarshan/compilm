@@ -20,6 +20,7 @@ model: "Claude Opus 5.6"
 language: "JavaScript and Blood"
 stack: "Blender 5.3 through Baku, motion and sound generated in Blood, and FFmpeg"
 code: https://github.com/apoorvdarshan/compilm/tree/main/films/moon
+game: https://rive.app/realm/posts/the-moon-is-late-uplfz6
 synopsis: "The sun has set and there's no moon, because it's asleep in a rice field. A girl ties it to her scooter and tows it through the village and up a hill, until it wakes and rises. Her scooter is still tied to it."
 credit: "Directed by Apoorv Darshan. A cartoon with no dialogue. Claude Opus 5.6 made it with a team of 50 AI agents."
 faq:

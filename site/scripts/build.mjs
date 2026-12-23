@@ -230,6 +230,13 @@ ${related.map((r) => `        <li><a href="${r.path}"><strong>${esc(r.h1)}</stro
   const dated = ARTICLE_SECTIONS.has(p.section) && p.section !== 'for'
     ? `      <p class="meta">${p.published === p.updated ? `Published ${fmtDate(p.published)}` : `Updated ${fmtDate(p.updated)}`}</p>\n`
     : ''
+  // `game` in a film's front matter links to the game made from it.
+  const gameButton = p.game
+    ? `      <div class="actions">
+        <a class="button" href="${esc(p.game)}">Play the game</a>
+      </div>
+`
+    : ''
   const bookButton = p.checkout
     ? `      <div class="actions">
         <a class="button" href="#book">Book</a>
@@ -247,7 +254,7 @@ ${navFor(SECTION_PATH[p.section])}
 ${breadcrumbs(trail)}
     <section class="hero hero-article wrap">
       <h1 class="page-title page-title-article">${esc(p.h1)}</h1>
-${p.summary ? `      <p class="lede lede-article">${esc(p.summary)}</p>\n` : ''}${dated}${bookButton}    </section>
+${p.summary ? `      <p class="lede lede-article">${esc(p.summary)}</p>\n` : ''}${dated}${bookButton}${gameButton}    </section>
 ${video}
     <article class="section wrap${p.vertical ? ' page-vertical' : ''}">
       <div class="prose article">
