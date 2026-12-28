@@ -1,0 +1,1 @@
+{"ok": false, "error": "HTTP 402: {\"detail\":{\"type\":\"payment_required\",\"code\":\"grant_budget_exceeded\",\"message\":\"Grant budget for content generation exceeded\",\"status\":\"grant_budget_exceeded\",\"request_id\":\"5c00fb2c0473dd6eadf0581ceab7106b\"}}"}

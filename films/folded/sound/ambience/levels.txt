@@ -1,0 +1,15 @@
+pick_evening.wav                    26.000 s   -27.9 LUFS  peak  -16.4 dBFS
+pick_after.wav                      26.000 s   -45.2 LUFS  peak  -33.0 dBFS
+pick_bed.wav                        44.250 s   -29.1 LUFS  peak  -17.7 dBFS
+pick_bed_empty.wav                  44.250 s   -29.0 LUFS  peak  -17.7 dBFS
+pick_bed_return.wav                 44.250 s   -29.3 LUFS  peak  -17.7 dBFS
+stems/cicadas.wav                   44.250 s   -34.3 LUFS  peak  -23.6 dBFS
+stems/higurashi.wav                 44.250 s   -30.5 LUFS  peak  -20.5 dBFS
+stems/gulls.wav                     44.250 s   -42.3 LUFS  peak  -24.6 dBFS
+stems/sea.wav                       44.250 s   -43.9 LUFS  peak  -30.2 dBFS
+stems/railcar.wav                   44.250 s   -48.7 LUFS  peak  -34.5 dBFS
+stems/crossing.wav                  44.250 s   -49.0 LUFS  peak  -33.0 dBFS
+stems/chime.wav                     44.250 s   -43.4 LUFS  peak  -32.0 dBFS
+stems/room.wav                      44.250 s   -57.8 LUFS  peak  -45.2 dBFS
+stems/after.wav                     44.250 s   -45.2 LUFS  peak  -32.8 dBFS
+stems/loop_in.wav                   44.250 s   -35.9 LUFS  peak  -21.1 dBFS

@@ -1,0 +1,13 @@
+{
+  "about": "Film frames (24 fps) where score_b bends to the picture. Change a number, run: uv run sound/score_b/score.py",
+  "swell": 3, "settle": 34, "eyes_up": 84, "flap": 168, "unfold": [188, 216],
+  "eye_open": 255, "pupil": 257, "air": 285, "air_cut": 314,
+  "man_in": 338, "man_out": 440,
+  "sky_line": 454, "sky_folds": [488, 512],
+  "commuters": [540, 549, 558, 567, 576, 592],
+  "wrong": [604, 614, 624], "grip": 642,
+  "wrist_line": 678, "wrist_tip": 706,
+  "face_line": 740, "face_slip": 762,
+  "room": [802, 820, 834, 846, 856, 864, 871, 877, 882],
+  "radio_in": 888, "navy_eye": 915, "eyes": [958, 1012], "title_shut": 1050
+}

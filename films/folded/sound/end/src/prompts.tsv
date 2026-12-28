@@ -1,0 +1,24 @@
+bell_a	6	0.7	One single clear ding of a small old brass counter bell, tapped once. Pure bright ring with a long clean decay into silence. Very close microphone, dry quiet room, nothing else.
+bell_b	7	0.6	Old brass reception desk bell pressed once: one crystalline ding, very long singing ring that fades completely, nothing else, no second strike, dry quiet room.
+bell_c	6	0.7	A thin small brass dome struck once very gently by its little clapper: one sweet high note, long shimmering decay, silence around it, close, dry.
+higu_solo_a	6	0.7	One single higurashi evening cicada close by sings one call: kana-kana-kana-kana, a bell-like pulsing trill that starts suddenly, then slows and falls at the end. Silence before and after. No other insects, no birds, no music.
+higu_solo_b	7	0.6	Field recording of one lone tanna japonensis cicada in a cedar tree at dusk, one clear metallic pulsing call that begins fast and slows down, then stops. Quiet air behind it.
+higu_solo_c	6	0.8	Solo higurashi cicada, one single call, bright glassy kana kana kana kana kana, evenly pulsing, slowly descending, ends in silence.
+higu_chorus_a	22	0.6	Dense chorus of dozens of higurashi evening cicadas all around the listener, overlapping bell-like kana-kana-kana trills, shimmering, continuous, steady level, warm summer dusk, no birds, no voices, no music.
+inhale_crowd_a	4	0.65	A hundred people in one quiet wooden room all breathe in softly through the nose at the same moment, then hold their breath in complete silence. No voices.
+inhale_crowd_b	4	0.6	Many people very quietly gasp in one soft breath together and then hold it, hushed, close, dry room, silence afterwards, no voice, no words.
+exhale_crowd_a	5	0.65	A hundred people in one quiet wooden room slowly breathe out together, one very long soft exhale through barely open lips, fading away. No voices, no words.
+inhale_one	3	0.65	One small soft breath in through the nose, a young woman waking up, extremely close microphone, dry, then held. No voice.
+inhale_paper	4	0.6	A tightly folded packet of paper and cloth breathes in once: dry thin layers swell slowly apart with a soft inward rush of air, extremely close, silent room, no voice.
+tick_paper	8	0.65	Foley, twelve separate takes with silence between them: one tiny dry tick of stiff paper popping open by a few millimetres. Extremely close, dry, very short.
+tick_tissue	8	0.6	Foley, ten separate takes with silence between them: two small pieces of dry tissue paper parting with one soft tiny click, like an eyelid opening. Extremely close, dry, very quiet.
+wave_paper	5	0.65	Hundreds of small stiff paper flaps click open one after another in a wave running along a long wooden wall, tiny dry clicks, slow at first, faster and faster, then it stops dead. No music.
+wave_flap	5	0.6	An old split-flap departure board at a small station turns over once: a wave of small dry flaps clicking from left to right, soft, close, then silence. No voice, no hum.
+pinch_wool	3	0.65	Foley: finger and thumb slowly pinch the corner of a tightly folded thick wool cloth and begin to lift it: dense soft fibre squeeze and one tiny dry creak of tight string. Extremely close, dry, silent room.
+pinch_b	3	0.6	Extremely close foley: fingertips take hold of the edge of a folded stiff wool uniform on a wooden counter, small soft touch, slow squeeze, cloth slides one centimetre on wood. Dry, quiet.
+shut_a	2	0.7	One single large sheet of heavy stiff card folds exactly in half and shuts flat: one hard dry crease snap, no echo, silence after.
+shut_b	2.5	0.65	A dead straight crease is pressed into heavy paper with a bone folder in one fast even dry stroke that ends in one sharp flat snap, close, dry, then silence.
+shut_c	2	0.6	A thick stiff paper cover claps shut once, flat and exact, dry, close, very short, no room echo, nothing after.
+mbox_note_a	5	0.7	One single note of an old music box: one steel tine plucked once, warm and slightly dull, long ring fading to silence. No melody, no other notes.
+mbox_note_b	5	0.6	A single high note played once on an antique cylinder music box, close microphone inside the wooden case, soft pluck, long decay, then silence.
+mbox_mech	6	0.6	The tiny clockwork of an old music box running down: soft regular ticking of a small gear that slows and stops. No notes, no melody, close, dry.

@@ -1,0 +1,7 @@
+{
+ "about": "frames counted from film frame 888 (first frame of s14). Change a number when a picture lands, run src/end.py again.",
+ "settle": 8, "eye": 30, "ding": 48,
+ "wave": 74, "wave_end": 114, "hand": 116, "pinch": 124,
+ "black": 138, "line": 146, "shut": 162, "seam": 174,
+ "head": 60
+}

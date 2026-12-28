@@ -1,0 +1,20 @@
+1 held_breath        peak  -4.9 dBFS   stems: air -33, hand -19, eyes -15, breath -14, bell -9, title -5, evening -23
+2 bell_backwards     peak  -7.0 dBFS   stems: air -33, hand -20, eyes -15, bell -7, title -7, evening -23
+3 insects_are_eyes   peak  -4.9 dBFS   stems: air -33, hand -19, eyes -15, bell -9, insects -10, title -5, evening -23
+4 missing_note       peak  -4.9 dBFS   stems: air -36, eyes -17, tune -13, bell -10, hand -20, title -5, evening -23
+Traceback (most recent call last):
+  File "/Users/apoorvdarshan/compilm/.wt/folded/films/folded/sound/end/src/end.py", line 176, in <module>
+    assert pk < -1, (nm, pk)
+           ^^^^^^^
+AssertionError: ('nothing', np.float64(0.6786069261648113))
+== stems/1_held_breath/breath.wav
+    0.0s  music 0.38, bell 0.22, keyboard_musical 0.11, tuning_fork 0.11
+    0.8s  breathing 0.69, sigh 0.61, gasp 0.57, nose_blowing 0.55
+    1.6s  sneeze 0.81, sigh 0.41, nose_blowing 0.40, music 0.37
+    2.4s  music 0.35, bell 0.19, tuning_fork 0.12, speech 0.12
+    3.2s  breathing 0.66, snoring 0.50, gasp 0.38, music 0.31
+    4.0s  hair_dryer 0.71, breathing 0.49, sigh 0.35, nose_blowing 0.35
+    4.8s  sneeze 0.79, music 0.40, cough 0.39, nose_blowing 0.24
+    5.6s  music 0.38, bell 0.22, keyboard_musical 0.11, tuning_fork 0.11
+    6.4s  sigh 0.91, breathing 0.88, gasp 0.81, nose_blowing 0.59
+DONE

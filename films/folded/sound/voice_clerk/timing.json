@@ -1,0 +1,159 @@
+{
+ "fps": 24,
+ "sr": 48000,
+ "voice": "Sara - Professional JP/EN Bilingual (Eleven v4)",
+ "about": "start_frame = film frame of the file's first sample; mouth_eh is in film frames; t = seconds inside the file; loud = suggested level, loudest 200 ms K-weighted (same ruler as sound/mix.py); file_loud = what the file measures now",
+ "picks": {
+  "pick_breath_curious": {
+   "file": "pick_breath_curious.wav",
+   "for": "s02: soft breath in through the nose as her eyes come up from the packet",
+   "start_frame": 64,
+   "end_frame": 86.3,
+   "len_s": 0.93,
+   "loud": -30,
+   "file_loud": -12.1,
+   "gain_db": -17.9,
+   "sounding_t": [
+    [
+     0.01,
+     0.83
+    ]
+   ]
+  },
+  "pick_breath_held": {
+   "file": "pick_breath_held.wav",
+   "for": "s03 into s04: after the first flap lifts she breathes in and the throat shuts just before the first unfold (frame 188); no breath out",
+   "start_frame": 167,
+   "end_frame": 186.0,
+   "len_s": 0.79,
+   "loud": -29,
+   "file_loud": -13.1,
+   "gain_db": -15.9,
+   "sounding_t": [
+    [
+     0.01,
+     0.66
+    ],
+    [
+     0.71,
+     0.75
+    ]
+   ]
+  },
+  "pick_breath_sharp": {
+   "file": "pick_breath_sharp.wav",
+   "for": "s06: one short gasp in, air only, as the air is pulled",
+   "start_frame": 290,
+   "end_frame": 301.3,
+   "len_s": 0.47,
+   "loud": -23,
+   "file_loud": -14.2,
+   "gain_db": -8.8,
+   "sounding_t": [
+    [
+     0.0,
+     0.46
+    ]
+   ]
+  },
+  "pick_eh": {
+   "file": "pick_eh.wav",
+   "for": "s06, end: え……？ quiet disbelief: dips, rises, thins into breath; gone by the cut at 336",
+   "start_frame": 318,
+   "end_frame": 334.3,
+   "len_s": 0.68,
+   "loud": -20,
+   "file_loud": -12.2,
+   "gain_db": -7.8,
+   "sounding_t": [
+    [
+     0.01,
+     0.6
+    ]
+   ]
+  },
+  "pick_breath_shaking": {
+   "file": "pick_breath_shaking.wav",
+   "for": "s10: panicked breathing under the wrong folds; stop it in the gap when his hand closes on her wrist (frame 641), then silence through s11",
+   "start_frame": 600,
+   "end_frame": 660.7,
+   "len_s": 2.53,
+   "loud": -26,
+   "file_loud": -11.3,
+   "gain_db": -14.7,
+   "sounding_t": [
+    [
+     0.02,
+     2.07
+    ],
+    [
+     2.12,
+     2.5
+    ]
+   ],
+   "stop_frame": 641
+  },
+  "pick_breath_crying": {
+   "file": "pick_breath_crying.wav",
+   "for": "s12: shivering breath while the crease runs down, one tiny whimper as the tear leaves (about 772), gone by the cut",
+   "start_frame": 741,
+   "end_frame": 791.5,
+   "len_s": 2.102,
+   "loud": -26,
+   "file_loud": -13.1,
+   "gain_db": -12.9,
+   "sounding_t": [
+    [
+     0.03,
+     1.25
+    ],
+    [
+     1.3,
+     2.07
+    ]
+   ]
+  },
+  "pick_breath_last": {
+   "file": "pick_breath_last.wav",
+   "for": "s13: climbs under the last folds and is cut dead when she is one square (882). Hang the END of the file on that fold",
+   "start_frame": 838,
+   "end_frame": 882.0,
+   "len_s": 1.833,
+   "loud": -22,
+   "file_loud": -13.0,
+   "gain_db": -9.0,
+   "sounding_t": [
+    [
+     0.05,
+     1.09
+    ],
+    [
+     1.13,
+     1.83
+    ]
+   ]
+  }
+ },
+ "mouth_eh": [
+  {
+   "frame": 316,
+   "mouth": "lips part"
+  },
+  {
+   "frame": 318,
+   "mouth": "small e, voice starts"
+  },
+  {
+   "frame": 323,
+   "mouth": "widest, pitch starts to rise"
+  },
+  {
+   "frame": 326,
+   "mouth": "voice gone, breath only, closing by half"
+  },
+  {
+   "frame": 333,
+   "mouth": "silent, lips stay parted"
+  }
+ ]
+}

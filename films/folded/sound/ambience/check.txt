@@ -1,0 +1,27 @@
+
+pick_bed: 2124000 samples = 1062.000 frames, 48000 Hz, dc 7.6e-06
+  stop: 200 ms before -30.0 dBFS | last ms -36.2 | first 200 ms after -125.2 | next second -52.4
+  largest sample step 0.0657 at frames [437.36, 437.89, 443.03]; at the seam 0.0000 (99.9 % of steps are below 0.0356)
+  seam level: last 100 ms -32.8, first 100 ms -31.8
+  per shot, full / phone speaker: s01 -32/-33 s02 -34/-35 s03 -35/-36 s04 -35/-36 s05 -36/-37 s06 -39/-41 s07 -36/-37 s08 -48/-57 s09 -45/-62 s10 -44/-63 s11 -46/-63 s12 -46/-64 s13 -45/-54 s14 -44/-61 s15 -45/-62 s16 -41/-42
+  mono loses 0.8 dB; side/mid evening -6.8 dB, silence -140.8 dB
+  where his voice sits (300-4000 Hz) in s07: -42.7 dBFS
+
+pick_bed_empty: 2124000 samples = 1062.000 frames, 48000 Hz, dc 7.6e-06
+  stop: 200 ms before -30.0 dBFS | last ms -36.2 | first 200 ms after -125.2 | next second -52.4
+  largest sample step 0.0657 at frames [437.36, 437.89, 443.03]; at the seam 0.0080 (99.9 % of steps are below 0.0356)
+  seam level: last 100 ms -101.3, first 100 ms -31.8
+  per shot, full / phone speaker: s01 -32/-33 s02 -34/-35 s03 -35/-36 s04 -35/-36 s05 -36/-37 s06 -39/-41 s07 -36/-37 s08 -48/-57 s09 -45/-62 s10 -44/-63 s11 -46/-63 s12 -46/-64 s13 -45/-54 s14 -44/-61 s15 -45/-62 s16 -50/-67
+  mono loses 0.8 dB; side/mid evening -6.8 dB, silence -140.8 dB
+  where his voice sits (300-4000 Hz) in s07: -42.7 dBFS
+
+pick_bed_return: 2124000 samples = 1062.000 frames, 48000 Hz, dc 5.1e-06
+  stop: 200 ms before -30.0 dBFS | last ms -36.2 | first 200 ms after -125.2 | next second -52.4
+  largest sample step 0.0657 at frames [437.36, 437.89, 443.03]; at the seam 0.0000 (99.9 % of steps are below 0.0357)
+  seam level: last 100 ms -31.8, first 100 ms -31.8
+  per shot, full / phone speaker: s01 -32/-33 s02 -34/-35 s03 -35/-36 s04 -35/-36 s05 -36/-37 s06 -39/-41 s07 -36/-37 s08 -48/-57 s09 -45/-62 s10 -44/-63 s11 -46/-63 s12 -46/-64 s13 -45/-54 s14 -38/-39 s15 -35/-36 s16 -36/-37
+  mono loses 0.8 dB; side/mid evening -6.8 dB, silence -8.0 dB
+  where his voice sits (300-4000 Hz) in s07: -42.7 dBFS
+
+crossing: strokes 17 beat 0.4616 s, depth between strokes 22.1 dB, last stroke at frame 439.66
+higurashi: syllables a second in the opening call 7.87

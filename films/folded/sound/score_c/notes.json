@@ -1,0 +1,371 @@
+{
+"home_hz": 211.375,
+"notes": [
+{
+"frame": 0.0,
+"until": 12.0,
+"midi": 56.31,
+"cut": false
+},
+{
+"frame": 12.0,
+"until": 18.0,
+"midi": 61.31,
+"cut": false
+},
+{
+"frame": 18.0,
+"until": 30.0,
+"midi": 63.31,
+"cut": false
+},
+{
+"frame": 30.0,
+"until": 36.0,
+"midi": 64.31,
+"cut": false
+},
+{
+"frame": 36.0,
+"until": 54.0,
+"midi": 61.31,
+"cut": false
+},
+{
+"frame": 54.0,
+"until": 65,
+"midi": 56.31,
+"cut": false
+},
+{
+"frame": 72.0,
+"until": 90.0,
+"midi": 56.31,
+"cut": false
+},
+{
+"frame": 90.0,
+"until": 108.0,
+"midi": 61.31,
+"cut": false
+},
+{
+"frame": 108.0,
+"until": 114.0,
+"midi": 64.31,
+"cut": false
+},
+{
+"frame": 114.0,
+"until": 126.0,
+"midi": 63.31,
+"cut": false
+},
+{
+"frame": 126.0,
+"until": 132.0,
+"midi": 61.31,
+"cut": false
+},
+{
+"frame": 132.0,
+"until": 154.0,
+"midi": 56.31,
+"cut": true
+},
+{
+"frame": 162.0,
+"until": 174.0,
+"midi": 63.31,
+"cut": false
+},
+{
+"frame": 174.0,
+"until": 180.0,
+"midi": 64.31,
+"cut": false
+},
+{
+"frame": 180.0,
+"until": 188.0,
+"midi": 61.31,
+"cut": true
+},
+{
+"frame": 198.0,
+"until": 216.0,
+"midi": 56.31,
+"cut": true
+},
+{
+"frame": 234.0,
+"until": 255.0,
+"midi": 61.31,
+"cut": true
+},
+{
+"frame": 402.0,
+"until": 414.0,
+"midi": 56.31,
+"cut": false
+},
+{
+"frame": 414.0,
+"until": 420.0,
+"midi": 61.31,
+"cut": false
+},
+{
+"frame": 420.0,
+"until": 432.0,
+"midi": 63.31,
+"cut": false
+},
+{
+"frame": 432.0,
+"until": 438.0,
+"midi": 64.31,
+"cut": false
+},
+{
+"frame": 438.0,
+"until": 444,
+"midi": 61.31,
+"cut": true
+},
+{
+"frame": 444.0,
+"until": 462.0,
+"midi": 56.31,
+"cut": false
+},
+{
+"frame": 462.0,
+"until": 480.0,
+"midi": 61.31,
+"cut": false
+},
+{
+"frame": 480.0,
+"until": 488.0,
+"midi": 64.31,
+"cut": true
+},
+{
+"frame": 498.0,
+"until": 504.0,
+"midi": 61.31,
+"cut": false
+},
+{
+"frame": 504.0,
+"until": 512.0,
+"midi": 56.31,
+"cut": true
+},
+{
+"frame": 534.0,
+"until": 540.0,
+"midi": 56.31,
+"cut": true
+},
+{
+"frame": 543.0,
+"until": 549.0,
+"midi": 61.31,
+"cut": true
+},
+{
+"frame": 552.0,
+"until": 558.0,
+"midi": 63.31,
+"cut": true
+},
+{
+"frame": 561.0,
+"until": 567.0,
+"midi": 64.31,
+"cut": true
+},
+{
+"frame": 570.0,
+"until": 576.0,
+"midi": 61.31,
+"cut": true
+},
+{
+"frame": 579.0,
+"until": 592.0,
+"midi": 56.31,
+"cut": true
+},
+{
+"frame": 607.0,
+"until": 614.0,
+"midi": 56.31,
+"cut": true
+},
+{
+"frame": 617.0,
+"until": 624.0,
+"midi": 56.31,
+"cut": true
+},
+{
+"frame": 627.0,
+"until": 632.0,
+"midi": 56.31,
+"cut": false
+},
+{
+"frame": 632.0,
+"until": 638.0,
+"midi": 61.31,
+"cut": true
+},
+{
+"frame": 648.0,
+"until": 706.0,
+"midi": 56.31,
+"cut": true
+},
+{
+"frame": 732.0,
+"until": 744.0,
+"midi": 56.31,
+"cut": false
+},
+{
+"frame": 744.0,
+"until": 750.0,
+"midi": 57.31,
+"cut": false
+},
+{
+"frame": 750.0,
+"until": 762.0,
+"midi": 63.31,
+"cut": true
+},
+{
+"frame": 768.0,
+"until": 802.0,
+"midi": 64.18,
+"cut": true
+},
+{
+"frame": 806.0,
+"until": 820.0,
+"midi": 56.31,
+"cut": true
+},
+{
+"frame": 824.0,
+"until": 834.0,
+"midi": 61.31,
+"cut": true
+},
+{
+"frame": 837.0,
+"until": 846.0,
+"midi": 63.31,
+"cut": true
+},
+{
+"frame": 849.0,
+"until": 856.0,
+"midi": 64.31,
+"cut": true
+},
+{
+"frame": 858.0,
+"until": 864.0,
+"midi": 61.31,
+"cut": true
+},
+{
+"frame": 866.0,
+"until": 870.0,
+"midi": 56.31,
+"cut": true
+},
+{
+"frame": 872.0,
+"until": 875.0,
+"midi": 68.31,
+"cut": true
+},
+{
+"frame": 877.0,
+"until": 880.0,
+"midi": 68.31,
+"cut": true
+},
+{
+"frame": 888.0,
+"until": 900.0,
+"midi": 56.31,
+"cut": false
+},
+{
+"frame": 900.0,
+"until": 906.0,
+"midi": 61.31,
+"cut": false
+},
+{
+"frame": 906.0,
+"until": 918.0,
+"midi": 63.31,
+"cut": false
+},
+{
+"frame": 918.0,
+"until": 924.0,
+"midi": 64.31,
+"cut": false
+},
+{
+"frame": 924.0,
+"until": 936.0,
+"midi": 61.31,
+"cut": false
+},
+{
+"frame": 954.0,
+"until": 972.0,
+"midi": 56.31,
+"cut": false
+},
+{
+"frame": 972.0,
+"until": 990.0,
+"midi": 61.31,
+"cut": false
+},
+{
+"frame": 990.0,
+"until": 996.0,
+"midi": 64.31,
+"cut": false
+},
+{
+"frame": 996.0,
+"until": 1008.0,
+"midi": 63.31,
+"cut": false
+},
+{
+"frame": 1008.0,
+"until": 1014.0,
+"midi": 61.31,
+"cut": false
+},
+{
+"frame": 1014.0,
+"until": 1048.0,
+"midi": 56.31,
+"cut": true
+}
+]
+}

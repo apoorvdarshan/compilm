@@ -1,0 +1,1366 @@
+{
+ "fps": 24,
+ "frames": 1062,
+ "cues": {
+  "chime": [
+   0,
+   18,
+   36,
+   54
+  ],
+  "undo": [
+   135,
+   142,
+   154
+  ],
+  "unfold": [
+   192,
+   221
+  ],
+  "eye": 255,
+  "gasp": 316,
+  "man": [
+   340,
+   374,
+   411
+  ],
+  "line": [
+   454,
+   484
+  ],
+  "rise": [
+   464,
+   476,
+   488,
+   500,
+   512
+  ],
+  "commuters": [
+   540,
+   549,
+   558,
+   567,
+   576,
+   592
+  ],
+  "wrist": 638,
+  "crease": [
+   678,
+   706
+  ],
+  "face": [
+   740,
+   751,
+   762,
+   774
+  ],
+  "room": [
+   802,
+   820,
+   834,
+   846,
+   856,
+   864,
+   870,
+   875,
+   880
+  ],
+  "still": 892,
+  "box": [
+   898,
+   907,
+   916,
+   926,
+   null,
+   956,
+   967,
+   978,
+   989,
+   1000,
+   1019,
+   1031,
+   1043
+  ],
+  "eyes": [
+   962,
+   1012
+  ],
+  "shut": 1053
+ },
+ "events": [
+  {
+   "t": 0.0,
+   "frame": 0.0,
+   "stem": "bells",
+   "what": "chime",
+   "midi": 74
+  },
+  {
+   "t": 0.75,
+   "frame": 18.0,
+   "stem": "bells",
+   "what": "chime",
+   "midi": 81
+  },
+  {
+   "t": 1.5,
+   "frame": 36.0,
+   "stem": "bells",
+   "what": "chime",
+   "midi": 78
+  },
+  {
+   "t": 2.25,
+   "frame": 54.0,
+   "stem": "bells",
+   "what": "chime",
+   "midi": 76
+  },
+  {
+   "t": 2.75,
+   "frame": 66.0,
+   "stem": "strings",
+   "what": "floor",
+   "midi": 50
+  },
+  {
+   "t": 2.75,
+   "frame": 66.0,
+   "stem": "strings",
+   "what": "floor",
+   "midi": 57
+  },
+  {
+   "t": 5.625,
+   "frame": 135.0,
+   "stem": "bells",
+   "what": "undo",
+   "midi": 83
+  },
+  {
+   "t": 5.9167,
+   "frame": 142.0,
+   "stem": "bells",
+   "what": "undo",
+   "midi": 81
+  },
+  {
+   "t": 6.4167,
+   "frame": 154.0,
+   "stem": "bells",
+   "what": "undo",
+   "midi": 76
+  },
+  {
+   "t": 8.0,
+   "frame": 192.0,
+   "stem": "strings",
+   "what": "unfold 1",
+   "midi": 62
+  },
+  {
+   "t": 8.0,
+   "frame": 192.0,
+   "stem": "strings",
+   "what": "unfold 1",
+   "midi": 69
+  },
+  {
+   "t": 8.0,
+   "frame": 192.0,
+   "stem": "bells",
+   "what": "unfold 1",
+   "midi": 62
+  },
+  {
+   "t": 9.2083,
+   "frame": 221.0,
+   "stem": "strings",
+   "what": "unfold 2",
+   "midi": 48
+  },
+  {
+   "t": 9.2083,
+   "frame": 221.0,
+   "stem": "strings",
+   "what": "unfold 2",
+   "midi": 55
+  },
+  {
+   "t": 9.2083,
+   "frame": 221.0,
+   "stem": "strings",
+   "what": "unfold 2",
+   "midi": 66
+  },
+  {
+   "t": 9.2083,
+   "frame": 221.0,
+   "stem": "strings",
+   "what": "unfold 2",
+   "midi": 76
+  },
+  {
+   "t": 9.2083,
+   "frame": 221.0,
+   "stem": "bells",
+   "what": "unfold 2",
+   "midi": 78
+  },
+  {
+   "t": 10.625,
+   "frame": 255.0,
+   "stem": "bells",
+   "what": "eye",
+   "midi": 95
+  },
+  {
+   "t": 10.625,
+   "frame": 255.0,
+   "stem": "bells",
+   "what": "eye",
+   "midi": 100
+  },
+  {
+   "t": 10.625,
+   "frame": 255.0,
+   "stem": "plucks",
+   "what": "eye",
+   "midi": 88
+  },
+  {
+   "t": 10.625,
+   "frame": 255.0,
+   "stem": "line",
+   "what": "held look",
+   "midi": 96
+  },
+  {
+   "t": 11.5,
+   "frame": 276.0,
+   "stem": "strings",
+   "what": "air pulled in",
+   "midi": 47
+  },
+  {
+   "t": 11.5,
+   "frame": 276.0,
+   "stem": "strings",
+   "what": "air pulled in",
+   "midi": 54
+  },
+  {
+   "t": 11.5,
+   "frame": 276.0,
+   "stem": "strings",
+   "what": "air pulled in",
+   "midi": 59
+  },
+  {
+   "t": 11.5,
+   "frame": 276.0,
+   "stem": "strings",
+   "what": "air pulled in",
+   "midi": 61
+  },
+  {
+   "t": 11.6667,
+   "frame": 280.0,
+   "stem": "bells",
+   "what": "air pulled in",
+   "midi": null
+  },
+  {
+   "t": 14.1667,
+   "frame": 340.0,
+   "stem": "strings",
+   "what": "man Bm",
+   "midi": 47
+  },
+  {
+   "t": 14.1667,
+   "frame": 340.0,
+   "stem": "strings",
+   "what": "man Bm",
+   "midi": 54
+  },
+  {
+   "t": 14.1667,
+   "frame": 340.0,
+   "stem": "strings",
+   "what": "man Bm",
+   "midi": 62
+  },
+  {
+   "t": 15.5833,
+   "frame": 374.0,
+   "stem": "strings",
+   "what": "man G",
+   "midi": 43
+  },
+  {
+   "t": 15.5833,
+   "frame": 374.0,
+   "stem": "strings",
+   "what": "man G",
+   "midi": 50
+  },
+  {
+   "t": 15.5833,
+   "frame": 374.0,
+   "stem": "strings",
+   "what": "man G",
+   "midi": 59
+  },
+  {
+   "t": 17.125,
+   "frame": 411.0,
+   "stem": "strings",
+   "what": "man C lydian",
+   "midi": 48
+  },
+  {
+   "t": 17.125,
+   "frame": 411.0,
+   "stem": "strings",
+   "what": "man C lydian",
+   "midi": 55
+  },
+  {
+   "t": 17.125,
+   "frame": 411.0,
+   "stem": "strings",
+   "what": "man C lydian",
+   "midi": 59
+  },
+  {
+   "t": 17.125,
+   "frame": 411.0,
+   "stem": "strings",
+   "what": "man C lydian",
+   "midi": 66
+  },
+  {
+   "t": 18.9167,
+   "frame": 454.0,
+   "stem": "line",
+   "what": "light crosses the sky",
+   "midi": 96
+  },
+  {
+   "t": 19.3333,
+   "frame": 464.0,
+   "stem": "bells",
+   "what": "horizon",
+   "midi": 86
+  },
+  {
+   "t": 19.3333,
+   "frame": 464.0,
+   "stem": "strings",
+   "what": "horizon tune",
+   "midi": 74
+  },
+  {
+   "t": 19.3333,
+   "frame": 464.0,
+   "stem": "strings",
+   "what": "horizon D",
+   "midi": 38
+  },
+  {
+   "t": 19.3333,
+   "frame": 464.0,
+   "stem": "strings",
+   "what": "horizon D",
+   "midi": 45
+  },
+  {
+   "t": 19.3333,
+   "frame": 464.0,
+   "stem": "strings",
+   "what": "horizon D",
+   "midi": 54
+  },
+  {
+   "t": 19.3333,
+   "frame": 464.0,
+   "stem": "strings",
+   "what": "horizon D",
+   "midi": 57
+  },
+  {
+   "t": 19.8333,
+   "frame": 476.0,
+   "stem": "bells",
+   "what": "horizon",
+   "midi": 93
+  },
+  {
+   "t": 19.8333,
+   "frame": 476.0,
+   "stem": "strings",
+   "what": "horizon tune",
+   "midi": 81
+  },
+  {
+   "t": 20.3333,
+   "frame": 488.0,
+   "stem": "bells",
+   "what": "horizon",
+   "midi": 90
+  },
+  {
+   "t": 20.3333,
+   "frame": 488.0,
+   "stem": "strings",
+   "what": "horizon tune",
+   "midi": 78
+  },
+  {
+   "t": 20.3333,
+   "frame": 488.0,
+   "stem": "strings",
+   "what": "horizon Bm",
+   "midi": 35
+  },
+  {
+   "t": 20.3333,
+   "frame": 488.0,
+   "stem": "strings",
+   "what": "horizon Bm",
+   "midi": 47
+  },
+  {
+   "t": 20.3333,
+   "frame": 488.0,
+   "stem": "strings",
+   "what": "horizon Bm",
+   "midi": 54
+  },
+  {
+   "t": 20.3333,
+   "frame": 488.0,
+   "stem": "strings",
+   "what": "horizon Bm",
+   "midi": 62
+  },
+  {
+   "t": 20.8333,
+   "frame": 500.0,
+   "stem": "bells",
+   "what": "horizon",
+   "midi": 88
+  },
+  {
+   "t": 20.8333,
+   "frame": 500.0,
+   "stem": "strings",
+   "what": "horizon tune",
+   "midi": 76
+  },
+  {
+   "t": 21.3333,
+   "frame": 512.0,
+   "stem": "bells",
+   "what": "horizon",
+   "midi": 95
+  },
+  {
+   "t": 21.3333,
+   "frame": 512.0,
+   "stem": "strings",
+   "what": "horizon tune",
+   "midi": 83
+  },
+  {
+   "t": 21.3333,
+   "frame": 512.0,
+   "stem": "strings",
+   "what": "horizon C lydian",
+   "midi": 36
+  },
+  {
+   "t": 21.3333,
+   "frame": 512.0,
+   "stem": "strings",
+   "what": "horizon C lydian",
+   "midi": 48
+  },
+  {
+   "t": 21.3333,
+   "frame": 512.0,
+   "stem": "strings",
+   "what": "horizon C lydian",
+   "midi": 55
+  },
+  {
+   "t": 21.3333,
+   "frame": 512.0,
+   "stem": "strings",
+   "what": "horizon C lydian",
+   "midi": 64
+  },
+  {
+   "t": 21.3333,
+   "frame": 512.0,
+   "stem": "strings",
+   "what": "horizon C lydian",
+   "midi": 66
+  },
+  {
+   "t": 22.25,
+   "frame": 534.0,
+   "stem": "strings",
+   "what": "commuter 1 voice",
+   "midi": 52
+  },
+  {
+   "t": 22.25,
+   "frame": 534.0,
+   "stem": "strings",
+   "what": "commuter 2 voice",
+   "midi": 57
+  },
+  {
+   "t": 22.25,
+   "frame": 534.0,
+   "stem": "strings",
+   "what": "commuter 3 voice",
+   "midi": 59
+  },
+  {
+   "t": 22.25,
+   "frame": 534.0,
+   "stem": "strings",
+   "what": "commuter 4 voice",
+   "midi": 64
+  },
+  {
+   "t": 22.25,
+   "frame": 534.0,
+   "stem": "strings",
+   "what": "commuter 5 voice",
+   "midi": 66
+  },
+  {
+   "t": 22.25,
+   "frame": 534.0,
+   "stem": "strings",
+   "what": "commuter 6 voice",
+   "midi": 69
+  },
+  {
+   "t": 22.5,
+   "frame": 540.0,
+   "stem": "plucks",
+   "what": "commuter 1 folds",
+   "midi": 52
+  },
+  {
+   "t": 22.875,
+   "frame": 549.0,
+   "stem": "plucks",
+   "what": "commuter 2 folds",
+   "midi": 57
+  },
+  {
+   "t": 23.25,
+   "frame": 558.0,
+   "stem": "plucks",
+   "what": "commuter 3 folds",
+   "midi": 59
+  },
+  {
+   "t": 23.625,
+   "frame": 567.0,
+   "stem": "plucks",
+   "what": "commuter 4 folds",
+   "midi": 64
+  },
+  {
+   "t": 24.0,
+   "frame": 576.0,
+   "stem": "plucks",
+   "what": "commuter 5 folds",
+   "midi": 66
+  },
+  {
+   "t": 24.6667,
+   "frame": 592.0,
+   "stem": "plucks",
+   "what": "commuter 6 folds",
+   "midi": 69
+  },
+  {
+   "t": 25.0,
+   "frame": 600.0,
+   "stem": "plucks",
+   "what": "wrong",
+   "midi": 64
+  },
+  {
+   "t": 25.125,
+   "frame": 603.0,
+   "stem": "plucks",
+   "what": "wrong",
+   "midi": 62
+  },
+  {
+   "t": 25.25,
+   "frame": 606.0,
+   "stem": "plucks",
+   "what": "wrong",
+   "midi": 71
+  },
+  {
+   "t": 25.375,
+   "frame": 609.0,
+   "stem": "plucks",
+   "what": "wrong",
+   "midi": 66
+  },
+  {
+   "t": 25.5,
+   "frame": 612.0,
+   "stem": "plucks",
+   "what": "wrong",
+   "midi": 69
+  },
+  {
+   "t": 25.625,
+   "frame": 615.0,
+   "stem": "plucks",
+   "what": "wrong",
+   "midi": 64
+  },
+  {
+   "t": 25.75,
+   "frame": 618.0,
+   "stem": "plucks",
+   "what": "wrong",
+   "midi": 66
+  },
+  {
+   "t": 25.875,
+   "frame": 621.0,
+   "stem": "plucks",
+   "what": "wrong",
+   "midi": 71
+  },
+  {
+   "t": 26.0,
+   "frame": 624.0,
+   "stem": "plucks",
+   "what": "wrong",
+   "midi": 62
+  },
+  {
+   "t": 26.125,
+   "frame": 627.0,
+   "stem": "plucks",
+   "what": "wrong",
+   "midi": 69
+  },
+  {
+   "t": 26.25,
+   "frame": 630.0,
+   "stem": "plucks",
+   "what": "wrong",
+   "midi": 71
+  },
+  {
+   "t": 26.375,
+   "frame": 633.0,
+   "stem": "plucks",
+   "what": "wrong",
+   "midi": 64
+  },
+  {
+   "t": 26.5,
+   "frame": 636.0,
+   "stem": "plucks",
+   "what": "wrong",
+   "midi": 66
+  },
+  {
+   "t": 26.5833,
+   "frame": 638.0,
+   "stem": "plucks",
+   "what": "his hand",
+   "midi": 35
+  },
+  {
+   "t": 26.75,
+   "frame": 642.0,
+   "stem": "strings",
+   "what": "his chord",
+   "midi": 47
+  },
+  {
+   "t": 26.75,
+   "frame": 642.0,
+   "stem": "strings",
+   "what": "his chord",
+   "midi": 54
+  },
+  {
+   "t": 26.75,
+   "frame": 642.0,
+   "stem": "strings",
+   "what": "his chord",
+   "midi": 62
+  },
+  {
+   "t": 28.25,
+   "frame": 678.0,
+   "stem": "line",
+   "what": "crease",
+   "midi": 96
+  },
+  {
+   "t": 30.8333,
+   "frame": 740.0,
+   "stem": "bells",
+   "what": "half face L",
+   "midi": 76
+  },
+  {
+   "t": 30.8333,
+   "frame": 740.0,
+   "stem": "bells",
+   "what": "half face R",
+   "midi": 76
+  },
+  {
+   "t": 30.8333,
+   "frame": 740.0,
+   "stem": "strings",
+   "what": "face Em9",
+   "midi": 40
+  },
+  {
+   "t": 30.8333,
+   "frame": 740.0,
+   "stem": "strings",
+   "what": "face Em9",
+   "midi": 47
+  },
+  {
+   "t": 30.8333,
+   "frame": 740.0,
+   "stem": "strings",
+   "what": "face Em9",
+   "midi": 55
+  },
+  {
+   "t": 30.8333,
+   "frame": 740.0,
+   "stem": "strings",
+   "what": "face Em9",
+   "midi": 62
+  },
+  {
+   "t": 31.2917,
+   "frame": 751.0,
+   "stem": "bells",
+   "what": "half face L",
+   "midi": 81
+  },
+  {
+   "t": 31.2917,
+   "frame": 751.0,
+   "stem": "bells",
+   "what": "half face R",
+   "midi": 81
+  },
+  {
+   "t": 31.75,
+   "frame": 762.0,
+   "stem": "bells",
+   "what": "half face L",
+   "midi": 83
+  },
+  {
+   "t": 31.75,
+   "frame": 762.0,
+   "stem": "strings",
+   "what": "face A9sus",
+   "midi": 45
+  },
+  {
+   "t": 31.75,
+   "frame": 762.0,
+   "stem": "strings",
+   "what": "face A9sus",
+   "midi": 52
+  },
+  {
+   "t": 31.75,
+   "frame": 762.0,
+   "stem": "strings",
+   "what": "face A9sus",
+   "midi": 59
+  },
+  {
+   "t": 31.75,
+   "frame": 762.0,
+   "stem": "strings",
+   "what": "face A9sus",
+   "midi": 62
+  },
+  {
+   "t": 31.784,
+   "frame": 762.82,
+   "stem": "bells",
+   "what": "half face R",
+   "midi": 83
+  },
+  {
+   "t": 32.25,
+   "frame": 774.0,
+   "stem": "bells",
+   "what": "tear",
+   "midi": 88
+  },
+  {
+   "t": 32.6667,
+   "frame": 784.0,
+   "stem": "strings",
+   "what": "the room holds",
+   "midi": 45
+  },
+  {
+   "t": 32.6667,
+   "frame": 784.0,
+   "stem": "strings",
+   "what": "the room holds",
+   "midi": 52
+  },
+  {
+   "t": 32.6667,
+   "frame": 784.0,
+   "stem": "strings",
+   "what": "the room holds",
+   "midi": 69
+  },
+  {
+   "t": 33.0,
+   "frame": 792.0,
+   "stem": "strings",
+   "what": "the room holds",
+   "midi": 62
+  },
+  {
+   "t": 33.4167,
+   "frame": 802.0,
+   "stem": "strings",
+   "what": "room fold 1 tune",
+   "midi": 74
+  },
+  {
+   "t": 33.4167,
+   "frame": 802.0,
+   "stem": "strings",
+   "what": "room fold 1 pulse",
+   "midi": 66
+  },
+  {
+   "t": 33.4167,
+   "frame": 802.0,
+   "stem": "strings",
+   "what": "room fold 1 bass",
+   "midi": 43
+  },
+  {
+   "t": 33.4167,
+   "frame": 802.0,
+   "stem": "bells",
+   "what": "sheet 8 x 1",
+   "midi": 86
+  },
+  {
+   "t": 34.1667,
+   "frame": 820.0,
+   "stem": "strings",
+   "what": "room fold 2 tune",
+   "midi": 81
+  },
+  {
+   "t": 34.1667,
+   "frame": 820.0,
+   "stem": "strings",
+   "what": "room fold 2 pulse",
+   "midi": 69
+  },
+  {
+   "t": 34.1667,
+   "frame": 820.0,
+   "stem": "strings",
+   "what": "room fold 2 bass",
+   "midi": 45
+  },
+  {
+   "t": 34.1667,
+   "frame": 820.0,
+   "stem": "bells",
+   "what": "sheet 4 x 2",
+   "midi": 86
+  },
+  {
+   "t": 34.1667,
+   "frame": 820.0,
+   "stem": "bells",
+   "what": "sheet 4 x 2",
+   "midi": 88
+  },
+  {
+   "t": 34.75,
+   "frame": 834.0,
+   "stem": "strings",
+   "what": "room fold 3 tune",
+   "midi": 78
+  },
+  {
+   "t": 34.75,
+   "frame": 834.0,
+   "stem": "strings",
+   "what": "room fold 3 pulse",
+   "midi": 69
+  },
+  {
+   "t": 34.75,
+   "frame": 834.0,
+   "stem": "strings",
+   "what": "room fold 3 bass",
+   "midi": 47
+  },
+  {
+   "t": 34.75,
+   "frame": 834.0,
+   "stem": "bells",
+   "what": "sheet 2 x 4",
+   "midi": 86
+  },
+  {
+   "t": 34.75,
+   "frame": 834.0,
+   "stem": "bells",
+   "what": "sheet 2 x 4",
+   "midi": 95
+  },
+  {
+   "t": 34.75,
+   "frame": 834.0,
+   "stem": "bells",
+   "what": "sheet 2 x 4",
+   "midi": 88
+  },
+  {
+   "t": 35.25,
+   "frame": 846.0,
+   "stem": "strings",
+   "what": "room fold 4 tune",
+   "midi": 76
+  },
+  {
+   "t": 35.25,
+   "frame": 846.0,
+   "stem": "strings",
+   "what": "room fold 4 pulse",
+   "midi": 71
+  },
+  {
+   "t": 35.25,
+   "frame": 846.0,
+   "stem": "strings",
+   "what": "room fold 4 bass",
+   "midi": 48
+  },
+  {
+   "t": 35.25,
+   "frame": 846.0,
+   "stem": "bells",
+   "what": "sheet 1 x 8",
+   "midi": 86
+  },
+  {
+   "t": 35.25,
+   "frame": 846.0,
+   "stem": "bells",
+   "what": "sheet 1 x 8",
+   "midi": 88
+  },
+  {
+   "t": 35.25,
+   "frame": 846.0,
+   "stem": "bells",
+   "what": "sheet 1 x 8",
+   "midi": 90
+  },
+  {
+   "t": 35.25,
+   "frame": 846.0,
+   "stem": "bells",
+   "what": "sheet 1 x 8",
+   "midi": 93
+  },
+  {
+   "t": 35.25,
+   "frame": 846.0,
+   "stem": "bells",
+   "what": "sheet 1 x 8",
+   "midi": 95
+  },
+  {
+   "t": 35.6667,
+   "frame": 856.0,
+   "stem": "strings",
+   "what": "room fold 5 tune",
+   "midi": 83
+  },
+  {
+   "t": 35.6667,
+   "frame": 856.0,
+   "stem": "strings",
+   "what": "room fold 5 pulse",
+   "midi": 69
+  },
+  {
+   "t": 35.6667,
+   "frame": 856.0,
+   "stem": "strings",
+   "what": "room fold 5 bass",
+   "midi": 49
+  },
+  {
+   "t": 36.0,
+   "frame": 864.0,
+   "stem": "strings",
+   "what": "room fold 6 tune",
+   "midi": 81
+  },
+  {
+   "t": 36.0,
+   "frame": 864.0,
+   "stem": "strings",
+   "what": "room fold 6 pulse",
+   "midi": 76
+  },
+  {
+   "t": 36.25,
+   "frame": 870.0,
+   "stem": "strings",
+   "what": "room fold 7 tune",
+   "midi": 76
+  },
+  {
+   "t": 36.25,
+   "frame": 870.0,
+   "stem": "strings",
+   "what": "room fold 7 pulse",
+   "midi": 76
+  },
+  {
+   "t": 36.4583,
+   "frame": 875.0,
+   "stem": "strings",
+   "what": "room fold 8 tune",
+   "midi": 76
+  },
+  {
+   "t": 36.6667,
+   "frame": 880.0,
+   "stem": "bells",
+   "what": "the square",
+   "midi": 81
+  },
+  {
+   "t": 37.4167,
+   "frame": 898.0,
+   "stem": "bells",
+   "what": "music box",
+   "midi": 74
+  },
+  {
+   "t": 37.4167,
+   "frame": 898.0,
+   "stem": "bells",
+   "what": "low tooth",
+   "midi": 74
+  },
+  {
+   "t": 37.7917,
+   "frame": 907.0,
+   "stem": "bells",
+   "what": "music box",
+   "midi": 81
+  },
+  {
+   "t": 38.1667,
+   "frame": 916.0,
+   "stem": "bells",
+   "what": "music box",
+   "midi": 78
+  },
+  {
+   "t": 38.5833,
+   "frame": 926.0,
+   "stem": "bells",
+   "what": "music box",
+   "midi": 76
+  },
+  {
+   "t": 39.75,
+   "frame": 954.0,
+   "stem": "strings",
+   "what": "shelves D",
+   "midi": 38
+  },
+  {
+   "t": 39.75,
+   "frame": 954.0,
+   "stem": "strings",
+   "what": "shelves D",
+   "midi": 45
+  },
+  {
+   "t": 39.75,
+   "frame": 954.0,
+   "stem": "strings",
+   "what": "shelves D",
+   "midi": 57
+  },
+  {
+   "t": 39.75,
+   "frame": 954.0,
+   "stem": "strings",
+   "what": "shelves D",
+   "midi": 62
+  },
+  {
+   "t": 39.75,
+   "frame": 954.0,
+   "stem": "strings",
+   "what": "shelves D",
+   "midi": 66
+  },
+  {
+   "t": 39.8333,
+   "frame": 956.0,
+   "stem": "bells",
+   "what": "music box",
+   "midi": 81
+  },
+  {
+   "t": 39.8333,
+   "frame": 956.0,
+   "stem": "bells",
+   "what": "low tooth",
+   "midi": 69
+  },
+  {
+   "t": 40.0833,
+   "frame": 962.0,
+   "stem": "bells",
+   "what": "eye opens",
+   "midi": 98
+  },
+  {
+   "t": 40.2917,
+   "frame": 967.0,
+   "stem": "bells",
+   "what": "music box",
+   "midi": 76
+  },
+  {
+   "t": 40.5,
+   "frame": 972.0,
+   "stem": "bells",
+   "what": "eye opens",
+   "midi": 93
+  },
+  {
+   "t": 40.75,
+   "frame": 978.0,
+   "stem": "bells",
+   "what": "music box",
+   "midi": 76
+  },
+  {
+   "t": 40.75,
+   "frame": 978.0,
+   "stem": "bells",
+   "what": "low tooth",
+   "midi": 64
+  },
+  {
+   "t": 40.8333,
+   "frame": 980.0,
+   "stem": "bells",
+   "what": "eye opens",
+   "midi": 90
+  },
+  {
+   "t": 41.0833,
+   "frame": 986.0,
+   "stem": "bells",
+   "what": "eye opens",
+   "midi": 100
+  },
+  {
+   "t": 41.125,
+   "frame": 987.0,
+   "stem": "strings",
+   "what": "shelves C lydian",
+   "midi": 36
+  },
+  {
+   "t": 41.125,
+   "frame": 987.0,
+   "stem": "strings",
+   "what": "shelves C lydian",
+   "midi": 48
+  },
+  {
+   "t": 41.125,
+   "frame": 987.0,
+   "stem": "strings",
+   "what": "shelves C lydian",
+   "midi": 55
+  },
+  {
+   "t": 41.125,
+   "frame": 987.0,
+   "stem": "strings",
+   "what": "shelves C lydian",
+   "midi": 62
+  },
+  {
+   "t": 41.125,
+   "frame": 987.0,
+   "stem": "strings",
+   "what": "shelves C lydian",
+   "midi": 66
+  },
+  {
+   "t": 41.125,
+   "frame": 987.0,
+   "stem": "strings",
+   "what": "shelves C lydian",
+   "midi": 71
+  },
+  {
+   "t": 41.2083,
+   "frame": 989.0,
+   "stem": "bells",
+   "what": "music box",
+   "midi": 81
+  },
+  {
+   "t": 41.2917,
+   "frame": 991.0,
+   "stem": "bells",
+   "what": "eye opens",
+   "midi": 95
+  },
+  {
+   "t": 41.4583,
+   "frame": 995.0,
+   "stem": "bells",
+   "what": "eye opens",
+   "midi": 93
+  },
+  {
+   "t": 41.5833,
+   "frame": 998.0,
+   "stem": "bells",
+   "what": "eye opens",
+   "midi": 100
+  },
+  {
+   "t": 41.6667,
+   "frame": 1000.0,
+   "stem": "bells",
+   "what": "music box",
+   "midi": 83
+  },
+  {
+   "t": 41.6667,
+   "frame": 1000.0,
+   "stem": "bells",
+   "what": "low tooth",
+   "midi": 67
+  },
+  {
+   "t": 41.7083,
+   "frame": 1001.0,
+   "stem": "bells",
+   "what": "eye opens",
+   "midi": 88
+  },
+  {
+   "t": 41.8333,
+   "frame": 1004.0,
+   "stem": "bells",
+   "what": "eye opens",
+   "midi": 93
+  },
+  {
+   "t": 41.9167,
+   "frame": 1006.0,
+   "stem": "bells",
+   "what": "eye opens",
+   "midi": 107
+  },
+  {
+   "t": 42.0,
+   "frame": 1008.0,
+   "stem": "bells",
+   "what": "eye opens",
+   "midi": 88
+  },
+  {
+   "t": 42.0417,
+   "frame": 1009.0,
+   "stem": "bells",
+   "what": "eye opens",
+   "midi": 90
+  },
+  {
+   "t": 42.125,
+   "frame": 1011.0,
+   "stem": "bells",
+   "what": "eye opens",
+   "midi": 105
+  },
+  {
+   "t": 42.4583,
+   "frame": 1019.0,
+   "stem": "bells",
+   "what": "music box",
+   "midi": 76
+  },
+  {
+   "t": 42.9583,
+   "frame": 1031.0,
+   "stem": "bells",
+   "what": "music box",
+   "midi": 78
+  },
+  {
+   "t": 42.9583,
+   "frame": 1031.0,
+   "stem": "bells",
+   "what": "low tooth",
+   "midi": 69
+  },
+  {
+   "t": 43.4583,
+   "frame": 1043.0,
+   "stem": "bells",
+   "what": "music box",
+   "midi": 81
+  }
+ ]
+}

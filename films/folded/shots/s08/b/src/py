@@ -1,0 +1,2 @@
+#!/bin/sh
+exec uv run --with numpy --with opencv-python-headless --with pillow python "$@"

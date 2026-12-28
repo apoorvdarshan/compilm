@@ -1,0 +1,5 @@
+{"in": 0.0, "len": 1.5, "speed": 1.0, "step": 1,
+ "why": "Six hand-cut paper letters. A line of light enters at the left edge and creases one letter per frame; the title holds, readable, until the top half lifts and turns over along the crease with exact perspective and its own cast shadow. It lands exactly on the bottom half. Its back is the man's mustard check, so the cut to the packet in s01 matches.",
+ "weak": "The last nine frames are a near-still hold (only dust moves), and the frame is mostly black, so it is much darker than every other shot.",
+ "events": {"light_enters_f": 0, "letters_crease_f": [2, 3, 4, 5, 6, 7], "flap_first_lift_f": 17, "fold_starts_f": 20, "back_appears_f": 24, "shut_f": 27, "cut_f": 36},
+ "tail": "pick.mp4 runs 48 frames; f36-f47 is extra hold if the edit wants it. Rebuild frames: cd work, fold.py OUTDIR; transparent titles: deliver.py"}

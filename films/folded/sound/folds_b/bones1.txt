@@ -1,0 +1,12 @@
+linen_snap|6|0.6|A heavily starched linen napkin snapped taut between two hands, four single sharp dry snaps, one second of silence between each.
+linen_press|6|0.6|A thumbnail pressing one hard straight crease into stiff starched linen, a dry fine-grained scrape about half a second long, repeated four times with silence between.
+linen_crackle|5|0.6|Stiff over-starched linen shirt being slowly unfolded, tiny dry crackles of starch breaking, sparse and crisp.
+card_snap|6|0.6|One new playing card bent and released with a single crisp click against a wooden table, five separate clicks with a second of silence between each.
+card_riffle|5|0.6|The corner of a deck of new playing cards run slowly under a thumb, even dry ticking, then a clean stop.
+card_edge|5|0.6|One stiff playing card slapped flat on a wooden table, dry flat smack, four times with a second of silence between each.
+tin_flex|6|0.6|A sheet of old corrugated roof tin flexed once by hand, one short dull metallic pop as the sheet oil-cans, four separate pops with silence between.
+tin_seam|6|0.6|A tinsmith folding a straight seam in thin roofing sheet metal with a folding brake, one slow dry metal crunch ending in a clean stop, twice.
+tin_big|7|0.6|A very large sheet of roof tin lifted by wind and dropped flat once, one deep heavy metallic slam with a short shudder.
+sail_snap|7|0.6|A big heavy canvas sail filling with wind in one single hard crack, deep and dry, three times with two seconds between each.
+sail_draw|6|0.6|Heavy stiff sail canvas dragged slowly over itself while being folded on a wooden dock, coarse dry cloth friction, then dropped flat with a soft heavy thud.
+sail_air|6|0.6|A large canvas sheet swung slowly through still air, one low soft whoomp of moved air, three times with silence between.

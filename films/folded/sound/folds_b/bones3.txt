@@ -1,0 +1,4 @@
+linen_air|5|0.6|A large freshly ironed cotton bed sheet billowed open once and sinking onto a bed, soft broad breathy rush of cloth and air, three times with silence between.
+linen_flick|5|0.7|A stiff starched linen tablecloth flicked open once with a short crisp cloth snap, three times with one second of silence between.
+linen_fold|6|0.7|A stiff folded starched linen tablecloth folded in half once more and pressed flat with a palm, one short dry cloth thump, four times with silence between.
+linen_swell|5|0.6|A tightly folded bundle of stiff starched cloth slowly swelling and creaking, tiny dry fibres straining, very quiet, then settling.

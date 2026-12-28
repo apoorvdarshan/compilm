@@ -1,0 +1,298 @@
+# foley_1, s01-s07, in the format of sound/mix.py. Written by build.py.
+
+[[cue]]  # s01. The wool swells for 0.75 s, then sinks and settles: one breath, taken from one unbroken recording.
+at = 18
+file = "sound/foley_1/pick_cloth_breath.wav"
+sync = 0.75
+loud = -26
+bus = "foley"
+pan = 0.05
+send = -16
+
+[[cue]]  # s01. The desk bell shivers while the packet swells: starts as one touch, thickens, thins out, stops.
+at = 18
+file = "sound/foley_1/pick_bell_tremble.wav"
+sync = 0.68
+loud = -26
+bus = "foley"
+pan = -0.45
+send = -12
+
+[[cue]]  # s01. Cotton string taking the strain of the swelling cloth: seven dry ticks that crowd together.
+at = 17
+file = "sound/foley_1/pick_twine_tighten.wav"
+sync = 0.44
+loud = -32
+bus = "foley"
+pan = 0.15
+send = -16
+
+[[cue]]  # s01. The card tag turns a few millimetres on the wood.
+at = 21
+file = "sound/foley_1/pick_tag_stir.wav"
+sync = 0.4752
+loud = -31
+bus = "foley"
+pan = 0.25
+send = -16
+
+[[cue]]  # s01. The tag comes to rest: smaller, one edge.
+at = 43
+file = "sound/foley_1/pick_tag_settle.wav"
+sync = 0.0443
+loud = -34
+bus = "foley"
+pan = 0.25
+send = -16
+
+[[cue]]  # s02. Heavy wool uniform leaning in.
+at = 75
+file = "sound/foley_1/pick_uniform_lean.wav"
+sync = 0.66
+loud = -33
+bus = "foley"
+pan = 0
+send = -14
+
+[[cue]]  # s02. One old board of the counter takes her weight.
+at = 80
+file = "sound/foley_1/pick_counter_creak.wav"
+sync = 0.16
+loud = -34
+bus = "foley"
+pan = -0.15
+send = -10
+
+[[cue]]  # s02. A brass button touches the counter's edge.
+at = 88
+file = "sound/foley_1/pick_button_tick.wav"
+sync = 0.007
+loud = -37
+bus = "foley"
+pan = 0.1
+send = -12
+
+[[cue]]  # s02. A few strands fall forward as her head tilts.
+at = 100
+file = "sound/foley_1/pick_hair_strands.wav"
+sync = 0.44
+loud = -41
+bus = "foley"
+pan = 0.1
+send = -20
+
+[[cue]]  # s03. A fingertip crosses the wool.
+at = 122
+file = "sound/foley_1/pick_finger_wool.wav"
+sync = 0.45
+loud = -34
+bus = "foley"
+pan = 0
+send = -20
+
+[[cue]]  # s03. The bow is drawn: woven cotton rubs through its own loop, faster, and is free (the end of the rub is the sync point).
+at = 135
+file = "sound/foley_1/pick_string_slip.wav"
+sync = 0.7106
+loud = -29
+bus = "foley"
+pan = 0.05
+send = -18
+
+[[cue]]  # s03. The loose string drops on the wood: soft, light, no weight.
+at = 138
+file = "sound/foley_1/pick_twine_fall.wav"
+sync = 0.003
+loud = -36
+bus = "foley"
+pan = 0.15
+send = -14
+
+[[cue]]  # s03. The card tag lands: flat tap, the brass eyelet, one small bounce.
+at = 142
+file = "sound/foley_1/pick_tag_drop.wav"
+sync = 0.003
+loud = -28
+bus = "foley"
+pan = 0.25
+send = -12
+
+[[cue]]  # s03. The first flap comes up: five ticks at the stiff edge, then wool peeling off wool. The crease itself is folds'.
+at = 154
+file = "sound/foley_1/pick_flap_lift.wav"
+sync = 0.02
+loud = -31
+bus = "foley"
+pan = -0.05
+send = -16
+
+[[cue]]  # s04. First panel swings over and lands flat.
+at = 192
+file = "sound/foley_1/pick_unfold_1.wav"
+sync = 0.3645
+loud = -23
+bus = "foley"
+pan = -0.15
+send = -11
+
+[[cue]]  # s04. Her palm smooths the sheet: mostly the paper giving in small dry crumples, a little skin.
+at = 204
+file = "sound/foley_1/pick_palm_press.wav"
+sync = 0.4
+loud = -35
+bus = "foley"
+pan = -0.1
+send = -16
+
+[[cue]]  # s04. Second panel: larger, lower, his whole width.
+at = 221
+file = "sound/foley_1/pick_unfold_2.wav"
+sync = 0.5647
+loud = -21
+bus = "foley"
+pan = 0.1
+send = -10
+
+[[cue]]  # s04. The flat spectacles touch the counter: two glassy ticks.
+at = 225
+file = "sound/foley_1/pick_lens_tick.wav"
+sync = 0.004
+loud = -38
+bus = "foley"
+pan = 0.05
+send = -12
+
+[[cue]]  # s04. Her palm smooths the sheet: mostly the paper giving in small dry crumples, a little skin.
+at = 236
+file = "sound/foley_1/pick_palm_press.wav"
+sync = 0.4
+loud = -38
+bus = "foley"
+pan = 0.1
+send = -16
+
+[[cue]]  # s05. The flat eye snaps open: two dry paper clicks 21 ms apart (lid leaves the cheek, lid strikes the crease).
+at = 255
+file = "sound/foley_1/pick_eye_snap.wav"
+sync = 0.023
+loud = -19
+bus = "foley"
+pan = 0
+send = -15
+
+[[cue]]  # s05. Under the snap: a fingertip on a very large sheet of paper. Felt, not heard, on a phone only its paper edge.
+at = 255
+file = "sound/foley_1/pick_thump_eye.wav"
+sync = 0.005
+loud = -27
+bus = "foley"
+pan = 0
+send = -12
+
+[[cue]]  # s05. The pupil tightens to a point: paper ticks, closer, higher and smaller until there is no room left.
+at = 259
+file = "sound/foley_1/pick_pupil_shrink.wav"
+sync = 0.0
+loud = -31
+bus = "foley"
+pan = 0
+send = -22
+
+[[cue]]  # s06. All the air in the room goes to the counter, and is shut off.
+at = 314
+file = "sound/foley_1/pick_air_pull.wav"
+sync = 1.4193
+loud = -25
+bus = "foley"
+pan = 0
+send = -18
+
+[[cue]]  # s06. Her hair rises: dry, silky, strand by strand, from both sides.
+at = 311
+file = "sound/foley_1/pick_hair_lift.wav"
+sync = 1.36
+loud = -34
+bus = "foley"
+pan = 0
+send = -24
+
+[[cue]]  # s06. The notices on the wall and the tags on their strings lift, one after another across the room, and hang still.
+at = 299
+file = "sound/foley_1/pick_notices_lift.wav"
+sync = 0.55
+loud = -35
+bus = "foley"
+pan = -0.1
+send = -12
+
+[[cue]]  # s06. The same bell: three or four uneven touches as the air goes past it.
+at = 303
+file = "sound/foley_1/pick_bell_shiver.wav"
+sync = 0.16
+loud = -33
+bus = "foley"
+pan = -0.45
+send = -12
+
+[[cue]]  # s07. Before the first word his lips have to come apart.
+at = 339
+file = "sound/foley_1/pick_mouth_unstick.wav"
+sync = 0.02
+loud = -32
+bus = "foley"
+pan = 0
+send = -24
+
+[[cue]]  # s07. "tanomu......"
+at = 342.38
+file = "sound/foley_1/pick_mouth_tanomu.wav"
+sync = 0.06
+loud = -28
+bus = "foley"
+pan = 0
+send = -24
+
+[[cue]]  # s07. "tatande kure."
+at = 377.3
+file = "sound/foley_1/pick_mouth_tatande.wav"
+sync = 0.06
+loud = -27
+bus = "foley"
+pan = 0
+send = -24
+
+[[cue]]  # s07. The flat eye slides round behind the lens to the window, and stops.
+at = 413
+file = "sound/foley_1/pick_roll_eye.wav"
+sync = 0.5862
+loud = -31
+bus = "foley"
+pan = 0
+send = -22
+
+[[cue]]  # s07. "mitsukaru."
+at = 414.0
+file = "sound/foley_1/pick_mouth_mitsukaru.wav"
+sync = 0.06
+loud = -27
+bus = "foley"
+pan = 0
+send = -24
+
+[[cue]]  # s07. Lips laid back flat.
+at = 441
+file = "sound/foley_1/pick_mouth_close.wav"
+sync = 0.0387
+loud = -34
+bus = "foley"
+pan = 0
+send = -20
+
+[[cue]]  # s07. Breath in a paper throat; sits under the words (duck it with his voice or leave it out).
+at = 362
+file = "sound/foley_1/pick_paper_throat.wav"
+sync = 1.0
+loud = -40
+bus = "foley"
+pan = 0
+send = -24

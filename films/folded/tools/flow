@@ -11,10 +11,14 @@
 
 --prompt @file reads the prompt from a file. Paths are relative to films/folded. Nothing is ever overwritten: a second
 x.png is saved as x-2.png; the printed path is the real one. --who NAME puts your job name in the ledger."""
-import argparse, json, os, sys, urllib.request
+import argparse, json, os, random, socket, sys, urllib.request
 from pathlib import Path
 
-URL = f"http://127.0.0.1:{os.environ.get('FLOW_PORT', '7431')}/"
+def alive(p):
+    with socket.socket() as s:
+        s.settimeout(1); return s.connect_ex(("127.0.0.1", p)) == 0
+PORTS = [int(x) for x in os.environ.get("FLOW_PORT", "7431,7432").split(",")]  # two queues may run side by side
+URL = f"http://127.0.0.1:{random.choice([p for p in PORTS if alive(p)] or PORTS)}/"
 ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
 ap.add_argument("kind", choices=["image", "video", "sfx", "tts", "music", "budget"])
 ap.add_argument("--out"); ap.add_argument("--prompt"); ap.add_argument("--who", default=os.environ.get("FLOW_WHO", "?"))

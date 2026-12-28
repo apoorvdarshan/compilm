@@ -1,0 +1,724 @@
+# FOLDED, mix A. Read by sound/mix.py (its docstring explains every field). Times are film frames, 24 a second.
+#
+# The idea: one dry crease that starts as a fingernail and ends as a building, inside an ordinary evening that is taken
+# away piece by piece. Three rules: nothing hides a crease; once the sky has creased no insect sings until the black
+# before the film loops; the cruellest moments (her hand tipping over, the eye in the navy packet) are nearly silent.
+#
+# loud = where a sound's loudest 200 ms sits in the finished film, in LUFS. Voice about -14, evening -24, building -7.
+
+[film]
+frames = 1062
+lufs = -15.0
+loop = true                                    # the evening under the title is frame 0 played towards itself: no fade there
+ceiling = -1.5                                 # half a dB under the brief: AAC adds up to 1 dB to paper cracks
+
+[shots]
+s01 = 0
+s02 = 60
+s03 = 114
+s04 = 174
+s05 = 246
+s06 = 282
+s07 = 336
+s08 = 444
+s09 = 534
+s10 = 600
+s11 = 666
+s12 = 732
+s13 = 792
+s14 = 888
+s15 = 954
+s16 = 1026
+
+# What happens on screen. Retiming a shot means changing its lines here and nothing else.
+[events]
+swell = 0
+swollen = "s01+12"
+settle = "s01+36"
+lean = "s02+12"
+eyes_up = "s02+14"
+tilt = "s02+40"
+touch = "s03+4"
+string = "s03+21"
+tag = "s03+28"
+flap = "s03+40"
+unfold1 = "s04+14"
+unfold2 = "s04+42"
+eye_open = "s05+9"
+pupil = "s05+13"
+air = "s06+34"
+gasp = "s06+8"
+eh = "s06+33"
+tanomu = "s07+6"
+tatande = "s07+40"
+eye_roll = "s07+76"
+mitsukaru = "s07+78"
+sky_line = "s08+10"
+sky_across = "sky_line+30"
+fold_sea = "s08+44"
+fold_hills = "s08+68"
+person1 = "s09+6"
+person2 = "s09+15"
+person3 = "s09+24"
+person4 = "s09+33"
+person5 = "s09+42"
+person6 = "s09+58"
+wrong1 = "s10+4"
+wrong2 = "s10+14"
+wrong3 = "s10+24"
+grip = "s10+38"
+wrist_line = "s11+12"
+wrist_tip = "s11+40"
+face_line = "s12+8"
+face_slip = "s12+30"
+tear = "s12+42"
+room1 = "s13+10"
+room2 = "s13+28"
+room3 = "s13+42"
+room4 = "s13+54"
+room5 = "s13+64"
+room6 = "s13+72"
+room7 = "s13+78"
+room8 = "s13+83"
+square = "s13+88"
+last_eye = "s14+30"
+ding = "s14+48"
+wave = "s15+8"
+pinch = "s15+58"
+title_line = false
+title_shut = "s16+22"
+
+# Where a take does these things at other moments. The mixer uses the table of whichever take is in the film.
+[take.s02a]                                      # eyes leave the packet 6-10, blink 22-24, head tilts 24-38, then holds
+lean = "s02+8"
+eyes_up = "s02+8"
+tilt = "s02+31"
+[take.s05d]                                      # squeeze 7-8, half 9-10, snaps open at 11, pupil pinned on us at 19
+eye_open = "s05+11"
+pupil = "s05+14"
+[take.s16a]
+title_line = "s16+1"                             # a crease of light, one letter a frame, frames 1-7
+title_shut = "s16+27"                            # turns from 18, lands exactly at 27
+
+# duck: who this bus makes room for = [dB down, starts at LUFS, fully down at LUFS]
+[bus.voice]
+gain = 0
+[bus.folds]
+duck = { voice = [3, -32, -20] }
+[bus.foley]
+duck = { voice = [5, -32, -20] }
+[bus.ambience]
+duck = { voice = [6, -32, -18], folds = [5, -26, -12] }
+ride = [["s01", 0], ["gasp", 0], ["air-4", -5], ["air", -14], ["s07-1", -14], ["s07+4", -2], ["s08", 0], ["end", 0]]
+[bus.score]
+duck = { voice = [6, -32, -18], folds = [5, -22, -10] }
+ride = [["s01", 0], ["fold_hills-2", 0], ["fold_hills+2", -5], ["s09-1", -5], ["s09", 0], ["end", 0]]   # nothing answers the hills
+
+# Nothing at all, whatever tails are still ringing.
+[[silence]]                                    # the first eight frames after the room has become one square
+from = "square+5"
+to = "s14+8"
+fade = [0.05, 0.02]
+buses = ["voice", "folds", "foley", "ambience"]
+
+# ---- the evening ------------------------------------------------------------------------------------------------------
+# Stems of sound/ambience, rebuilt so that everything stops dead on the crease:
+#   uv run sound/ambience/build.py --stop 454 --out sound/mix_a/amb
+# Its station chime is left out: score_a plays that chime. The crossing bell is lifted: it starts when his eye opens.
+[[cue]]
+name = "evening"
+bus = "ambience"
+at = [0, 0, 0, 0, 0, 0, 0]
+sync = "start"
+file = [["sound/mix_a/amb/stems/higurashi.wav"], ["sound/mix_a/amb/stems/cicadas.wav"], ["sound/mix_a/amb/stems/gulls.wav"], ["sound/mix_a/amb/stems/sea.wav"], ["sound/mix_a/amb/stems/railcar.wav"], ["sound/mix_a/amb/stems/crossing.wav"], ["sound/mix_a/amb/stems/room.wav"]]
+synth = "cicadas:20"
+until = "sky_line"
+fade = [0, 0.003]
+gain = [1, 1, 1, 1, 1, 7, 1]
+loud = -30
+
+[[cue]]
+name = "wrong silence"
+bus = "ambience"
+at = "sky_line"
+sync = "start"
+file = "sound/mix_a/amb/pick_after.wav"
+synth = "air:30:50:260"
+until = "s16"
+fade = [0.5, 0.02]
+gain = 3
+loud = -40
+
+[[cue]]
+name = "evening comes back"
+bus = "ambience"
+at = 0
+sync = "start"
+file = "sound/mix_a/amb/stems/loop_in.wav"
+optional = true
+fade = [0, 0]
+gain = 1
+loud = -24
+
+# ---- s01 the packet breathes -------------------------------------------------------------------------------------------
+[[cue]]
+name = "packet breathes"
+bus = "folds"
+at = "swell"
+sync = "start"
+file = "sound/hook/open1_breath_fx.wav"
+synth = "breath:0.7:in"
+until = "s02"
+fade = [0, 0.004]
+loud = -20
+room = "office"
+send = -20
+
+[[cue]]
+name = "folds swell"
+bus = "folds"
+at = "swell"
+sync = "start"
+file = "sound/folds/pick_swell.wav"
+synth = "rustle:1.6:120"
+loud = -26
+room = "office"
+send = -16
+
+[[cue]]
+name = "string and tag strain"
+bus = "foley"
+at = ["swollen-1", "swollen+3", "settle"]
+sync = [0.44, 0.4752, 0.0443]
+file = [["sound/foley_1/pick_twine_tighten.wav"], ["sound/foley_1/pick_tag_stir.wav"], ["sound/foley_1/pick_tag_settle.wav"]]
+optional = true
+loud = [-26, -27, -28]
+pan = [0.15, 0.25, 0.25]
+room = "office"
+send = -16
+
+# ---- s02 she looks -----------------------------------------------------------------------------------------------------
+[[cue]]
+name = "curious breath"
+bus = "voice"
+at = "eyes_up-2"
+sync = "start"
+file = "sound/voice_clerk/pick_breath_curious.wav"
+synth = "breath:0.8:in"
+loud = -27
+room = "office"
+send = -16
+
+[[cue]]
+name = "she leans in"
+bus = "foley"
+at = ["lean", "lean+8", "lean+16", "tilt"]
+sync = [0.45, 0.16, 0.007, 0.44]
+file = [["sound/foley_1/pick_uniform_lean.wav"], ["sound/foley_1/pick_counter_creak.wav"], ["sound/foley_1/pick_button_tick.wav"], ["sound/foley_1/pick_hair_strands.wav"]]
+optional = true
+loud = [-28, -29, -31, -33]
+pan = [0, -0.15, 0.1, 0.1]
+room = "office"
+send = -13
+
+# ---- s03 string, tag, flap ---------------------------------------------------------------------------------------------
+[[cue]]
+name = "string slips"
+bus = "foley"
+at = "string"
+sync = 0.703
+file = "sound/foley_1/pick_string_slip.wav"
+synth = "swish:0.7"
+loud = -23
+room = "office"
+send = -18
+
+[[cue]]
+name = "finger, string, tag"
+bus = "foley"
+at = ["touch", "string+3", "tag"]
+sync = [0.45, 0.003, 0.003]
+file = [["sound/foley_1/pick_finger_wool.wav"], ["sound/foley_1/pick_twine_fall.wav"], ["sound/foley_1/pick_tag_drop.wav"]]
+synth = ["swish:0.5", "crease:0.01", "crease:0.02"]
+loud = [-30, -30, -23]
+pan = [0, 0.15, 0.25]
+room = "office"
+send = -14
+
+[[cue]]
+name = "flap lifts"
+bus = "foley"
+at = "flap"
+sync = 0.02
+file = "sound/foley_1/pick_flap_lift.wav"
+synth = "rustle:0.8:50"
+loud = -26
+room = "office"
+send = -16
+
+[[cue]]
+name = "first crease"
+bus = "folds"
+at = ["flap", "flap+14"]
+sync = ["start", "hit"]
+file = [["sound/folds/lines/line_fingernail_12f.wav"], ["sound/folds/pick_1_fingernail.wav"]]
+synth = ["rustle:0.5:40", "crease:0.05"]
+loud = [-24, -20]
+room = "office"
+send = -14
+
+[[cue]]
+name = "held breath"
+bus = "voice"
+at = "flap+5"
+sync = "start"
+file = "sound/voice_clerk/pick_breath_held.wav"
+synth = "breath:1:in"
+until = "unfold1-1"
+loud = -24
+room = "office"
+send = -18
+
+# ---- s04 two unfolds ---------------------------------------------------------------------------------------------------
+[[cue]]
+name = "unfold"
+bus = "folds"
+at = ["unfold1", "unfold2"]
+file = [["sound/folds/open/open_3_wrist.wav"], ["sound/folds/open/open_4_sheet.wav"]]
+synth = ["crease:0.15", "crease:0.22"]
+loud = [-18, -15.5]
+pan = [-0.2, 0.2]
+room = "office"
+send = -14
+
+[[cue]]
+name = "panel lands"
+bus = "foley"
+at = ["unfold1+4", "unfold2+5"]
+sync = [0.3645, 0.5647]
+file = [["sound/foley_1/pick_unfold_1.wav"], ["sound/foley_1/pick_unfold_2.wav"]]
+synth = ["rustle:0.4:80", "rustle:0.6:80"]
+loud = [-19, -16.5]
+pan = [-0.15, 0.1]
+room = "office"
+send = -11
+
+[[cue]]
+name = "palm, lens, palm"
+bus = "foley"
+at = ["unfold1+16", "unfold2+9", "unfold2+20"]
+sync = [0.47, 0.004, 0.47]
+file = [["sound/foley_1/pick_palm_press.wav"], ["sound/foley_1/pick_lens_tick.wav"], ["sound/foley_1/pick_palm_press.wav"]]
+optional = true
+loud = [-29, -27, -31]
+pan = [-0.1, 0.05, 0.1]
+room = "office"
+send = -15
+
+# ---- s05 the flat eye --------------------------------------------------------------------------------------------------
+[[cue]]
+name = "eye snaps open"
+bus = "folds"
+at = "eye_open"
+sync = 0.023
+file = "sound/foley_1/pick_eye_snap.wav"
+synth = "crease:0.08"
+loud = -14
+room = "box"
+send = -14
+
+[[cue]]
+name = "under the snap"
+bus = "foley"
+at = "eye_open"
+sync = 0.005
+file = "sound/foley_1/pick_thump_eye.wav"
+synth = "crease:0.5"
+loud = -17
+room = "office"
+send = -12
+
+[[cue]]
+name = "pupil shrinks"
+bus = "foley"
+at = "pupil"
+sync = "start"
+file = "sound/foley_1/pick_pupil_shrink.wav"
+synth = "rustle:0.6:40"
+loud = -24
+room = "box"
+send = -18
+
+# ---- s06 she stops breathing -------------------------------------------------------------------------------------------
+[[cue]]
+name = "air pulled away"
+bus = "foley"
+at = "air"
+sync = 1.4193
+file = "sound/foley_1/pick_air_pull.wav"
+synth = "breath:1.4:in"
+loud = -20
+room = "office"
+send = -18
+
+[[cue]]
+name = "hair, notices, bell"
+bus = "foley"
+at = ["air-3", "air-17", "air-13"]
+sync = [1.36, 0.5, 0.16]
+file = [["sound/foley_1/pick_hair_lift.wav"], ["sound/foley_1/pick_notices_lift.wav"], ["sound/foley_1/pick_bell_shiver.wav"]]
+optional = true
+loud = [-27, -26, -27]
+pan = [0, -0.1, -0.45]
+room = "office"
+send = -14
+
+[[cue]]
+name = "sharp breath"
+bus = "voice"
+at = "gasp"
+sync = "start"
+file = "sound/voice_clerk/pick_breath_sharp.wav"
+synth = "breath:0.4:in"
+loud = -19
+room = "office"
+send = -18
+
+[[cue]]
+name = "eh"
+bus = "voice"
+at = "eh"
+sync = "start"
+file = "sound/voice_clerk/pick_eh.wav"
+synth = "murmur:0.6:1"
+loud = -16
+room = "office"
+send = -15
+
+# ---- s07 he speaks -----------------------------------------------------------------------------------------------------
+[[cue]]
+name = "his line"
+bus = "voice"
+at = ["tanomu", "tatande", "mitsukaru"]
+sync = "start"
+file = [["sound/voice_man/pick_tanomu*.wav"], ["sound/voice_man/pick_tatande*.wav"], ["sound/voice_man/pick_mitsukaru*.wav"]]
+synth = ["murmur:0.9:3", "murmur:1.3:6", "murmur:1.0:4"]
+loud = [-18, -17, -16.5]
+room = "box"
+send = -12
+
+[[cue]]
+name = "paper mouth"
+bus = "foley"
+at = ["tanomu-4", "tanomu+1", "tatande+1", "mitsukaru+1", "s07+104"]
+sync = [0.02, 0.06, 0.06, 0.06, 0.0387]
+file = [["sound/foley_1/pick_mouth_unstick.wav"], ["sound/foley_1/pick_mouth_tanomu.wav"], ["sound/foley_1/pick_mouth_tatande.wav"], ["sound/foley_1/pick_mouth_mitsukaru.wav"], ["sound/foley_1/pick_mouth_close.wav"]]
+synth = "rustle:0.8:30"
+loud = [-24, -25, -25, -25, -28]
+room = "box"
+send = -18
+
+[[cue]]
+name = "eye rolls"
+bus = "foley"
+at = "eye_roll"
+sync = 0.5862
+file = "sound/foley_1/pick_roll_eye.wav"
+synth = "rustle:0.5:60"
+loud = -23
+room = "box"
+send = -16
+
+# ---- s08 the sky creases -----------------------------------------------------------------------------------------------
+[[cue]]
+name = "line across the sky"
+bus = "folds"
+at = "sky_line"
+sync = "start"
+file = "sound/foley_2/pick_sky_line.wav"
+synth = "rustle:1.2:300"
+loud = -17
+room = "sky"
+send = -10
+
+[[cue]]
+name = "horizon folds"
+bus = "folds"
+at = ["fold_sea", "fold_hills"]
+file = [["sound/folds/pick_7_hillside.wav"], ["sound/folds/takes/8_building_c.wav"]]
+synth = ["crease:0.8", "crease:0.9"]
+lead = [0.45, 0.7]
+loud = [-10, -8.5]
+room = "sky"
+send = -9
+
+[[cue]]
+name = "sea, roofs"
+bus = "foley"
+at = ["fold_sea", "fold_hills"]
+sync = [0.9167, 0.625]
+file = [["sound/foley_2/mat/fold_sea.wav"], ["sound/foley_2/mat/fold_hills.wav"]]
+synth = ["swish:1.2", "rustle:0.9:200"]
+loud = [-14, -13]
+until = "s09"
+room = "sky"
+send = -12
+
+# ---- s09 six commuters -------------------------------------------------------------------------------------------------
+[[cue]]
+name = "commuter"
+bus = "folds"
+at = ["person1", "person2", "person3", "person4", "person5", "person6"]
+file = [["sound/folds/takes/5_person_b.wav"], ["sound/folds/takes/5_person_c.wav"], ["sound/folds/takes/5_person_d.wav"], ["sound/folds/takes/5_person_e.wav"], ["sound/folds/takes/5_person_f.wav"], ["sound/folds/pick_5_person.wav"]]
+synth = "crease:0.35"
+lead = [0.28, 0.28, 0.28, 0.28, 0.28, 0.45]
+loud = [-19, -17.5, -16, -14.5, -13, -10.5]
+pan = [-0.6, 0.5, -0.3, 0.35, -0.12, 0]
+room = "platform"
+send = [-6, -8, -10, -11, -13, -15]
+
+[[cue]]
+name = "what they carried"
+bus = "foley"
+at = ["person1", "person2", "person3", "person4", "person5", "person6"]
+sync = [0.3333, 0.3333, 0.3333, 0.3333, 0.3333, 0.625]
+file = [["sound/foley_2/mat/person1.wav"], ["sound/foley_2/mat/person2.wav"], ["sound/foley_2/mat/person3.wav"], ["sound/foley_2/mat/person4.wav"], ["sound/foley_2/mat/person5.wav"], ["sound/foley_2/mat/person6.wav"]]
+optional = true
+loud = [-24, -22.5, -21, -19.5, -18, -16]
+room = "platform"
+send = -12
+
+# ---- s10 the wrong way -------------------------------------------------------------------------------------------------
+[[cue]]
+name = "hands"
+bus = "foley"
+at = "wrong1-2"
+sync = "start"
+file = "sound/foley_2/mat/hands_wrong.wav"
+synth = "rustle:1.4:140"
+until = "grip"
+loud = -16
+room = "office"
+send = -14
+
+[[cue]]
+name = "wrong fold"
+bus = "folds"
+at = ["wrong1", "wrong2", "wrong3"]
+file = [["sound/folds/takes/3_wrist_b.wav"], ["sound/folds/takes/2_letter_c.wav"], ["sound/folds/takes/3_wrist_d.wav"]]
+synth = ["crease:0.18", "crease:0.14", "crease:0.2"]
+lead = [0.13, 0.2, 0.25]
+loud = [-15, -15.5, -14]
+pan = [-0.25, 0.3, -0.1]
+room = "office"
+send = -14
+
+[[cue]]
+name = "shaking breath"
+bus = "voice"
+at = "s10"
+sync = "start"
+file = "sound/voice_clerk/pick_breath_shaking.wav"
+synth = "breath:1.5:in"
+until = "grip+1"
+loud = -21
+room = "office"
+send = -18
+
+[[cue]]
+name = "his hand closes"
+bus = "folds"
+at = ["grip", "grip"]
+sync = [0.012, "hit"]
+file = [["sound/foley_2/pick_grip.wav"], ["sound/foley_1/pick_grip.wav"]]
+synth = "crease:0.3"
+loud = [-15, -20]
+room = "office"
+send = -14
+
+# ---- s11 her wrist: the quietest fold in the film ----------------------------------------------------------------------
+[[cue]]
+name = "line on her wrist"
+bus = "folds"
+at = "wrist_line"
+sync = "start"
+file = "sound/folds/lines/line_wrist_26f.wav"
+synth = "rustle:1:40"
+loud = -23
+room = "box"
+send = -16
+
+[[cue]]
+name = "hand tips over"
+bus = "folds"
+at = "wrist_tip"
+sync = 0.375
+file = "sound/foley_2/pick_hand_tip.wav"
+synth = "crease:0.03"
+loud = -28
+room = "box"
+send = -14
+
+# ---- s12 her face ------------------------------------------------------------------------------------------------------
+[[cue]]
+name = "line down her face"
+bus = "folds"
+at = ["face_line", "face_line"]
+sync = "start"
+file = [["sound/foley_2/pick_face_line.wav"], ["sound/folds/lines/line_face_20f.wav"]]
+synth = "rustle:0.8:50"
+loud = [-20, -22]
+room = "box"
+send = -16
+
+[[cue]]
+name = "halves slip"
+bus = "folds"
+at = "face_slip"
+sync = 0.03
+file = "sound/foley_2/pick_face_slip.wav"
+synth = "crease:0.05"
+loud = -17
+room = "box"
+send = -16
+
+[[cue]]
+name = "tear"
+bus = "foley"
+at = "tear"
+sync = 0.7083
+file = "sound/foley_2/pick_tear.wav"
+synth = "bell:3100:0.05"
+loud = -24
+room = "box"
+send = -16
+
+[[cue]]
+name = "she cries quietly"
+bus = "voice"
+at = "s12+1"
+sync = "start"
+file = "sound/voice_clerk/pick_breath_crying.wav"
+synth = "breath:1.4:in"
+until = "s13+2"
+fade = [0.01, 0.06]
+loud = -21
+room = "box"
+send = -18
+
+# ---- s13 the room ------------------------------------------------------------------------------------------------------
+[[cue]]
+name = "room folds"
+bus = "folds"
+at = ["room1", "room2", "room3", "room4", "room5", "room6", "room7", "room8", "square"]
+file = [["sound/folds/pick_8_building.wav"], ["sound/folds/takes/8_building_b.wav"], ["sound/folds/takes/7_hillside_c.wav"], ["sound/folds/pick_6_wall.wav"], ["sound/folds/takes/5_person_g.wav"], ["sound/folds/takes/4_sheet_c.wav"], ["sound/folds/pick_3_wrist.wav"], ["sound/folds/takes/2_letter_b.wav"], ["sound/folds/takes/1_fingernail_c.wav"]]
+synth = ["crease:1", "crease:0.95", "crease:0.85", "crease:0.7", "crease:0.55", "crease:0.4", "crease:0.28", "crease:0.18", "crease:0.1"]
+lead = [0.4, 0.55, 0.45, 0.36, 0.28, 0.22, 0.17, 0.13, 0.1]
+loud = [-6.5, -6, -7.5, -9, -10.5, -12.5, -14.5, -16.5, -18]
+pan = [-0.3, 0.3, -0.25, 0.25, -0.15, 0.15, -0.05, 0.05, 0]
+room = ["hall", "hall", "hall", "office", "office", "office", "box", "box", "none"]
+send = [-9, -9, -10, -10, -12, -13, -12, -14, -20]
+
+[[cue]]
+name = "what the room is made of"
+bus = "foley"
+at = ["room1", "room2", "room3", "room4", "room5", "room6", "room7", "room8", "square"]
+sync = [0.3917, 0.6667, 0.5583, 0.475, 0.3917, 0.3083, 0.225, 0.1833, 0.03]
+file = [["sound/foley_2/mat/room1.wav"], ["sound/foley_2/mat/room2.wav"], ["sound/foley_2/mat/room3.wav"], ["sound/foley_2/mat/room4.wav"], ["sound/foley_2/mat/room5.wav"], ["sound/foley_2/mat/room6.wav"], ["sound/foley_2/mat/room7.wav"], ["sound/foley_2/mat/room8.wav"], ["sound/foley_2/mat/square.wav"]]
+optional = true
+loud = [-10, -9.5, -12, -13, -14.5, -16.5, -18.5, -20.5, -20]
+room = ["hall", "hall", "hall", "office", "office", "office", "box", "box", "none"]
+send = -12
+
+[[cue]]
+name = "last breath"
+bus = "voice"
+at = "square"
+sync = "end"
+file = "sound/voice_clerk/pick_breath_last.wav"
+synth = "breath:1.6:in"
+fade = [0.05, 0.004]
+loud = -17
+room = "box"
+send = -18
+
+# ---- s14 the navy packet -----------------------------------------------------------------------------------------------
+[[cue]]
+name = "teal eye"
+bus = "foley"
+at = "last_eye"
+sync = 0.125
+file = "sound/foley_2/pick_last_eye.wav"
+synth = "crease:0.02"
+loud = -23
+room = "box"
+send = -16
+
+[[cue]]
+name = "ding"
+bus = "foley"
+at = "ding"
+sync = 0.01
+file = "sound/foley_2/pick_ding.wav"
+synth = "bell:1052:1.3"
+until = "s16"
+fade = [0.0005, 0.03]
+loud = -15
+pan = -0.45
+room = "office"
+send = -14
+
+# ---- s15 every pigeonhole ----------------------------------------------------------------------------------------------
+[[cue]]
+name = "eyelids"
+bus = "foley"
+at = "wave"
+sync = "start"
+file = "sound/foley_2/pick_eyelids.wav"
+synth = "rustle:1.8:260"
+loud = -18
+room = "office"
+send = -12
+
+[[cue]]
+name = "pinch"
+bus = "foley"
+at = "pinch"
+sync = 0.0833
+file = "sound/foley_2/pick_pinch.wav"
+synth = "crease:0.12"
+until = "s16"
+loud = -18
+room = "box"
+send = -16
+
+# ---- s16 title ---------------------------------------------------------------------------------------------------------
+[[cue]]
+name = "line through the title"
+bus = "folds"
+at = "title_line"
+sync = "start"
+file = "sound/folds/lines/line_fingernail_12f.wav"
+synth = "rustle:0.4:60"
+loud = -26
+
+[[cue]]
+name = "title shuts"
+bus = "folds"
+at = "title_shut"
+sync = 0.375
+file = "sound/foley_2/pick_title_shut.wav"
+synth = "crease:0.5"
+loud = -10
+
+# ---- music -------------------------------------------------------------------------------------------------------------
+# Already balanced against the film by its own job, so it plays as it is, a little down.
+[[cue]]
+name = "score"
+bus = "score"
+at = 0
+sync = "start"
+file = "sound/score_a/pick.wav"
+optional = true
+gain = -2
+loud = -13

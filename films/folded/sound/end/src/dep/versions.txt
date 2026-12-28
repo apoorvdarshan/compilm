@@ -1,0 +1,3 @@
+593809c618073dc3263c0d6b9ad7c6fd54f77d57  ../ambience/pick_evening.wav
+1d45935e0f739ea7ffe85041249d60b88100786e  ../foley_2/pick_pinch.wav
+f99608534479de2dc5458d9b0ae697f05f6fbe3a  ../folds/takes/4_sheet_c.wav

@@ -1,0 +1,51 @@
+  (wave_end is not in the sheet: using 1002)
+  ! stretched x2.6 at frame 0
+  ! stretched x5.4 at frame 162
+  ! stretched x2.3 at frame 234
+  ! stretched x2.6 at frame 402.0
+  ! stretched x2.6 at frame 888
+  ! stretched x4.9 at frame 979.3738363680536
+  ! stretched x5.2 at frame 990.1055338799049
+  ! stretched x2.8 at frame 996.2976700728159
+  ! stretched x2.4 at frame 984.9973506895855
+  ! stretched x6.3 at frame 991.1030281747035
+  ! stretched x5.0 at frame 1009.1030281747035
+  ! stretched x2.1 at frame 996.9037171551571
+  ! stretched x1.8 at frame 991.1290785141745
+  ! stretched x2.1 at frame 990.7051661241786
+  ! stretched x2.1 at frame 1008.7051661241786
+  ! stretched x2.4 at frame 996.7314416137524
+  ! stretched x2.8 at frame 990.5846895287888
+  ! stretched x5.1 at frame 990.1080013072716
+  ! stretched x2.4 at frame 1008.1080013072716
+  ! stretched x1.9 at frame 1014.1013627244928
+  ! stretched x11.1 at frame 996.0559200825186
+  ! stretched x5.8 at frame 1008.0559200825186
+  ! stretched x3.2 at frame 996.480993400328
+  ! stretched x1.7 at frame 1008.6138129161519
+  ! stretched x2.8 at frame 1014.1983660743979
+  ! stretched x2.0 at frame 1008.7488963642227
+  ! stretched x5.2 at frame 1008.0531280254712
+  ! stretched x1.9 at frame 1014.3765958071534
+peak -3.0 dBTP, gain -0.4 dB, integrated -16.9 LUFS, 2124000 samples = 44.250 s
+         2981513 function calls (2934931 primitive calls) in 61.007 seconds
+
+   Ordered by: internal time
+   List reduced from 3801 to 12 due to restriction <12>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+      952   17.563    0.018   17.563    0.018 {built-in method parselmouth.praat.call}
+      212    4.097    0.019    4.097    0.019 {built-in method scipy.fft._duccfft.pyduccfft.r2c}
+      106    2.947    0.028    2.947    0.028 {built-in method scipy.fft._duccfft.pyduccfft.c2r}
+      416    2.711    0.007    3.213    0.008 /Users/apoorvdarshan/.cache/uv/archive-v0/NC-7sRCLZt-R2gXg/lib/python3.13/site-packages/scipy/signal/_signaltools.py:4970(sosfilt)
+      198    2.570    0.013    2.586    0.013 /Users/apoorvdarshan/.cache/uv/archive-v0/NC-7sRCLZt-R2gXg/lib/python3.13/site-packages/scipy/signal/_upfirdn.py:91(apply_filter)
+      100    2.507    0.025    2.512    0.025 {built-in method _imp.create_dynamic}
+      232    1.127    0.005    1.179    0.005 score.py:56(shape)
+      216    1.052    0.005    1.058    0.005 score.py:61(add)
+     1296    0.982    0.001    0.982    0.001 {method 'read' of '_io.BufferedReader' objects}
+      456    0.734    0.002    0.734    0.002 score.py:51(db)
+      238    0.692    0.003   21.079    0.089 /Users/apoorvdarshan/compilm/.wt/folded/films/folded/sound/score_c/singer.py:97(render)
+      227    0.677    0.003   24.562    0.108 score.py:77(line)
+
+
+$PP prof.py  12.65s user 1.96s system 23% cpu 1:03.11 total
