@@ -1,0 +1,6 @@
+out/
+shots/**/*.mp4
+*.mp4
+*.mov
+*.wav
+__pycache__/
