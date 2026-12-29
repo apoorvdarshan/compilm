@@ -64,7 +64,7 @@ class Scene(F.Scene):
         P, eye, near = cam.matrix(self.w, self.h, Wo, Ho); self.near = near; view = np.array([0, 0, 1.0])
         col = np.zeros((Ho, Wo, 3), np.uint8); cov = np.zeros((Ho, Wo), np.uint8); zb = np.zeros((Ho, Wo), np.float32)
         u = self.under; g0 = np.array([0, 0, -self.gap - 1.5]); k = 1 / self.us
-        Hg = P @ np.array([[k, 0, 0], [0, k, 0], [0, 0, g0[2]], [0, 0, 1]])
+        Hg = P @ np.array([[k, 0, -self.pad * k], [0, k, -self.pad * k], [0, 0, g0[2]], [0, 0, 1]])
         r = self._raster(Hg, np.float64([[0, 0], [u.shape[1], 0], [u.shape[1], u.shape[0]], [0, u.shape[0]]]), near)
         if r is not None:
             x0, y0, x1, y1, m = r[:5]
@@ -79,6 +79,7 @@ class Scene(F.Scene):
         for f in facets: self._panel(f, P, eye, near, view, col, cov, zb, facets)
         return cv2.resize(col, self.size, interpolation=cv2.INTER_AREA) if ss > 1 and down else col
     wood_hatch = None
+    pad = 0                                              # mirrored margin round the wood, in its own pixels
 
 
 def rot(p, hinge, axis, deg):
@@ -135,7 +136,37 @@ def wood_plate():
 
 
 def wood_scene(**k):
-    return Scene(wood_plate(), 2.2, **k)
+    s = Scene(extend_wood(wood_plate(), 700), 2.2, **k); s.pad = 700
+    return s
+
+
+def extend_wood(a, p):
+    """A margin of p pixels in which the bars of light run on straight: every outside pixel is fetched from further along its own bar."""
+    h, w = a.shape[:2]; g = cv2.GaussianBlur(cv2.cvtColor(a, cv2.COLOR_BGR2GRAY).astype(np.float32), (0, 0), 14)
+    A = g[60:160, 100:w - 1100]; A = (A - A.mean()) / A.std(); best = (-9, 0)
+    for dx in range(100, 1000, 10):                                          # slope of the bars: how far right they are 700 px lower
+        B = g[60 + p:160 + p, 100 + dx:w - 1100 + dx]; best = max(best, (float((A * (B - B.mean()) / B.std()).mean()), dx))
+    dx = best[1]; print("bars", best)
+    y, x = np.mgrid[-p:h + p, -p:w + p].astype(np.float32)
+    K, f = 1200.0, 260.0                                                     # K: jump sideways to other bars where a bar has left the picture
+
+    def along(n):
+        """The wood n steps further along the bars; near the picture's side borders faded over to bars K further in."""
+        X, Y = x + n * dx, y + n * p
+        get = lambda X: cv2.remap(a, X.astype(np.float32), Y.astype(np.float32), cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT_101).astype(np.float32)
+        k = lambda t: (lambda t: t * t * (3 - 2 * t))(np.clip(t, 0, 1))[..., None]
+        out = get(X)
+        r, l = k((X - (w - 1 - f)) / f), k((f - X) / f)
+        return out * (1 - r) * (1 - l) + get(X - K) * r + get(X + K) * l * (1 - r)
+
+    inside = (x >= 0) & (y >= 0) & (x < w) & (y < h)
+    n = np.where((y < 0) | (x < 0), 1.0, 0) * np.maximum(np.ceil(np.maximum(-y / p, -x / dx)), 1) - np.where((y >= h) | (x >= w), 1.0, 0) * np.maximum(np.ceil(np.maximum((y - h + 1) / p, (x - w + 1) / dx)), 1)
+    out = cv2.remap(a, x, y, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT_101).astype(np.float32)
+    out = np.where(inside[..., None], out, along(n))
+    for sg, d in ((1, np.minimum(x, y)), (-1, np.minimum(w - 1 - x, h - 1 - y))):
+        k = np.clip(1 - d / f, 0, 1) * inside; k = (k * k * (3 - 2 * k))[..., None]
+        out = out * (1 - k) + along(sg) * k
+    return np.clip(out + .5, 0, 255).astype(np.uint8)
 
 
 def room(T, B, a, lit=1.0, lift=(1.5, 3.0)):
@@ -200,6 +231,8 @@ def sheets():
     cream = cv2.resize(cv2.imread(os.path.join(ROOT, "art/lib/paper_back/room_back.png")), (W, H))
     # her panel: painting's own crease lies at px 556 x 1048; its paper rim is 137..1016 x 157..1888
     her = quad_tex(k5.img, [(139, 158), (1015, 158), (1015, 1886), (139, 1886)], (872, 1728))
+    v = cv2.cvtColor(her[840:940, 250:640], cv2.COLOR_BGR2GRAY).mean(1); c = 840 + int(np.argmax(v))          # painted crease = the hinge
+    her = np.vstack([cv2.resize(q, (872, 864), interpolation=cv2.INTER_CUBIC) for q in (her[:c], her[c:])]); _c["crease"] = c
     cloth = quad_tex(k7.img, [(140, 590), (1004, 590), (1004, 1450), (140, 1450)], (872, 864))
     _c.update(k3=k3, her=her, cloth=cloth, cream=cream)
     return _c

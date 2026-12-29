@@ -1,9 +1,12 @@
 """s01b: four fingers feel their way out of the packet, freeze, whip back in; the fold snaps shut dead straight. 60 frames.
 Drawn poses (key, mid4, tips4, empty, end) composited and timed in code.  render.py out.mp4 [--frames 0,8,20 --png dir]"""
-import cv2, numpy as np, os, sys, subprocess, argparse
+import os
+for v in ("OMP_NUM_THREADS","OPENBLAS_NUM_THREADS"): os.environ.setdefault(v,"2")
+import cv2, numpy as np, sys, subprocess, argparse
+cv2.setNumThreads(2)
 B=os.path.dirname(os.path.abspath(__file__))+"/"; ROOT=os.path.abspath(B+"../../..")
 sys.path.insert(0,ROOT+"/art/lib/dust_light"); import dust_light as dl
-ap=argparse.ArgumentParser(); ap.add_argument("out"); ap.add_argument("--frames"); ap.add_argument("--png"); A=ap.parse_args()
+ap=argparse.ArgumentParser(); ap.add_argument("out"); ap.add_argument("--frames"); ap.add_argument("--png"); ap.add_argument("--half",action="store_true"); A=ap.parse_args()
 N=60; W,H=1152,2048
 rd=lambda n:cv2.imread(B+n).astype(np.float32)
 yy,xx=np.mgrid[0:H,0:W].astype(np.float32)
@@ -15,12 +18,14 @@ def poly(pts,feather=1.0,grow=0):
     return np.clip(blur(m,feather),0,1)
 mix=lambda a,b,m:a+(b-a)*m[...,None]
 
-K=rd("key.png"); wall=rd("al/k_wall.png"); E=rd("al/k_empty.png"); END=rd("al/end.png"); NT=rd("al/k_notag.png")
+K=rd("k4_1.png"); wall=rd("al/k_wall.png"); E=rd("al/k_empty.png"); END=rd("al/end.png"); NT=rd("al/k_notag.png")
 c=np.load(B+"curves.npz"); X=np.arange(W,dtype=np.float32)
 # ---- colour: every plate to the key's cloth
 def match(p,box=(970,1200,70,360)):
     a,b,l,r=box; q=p[a:b,l:r].reshape(-1,3); k=K[a:b,l:r].reshape(-1,3); return np.clip((p-q.mean(0))*np.clip(k.std(0)/q.std(0),.85,1.15)+k.mean(0),0,255)
 cE=match(E); cEND=match(END); cNT=match(NT,(1690,1800,60,1090))
+CORD=poly([(985,915),(1035,850),(1095,842),(1100,880),(1050,930),(1045,975),(1035,1100),(955,1235),(905,1335),(845,1345),(858,1285),(922,1215),(980,1110),(990,985),(960,960)],3)
+cE,cEND=mix(cE,E,CORD),mix(cEND,END,CORD)                         # the string keeps its own paint
 SKIN=np.array([1.42,1.13,1.03],np.float32)                       # paler, less orange than the drawing
 F={}
 for n in "KMT":
@@ -52,17 +57,16 @@ def flap(img,under,lip,op_,q,dome=0.):
     if q>0:                                                        # the falling lip throws a shadow just below it
         dn=dn*(1-.55*np.clip(1-(yy-l1)/26,0,1)*(yy>l1)*np.clip(op_/20,0,1)[None])[...,None]
     return mix(dn,up,a)
-# ---- finger bands in the key, for small presses
-Z=lambda pts:np.array([(250+x/1.4154,800+y/1.4154) for x,y in pts])
-gaps=[Z([(205,110),(212,190),(228,300),(258,470)]),Z([(328,110),(331,200),(333,330),(338,470),(340,560)]),Z([(448,110),(446,200),(440,330),(440,420),(443,560)]),Z([(563,110),(557,200),(540,340),(532,440),(528,560)]),Z([(655,110),(645,200),(615,390),(600,470)])]
-G=[np.interp(np.arange(H),g[:,1],g[:,0])[:,None].astype(np.float32) for g in gaps]
+# ---- small moves of a finger: it curls (-) or reaches (+), nail and tip stay rigid
 TIP=[1137,1171,1160,1132]
-def press(img,amt):
-    """amt[i] px: finger i reaches further out (+) or draws up (-)."""
-    dy=np.zeros((H,W),np.float32)
-    for i,a in enumerate(amt):
-        if a: dy+=a*np.clip((xx-G[i])/5+.5,0,1)*np.clip((G[i+1]-xx)/5+.5,0,1)*ss(900,TIP[i]-40,yy)*(1-ss(TIP[i]+4,TIP[i]+46,yy))
-    return cv2.remap(img,xx,yy-dy,cv2.INTER_CUBIC) if any(amt) else img
+def reach(i,a):
+    im,al=F["K",i]
+    if not a: return im,al
+    my=yy-a*ss(905,TIP[i]-62,yy); return cv2.remap(im,xx,my.astype(np.float32),cv2.INTER_CUBIC),np.clip(cv2.remap(al,xx,my.astype(np.float32),cv2.INTER_LINEAR),0,1)
+INK=np.array([24,14,20],np.float32)
+def deep(parts,l1,lo,hi,k):
+    """the flap's shadow: a finger comes out of the dark, never ends in it"""
+    m=(1-k*(1-ss(l1[None]+lo,l1[None]+hi,yy)))[...,None]; return [(INK+(im-INK)*m,a) for im,a in parts]
 def dent(img,d):
     if d<=0: return img
     f=d*np.exp(-((xx-553)/165)**4)*ss(935,985,yy)*(1-ss(1090,1200,yy)); return cv2.remap(img,xx,yy-f,cv2.INTER_CUBIC)
@@ -87,35 +91,45 @@ def hand_out(p):
     return out
 # ---- tag
 TAG=[(178,1291),(890,1277),(925,1287),(975,1318),(984,1343),(1042,1572),(1003,1622),(94,1626),(52,1577),(115,1335)]
-tm=poly(TAG,1.0,1); tin=poly(TAG,3,3); eye=(872,1332)
-under_tag=cNT*np.array([.70,.50,.52],np.float32)
+tm=poly(TAG,1.0,1); tin=poly(TAG,3,3); tout=poly(TAG,3,8); keep=1-poly(TAG,14,26); eye=(872,1332)
+under_tag=cNT*np.array([.62,.36,.44],np.float32)+np.array([20,4,9],np.float32)
 def tag(img,a):
     if a==0: return img
     h=a*30.; src=np.float32([(115,1335),(984,1343),(1042,1572),(52,1577)]); dst=src+np.float32([(3,-.62*h),(0,-.02*h),(1,-.10*h),(-5,-h)])
     M=cv2.getPerspectiveTransform(src,dst); t=cv2.warpPerspective(img,M,(W,H),flags=cv2.INTER_CUBIC); m=np.clip(cv2.warpPerspective(tm,M,(W,H)),0,1)
     s=blur(cv2.warpAffine(tm,np.float32([[1,0,6+.3*h],[0,1,8+.2*h]]),(W,H)),2+.12*h)
-    b=mix(img,under_tag,tin); b=b*(1-.35*s*(1-tin))[...,None]
+    b=mix(img,under_tag,tout); b=b*(1-.35*s*(1-tout))[...,None]
     string=poly([(1000,930),(1048,930),(1030,1100),(950,1230),(905,1330),(850,1345),(862,1290),(925,1220),(985,1110)],2)
     return mix(mix(b,t,m),img,string*(1-0))
 def wobble(img,a):
     if a==0: return img
     fall=blur(poly([(0,0),(330,0),(330,400),(326,520),(0,585)],1),9); dx=a*(1-yy/575).clip(0,1)*fall; return cv2.remap(img,xx-dx.astype(np.float32),yy,cv2.INTER_CUBIC)
+# ---- the key's cloth with the hand taken away
+grown=np.clip(blur(cv2.dilate((sum(F["K",i][1] for i in range(4))>.02).astype(np.uint8),cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(61,61))),7),0,1)*ss(-6,4,yy-c["stack"][None]+110*0)
+K0=mix(K,dent(cE,20),grown)
+slit=np.clip(blur(cv2.dilate((sum(F["K",i][1] for i in range(4))>.02).astype(np.uint8),cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(41,41))),5),0,1)*np.clip(yy-LK[None]-1,0,1)*(1-ss(-6,4,yy-c["stack"][None]))
+K0=mix(K0,np.broadcast_to(INK,K0.shape),slit)
 # ---- timing
-BREATH={0:0,2:-.07,4:-.15,6:-.22,8:-.27,10:-.29,12:-.27,14:-.25}
+BREATH={0:-.03,2:-.10,4:-.18,6:-.24,8:-.28,10:-.30,12:-.28,14:-.27}
+#        index middle ring little: the hand feels its way down the cloth, finger after finger, then stops: it has noticed us
+FEEL={0:(0,0,0,0),2:(-34,4,2,0),4:(14,-30,4,2),6:(16,16,-30,2),8:(14,18,16,-26),10:(14,18,18,14),12:(6,10,10,6),14:(5,9,9,5)}
 def frame(f):
     d=f-f%2
-    if f<16:                                                        # out: they feel their way down the cloth, then freeze
-        amt=[14*ss(-1+i*2,3+i*2,d)+(-5 if d>=12 else 0) for i in range(4)]
-        im=press(K,amt); im=flap(im,im,LK,OK_,BREATH[d],dome=10*-BREATH[d]/.29); im=mix(K,im,PK)
-    elif f<33:                                                      # gone: index finger first
-        p=[f-16-i*1.4 for i in range(4)]; parts=hand_out(p); left=sum(t<2 for t in p)/4
-        base=put(dent(cE,20*left),parts); q=-.25 if f<22 else -.20 if f<28 else -.26
+    if f<16:
+        q=BREATH[d]; l1=LK+q*OK_; parts=deep([reach(i,FEEL[d][i]) for i in range(4)],l1,2,80,.88)
+        im=put(K0,parts); im=flap(K,im,LK,OK_,q,dome=10*-q/.30); im=mix(K,im,PK)
+    elif f<33:                                                      # gone, as one hand, index a hair ahead
+        p=[f-16-i for i in (0,.5,.5,1.)]; q=-.27 if f<23 else -.21 if f<28 else -.27
+        parts=deep(hand_out(p),LE+q*OE,22,100,.97); left=sum(t<2 for t in p)/4
+        base=put(dent(cE,20*left),parts)
         if f==31: q=.42
         if f==32: q=.90
         im=mix(K,flap(cE,base,LE,OE,q,dome=9 if q<0 else 0),PK)
     else:
         a={33:7,34:7,35:-3,36:-3}.get(f,0); im=cEND
         if a: im=cv2.remap(cEND,xx,yy-(a*ss(540,600,yy)*(1-ss(960,1210,yy))).astype(np.float32),cv2.INTER_CUBIC)
+        g={46:3,48:7,50:9,52:9,54:7,56:4,58:2}.get(d,0)              # shut and neat, and still it breathes, once, barely
+        if g: im=cv2.remap(cEND,xx,(yy+g*np.sin(np.pi*np.clip((yy-560)/(935-560),0,1))*np.exp(-((xx-560)/330)**2)).astype(np.float32),cv2.INTER_CUBIC)
         im=mix(K,im,PEND)
         im=mix(im,K,tin)                                            # the tag is always the key's own
     im=tag(im,{35:.55,36:.55,37:1,38:1,39:.7,40:.7,41:.2,42:.2,45:.18,46:.18}.get(f,0))
@@ -125,11 +139,15 @@ def frame(f):
     im=wobble(im,b)
     # camera: slow push towards the slit
     s=.9375*(1+.042*f/(N-1)); cx,cy=.485*W,.47*H; ox,oy=.485*1080,.47*1920
-    M=np.float32([[2*s,0,2*(ox-s*cx)+.5],[0,2*s,2*(oy-s*cy)+.5]])
-    big=cv2.warpAffine(np.clip(im,0,255),M,(2160,3840),flags=cv2.INTER_CUBIC,borderMode=cv2.BORDER_REPLICATE); im=cv2.resize(big,(1080,1920),interpolation=cv2.INTER_AREA)
+    OW,OH=(540,960) if A.half else (1080,1920); z=OW/1080; ssaa=1 if A.half else 2; k=z*ssaa
+    M=np.float32([[k*s,0,k*(ox-s*cx)+(ssaa-1)/2],[0,k*s,k*(oy-s*cy)+(ssaa-1)/2]])
+    im=np.clip(im,0,255)
+    if A.half: im=blur(im,.8)
+    im=cv2.warpAffine(im.astype(np.float32),M,(OW*ssaa,OH*ssaa),flags=cv2.INTER_CUBIC,borderMode=cv2.BORDER_REPLICATE)
+    if ssaa>1: im=cv2.resize(im,(OW,OH),interpolation=cv2.INTER_AREA)
     im=np.clip(im,0,255).round().astype(np.uint8)
-    im=dl.comp(im,f+20,"ivy_shadow:0.38,dust_beam:1.0")
-    if f>=33: im=dl.comp(im,f-33+4,"dust_puff:0.95",opts={"dust_puff":{"at":(.485,.487),"width":.80}})
+    m1=np.clip(cv2.warpAffine(keep,np.float32([[z*s,0,z*(ox-s*cx)],[0,z*s,z*(oy-s*cy)]]),(OW,OH),borderValue=1),0,1)   # no dust on the writing
+    im=dl.comp(im,f+20,"dust_beam:0.9",mask=m1)
     return im
 if A.frames:
     os.makedirs(A.png,exist_ok=True)

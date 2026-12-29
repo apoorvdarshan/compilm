@@ -1,11 +1,10 @@
 """wide layers -> frame/ layers lying exactly on art/bg_town.png (1152x2048), calm sea and the 24 glitter drawings.
 Run from films/folded:  uv run --with numpy --with opencv-python-headless python art/lib/town/src/export.py [layers|glitter]"""
 import cv2, numpy as np, os, sys
-cv2.setNumThreads(3); B = 'art/lib/town/'; os.makedirs(B + 'frame/glitter', exist_ok=True); F = np.float32
+cv2.setNumThreads(2); B = 'art/lib/town/'; os.makedirs(B + 'frame/glitter', exist_ok=True); F = np.float32
 W, H = 1152, 2048
-# bg_town.png -> 1440x2560 canvas, measured by features (288 inliers, median error 0.4 px), then x1.5 to the wide canvas
-M = np.array([[9.97226086e-01, -4.55813205e-04, 1.45529688e+02], [1.65574955e-03, 1.00064613, 2.54536271e+02], [1.30655192e-06, -4.74953567e-07, 1]])
-M = np.diag([1.5, 1.5, 1]) @ M @ np.diag([.5, .5, 1])          # from a 2x frame, for clean averaging
+sys.path.insert(0, B); import town
+M = town.MAP @ np.diag([.5, .5, 1])                       # sampled at 2x, then averaged
 
 
 def pre(p): a = cv2.imread(p, -1).astype(F); a[..., :3] *= a[..., 3:] / 255; return a

@@ -17,16 +17,16 @@ WALLS = [(0, (0, 0, 0, 0)), (8, (5, 3, 9, 6)), (10, (17, 12, 30, 24)), (12, (36,
          (18, (61, 53, 81, 67)), (20, (72, 65, 87, 80)), (22, (85, 81, 90, 90)), (24, (90, 90, 90, 90))]
 # counter, left wing, right wing, ceiling, shelves: degrees tucked away underneath
 STRIP = [(24, (0, 0, 0, 0, 0)), (32, (28, 0, 0, 0, 0)), (34, (112, 12, 9, 0, 0)), (36, (180, 34, 29, 0, 0)), (38, (180, 44, 38, 0, 0)),
-         (42, (180, 46, 40, 0, 0)), (46, (180, 76, 68, 24, 0)), (48, (180, 140, 126, 104, 0)), (50, (180, 180, 180, 180, 38)),
-         (52, (180, 180, 180, 180, 122)), (54, (180, 180, 180, 180, 180))]
+         (42, (180, 46, 40, 0, 0)), (46, (180, 82, 74, 0, 0)), (48, (180, 180, 180, 34, 0)), (50, (180, 180, 180, 118, 0)),
+         (52, (180, 180, 180, 180, 58)), (54, (180, 180, 180, 180, 180))]
 FLAP = [(54, 0), (66, 16), (68, 58), (70, 97), (72, 109), (74, 111), (76, 112), (80, 146), (82, 180)]      # navy cloth over her face
 TIE = [(82, 0), (86, 1), (88, 2), (90, 3)]                                                                 # neckerchief drawings
 ZOOM = [(0, 1.0), (8, 1.0), (24, 1.50), (32, 1.54), (38, 1.70), (46, 1.74), (56, 2.95), (66, 3.05), (82, 3.05), (95, 3.12)]
 CENT = [(0, (576, 1024)), (8, (576, 1024)), (24, (603, 997)), (32, (603, 997)), (38, (589, 880)), (46, (589, 880)), (56, (589, 1078)),
         (66, (589, 1074)), (82, (589, 985)), (95, (589, 981))]
 
-TEAR = (440, 500, 372, 482)                      # x0 x1 y0 y1 in her panel's texture
-PUP = [(329, 364, 14), (461, 364, 14)]           # pupils there
+TEAR = (464, 494, 391, 495)                      # x0 x1 y0 y1 in her panel's texture
+PUP = [(346, 361, 8), (479, 360, 8)]             # pupils there
 PACK = [(138, 588), (1006, 588), (1012, 592), (1030, 604), (1030, 1484), (150, 1484), (146, 1462), (138, 1452)]     # navy square in k7
 
 
@@ -98,10 +98,20 @@ def pupils(im, k):
     return out
 
 
+def teal(im, eyes, r):
+    """Her irises are teal blue-green, never lime: pull greener pixels round the given points to the sheet's hue (172 degrees)."""
+    hsv = cv2.cvtColor(im, cv2.COLOR_BGR2HSV)
+    for x, y in eyes:
+        q = hsv[y - r:y + r + 1, x - r:x + r + 1]
+        m = (q[..., 0] > 38) & (q[..., 0] < 100) & (q[..., 1] > 40)
+        q[..., 0][m] = 87
+    return cv2.cvtColor(hsv, cv2.COLOR_HSV2BGR)
+
+
 class Shot:
     def __init__(s, size=(1080, 1920), ss=2):
         s.size = size
-        s.k1 = load("k1b.png")
+        s.k1 = teal(load("k1b.png"), [(567, 963), (600, 961)], 13)
         s.T, s.B = lift_room(s.k1)
         s.k3 = k3 = sheets()["k3"]
         # painted backs of the walls
@@ -119,7 +129,7 @@ class Shot:
         M, _ = register(load("k2.png"), load("b_k2.png"))
         t = M @ np.float64([(XL - 577) * 1.06 + 576, (YT - 1016) * 1.06 + 1024, 1])
         k2 = cv2.warpAffine(load("k2.png"), np.c_[M[:, :2] * (1.06 / 2), t], (w, h), flags=cv2.INTER_CUBIC | cv2.WARP_INVERSE_MAP)
-        s.back2 = lay(s.back1, k2, feather((h, w), ((388 - XL) * 2, (598 - YT) * 2, (742 - XL) * 2, h + 99), 14))
+        s.back2 = lay(s.back1, k2, feather((h, w), ((398 - XL) * 2, (610 - YT) * 2, (732 - XL) * 2, h + 99), 9))
         c = cv2.resize(k3.rect(SX0, YT + DT, SX1, YB, 1), (int((SX1 - SX0) * 2), int((YB - YT - DT) * 2)), interpolation=cv2.INTER_CUBIC)
         full, y0, x0 = s.back1.copy(), h - c.shape[0], int((SX0 - XL) * 2)
         full[y0:, x0:x0 + c.shape[1]] = c
@@ -129,11 +139,13 @@ class Shot:
         # her tear, cut out so that it can run
         s.her0 = her = sheets()["her"]
         x0, x1, y0, y1 = TEAR
-        roi = her[y0:y1, x0:x1]
-        d = np.abs(roi.astype(np.float32) - cv2.medianBlur(roi, 31)).max(2)
+        roi = her[y0 - 20:y1 + 20, x0 - 20:x1 + 20]
+        d = np.abs(roi.astype(np.float32) - cv2.medianBlur(roi, 31)).max(2)[20:-20, 20:-20]
         d = cv2.GaussianBlur((d > 12).astype(np.float32), (0, 0), 2)
         s.tear = np.zeros(her.shape[:2], np.uint8)
         s.tear[y0:y1, x0:x1] = (d > .15) * np.uint8(255)
+        yy, xx = np.mgrid[0:her.shape[0], 0:her.shape[1]]                                    # only the drop and its track, no hair, no lashes
+        s.tear[(np.abs(xx - 479) > np.where(yy > 474, 9, 6)) | (yy < 398)] = 0
         s.dry = cv2.inpaint(her, s.tear, 7, cv2.INPAINT_TELEA)
         s.neckerchief()
 
@@ -229,6 +241,7 @@ class Shot:
         cv2.fillPoly(a, [np.int32(PACK)], 255)
         c = cv2.resize(cv2.warpAffine(img, M, big, flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE), s.size, interpolation=cv2.INTER_AREA)
         a = cv2.resize(cv2.warpAffine(a, M, big, flags=cv2.INTER_LINEAR), s.size, interpolation=cv2.INTER_AREA)
+        s.free = 1 - cv2.dilate(a, np.ones((5, 5), np.uint8)).astype(np.float32) / 255
         return lay(im, c, a.astype(np.float32)[..., None] / 255)
 
     # ------------------------------------------------------------ camera, air, frame
@@ -241,9 +254,9 @@ class Shot:
             out = dl.comp(im, f + 40, "dust_pull:0.8", opts={"dust_pull": dict(at=(.51, .5))})
         else:
             out = dl.comp(im, f, "dust_fine:0.8")
-        for start, y, w in ((24, .95, .85), (82, .66, .58)):
+        for start, y, w in ((24, .95, .85), (82, .685, .62)):
             if start <= f < start + 30:
-                out = dl.comp(out, f - start + 4, "dust_puff:0.9", opts={"dust_puff": dict(at=(.5, y), width=w)})
+                out = dl.comp(out, f - start + 4, "dust_puff:0.9", mask=s.free if start == 82 else None, opts={"dust_puff": dict(at=(.5, y), width=w)})
         return out
 
     def frame(s, f):
@@ -255,17 +268,20 @@ class Shot:
             T = dict(s.T)
             T["back"] = mix(mix(s.back1, s.back2, float(track(g, [(8, 0), (14, 1)]))), s.back3, float(track(g, [(18, 0), (24, 1)])))
             T["low"] = mix(s.T["low"], s.low3, float(track(g, [(8, 0), (22, 1)])))
-            sc.gap = float(track(g, [(8, 40), (24, 14)]))
-            im = sc.render(room(T, s.B, dict(zip(("left", "right", "top", "low"), step(f, WALLS)))), cam)
+            sc.gap = float(track(g, [(8, 40), (24, 22)]))
+            fs = room(T, s.B, dict(zip(("left", "right", "top", "low"), step(f, WALLS))), lit=float(track(g, [(8, .15), (14, .9)])))
+            fs[0].lit = float(track(g, [(8, .1), (14, .3), (22, .3), (24, 0)]))         # the shelves are painted with this light already
+            fs[1].lit = float(track(g, [(8, .1), (14, .45), (22, .45), (24, 0)]))
+            im = sc.render(fs, cam)
         elif f < 54:
             fs = s.strip(step(f, STRIP))
-            sc.gap = max(14.0, 10 - min(p[2] for q in fs for p in q.world(np.float64([(0, 0), (q.poly[1][0], 0), (0, q.poly[3][1])]))))
+            sc.gap = max(22.0, 10 - min(p[2] for q in fs for p in q.world(np.float64([(0, 0), (q.poly[1][0], 0), (0, q.poly[3][1])]))))
             im = sc.render(fs, cam)
         elif f < 82:
-            sc.gap = 14.0
+            sc.gap = 22.0
             im = sc.render(s.closing(step(f, FLAP)), cam)
         else:
-            sc.gap = 14.0
+            sc.gap = 22.0
             im = s.packet(sc.render(s.closing(0, half=True), cam), cam, step(f, TIE))
         return s.air(im, f)
 

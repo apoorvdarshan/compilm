@@ -13,6 +13,7 @@ R = os.path.normpath(H + '/../../..')
 W = H + '/work/'
 sys.path.insert(0, R + '/art/lib/dust_light')
 import dust_light as dl
+cv2.setNumThreads(2)
 
 
 def rd(p): return cv2.imread(p).astype(np.float32)
@@ -28,17 +29,17 @@ CFG = dict(
         # the cloth panel above it, plate coordinates: back edge, left side from below, right side from above
         back=A((765, 786), (905, 838)), left=A((590, 972), (612, 942), (645, 895), (690, 832), (735, 790)), right=A((834, 905), (824, 940)),
         drop=30, wl=.75, wr=.45, line=3,
-        iris=(597, 1001, 88), pupil=(592, 1009, 27), gaze=(427, 1052), seed=(640, 1060), cut=.12, skin=18,
+        iris=(597, 1001, 88), pupil=(592, 1009, 27), gaze=(427, 1052), seed=(640, 1060), cut=.12, skin=18, lit=(715, 1050), litk=dict(white=(640, 1065), left=(620, 1065), half=(715, 1092)),
         tails=[A((486, 1040), (440, 1052), (385, 1085), (335, 1120), (308, 1160), (290, 1215), (258, 1304), (300, 1262), (345, 1200), (390, 1165), (440, 1135), (470, 1095), (492, 1062)),
                A((520, 1050), (497, 1090), (478, 1145), (456, 1195), (448, 1260), (450, 1362), (482, 1300), (520, 1240), (560, 1190), (568, 1140), (566, 1090), (552, 1040))],
         knot=(530, 1010),
         tag=A((625, 1357), (658, 1226), (690, 1206), (720, 1196), (972, 1264), (988, 1288), (950, 1443), (926, 1460), (640, 1384)), eyelet=(712, 1244)),
     C=dict(
         plate=W + 'clean2.png', org=(544, 591),
-        up=A((36, 1026), (1088, 709)), rest=A((1084, 722), (905, 1000), (782, 1205), (470, 1253), (60, 1276), (20, 1240), (6, 1080)),
-        back=A((694, 744), (905, 816)), left=A((560, 940), (604, 864), (642, 811), (670, 778), (699, 744)), right=A((907, 822),),
+        up=A((0, 1037), (1088, 709)), rest=A((1084, 722), (905, 1000), (782, 1205), (470, 1253), (60, 1276), (20, 1240), (6, 1080)),
+        back=A((694, 744), (905, 816)), left=A((546, 1015), (547, 955), (560, 938), (604, 864), (642, 811), (670, 778), (699, 744)), right=A((907, 822),),
         drop=78, wl=1.0, wr=0.0, line=3,
-        iris=(554, 999, 159), pupil=(550, 999, 47), gaze=(359, 1050), seed=(560, 1060), cut=.60, skin=40,
+        iris=(554, 999, 159), pupil=(550, 999, 47), gaze=(359, 1050), seed=(560, 1060), cut=.60, skin=40, lit=(770, 1060), litk=dict(white=(640, 1080), left=(640, 1090), half=(690, 1100)),
         tails=[A((470, 1022), (420, 1040), (370, 1070), (330, 1110), (305, 1160), (286, 1232), (340, 1185), (400, 1150), (450, 1110), (480, 1060), (490, 1040)),
                A((490, 1040), (470, 1090), (448, 1140), (444, 1200), (450, 1280), (490, 1215), (535, 1150), (548, 1100), (540, 1060), (520, 1040))],
         knot=(515, 1005),
@@ -79,6 +80,7 @@ class Rig:
         s.op = s.down(s.op3)
         s.key = {k: s.match(rd(W + f'{name}_{k}.png')) for k in ('closed', 'half', 'left', 'white')}
         s.bare = rd(W + f'{name}_bare.png')
+        s.whites()
         s.eyeball()
         s.flap()
         s.loose()
@@ -111,25 +113,42 @@ class Rig:
         return np.clip(o, 0, 255)
 
     # ------------------------------------------------ eye
+    def whites(s):
+        """the sunlit eye white of every open cel brought to the plate's own tone; darker paint keeps its colour"""
+        (px, py), box = s.c['lit'], lambda k, x, y: np.median(k[y - 7:y + 8, x - 9:x + 10].reshape(-1, 3), 0)
+        want = box(s.crop, px, py)
+        s.sun = {}
+        for n, (x, y) in s.c['litk'].items():
+            k = s.sun[n] = s.key[n]
+            have = box(k, x, y)
+            if os.environ.get('DBG'):
+                print(s.name, n, 'white', have.round(), 'to', want.round())
+            m = smooth(.62, .95, k.min(2) / have.min()) * s.op3
+            s.key[n] = np.clip(k * (1 + (want / have - 1) * m[..., None]), 0, 255)
+
     def eyeball(s):
         c, w = s.c, s.key['white']
         L = w.max(2)
+        s.Y, s.X = np.mgrid[0:2048, 0:1152].astype(np.float32)
         m = ((L > 84) & (s.op3 > .5)).astype(np.uint8)
         lab = cv2.connectedComponents(cv2.morphologyEx(m, cv2.MORPH_OPEN, np.ones((5, 5), np.uint8)))[1]
         ap = (lab == lab[c['seed'][1], c['seed'][0]]).astype(np.uint8)
+        ap[(w[..., 2] - w[..., 1] > 52) & (s.X < 330)] = 0            # not over the tear duct
         ap = cv2.morphologyEx(ap, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (31, 31)))
         s.apraw = ap
         s.ap = blur(ap.astype(np.float32), 1.6)
         s.ink = smooth(40, 120, L)                                   # lashes and hair that cross the eye white
         x, y, r = c['iris']
-        s.Y, s.X = np.mgrid[0:2048, 0:1152].astype(np.float32)
         # the part of the iris hidden by the lid: the lower half mirrored, darkened as under a lid
         cut = y - r * c['cut']
         mir = cv2.remap(s.crop, s.X, 2 * y - s.Y, cv2.INTER_LINEAR) * A(.52, .44, .40)
         s.irisrgb = mix(s.crop, mir, 1 - smooth(cut - 4, cut + 10, s.Y))
         s.irisa = 1 - smooth(r - 2, r + 1, np.hypot(s.X - x, s.Y - y))
 
-    def eye(s, t, pup=1.0, jx=0, jy=0):
+    def cel(s, n, sun):
+        return s.key[n] * (1 - sun) + s.sun[n] * sun
+
+    def eye(s, t, pup=1.0, jx=0, jy=0, sun=0):
         """open lids with the drawn iris at t (0 looks at the bell, 1 at us), the pupil scaled"""
         c = s.c
         x, y, r = c['iris']
@@ -146,7 +165,7 @@ class Rig:
             X, Y = px + vx * nd / d, py + vy * nd / d
         i = cv2.remap(s.irisrgb, X.astype(np.float32), Y.astype(np.float32), cv2.INTER_CUBIC)
         a = cv2.remap(s.irisa, s.X - np.float32(dx), s.Y - np.float32(dy), cv2.INTER_LINEAR)
-        w, k = s.key['white'], s.ink[..., None]
+        w, k = s.cel('white', sun), s.ink[..., None]
         return mix(w, np.clip(i, 0, 255) * k + w * (1 - k), a * s.ap)
 
     # ------------------------------------------------ cloth
@@ -248,21 +267,21 @@ class Rig:
         c = s.c
         at = lambda seq: seq[min(g // 2, len(seq) - 1)]
         #           f  0    2    4    6    8   10   12   14   16   18   20   22   24
-        tail = at([3.4, 2.0, -1.1, -.7, .4, .2, 0])
-        tagr = at([1.2, -.8, .5, -.25, .1, 0])
+        tail = at([2.4, 1.2, -.7, .3, 0])
+        tagr = at([1.2, -.7, .35, 0])
         D = at([1.1, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, .62, .22, .05, 0])
         im = s.back.copy() if (tail or tagr) else s.plate.copy()
         lashes = g >= 24
         if g < 22:
             e = s.key['closed']
         elif g < 24:
-            e = s.key['half']
+            e = s.cel('half', .5)
         elif g < 34:
-            e = s.key['left']
-        elif g < 54:
+            e = s.cel('left', .75)                                   # light falls into the opened fold, and slowly leaves it
+        elif g < 62:
             t = {34: .16, 36: .52, 38: .88}.get(g, 1.0)
-            p = {34: 1.25, 36: 1.35, 38: 1.4, 40: 1.4, 42: 1.4, 44: 1.0, 46: .74, 48: .72, 50: .80, 52: .92}[g]
-            e = s.eye(t, p, *{42: (1.5, 0), 48: (-1, 0)}.get(g, (0, 0)))
+            p = {34: 1.25, 36: 1.35, 48: 1.0, 50: .74, 52: .70, 54: .70, 56: .74, 58: .84, 60: .94}.get(g, 1.4)
+            e = s.eye(t, p, *{44: (1.5, 0), 52: (-1.2, 0)}.get(g, (0, 0)), sun=.75 * (62 - g) / 28)
         else:
             e = None
         if e is not None:
@@ -282,7 +301,10 @@ class Rig:
         return np.clip(im, 0, 255)
 
     def finish(s, f):
-        im = cv2.resize(s.frame(f), (1080, 1920), interpolation=cv2.INTER_AREA).round().astype(np.uint8)
+        g = min(f - f % 2, 62)                                       # from 62 on the packet is the master frame, only dust moves
+        if getattr(s, 'held', (None,))[0] != g:
+            s.held = g, cv2.resize(s.frame(g), (1080, 1920), interpolation=cv2.INTER_AREA).round().astype(np.uint8)
+        im = s.held[1]
         if not hasattr(s, 'lit'):
             s.lit = dl.light_map(im)
         return dl.comp(im, f, "dust_beam:0.8,dust_fine:0.6", lit=s.lit)

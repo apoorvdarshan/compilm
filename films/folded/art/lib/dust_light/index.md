@@ -37,7 +37,7 @@ stays black, mustard stays mustard, her navy, black hair and teal eyes keep thei
 | `dust_close` | fewer and bigger motes, some out of focus | faces: s02, s06, s12 |
 | `dust_fine` | many small ones | wide: s09, s13, s15 |
 | `dust_pull` | the air is drawn to one point (`--at 0.5,0.8`), slow, then quick streaks | s06, first fold of s13 |
-| `dust_puff` | something flat lands: a low puff from both ends of a line (`--at`, `--tilt`), once: starts on frame 4, thickest on 6-10, gone by 80 | s04, s09, s10, s13 last square |
+| `dust_puff` | something flat lands: a low puff from both ends of a line (`--at`, `--tilt`), once: starts on frame 4, thickest on 6-10, gone by 85 | s04, s09, s10, s13 last square |
 | `beams` | shafts standing in the air, breathing | s02, s13, s15; behind people |
 | `window_sweep` | the window's light with its bars passes once over the picture, empty at both ends | s08, s13, any change of time |
 | `window_swing` | the same light swings round the window (`--at 0,0.1`) as if the wall turned | s13 |

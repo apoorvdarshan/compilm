@@ -1,0 +1,156 @@
+sound/mix_c/mix_c.wav  44.25 s  -15.02 LUFS  -1.1 dBTP  limiter -4.0 dB max, over 1 dB for 7.3 %  seam {'last': [0.00889, 0.02057], 'first': [-0.00272, 0.0053]}
+  s01  mean  -15.8  loudest  -10.6  quietest  -21.4  phone -1.0
+  s02  mean  -18.2  loudest  -13.6  quietest  -26.8  phone -1.0
+  s03  mean  -16.8  loudest  -12.6  quietest  -24.5  phone -0.9
+  s04  mean  -17.0  loudest   -9.2  quietest  -26.5  phone -2.2
+  s05  mean  -17.8  loudest  -11.1  quietest  -28.1  phone -3.2
+  s06  mean  -15.2  loudest  -10.5  quietest  -56.9  phone -1.8
+  s07  mean  -16.1  loudest   -9.6  quietest  -32.4  phone -2.3
+  s08  mean  -12.4  loudest   -6.8  quietest  -29.3  phone -2.9
+  s09  mean  -16.2  loudest  -10.5  quietest  -22.6  phone -2.2
+  s10  mean  -16.2  loudest   -9.3  quietest  -25.4  phone -1.1
+  s11  mean  -20.9  loudest  -13.7  quietest  -43.0  phone -1.9
+  s12  mean  -17.9  loudest  -13.6  quietest  -26.6  phone -1.4
+  s13  mean  -11.0  loudest   -6.5  quietest  -43.9  phone -3.0
+  s14  mean  -19.0  loudest  -10.1  quietest  -46.4  phone -1.2
+  s15  mean  -14.6  loudest  -11.1  quietest  -22.0  phone -3.7
+  s16  mean  -16.5  loudest   -8.9  quietest  -30.1  phone -1.9
+      0.0 ambie higurashi, cicadas, sea, gulls from     0.0 peak   451.9   -13.5 LU  over   +4.2 phone   +4.6  sound/mix_c/evening/stems/higurashi.wav
+      0.0 ambie higurashi, cicadas, sea, gulls from     0.0 peak   452.9   -20.5 LU  over   -6.5 phone   -5.1  sound/mix_c/evening/stems/cicadas.wav
+      0.0 ambie higurashi, cicadas, sea, gulls from     0.0 peak    55.5   -34.1 LU  over  -12.6 phone  -12.0  sound/mix_c/evening/stems/sea.wav
+      0.0 ambie higurashi, cicadas, sea, gulls from     0.0 peak   446.3   -22.4 LU  over   -7.2 phone   -8.2  sound/mix_c/evening/stems/gulls.wav
+     24.0 ambie more sea at the window         from    24.0 peak   476.8   -23.0 LU  over  -11.2 phone  -10.5  sound/mix_c/evening/stems/sea.wav
+      0.0 ambie room, railcar, crossing 1      from     0.0 peak   453.1   -44.5 LU  over  -31.1 phone  -39.5  sound/mix_c/evening/stems/room.wav
+      0.0 ambie room, railcar, crossing 2      from     0.0 peak   466.6   -36.1 LU  over  -22.7 phone  -37.4  sound/mix_c/evening/stems/railcar.wav
+    246.0 ambie room, railcar, crossing 3      from   246.0 peak   452.3   -26.1 LU  over  -12.9 phone  -11.9  sound/mix_c/evening/stems/crossing.wav
+    478.0 ambie after                          from   478.0 peak   495.2   -36.5 LU  over  -24.2 phone  -18.9  sound/mix_c/evening/stems/after.wav
+   1055.0 ambie evening returns                from  1055.0 peak  1060.8   -20.4 LU  over   +8.3 phone   +8.4  sound/mix_c/evening/stems/loop_in.wav
+      0.0 music hum                            from     0.0 peak   837.1   -15.4 LU  over   -7.6 phone   -5.8  sound/score_c/stems/hum.wav
+    732.0 music hum in two halves              from   732.0 peak   793.5   -22.3 LU  over   -5.6 phone  -14.8  sound/score_c/stems/halves.wav
+    488.0 music under the hum                  from   488.0 peak   817.3    -7.1 LU  over   +5.2 phone   +6.3  sound/score_c/stems/under.wav
+    942.0 music the folded hum along           from   942.0 peak  1021.6   -13.1 LU  over   +4.8 phone   +0.9  sound/score_c/stems/choir.wav
+     18.0 foley wool breathes                  from     0.6 peak    15.5   -15.2 LU  over   -3.1 phone   -2.2  sound/foley_1/pick_cloth_breath.wav
+      2.0 voice breath in the cloth            from     2.9 peak     8.8   -17.7 LU  over   -0.5 phone   +0.0  sound/voice_clerk_b/pick_breath_packet.wav
+      3.0 folds folds swell and settle         from     3.4 peak    50.3   -16.7 LU  over   +3.0 phone   +4.3  sound/folds/pick_swell.wav
+     20.0 foley bell trembles                  from     0.0 peak    21.3   -15.8 LU  over   -0.1 phone   +0.3  sound/foley_1/pick_bell_tremble.wav
+     17.0 foley string, tag 1                  from     6.6 peak    17.3   -15.2 LU  over   -3.1 phone   -2.4  sound/foley_1/pick_twine_tighten.wav
+     21.0 foley string, tag 2                  from    12.1 peak    16.4   -14.7 LU  over   -2.8 phone   -2.7  sound/foley_1/pick_tag_stir.wav
+     43.0 foley string, tag 3                  from    42.4 peak    43.7   -14.7 LU  over   +1.5 phone   +3.0  sound/foley_1/pick_tag_settle.wav
+     90.0 foley sleeve, counter, button 1      from    75.5 peak    90.3   -15.2 LU  over   +6.0 phone   +8.6  sound/foley_1/pick_uniform_lean.wav
+     66.0 foley sleeve, counter, button 2      from    62.2 peak    66.7   -17.1 LU  over   +1.2 phone   +1.8  sound/foley_1/pick_counter_creak.wav
+     98.0 foley sleeve, counter, button 3      from    97.9 peak    99.1   -17.2 LU  over   -1.2 phone   -0.2  sound/foley_1/pick_button_tick.wav
+     64.0 voice breath, curious                from    64.4 peak    70.7   -16.7 LU  over   +6.2 phone   +8.0  sound/voice_clerk/pick_breath_curious.wav
+     96.0 foley hair falls forward             from    88.2 peak    96.5   -18.5 LU  over   +1.8 phone   -0.2  sound/foley_1/pick_hair_strands.wav
+    122.0 foley fingertip on wool              from   112.6 peak   122.3   -16.7 LU  over   +4.8 phone   +6.2  sound/foley_1/pick_finger_wool.wav
+    135.0 foley string slips                   from   119.3 peak   130.3   -13.2 LU  over   +9.8 phone  +11.6  sound/foley_1/pick_string_slip.wav
+    138.0 foley string falls, tag lands 1      from   137.9 peak   140.5   -16.7 LU  over   +3.5 phone   +6.3  sound/foley_1/pick_twine_fall.wav
+    142.0 foley string falls, tag lands 2      from   142.0 peak   143.1   -11.7 LU  over   +7.0 phone   +8.9  sound/foley_1/pick_tag_drop.wav
+    154.0 folds first crease lets go 1         from   153.9 peak   155.2   -13.7 LU  over   +6.2 phone   +7.3  sound/folds/open/open_1_fingernail.wav
+    168.0 folds first crease lets go 2         from   165.6 peak   167.2   -15.3 LU  over   +0.0 phone   +0.2  sound/folds/pick_1_fingernail.wav
+    154.0 foley flap lifts                     from   153.9 peak   160.8   -16.8 LU  over   +6.3 phone   +6.4  sound/foley_1/pick_flap_lift.wav
+    159.0 voice breath held                    from   159.5 peak   168.1   -15.2 LU  over   -0.0 phone   +0.7  sound/voice_clerk/pick_breath_held.wav
+    188.0 folds crease opens 1                 from   187.9 peak   189.2   -12.4 LU  over   +7.2 phone  +10.2  sound/folds/open/open_3_wrist.wav
+    216.0 folds crease opens 2                 from   215.9 peak   217.2   -10.2 LU  over   +6.9 phone   +9.3  sound/folds/open/open_4_sheet.wav
+    192.0 foley panel lands 1                  from   186.5 peak   192.4   -10.2 LU  over   +5.8 phone   +7.7  sound/foley_1/pick_unfold_1.wav
+    221.0 foley panel lands 2                  from   214.7 peak   221.3    -7.9 LU  over   +6.3 phone   +8.3  sound/foley_1/pick_unfold_2.wav
+    204.0 foley palm, lens, palm 1             from   195.0 peak   204.8   -17.2 LU  over   +5.9 phone   +9.0  sound/foley_1/pick_palm_press.wav
+    227.0 foley palm, lens, palm 2             from   227.0 peak   228.1   -14.2 LU  over   +1.6 phone   +2.6  sound/foley_1/pick_lens_tick.wav
+    236.0 foley palm, lens, palm 3             from   227.0 peak   236.8   -18.2 LU  over   +5.1 phone   +8.8  sound/foley_1/pick_palm_press.wav
+    257.0 folds eye snaps                      from   256.6 peak   257.7    -7.2 LU  over   +5.2 phone   +8.6  sound/foley_1/pick_eye_snap.wav
+    257.0 foley under the snap                 from   256.9 peak   258.2    -9.2 LU  over   +2.6 phone   -3.9  sound/foley_1/pick_thump_eye.wav
+    264.0 foley pupil                          from   264.0 peak   268.1   -15.2 LU  over   +6.6 phone  +10.7  sound/foley_1/pick_pupil_shrink.wav
+    255.0 folds lid cracks open                from   254.5 peak   255.3   -14.8 LU  over   +7.3 phone  +10.0  sound/folds/takes/1_fingernail_c.wav
+    265.0 foley pupil pins on us 1             from   265.0 peak   266.1   -11.2 LU  over   +1.9 phone   +7.1  sound/foley_1/pick_lens_tick.wav
+    265.0 foley pupil pins on us 2             from   264.9 peak   266.2   -12.2 LU  over   -0.3 phone   -6.6  sound/foley_1/pick_thump_eye.wav
+    314.0 foley air pulled                     from   295.1 peak   312.6   -11.0 LU  over   +4.8 phone   +8.3  sound/foley_1/pick_air_pull.wav
+    311.0 foley hair, notices 1                from   283.6 peak   312.0   -15.0 LU  over   -2.8 phone   -7.4  sound/foley_1/pick_hair_lift.wav
+    299.0 foley hair, notices 2                from   287.6 peak   296.1   -14.6 LU  over   -0.9 phone   -0.6  sound/foley_1/pick_notices_lift.wav
+    303.0 foley bell shivers                   from   298.6 peak   304.4   -18.0 LU  over   -1.8 phone   -0.7  sound/foley_1/pick_bell_shiver.wav
+    290.0 voice gasp                           from   290.2 peak   293.8   -12.2 LU  over   +4.8 phone   +6.0  sound/voice_clerk/pick_breath_sharp.wav
+    316.0 voice eh                             from   315.1 peak   321.0   -11.2 LU  over   +4.2 phone   +7.0  sound/voice_clerk/pick_eh.wav
+    336.0 voice he speaks                      from   343.2 peak   349.0    -9.7 LU  over   +0.2 phone   +6.6  sound/voice_man_b/alt/locked_xfun_s07.wav
+    339.0 foley paper mouth 1                  from   338.9 peak   339.9   -15.9 LU  over  +11.7 phone  +13.5  sound/foley_1/pick_mouth_unstick.wav
+    342.0 foley paper mouth 2                  from   341.7 peak   343.0   -19.8 LU  over   -2.8 phone   -2.6  sound/foley_1/pick_mouth_tanomu.wav
+    376.0 foley paper mouth 3                  from   375.7 peak   389.2   -18.2 LU  over   -1.9 phone   -0.7  sound/foley_1/pick_mouth_tatande.wav
+    414.0 foley paper mouth 4                  from   414.1 peak   424.4   -17.7 LU  over   -5.6 phone   -4.0  sound/foley_1/pick_mouth_mitsukaru.wav  <- buried
+    441.0 foley paper mouth 5                  from   440.9 peak   441.9   -16.0 LU  over   +2.1 phone   +3.3  sound/foley_1/pick_mouth_close.wav
+    362.0 foley paper throat                   from   342.0 peak   364.9   -27.2 LU  over  +10.5 phone  +11.6  sound/foley_1/pick_paper_throat.wav
+    413.0 foley eye rolls                      from   399.7 peak   411.0   -16.9 LU  over  +12.2 phone  +13.7  sound/foley_1/pick_roll_eye.wav
+    478.0 folds line across the sky 1          from   459.0 peak   475.9    -9.2 LU  over   +5.5 phone   +5.2  sound/folds_b/draw_sky.wav
+    454.0 folds line across the sky 2          from   454.3 peak   470.4   -11.3 LU  over   +2.5 phone   +3.5  sound/folds/lines/line_sky_34f.wav
+    488.0 folds sea folds (body)               from   484.8 peak   492.1    -1.7 LU  over   +6.7 phone   +6.6  sound/folds_b/fold_7_hill_b.wav
+    488.0 foley sea folds (water)              from   488.0 peak   489.2    -4.2 LU  over   +4.3 phone   +5.0  sound/foley_2/mat/fold_sea.wav
+    512.0 folds hills fold (body)              from   506.3 peak   517.3    -1.2 LU  over   +6.6 phone   +6.3  sound/folds_b/fold_8_building_b.wav
+    512.0 foley hills fold (roofs)             from   509.2 peak   513.2    -4.1 LU  over   +4.1 phone   +4.9  sound/foley_2/mat/fold_hills.wav
+    488.0 folds the crack on top 1             from   487.9 peak   489.1    -4.7 LU  over   +2.9 phone   +4.9  sound/folds/layers/6_set.wav
+    512.0 folds the crack on top 2             from   511.9 peak   513.1    -4.2 LU  over   +4.0 phone   +5.4  sound/folds/layers/7_set.wav
+    512.0 folds the far shore answers          from   523.0 peak   524.2   -13.7 LU  over   -0.2 phone   +2.2  sound/folds/layers/7_tail.wav
+    488.0 folds ground 1                       from   488.0 peak   489.5    -9.7 LU  over   -2.0 phone  -17.7  synth:sub
+    512.0 folds ground 2                       from   512.0 peak   513.5    -8.7 LU  over   -1.3 phone  -17.6  synth:sub
+    540.0 folds commuter crease 1              from   538.6 peak   539.8   -13.8 LU  over   +7.0 phone   +9.0  sound/folds/takes/5_person_b.wav
+    549.0 folds commuter crease 2              from   547.5 peak   549.2   -12.8 LU  over   +5.4 phone   +6.7  sound/folds/takes/5_person_c.wav
+    558.0 folds commuter crease 3              from   556.3 peak   557.7   -12.3 LU  over   +3.7 phone   +3.9  sound/folds/takes/5_person_d.wav
+    567.0 folds commuter crease 4              from   565.6 peak   567.2   -10.8 LU  over   +5.6 phone   +6.6  sound/folds/takes/5_person_e.wav
+    576.0 folds commuter crease 5              from   575.3 peak   576.0    -9.8 LU  over   +5.9 phone   +6.9  sound/folds/takes/5_person_f.wav
+    592.0 folds commuter crease 6              from   589.1 peak   591.9    -6.7 LU  over   +5.6 phone   +6.8  sound/folds/pick_5_person.wav
+    540.0 foley commuter cloth 1               from   536.6 peak   539.2   -22.6 LU  over   -6.3 phone   -3.9  sound/foley_2/mat/person1.wav  <- buried
+    549.0 foley commuter cloth 2               from   546.9 peak   548.1   -14.2 LU  over   +1.7 phone   +2.4  sound/foley_2/mat/person2.wav
+    558.0 foley commuter cloth 3               from   554.8 peak   557.0   -14.9 LU  over   -0.5 phone   +0.3  sound/foley_2/mat/person3.wav
+    567.0 foley commuter cloth 4               from   563.9 peak   566.0   -14.2 LU  over   -0.3 phone   +0.6  sound/foley_2/mat/person4.wav
+    576.0 foley commuter cloth 5               from   572.5 peak   575.2   -12.5 LU  over   +2.4 phone   +3.1  sound/foley_2/mat/person5.wav
+    592.0 foley commuter cloth 6               from   585.2 peak   591.0   -11.6 LU  over   +0.9 phone   +1.6  sound/foley_2/mat/person6.wav
+    592.0 folds the last one, underneath       from   592.0 peak   593.2    -9.7 LU  over   +2.5 phone   +2.6  sound/folds_b/land_5_body.wav
+    602.0 foley hands, wrong                   from   603.3 peak   630.3   -13.2 LU  over   +6.3 phone   +8.0  sound/foley_2/mat/hands_wrong.wav
+    604.0 folds wrong creases 1                from   602.9 peak   603.8   -12.3 LU  over   +3.6 phone   +4.0  sound/folds/takes/3_wrist_b.wav
+    614.0 folds wrong creases 2                from   612.2 peak   613.4   -11.9 LU  over   +4.6 phone   +5.3  sound/folds/takes/2_letter_b.wav
+    624.0 folds wrong creases 3                from   622.1 peak   623.3   -10.8 LU  over   +4.2 phone   +5.0  sound/folds/takes/3_wrist_c.wav
+    600.0 voice breath, shaking                from   600.7 peak   636.4   -14.7 LU  over   -2.3 phone   -1.1  sound/voice_clerk/pick_breath_shaking.wav
+    638.0 folds his hand closes                from   633.5 peak   637.3    -7.2 LU  over   +3.8 phone   +4.7  sound/foley_2/pick_grip.wav
+    638.0 folds under the hand                 from   638.0 peak   639.2   -10.7 LU  over   +1.7 phone   +2.6  sound/folds_b/land_5_body.wav
+    678.0 folds line on her wrist 1            from   678.7 peak   693.6   -17.6 LU  over   +2.5 phone   +4.6  sound/foley_2/mat/wrist_line.wav
+    678.0 folds line on her wrist 2            from   678.5 peak   683.3   -15.6 LU  over   +4.0 phone   +5.9  sound/folds/lines/line_wrist_26f.wav
+    706.0 folds hand tips over                 from   704.7 peak   705.6   -15.2 LU  over   -0.5 phone   +1.5  sound/folds/pick_3_wrist.wav
+    706.0 foley hand lands                     from   700.9 peak   705.1   -14.7 LU  over   +1.7 phone   +2.2  sound/foley_2/mat/hand_tip.wav
+    733.0 voice breath, crying                 from   733.9 peak   742.6   -15.2 LU  over   +6.9 phone   +9.6  sound/voice_clerk/pick_breath_crying.wav
+    740.0 folds line down her face 1           from   748.3 peak   748.4   -17.7 LU  over   -0.7 phone   +1.0  sound/foley_2/mat/face_line.wav
+    740.0 folds line down her face 2           from   740.7 peak   755.3   -15.7 LU  over   +2.1 phone   +2.8  sound/folds/lines/line_face_20f.wav
+    762.0 folds halves slip 1                  from   761.9 peak   762.9   -12.8 LU  over   +5.6 phone   +1.7  sound/foley_2/pick_face_slip.wav
+    762.0 folds halves slip 2                  from   761.5 peak   762.3   -15.8 LU  over   +1.6 phone   +6.8  sound/folds/takes/1_fingernail_c.wav
+    774.0 foley tear                           from   761.9 peak   773.9   -15.7 LU  over   +2.1 phone   +4.8  sound/foley_2/pick_tear.wav
+    802.0 folds room (body) 1                  from   791.9 peak   807.3    -2.1 LU  over   +5.7 phone   +5.6  sound/folds_b/fold_8_building_a.wav
+    820.0 folds room (body) 2                  from   815.0 peak   825.3    -2.8 LU  over   +4.7 phone   +4.5  sound/folds_b/fold_8_building_c.wav
+    834.0 folds room (body) 3                  from   830.2 peak   838.1    -3.4 LU  over   +5.3 phone   +5.7  sound/folds_b/fold_7_hill_a.wav
+    846.0 folds room (body) 4                  from   842.9 peak   844.9    -4.5 LU  over   +6.0 phone   +6.7  sound/folds_b/fold_6_wall_a.wav
+    856.0 folds room (body) 5                  from   853.8 peak   855.0    -9.5 LU  over   +2.7 phone   +3.6  sound/folds_b/fold_5_body_a.wav
+    864.0 folds room (body) 6                  from   862.8 peak   864.1   -13.7 LU  over   -0.3 phone   +0.2  sound/folds_b/fold_4_sheet_a.wav
+    870.0 folds room (body) 7                  from   868.9 peak   869.9   -17.2 LU  over   -3.6 phone   -3.9  sound/folds_b/fold_3_letter_a.wav  <- buried
+    875.0 folds room (body) 8                  from   874.5 peak   875.2   -25.0 LU  over   -8.6 phone   -8.1  sound/folds_b/fold_2_flap_a.wav  <- buried
+    802.0 folds room (the crack on top) 1      from   801.9 peak   803.1    -5.3 LU  over   +2.9 phone   +4.6  sound/folds/layers/8_set.wav
+    820.0 folds room (the crack on top) 2      from   819.5 peak   821.1    -5.8 LU  over   +2.8 phone   +5.5  sound/folds/takes/8_building_b.wav
+    834.0 folds room (the crack on top) 3      from   833.9 peak   835.1    -6.8 LU  over   +2.4 phone   +4.5  sound/folds/layers/7_set.wav
+    846.0 folds room (the crack on top) 4      from   845.9 peak   847.1    -8.2 LU  over   +1.2 phone   +2.7  sound/folds/layers/6_set.wav
+    856.0 folds room (the crack on top) 5      from   855.9 peak   857.2    -9.7 LU  over   +2.3 phone   +2.6  sound/folds/layers/5_set.wav
+    864.0 folds room (the crack on top) 6      from   863.9 peak   865.2   -11.7 LU  over   +2.5 phone   +3.0  sound/folds/layers/4_set.wav
+    870.0 folds room (the crack on top) 7      from   870.0 peak   871.2   -13.7 LU  over   +2.8 phone   +2.6  sound/folds/layers/3_set.wav
+    875.0 folds room (the crack on top) 8      from   874.9 peak   876.2   -15.2 LU  over   +1.8 phone   +1.8  sound/folds/layers/2_set.wav
+    802.0 foley room (timber, glass) 1         from   796.3 peak   803.3    -4.1 LU  over   +4.1 phone   +4.9  sound/foley_2/mat/room1.wav
+    820.0 foley room (timber, glass) 2         from   819.4 peak   821.2    -4.7 LU  over   +3.8 phone   +5.6  sound/foley_2/mat/room2.wav
+    834.0 foley room (timber, glass) 3         from   833.4 peak   835.2    -6.2 LU  over   +2.9 phone   +4.2  sound/foley_2/mat/room3.wav
+    846.0 foley room (timber, glass) 4         from   845.4 peak   847.2    -8.5 LU  over   +1.0 phone   +1.4  sound/foley_2/mat/room4.wav
+    856.0 foley room (timber, glass) 5         from   855.4 peak   857.1   -10.7 LU  over   +2.5 phone   +2.4  sound/foley_2/mat/room5.wav
+    864.0 foley room (timber, glass) 6         from   863.4 peak   864.4   -13.5 LU  over   -0.6 phone   -0.0  sound/foley_2/mat/room6.wav
+    870.0 foley room (timber, glass) 7         from   869.9 peak   870.3   -16.1 LU  over   -1.8 phone   -1.4  sound/foley_2/mat/room7.wav
+    875.0 foley room (timber, glass) 8         from   874.9 peak   875.2   -16.9 LU  over   +0.7 phone   +1.5  sound/foley_2/mat/room8.wav
+    802.0 folds ground 1                       from   802.0 peak   803.6    -8.7 LU  over   -0.9 phone  -17.9  synth:sub
+    820.0 folds ground 2                       from   820.0 peak   821.4    -9.2 LU  over   -0.0 phone  -14.5  synth:sub
+    834.0 folds ground 3                       from   834.0 peak   835.5   -10.7 LU  over   -1.5 phone  -15.2  synth:sub
+    846.0 folds ground 4                       from   846.0 peak   847.5   -12.7 LU  over   -2.6 phone  -15.9  synth:sub
+    880.0 voice her last breath                from   838.2 peak   878.8   -11.8 LU  over  +11.5 phone  +12.7  sound/voice_clerk/pick_breath_last.wav
+    880.0 folds one square                     from   879.9 peak   881.1   -12.2 LU  over   +6.3 phone   +6.3  sound/foley_2/pick_square.wav
+    918.0 foley eye opens                      from   916.7 peak   917.9   -14.2 LU  over   +6.1 phone   +7.4  sound/foley_2/pick_last_eye.wav
+    936.0 foley ding, her last note            from   935.9 peak   937.2    -8.8 LU  over   +9.6 phone  +10.5  sound/foley_2/pick_ding.wav
+    888.0 foley eyelids                        from   962.3 peak   990.1   -11.2 LU  over   +6.1 phone   +9.6  sound/end/stems/1_held_breath/eyes.wav
+   1012.0 foley our fingers                    from  1010.0 peak  1012.7    -9.2 LU  over   +7.3 phone   +9.7  sound/foley_2/pick_pinch.wav
+   1026.0 folds crease through the title       from  1026.6 peak  1036.8   -13.7 LU  over   +5.8 phone   +8.2  sound/folds/lines/line_fingernail_12f.wav
+   1053.0 folds title shuts                    from  1050.4 peak  1053.5    -3.2 LU  over   +7.1 phone   +7.2  sound/foley_2/pick_title_shut.wav
+   1053.0 folds title shuts (the crack on top) from  1052.9 peak  1054.1    -6.7 LU  over   +2.2 phone   +2.3  sound/folds/layers/6_set.wav

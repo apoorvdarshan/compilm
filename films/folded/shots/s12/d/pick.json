@@ -1,0 +1,4 @@
+{"in": 0.0, "len": 2.5, "speed": 1.0, "step": 1,
+ "why": "Seven aligned drawings on one plate, timed in code. 0-5 she looks down at her hand, 6-7 eyes rise, 8 eyes on us, 8-18 the crease draws itself (11-12 it stops at the lid, 13 through the iris), 14 eyes wide and pupils pinned, 25-27 the halves slip and turn: left half amber, right half violet. 31-40 the two halves blink two frames apart. 38 the tear wells, 43-59 it runs down the crease. Slow push in on ones.",
+ "weak": "The line is faint while it is still in her dark hair (8-12). Her head is tilted, so the vertical crease passes iris, lips and chin, not the middle of the brows.",
+ "sound": {"crease_starts": 8, "crease_pause": 11, "crease_through_iris": 13, "crease_ends": 18, "slip_snap": 25, "left_lid_shuts": 33, "right_lid_shuts": 35, "tear_leaves_lid": 43}}

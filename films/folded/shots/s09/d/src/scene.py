@@ -40,7 +40,7 @@ FLOOR = np.clip(EDGE - STOP, 0, 1)
 POST1 = poly(POST1_PTS)
 
 # ---------------------------------------------------------------- the crease: one dead straight line on the ground
-A, B = np.array([905.0, 1010.0]), np.array([230.0, 1656.0])
+A, B = np.array([948.0, 1000.0]), np.array([212.0, 1631.0])
 SL = (A[0] - B[0]) / (A[1] - B[1])
 
 
@@ -66,9 +66,11 @@ def sky_crease(img):
     up = poly([p0, p1, (760, -50), (-20, -50)]) * SKY
     out = img * (1 - up[..., None]) + np.clip(sh * 1.05 + 4, 0, 255) * up[..., None]
     n = np.array([-d[1], d[0]])
-    straight(out, p0 + n * 2.2, p1 + n * 2.2, 2, (120, 70, 120), 0.55, SKY)
-    straight(out, p0, p1, 3, (225, 246, 255), 0.95, SKY)
-    glow = cv2.GaussianBlur(poly([p0 - n * 3, p1 - n * 3, p1 + n * 3, p0 + n * 3]), (0, 0), 7) * SKY
+    SK = SKY.copy()
+    SK[:, 622:] = 0                                  # it ends behind the roof, no stray tick beyond it
+    straight(out, p0 + n * 2.2, p1 + n * 2.2, 2, (120, 70, 120), 0.55, SK)
+    straight(out, p0, p1, 3, (225, 246, 255), 0.95, SK)
+    glow = cv2.GaussianBlur(poly([p0 - n * 3, p1 - n * 3, p1 + n * 3, p0 + n * 3]), (0, 0), 7) * SK
     return out + glow[..., None] * np.array([40, 60, 70], np.float32)
 
 
@@ -77,12 +79,12 @@ plate = sky_crease(plate)
 # ---------------------------------------------------------------- people, back to front
 M = dict
 SPEC = [  # name, file, metres, px per metre
-    ("farmer", "f_farm", 1.74, 328), ("cook", "f_cook", 1.66, 364), ("postman", "f_post", 1.77, 414), ("woman", "f_girl", 1.62, 484),
-    ("gent", "f_man2", 1.76, 584), ("old", "f_old", 1.50, 720)]
+    ("farmer", "f_farm", 1.74, 326), ("cook", "f_cook", 1.66, 352), ("postman", "f_post", 1.77, 390), ("woman", "f_girl", 1.62, 446),
+    ("gent", "f_man2", 1.72, 562), ("old", "f_old", 1.50, 704)]
 PEOPLE = []
 for i, (n, f, h, px) in enumerate(SPEC):
     ex = {"look": str(RAW / "old_look.png"), "shut": str(RAW / "old_shut.png")} if n == "old" else None
-    PEOPLE.append(Person(n, str(RAW / f"{f}.png"), h, F / px, on_line(CY + CAM * px), ex, hw=0.085 if n != "gent" else 0.09, seed=11 + i))
+    PEOPLE.append(Person(n, str(RAW / f"{f}.png"), h, F / px, on_line(CY + CAM * px), ex, hw=0.085 if n == "old" else 0.096, seed=11 + i))
 BY = {p.name: p for p in PEOPLE}
 
 pk = load(str(RAW / "packets.png"))
@@ -96,15 +98,16 @@ for n, (cx, cy) in CELLS.items():
 
 # ---------------------------------------------------------------- timing: counted from the moment the crease reaches the feet
 FULL = [("crease", 2), ("a60", 1), ("strip", 3), ("b50", 1), ("b130", 1), ("half", 2), ("c125", 1), ("tip", 1), ("pack0", 1), ("pack", 999)]
+GENT = [(k, 3 if k == "half" else n) for k, n in FULL]
 FAST = [("crease", 1), ("strip", 2), ("b130", 1), ("half", 1), ("tip", 1), ("pack0", 1), ("pack", 999)]
-START = {"farmer": 2, "cook": 6, "postman": 11, "woman": 22, "gent": 33}
-OLD = [("base", 48), ("shut", 2), ("look", 9), ("lookcrease", 2), ("looka60", 1), ("lookstrip", 999)]
+START = {"farmer": 1, "cook": 4, "postman": 9, "woman": 20, "gent": 30}
+OLD = [("base", 46), ("shut", 2), ("look", 11), ("lookcrease", 2), ("looka60", 1), ("lookstrip", 999)]
 STATE = {"a60": M(a=60), "strip": M(a=180), "b50": M(a=180, b=48), "b130": M(a=180, b=128), "half": M(a=180, b=180),
          "c125": M(a=180, b=180, c=125), "tip": M(a=180, b=180, c=180, tip=48)}
 
 
 def state(name, f):
-    seq = OLD if name == "old" else [("base", START[name])] + (FAST if name in ("cook", "farmer") else FULL)
+    seq = OLD if name == "old" else [("base", START[name])] + (FAST if name in ("cook", "farmer") else GENT if name == "gent" else FULL)
     for s, n in seq:
         if f < n:
             return s, f
@@ -151,7 +154,7 @@ def person_layers(p, st, f, view=None):
         return CACHE[key]
     if st.startswith("pack"):
         lift = 0.0 if st == "pack" else 0.022
-        out = [packet(p, lift)], packet_shadow(p, lift)
+        out = [packet(p, lift, view)], packet_shadow(p, lift)
     else:
         tk = "shut" if st == "shut" else "look" if st.startswith("look") else "base"
         core = st.replace("look", "") or "base"
@@ -168,22 +171,40 @@ def person_layers(p, st, f, view=None):
     return out
 
 
-def packet(p, lift):
-    src = PACK[p.name]
-    w = int(round(0.43 * p.px))
-    h = int(round(w * src.shape[0] / src.shape[1] * 0.80))
-    sc = w / src.shape[1]
-    k = max(2, int(round(0.6 / sc)))
-    er = cv2.erode(src[..., :3], np.ones((k, k), np.uint8))
-    amt = float(np.clip(0.14 * (1 / sc - 1), 0, 0.4))
-    s = np.dstack([np.where(src[..., 3:] > 0.98, src[..., :3] * (1 - amt) + er * amt, src[..., :3]), src[..., 3:]])
-    im = grade(cv2.resize(s, (w, h), interpolation=cv2.INTER_AREA), 1.12, 1.18, 4)
+PREP = {}
+
+
+def prepared(name, w):
+    """the packet drawing at width w, ink kept"""
+    if (name, w) not in PREP:
+        src = PACK[name]
+        h = int(round(w * src.shape[0] / src.shape[1] * 0.80))
+        sc = w / src.shape[1]
+        k = max(2, int(round(0.6 / sc)))
+        er = cv2.erode(src[..., :3], np.ones((k, k), np.uint8))
+        amt = float(np.clip(0.14 * (1 / sc - 1), 0, 0.4))
+        t = np.dstack([np.where(src[..., 3:] > 0.98, src[..., :3] * (1 - amt) + er * amt, src[..., :3]), src[..., 3:]])
+        inter = cv2.INTER_AREA if sc < 1 else cv2.INTER_CUBIC
+        PREP[name, w] = np.clip(grade(cv2.resize(t, (w, h), interpolation=inter), 1.12, 1.18, 4), 0, 255)
+    return PREP[name, w]
+
+
+def packet(p, lift, view=None):
+    z, dx, dy = view or (1.0, 0.0, 0.0)
+    ref = 1.0 if z < 1.02 else 1.4 if z < 1.4 else 1.94
+    im = prepared(p.name, int(round(0.395 * p.px * ref)))
+    k = 0.395 * p.px * z / im.shape[1]
     x, y = proj((p.X, 0, p.Z))
-    return im, int(round(x - w / 2)), int(round(y + 0.05 * p.px - h - lift * p.px))
+    X = x * z + dx - im.shape[1] * k / 2
+    Y = (y + 0.05 * p.px - lift * p.px) * z + dy - im.shape[0] * k
+    x0, y0 = int(np.floor(X)) - 1, int(np.floor(Y)) - 1
+    w, h = int(im.shape[1] * k) + 4, int(im.shape[0] * k) + 4
+    M_ = np.float32([[k, 0, X - x0], [0, k, Y - y0]])
+    return cv2.warpAffine(im, M_, (w, h), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT), x0, y0
 
 
 def packet_shadow(p, lift):
-    w, d, h = 0.41, 0.34, 0.10
+    w, d, h = 0.375, 0.32, 0.10
     pts = []
     for y in (lift, h + lift):
         for x, z in ((-w / 2, 0.05), (w / 2, 0.05), (w / 2, -d), (-w / 2, -d)):
@@ -195,7 +216,7 @@ def packet_shadow(p, lift):
 
 
 # ---------------------------------------------------------------- ground crease, glitter, dust
-TIP = [(0, 990), (2, 1050), (6, 1106), (11, 1182), (22, 1292), (33, 1446), (46, 1657), (50, 1940)]
+TIP = [(0, 1012), (1, 1046), (4, 1086), (9, 1145), (20, 1232), (30, 1412), (44, 1632), (48, 1940)]
 
 
 def ground_crease(img, f):
@@ -206,7 +227,7 @@ def ground_crease(img, f):
     p0, p1 = np.array([on_line(y0), y0]), np.array([on_line(y1), y1])
     d = (p1 - p0) / np.linalg.norm(p1 - p0)
     n = np.array([d[1], -d[0]])                      # towards lower right
-    w0, w1 = 0.7, 0.7 + 1.9 * (y1 - y0) / 700        # wider towards us: a wedge with two dead straight edges
+    w0, w1 = 0.6, 0.6 + 1.5 * (y1 - y0) / 700        # wider towards us: a wedge with two dead straight edges
     m = poly([p0 - n * w0, p1 - n * w1, p1 + n * w1, p0 + n * w0]) * FLOOR
     dk = poly([p0 + n * w0, p1 + n * w1, p1 + n * w1 * 3.4, p0 + n * w0 * 3.4]) * FLOOR
     side = poly([p0, p1, p1 - n * 90 * (y1 - 700) / 900, p0 - n * 26]) * FLOOR * 0.20
@@ -255,63 +276,74 @@ SMAPS = (gx + wob[0], gy + wob[1])
 def lay_shadow(img, m):
     m = cv2.resize(m, (W, H), interpolation=cv2.INTER_LINEAR)
     m = cv2.remap(m, *SMAPS, cv2.INTER_LINEAR)
-    m = np.clip((m - 0.35) / 0.3, 0, 1) * FLOOR
+    m = cv2.GaussianBlur(m, (0, 0), 1.6)
+    m = np.clip((m - 0.36) / 0.28, 0, 1) * FLOOR
     img *= 1 - m[..., None] * (1 - SHADOW) - (m * HT * 0.13)[..., None]
 
 
-def puff(img, p, age):
-    """dust thrown out sideways when the packet lands"""
+GRIT = [(rng.uniform(0.9, 1.5) * sg, rng.uniform(-0.16, 0.10), rng.uniform(0.0018, 0.0045), rng.uniform(0.6, 1.4))
+        for sg in (-1, 1) for _ in range(14)]
+
+
+def puff(img, p, age, view=None):
+    """grit that skips away sideways when the packet lands: small, dry, gone in four drawings"""
     x, y = proj((p.X, 0, p.Z))
-    y += 0.04 * p.px
-    s = p.px * (0.26 + 0.07 * age)
+    y += 0.03 * p.px
+    z, dx0, dy0 = view or (1.0, 0.0, 0.0)
+    x, y, px = x * z + dx0, y * z + dy0, p.px * z
     m = np.zeros((H, W), np.uint8)
-    for sg in (-1, 1):
-        for dx, dy, r in [(1.0, -0.02, 0.055), (1.22, -0.09, 0.035), (1.36, 0.0, 0.026)]:
-            r = r * (1 - 0.35 * age)
-            cv2.ellipse(m, (int((x + sg * s * dx) * 16), int((y + s * dy) * 16)), (int(r * p.px * 24), int(r * p.px * 12.8)), 0, 0, 360,
-                        int(210 - 90 * age), -1, cv2.LINE_AA, 4)
-    a = (m.astype(np.float32) / 255 * 0.8)[..., None]
-    img[:] = img * (1 - a) + np.array([176, 222, 250], np.float32) * a
+    for gx0, gy0, r, v in GRIT:
+        X = x + px * 0.20 * gx0 * (1 + 0.55 * v * age)
+        Y = y + px * (0.45 * gy0 - 0.10 * v * np.sin(np.pi * min(age + 0.2, 1)))
+        L = px * 0.009 * v * (1 - age) * np.sign(gx0)
+        cv2.line(m, (int(X * 16), int(Y * 16)), (int((X + L) * 16), int((Y - abs(L) * 0.25) * 16)), int(245 * (1 - 0.55 * age)),
+                 max(1, int(round(r * px))), cv2.LINE_AA, 4)
+    a = (m.astype(np.float32) / 255 * 0.95)[..., None]
+    img[:] = img * (1 - a) + np.array([170, 232, 255], np.float32) * a
+
+
+FACE = (212 - 8, 652)          # where her face stands in the wide frame
+STILL = 48                     # when she looks, the sea and the dust stop
 
 
 def view(f):
     """the push towards her, once she is the only one left: (zoom, dx, dy)"""
-    t = float(np.clip((f - 41) / 11, 0, 1))
+    t = float(np.clip((f - 39) / 11, 0, 1))
+    if t <= 0:
+        return None
     t = t * t * (3 - 2 * t)
-    z = 1 + 0.80 * t + 0.05 * float(np.clip((f - 52) / 14, 0, 1))
-    # screen point that her face (222, 655) moves to
-    fx, fy = 222 + (392 - 222) * t, 655 + (560 - 655) * t
-    dx, dy = fx - 222 * z, fy - 655 * z
-    return z, min(dx, 0.0), min(dy, 0.0)
+    z = 1 + 0.88 * t + 0.06 * float(np.clip((f - 50) / 16, 0, 1))
+    fx, fy = FACE[0] + (398 - FACE[0]) * t, FACE[1] + (560 - FACE[1]) * t
+    return z, min(fx - FACE[0] * z, 0.0), min(fy - FACE[1] * z, 0.0)
 
 
 def frame(f):
     img = plate.copy()
-    glitter(img, f)
+    g = min(f, STILL)
+    glitter(img, g)
     ground_crease(img, f)
     v = view(f)
     sh = np.zeros((H // 2, W // 2), np.float32)
     todo = []
     for p in PEOPLE:
         st, age = state(p.name, f)
-        lay, m = person_layers(p, st, f, v if p.name == "old" and v[0] > 1 else None)
+        lay, m = person_layers(p, st, f, v)
         sh = np.maximum(sh, m)
         todo.append((p, st, age, lay))
     lay_shadow(img, sh)
+    if v:
+        z = v[0]
+        img = cv2.warpAffine(img, np.float32([[z, 0, v[1]], [0, z, v[2]]]), (W, H), flags=cv2.INTER_LANCZOS4)
+        if z > 1.15:                                    # the painting falls a little out of focus behind her
+            img = cv2.GaussianBlur(img, (0, 0), 1.1 * (z - 1))
     for p, st, age, lay in todo:
-        if p.name == "old" and v[0] > 1:
-            z = v[0]
-            img = cv2.warpAffine(img, np.float32([[z, 0, v[1]], [0, z, v[2]]]), (W, H), flags=cv2.INTER_LANCZOS4)
-            b = 1.1 * (z - 1)                           # the painting falls a little out of focus behind her
-            if b > 0.15:
-                img = cv2.GaussianBlur(img, (0, 0), b)
         if st == "pack" and age < 4:
-            puff(img, p, age / 3)
+            puff(img, p, age / 3, v)
         for im, x, y in lay:
             over(img, im, x, y)
-        if p.name == "farmer":
+        if p.name == "farmer" and not v:
             img[:] = img * (1 - POST1[..., None]) + plate * POST1[..., None]
-    dust(img, f)
+    dust(img, g)
     return img
 
 

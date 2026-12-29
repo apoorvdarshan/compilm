@@ -7,6 +7,7 @@ HERE=os.path.dirname(os.path.abspath(__file__)); os.chdir(HERE)
 sys.path.insert(0,os.path.join(HERE,'../../../art/lib/dust_light')); sys.path.insert(0,os.path.join(HERE,'../../../art/lib/crease'))
 import dust_light as dl
 from crease import crease
+cv2.setNumThreads(2)
 W,H,PAD=1152,2048,24; BW,BH=W+2*PAD,H+2*PAD; CX=512.0; OW,OH=1080,1920
 N=72                                        # 60 play in the film, 12 more as a handle
 
@@ -22,7 +23,7 @@ MOUTH=[(0,0),(34,1)]                                                            
 TIP  =[(0,None),(8,230),(9,410),(10,570),(11,690),(12,690),(13,880),(14,1120),(15,1370),(16,1620),(17,1870),(18,2200)]
 SLIP =[(0,0.),(25,.55),(26,1.12),(27,1.)]
 LIGHT=[(0,0.),(18,.10),(20,.18),(25,.7),(26,1.)]
-SLIP_PX,TURN_L,TURN_R=17.0,7.0,4.0
+SLIP_PX,TURN_L,TURN_R=20.0,7.0,4.0
 WATER=[(0,0),(8,2.5),(12,3.5),(16,4.5),(20,5.5),(24,6.5),(28,7.5),(38,7),(44,5),(50,4)]
 TEAR0,TEAR_RUN=38,43
 
@@ -119,36 +120,57 @@ def panel_maps(side,ang,slip,z):
     sy=VY+(y-slip-VY)*k; sx=CX+side*e
     return sx+PAD-.5,sy+PAD-.5,side*(x-CX)*OW/W*z              # last: signed output px inside this half
 def tear_y(f):
+    if os.environ.get('TEARY'): return float(os.environ['TEARY'])
     if f<TEAR_RUN: return 0.
     q=(f-TEAR_RUN)/17.; q=q if q<1.8 else 1.8
     return 34*min(1,(f-TEAR_RUN+1)/3)+620*max(0,q-.06)**1.55
-def drop(cx,y,w,h):
-    t=np.linspace(0,2*np.pi,60,endpoint=False); s=np.sin(t); yy=-np.cos(t)
-    ww=np.where(yy<0,(1+yy).clip(0,1)**.85*1.0+0*yy,np.sqrt(np.clip(1-yy**2,0,1)))
-    ww=np.where(yy<0,np.sqrt(np.clip(1-yy**2,0,1))*(1+yy).clip(0,1)**.55,ww)
-    return np.stack([cx+np.sign(s)*ww*w/2,y+np.where(yy<0,yy*h*.66,yy*h*.34)],1)
+def lens(x,y0,y1,w,bow=0.):
+    """a brush stroke that swells and tapers, standing on the crease"""
+    t=np.linspace(0,1,24); y=y0+(y1-y0)*t; p=np.sin(np.pi*t)**.7*w/2; c=x+bow*np.sin(np.pi*t)
+    return np.vstack([np.stack([c-p,y],1),np.stack([c+p,y],1)[::-1]])
 def tear(img,f,slip):
-    """in plate space, on top of the finished halves: sits in the groove"""
+    """In plate space, on top of the finished halves. Track and bead are one outline; the bead bends the light, so it shows
+    the violet half on its left and the amber half on its right."""
     if f<TEAR0: return
-    y0=912+slip*.5
-    if f<TEAR_RUN:
-        g=(f-TEAR0+1)/(TEAR_RUN-TEAR0); w,h,y=10+13*g,9+20*g,y0+4+7*g
-    else: w,h,y=21,40,y0+12+tear_y(f)
-    if f>=TEAR_RUN:                                             # wet track along the crease
-        yy=np.linspace(y0+2,y-10,60); wob=1+.18*np.sin(yy/23)+.10*np.sin(yy/7.7)
-        half=np.clip(5.2*wob*(.62+.38*(yy-y0)/(y-y0+1)),1.5,8)
-        L=np.stack([CX-half,yy],1); R=np.stack([CX+half,yy],1)
-        paint(img,np.vstack([L,R[::-1]]),(196,214,250),.34); paint(img,R,(92,66,120),.55,line='open',w=1.3)
-        paint(img,L,(196,240,255),.95,line='open',w=1.9)
-        for a,b in ((.10,.26),(.41,.50),(.66,.90)):
-            k=(np.linspace(0,1,60)>=a)&(np.linspace(0,1,60)<=b); paint(img,np.stack([CX+half[k]*.25,yy[k]],1),(235,250,255),.8,line='open',w=1.7)
-    b=drop(CX,y,w,h)
-    paint(img,b+[5,5],(88,52,110),.42,soft=2.2)
-    paint(img,b,(150,168,232),.62)
-    paint(img,drop(CX+w*.06,y+h*.10,w*.72,h*.60),(176,222,255),.72,soft=1.0)
-    paint(img,b,(52,34,72),.85,line='closed',w=1.7)
-    paint(img,drop(CX-w*.20,y-h*.14,w*.24,h*.42),(252,255,255),1.)
-    paint(img,drop(CX+w*.16,y+h*.17,w*.20,h*.13),(240,252,255),.9)
+    y0=910+slip*.5; g=min(1,(f-TEAR0+1)/(TEAR_RUN-TEAR0)); run=f>=TEAR_RUN
+    r=8+14*g if not run else 22.; yc=y0+3+9*g if not run else min(y0+14+tear_y(f),2036)            # radius, centre of the bead
+    st=1.0 if not run else 1.0+.16*min(1,(f-TEAR_RUN)/6)                                  # it stretches as it runs
+    top=y0-2; ys=np.linspace(top,yc+r*st,220)
+    neck=np.clip((ys-(yc-r*2.5*st))/(r*2.1*st),0,1); neck=neck*neck*(3-2*neck)
+    tr=(3.4+1.1*np.sin(ys/37.)+.6*np.sin(ys/11.3+1))*np.clip((ys-top)/40+.55,0,1)
+    if not run: tr=tr*0+4
+    ball=r*np.sqrt(np.clip(1-((ys-yc)/(r*st))**2,0,1)); hw=np.where(ys<yc,np.maximum(tr*(1-neck)+r*neck,0),ball); hw=np.where(ys<yc,np.minimum(hw,np.where(ys>yc-r*st*.35,ball+2,99)),hw)
+    if not run: hw=hw*np.clip((ys-top)/(r*.75),0,1)**.5
+    L=np.stack([CX-hw,ys],1); R=np.stack([CX+hw*.96,ys],1); body=np.vstack([L,R[::-1]])
+    paint(img,body+[4.5,5.5],(84,48,104),.40,soft=2.6)                                    # its shadow on the skin
+    x0,x1,ya,yb=int(CX-r-6),int(CX+r+7),int(top-4),int(yc+r*st+6)
+    c=np.zeros(((yb-ya)*4,(x1-x0)*4),np.uint8); cv2.fillPoly(c,[np.round((body-[x0,ya])*4*16).astype(np.int32)],255,cv2.LINE_AA,4)
+    m=cv2.resize(c,(x1-x0,yb-ya),interpolation=cv2.INTER_AREA).astype(np.float32)[...,None]/255
+    yy,xx=np.mgrid[ya:yb,x0:x1].astype(np.float32); u=(xx+.5-CX)/r; v=(yy+.5-yc)/(r*st)
+    sx=CX-np.sign(u)*(10+26*np.abs(u)); sy=yy+20-14*v
+    seen=cv2.remap(img,sx+PAD,sy+PAD,cv2.INTER_LINEAR); seen=cv2.GaussianBlur(seen,(0,0),1.4)
+    mix=np.clip(u*2.6+.5,0,1)[...,None]; am=np.float32([150,206,255]); vi=np.float32([150,122,176])
+    seen=seen*.60+(am*mix+vi*(1-mix))*.40
+    low=np.clip(v*.75+.45,0,1)[...,None]; seen=seen*(.80+.34*low)+np.float32([16,34,44])*low*np.clip(1.25-np.abs(u)*.8,0,1)[...,None]
+    inb=np.clip((yy-(yc-r*1.9*st))/(r*.9),0,1)[...,None]                                    # the track above is only thin wet skin
+    reg=img[ya+PAD:yb+PAD,x0+PAD:x1+PAD]; wet=reg*1.0+np.float32([22,26,24])
+    reg+=(wet*(1-inb)+seen*inb-reg)*m*(.55*(1-inb)+.94*inb)
+    # contour: a pen line that starts thin beside the track, swells round the bead, and breaks where the light enters
+    ang=np.linspace(0,1,220); ink=(48,30,66)
+    k=ys>yc-r*2.0*st; paint(img,R[k],ink,.80,line='open',w=1.9); paint(img,L[ys>yc+r*.05],ink,.80,line='open',w=1.8)
+    k=(ys>yc-r*2.0*st)&(ys<yc-r*.62); paint(img,L[k],ink,.55,line='open',w=1.2)
+    k=ys>yc+r*st*.55; q=np.vstack([L[k],R[k][::-1]]); paint(img,q,ink,.55,line='open',w=2.6)   # heavier underneath
+    # light: crescent at the bottom, window glint at the upper left, a spark lower right
+    t=np.linspace(-.95,.95,40); cr=np.stack([CX+np.sin(t)*r*.70,yc+np.cos(t)*r*st*.72],1); ci=np.stack([CX+np.sin(t)*r*.62,yc+np.cos(t)*r*st*.46],1)
+    paint(img,np.vstack([cr,ci[::-1]]),(178,232,255),.80,soft=.7)
+    if r>9:
+        w=r*.30; gl=np.array([[-.60,-.62],[-.20,-.74],[-.16,-.10],[-.54,.06]])*[r,r*st]+[CX,yc]
+        paint(img,gl,(250,255,255),1.); paint(img,np.stack([CX+r*np.array([-.62,-.15]),yc+r*st*np.array([-.27,-.38])],1),(150,150,190),.55,line='open',w=1.1)
+        paint(img,lens(CX+r*.42,yc+r*.18,yc+r*.52,r*.20),(255,255,255),.95)
+    if run and yc-y0>60:                                                                  # broken light along the wet track
+        n=yc-r*2.2*st-y0
+        for p,q,dx,w,al in ((.02,.20,-2.4,2.4,.95),(.27,.33,-2.6,1.8,.8),(.46,.80,-2.5,2.6,.95),(.12,.42,2.7,1.5,.55),(.62,.97,2.9,1.7,.7)):
+            if (q-p)*n>5: paint(img,lens(CX+dx,y0+p*n,y0+q*n,w),(224,246,255) if dx<0 else (226,204,226),al)
 
 # ------------------------------------------------------------------ one frame
 def bgr8(i): return np.clip(i+.5,0,255).astype(np.uint8)
@@ -177,7 +199,7 @@ def frame(f):
         if tip:
             t=(tip-40)/(2140-40); v=pad_crease(img,t); 
         else: v=img
-        pm=v-BIGBG*(1-A[...,None])                              # exact at rest: her + room = the drawing
+        pm=np.clip(v-BIGBG*(1-A[...,None]),0,255*A[...,None])                              # exact at rest: her + room = the drawing
         sx,sy,ins=panel_maps(side,ang,slip if side<0 else 0,z)
         hx=cv2.remap(dx,sx.astype(np.float32),sy.astype(np.float32),cv2.INTER_LINEAR); hy=cv2.remap(dy,sx.astype(np.float32),sy.astype(np.float32),cv2.INTER_LINEAR)
         sx=(sx-hx).astype(np.float32); sy=(sy-hy).astype(np.float32)
@@ -202,14 +224,25 @@ def frame(f):
         drawn=under.copy(); tear(drawn,f,slip); diff=drawn-under
         out=out+cv2.warpAffine(diff,M,(OW,OH),flags=cv2.INTER_CUBIC|cv2.WARP_INVERSE_MAP)
     out=bgr8(out)
-    out=dl.comp(out,f+20,'dust_close:0.65,glow_window:0.30')
+    out=dl.comp(out,f+20,'dust_close:0.42,glow_window:0.30')
     return out
 BIGBG=BG
 COREF=np.clip((cv2.GaussianBlur(CORE,(0,0),3).astype(np.float32)/255-.55)/.4,0,1)
 MASKC=(cv2.GaussianBlur(CORE,(0,0),1.2))
 def pad_crease(img,t):
-    t=min(t,1.); u=bgr8(img); c=crease(u,(CX+PAD,40+PAD),(CX+PAD,2140+PAD),t=t,width=2.1,valley=False,mask=MASKC,seed=12,taper=70,breaks=0.0,strength=1.0)
-    return img+(c.astype(np.float32)-u.astype(np.float32))
+    run=t<1; t=min(t,1.); u=bgr8(img); c=crease(u,(CX+PAD,40+PAD),(CX+PAD,2140+PAD),t=t,width=2.5,valley=False,mask=MASKC,seed=12,taper=70,breaks=0.0,strength=1.0)
+    o=img+(c.astype(np.float32)-u.astype(np.float32))
+    # the edge catches the sun: a brighter hairline where the hair is dark, and a glint that runs at the tip
+    y=np.arange(BH,dtype=np.float32)-PAD; tip=40+t*2170; on=np.clip((tip-y)/60,0,1)*(y>40)
+    x0,x1=int(CX)+PAD-60,int(CX)+PAD+61; reg=o[:,x0:x1]; x=np.arange(x0,x1,dtype=np.float32)+.5-PAD-CX
+    lum=reg@np.float32([.114,.587,.299]); dark=np.clip((120-cv2.GaussianBlur(lum,(0,0),6))/90,0,1); m=MASKC[:,x0:x1].astype(np.float32)/255
+    line=np.clip(1.55-np.abs(x+1.0),0,1)[None]*on[:,None]*(.18+.55*dark)*m
+    if run:
+        s=tip-35-y; core=np.exp(-(np.abs(x)[None]/2.2)**2)*np.where(s>0,np.exp(-s/70),np.exp(s/10))[:,None]
+        halo=np.exp(-(np.abs(x)[None]/15)**1.4)*np.where(s>0,np.exp(-s/48),np.exp(s/16))[:,None]
+        line=np.maximum(line,core*.95*m); reg+=(255-reg)*(halo*m*.42)[...,None]*np.float32([.45,.80,1.])
+    reg+=(np.float32([205,240,255])-reg)*np.clip(line,0,1)[...,None]
+    return o
 if __name__=='__main__':
     a=[x for x in sys.argv[1:]]; os.makedirs('work/fr',exist_ok=True)
     fs=[int(x) for x in a[1:]] if a and a[0]=='pick' else range(int(a[0]),int(a[1])) if len(a)>=2 else range(N)

@@ -1,0 +1,3 @@
+moved: {'undo': [123, 130, 141], 'unfold': [187, 216], 'eye': 256, 'gasp': 308, 'man': [341, 375, 409], 'line': [450, 460], 'rise': [460, 472, 488, 504, 519], 'commuters': [537, 541, 550, 559, 571, 585], 'wrist': 646, 'crease': [674, 710], 'face': [742, 750, 758, 789], 'room': [812, 818, 825, 831, 839, 847, 855, 865, 882], 'still': 894, 'eyes': [962, 1014], 'shut': 1053, 'box': [898, 905, 913, 920, None, 956, 967, 978, 989, 1000, 1019, 1031, 1043]}
+peak scale -12.3 events 184
+tuning cel_a4:+14 sfx_cel:-6 cel2_e5:+1 cel2_d6:-5 cel_a5:-27 box2_fs6:+10 box_a5:-13 box_d6:-27 box2_a6:+3 pizz_d2:-6 pizz_d3:-32 sfx_pizz:-8 pizz_a4:+9 bs_d2:+11 vc_a2:-1 sfx_vc:-13 va_a3:-3 sfx_vn:-6 vn_a4:-8 vn_a5:-4 vn_d6:-5 bs_d2:+11 vcf_a2:+1 vaf_d4:-8 vnf_a4:-4 vn_a5:-4 vn_d6:-5

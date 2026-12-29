@@ -1,0 +1,5 @@
+{"in": 0.0, "len": 2.75, "speed": 1.0, "step": 1,
+ "why": "Drawn key poses on the v2 packet, exact s01 camera, animated on twos in code. She sleeps, wakes, reads her own tag, looks up at us wide; the bell rings, her pupil closes, the lid sinks to the v2 master, so the last frame is art/v2/packet_navy.png plus faint dust: s15 can start on it without a jump.",
+ "weak": "The eye is small on a phone (about 12 % of the width) because the v2 packet fixes its size; frames 0-17 are quiet (tails and tag settle, one lid twitch). The step from the wide eye down to the master pose has only one in-between, made in code.",
+ "cues": {"tails_and_tag_land": 5, "lid_twitch": 12, "lid_opens": 18, "reads_tag": 24, "looks_at_us": 38, "bell_ding": 42, "pupil_smallest": 46, "lid_sinks": 56},
+ "note": "Frame numbers count from the start of the shot (film frame = 888 + n). Already timed on twos: keep step 1."}

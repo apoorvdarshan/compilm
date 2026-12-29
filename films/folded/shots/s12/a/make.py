@@ -1,10 +1,10 @@
 """s12a "paper": her eyes open, a dead-straight crease comes down through one iris, the halves slip, and at that
-instant everything in her stops mid-air. Only one tear still moves, exactly along the crease. 1080x1920, 24 fps, 60 frames.
+instant everything in her stops mid-air. Only one tear still moves, exactly along the crease. 1080x1920, 24 fps, 60 frames + 12 spare.
 
 usage: make.py OUTDIR [--frames 0,12,24]     needs work/v3a_f/%03d.png (gust) and work/v2_f/%03d.png (eyelids)"""
 import argparse, os
 import numpy as np, cv2
-W, H, N = 1080, 1920, 60
+W, H, N, SHOT = 1080, 1920, 72, 60
 cv2.setNumThreads(2)
 IRIS = np.float64([749.5, 790.5])        # pupil centre in the clip
 EYE_L = np.float64([257.0, 917.0])       # her other pupil
@@ -37,7 +37,7 @@ def state(i):
     slip = 0.0 if f < T_SLIP else (0.5 if f == T_SLIP else 1.0)
     glint = {T_SLIP: 1.0, T_SLIP + 2: 0.45, T_SLIP + 4: 0.15}.get(f, 0.0)
     swell = float(ease((i - T_TEAR) / 7.0))
-    run = keys(i, [(36, 0), (39, 26), (42, 110), (44, 150), (47, 172), (50, 330), (54, 640), (58, 850), (59, 880)])
+    run = keys(i, [(36, 0), (39, 26), (42, 110), (44, 150), (47, 172), (50, 330), (54, 640), (58, 850), (64, 1010), (71, 1130)])
     return dict(tip=tip, slip=slip, glint=glint, swell=swell, run=run, f=f)
 
 # ---------------------------------------------------------------- the living drawing underneath
@@ -59,8 +59,8 @@ def tremble(img, i):
 def teal(img):
     """Pull any leaf-green in the irises back to her teal blue-green; amber flecks and everything else stay."""
     b, g, r = img[..., 0], img[..., 1], img[..., 2]
-    w = np.clip((g - np.maximum(b, r)) * 14, 0, 1) * EYES[..., 0] * np.clip((g - r) * 9, 0, 1)
-    out = img.copy(); out[..., 0] = b + w * np.maximum(g * 0.97 - b, 0) * 0.85
+    w = EYES[..., 0] * np.clip((g - r - 0.015) * 14, 0, 1) * np.clip((g - b) * 60, 0, 1)
+    out = img.copy(); out[..., 0] = b + w * np.maximum(g * 0.985 - b, 0) * 0.95
     return out
 def living(i):
     img = read(f"work/v3a_f/{gust(i) + 1:03d}.png")
@@ -139,10 +139,10 @@ def tear(img, st):
     R = 5 + 14.5 * sw; sb = LID + 3 + R * 0.35 * sw + run; go = np.clip(run / 110, 0, 1)
     side = np.clip(D / 6 + 0.5, 0, 1)[..., None]; water = WARM * (1 - side) + COOL * side
     if run > 8:                                                              # wet trail, exactly on the crease
-        tr = np.clip((S - LID) / 8, 0, 1) * np.clip((sb - S) / 6, 0, 1); hw = 5.0 + 1.8 * noise1(S, 70, 8)
-        img = img + (np.clip(hw + 0.5 - np.abs(D), 0, 1) * tr * 0.20)[..., None] * (water - img)
-        img = over(img, np.clip(0.95 - np.abs(np.abs(D) - hw), 0, 1) * tr * np.clip(noise1(S, 41, 11) * 1.5 - 0.35, 0, 1) * 0.55, INK * 1.5)
-        img = over(img, np.clip(1.25 - np.abs(D - hw * 0.45), 0, 1) * tr * np.clip((noise1(S, 26, 13) - 0.50) * 7, 0, 1) * 0.95, [1, 1, 1])
+        tr = np.clip((S - LID) / 8, 0, 1) * np.clip((sb - S) / 6, 0, 1); hw = 3.9
+        img = img + (np.clip(hw + 0.5 - np.abs(D), 0, 1) * tr * 0.17)[..., None] * (water - img)
+        img = over(img, np.clip(0.95 - np.abs(np.abs(D) - hw), 0, 1) * tr * (0.30 + 0.18 * noise1(S, 160, 11)), INK * 1.5)
+        img = over(img, np.clip(1.25 - np.abs(D - 1.9), 0, 1) * tr * (0.18 + 0.62 * np.clip((noise1(S, 120, 13) - 0.35) * 3, 0, 1)), [1, 1, 1])
     ds = S - sb; tail = R * (1.10 + 1.45 * go)
     q = np.where(ds >= 0, ds / R, ds / tail)
     half = np.sqrt(np.clip(1 - q * q, 0, 1)) * R * np.where(ds < 0, np.clip(1 + q * 0.62, 0, 1), 1)
@@ -181,7 +181,7 @@ def dust(img, i):
         a[y0:y1, x0:x1] = np.maximum(a[y0:y1, x0:x1], tw * (0.55 * np.clip((r - q) / 1.6 + 0.5, 0, 1) + 0.34 * np.exp(-q / (r * 1.7))))
     return 1 - (1 - img) * (1 - a[..., None] * np.float32([0.30, 0.72, 1.0]))
 def camera(img, i):
-    z = 1.040 + 0.022 * (i / (N - 1)); cx, cy = 505.0, 905.0                 # a slow, even push towards the cut eye
+    z = 1.040 + 0.022 * (i / (SHOT - 1)); cx, cy = 505.0, 905.0                 # a slow, even push towards the cut eye
     A = np.float32([[z, 0, W / 2 - z * cx - 22 * 1.0], [0, z, H / 2 - z * cy - 38]])
     A[0, 2] = np.clip(A[0, 2], W - z * W, 0); A[1, 2] = np.clip(A[1, 2], H - z * H, 0)
     A[0, 2] = max(A[0, 2], -6)                                              # keep the bleed on the right-hand side

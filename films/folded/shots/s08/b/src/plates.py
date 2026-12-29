@@ -9,7 +9,7 @@ import paint
 import refs
 
 rd = lambda n: cv2.imread(f"work/{n}.png")
-f0, s1, s2, s3 = rd("f0"), rd("s1"), rd("s2"), rd("s3b")
+f0, s1, s2, s3 = rd("f0"), rd("s1"), rd("s2b"), rd("s3c")
 STATES = [(0, 0, 0), (0, 0, 90), (0, 90, 90), (90, 90, 90)]
 
 

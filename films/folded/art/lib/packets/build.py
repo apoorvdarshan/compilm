@@ -127,6 +127,19 @@ def lid_states(O, sheet, y, x):
     return out, [int(xs.min()), int(ys.min()), int(xs.max()), int(ys.max())]
 
 
+def grey_iris(c, centre, r, top):
+    """director's ruling 5: the missing man's irises are grey. Only colour changes, the ink stays."""
+    y, x = np.mgrid[0:N, 0:N].astype(np.float32)
+    m = np.clip(r - np.hypot(x - centre[0], y - centre[1]), 0, 2) / 2 * np.clip(y - top, 0, 2) / 2
+    lab = cv2.cvtColor(c[..., :3].astype(np.float32) / 255, cv2.COLOR_BGR2LAB)
+    new = lab.copy(); new[..., 0] = np.clip(lab[..., 0] * 1.22, 0, 100); new[..., 1] = -1.5; new[..., 2] = -6
+    c = c.copy(); mix = lab * (1 - m[..., None]) + new * m[..., None]
+    rgb = np.clip(np.round(cv2.cvtColor(mix, cv2.COLOR_LAB2BGR) * 255), 0, 255).astype(np.uint8)
+    c[..., :3] = np.where(m[..., None] > 0, rgb, c[..., :3]); return c
+
+
+IRIS = dict(open=((689, 384), 29, 377), half=((692, 392), 30, 400))      # packet 01, measured on the drawings
+
 if __name__ == "__main__":
     info = {}
     for sheet, names in NAMES.items():
@@ -136,6 +149,7 @@ if __name__ == "__main__":
             rec = dict(bbox=[int(xs.min()), int(ys.min()), int(xs.max()), int(ys.max())], tag=np.round(q, 1).tolist(), eye=None)
             if eye:
                 st, rec["eye"] = lid_states(c, sheet, y, x)
+                if name == "01_missing_man": c, st["half"] = grey_iris(c, *IRIS["open"]), grey_iris(st["half"], *IRIS["half"])
                 for s, im in st.items(): cv2.imwrite(str(HERE / f"{name}_{s}.png"), im, PNG)
             cv2.imwrite(str(HERE / (name + ("_open" if eye else "") + ".png")), c, PNG)
             info[name] = rec; print(name, rec["bbox"], "tag fill %.2f" % f, "eye", rec["eye"], flush=True)

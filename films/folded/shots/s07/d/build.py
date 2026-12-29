@@ -2,7 +2,7 @@
    python build.py OUT.mp4            full render        python build.py --still 0,8,44 OUT.jpg   chosen frames"""
 import cv2,numpy as np,subprocess,sys
 from functools import lru_cache
-D='shots/s07/d/'; W,H,N=1152,2048,108
+cv2.setNumThreads(2); D='shots/s07/d/'; W,H,N=1152,2048,108
 rd=lambda n:cv2.imread(D+'raw/'+n+'.png').astype(np.float32)
 BASE=rd('key2'); yy,xx=np.mgrid[0:H,0:W].astype(np.float32)
 def soft(pts,f):
@@ -42,6 +42,9 @@ def iris(im,src,dst,k=1.,clip=None,crease=None):
     return o if crease is None else o*(1-crease*a*.45)+np.float32([150,222,255])*crease*a*.45
 WL,WR=(301.,773.),(691.5,723.)
 CELS={k:patch(k,MM) for k in('m_closed','m_amid','m_a2','m_o2','m_u','m_e2','m_i2')}; CELS['key']=BASE
+# the 'u' drawing shrank his moustache: keep the 'o' cel (full moustache) and set only the 'u' lips into it
+UL=soft([(340+x,1010+y) for x,y in((176,264),(196,238),(212,220),(228,211),(256,201),(285,192),(320,199),(348,211),(372,224),(384,250),(340,268),(318,272),(236,273),(205,274))],1.4)[...,None]
+CELS['m_u']=CELS['m_o2']*(1-UL)+CELS['m_u']*UL
 EYE={'half':(patch('e_half',EL),patch('e_half',ER)),'shut':(patch('e_shut',EL),patch('e_shut',ER)),'mid':(patch('e_mid',EL),patch('e_mid',ER)),
      'open':(OPEN,OPEN),'win':(patch(WIN,EL),patch(WIN,ER))}
 # ---------------------------------------------------------------- timing (frames, from sound/voice_man/timing.json, lead voice, on twos)
@@ -50,9 +53,9 @@ def track(s):
     for f,v in s: o[f:]=[v]*(N-f)
     return o
 MOUTH=track([(0,'key'),(4,'m_i2'),(6,'m_a2'),(8,'m_amid'),(10,'m_o2'),(12,'m_closed'),(14,'m_u'),(20,'key'),(26,'m_i2'),(30,'key'),(32,'m_a2'),(38,'key'),
-  (40,'m_a2'),(42,'m_i2'),(44,'m_amid'),(46,'key'),(48,'m_e2'),(50,'m_u'),(52,'m_e2'),(58,'key'),(62,'m_i2'),(64,'m_closed'),(74,'key'),
-  (78,'m_closed'),(80,'m_i2'),(84,'m_u'),(87,'key'),(88,'m_amid'),(92,'m_u'),(96,'key')])
-LEFT=track([(0,'open'),(28,'half'),(30,'shut'),(34,'half'),(36,'open'),(66,'mid'),(68,'win')])
+  (40,'m_a2'),(42,'m_i2'),(44,'m_amid'),(46,'key'),(48,'m_e2'),(50,'m_u'),(52,'m_e2'),(58,'key'),(64,'m_i2'),(66,'m_closed'),(74,'key'),
+  (78,'m_closed'),(80,'m_i2'),(83,'m_u'),(86,'key'),(87,'m_amid'),(91,'m_u'),(94,'key')])
+LEFT=track([(0,'open'),(28,'half'),(30,'shut'),(34,'half'),(36,'open'),(67,'mid'),(69,'win')])
 RIGHT=track([(0,'open'),(28,'half'),(30,'shut'),(34,'half'),(36,'open'),(73,'mid'),(75,'win')])
 rng=np.random.default_rng(57)
 JIT=np.round(rng.normal(0,.55,(N//3+1,2)),2)          # the stare is never quite still: tiny shifts on threes
@@ -74,7 +77,7 @@ near=np.array([[np.exp(-((r-5.6)/1.5)**2-((c-3.6)/1.5)**2) for c in range(nc)] f
 stay=rng.uniform(-1,1,(nr,nc)); TILT={s:rng.uniform(-1,1,(nr,nc)) for s in SHAPES}; TILT['key']*=.25
 P=.77*xx-.64*yy
 def light(im,f):
-    t=f/(N-1); g=TILT[MOUTH[f]]*near; off=((stay*5+g*11)[row,col])*MAN; gain=1+((stay*.012+g*.075)[row,col])*MAN
+    t=f/(N-1); g=TILT[MOUTH[f]]*near; off=((stay*5+g*11)[row,col])*MAN; gain=1+((stay*.012+g*.04)[row,col])*MAN
     p=P+off; lo,hi=-452+16*t,192+26*t
     edge=lambda e:np.clip((p-e)/1.6+.5,0,1)
     b=edge(lo)*(1-edge(hi)); b=np.maximum(b,1-edge(-705+16*t)); b=np.maximum(b,edge(640+26*t))

@@ -150,3 +150,24 @@ wrong poster, extra fingers, white paper round the man, lime eyes, new text, a j
 ### Picks
 - **s16a** (delivered): stop 7, clear 9, made 9. **In.** FOLDED reads at once, one line creases it, it shuts exactly, and the back is his coat. The cloth
   cuts straight into s01. Weak: frames 28-35 are a dead hold on a word nobody can read; cut at about frame 32 if the loop wants to be tighter.
+- **s01a** (delivered): stop 6, clear 7, made 8. The lid never lifts, the breath peaks at once, a closed eye lies in the slit, and it is the s14 camera. Weak:
+  packet and tag are small, the eye is a violet smudge on a phone, and the last 20 frames are nearly still. Crop in about 1.15x (s14 the same), warm the eyelid.
+- **s02a** (delivered; judged on the 04:46 version, its `pick.json` changed at 04:56): stop 7, clear 8, made 8. Eyes leave the cloth by frame 11, one blink, tilt, she holds
+  our look. Cloth, face and poster in one line. The slow look up I complained about at 04:40 is fixed. Weak: she looks sleepy, not struck: WE notice the coat, she does not.
+- **s05b** (delivered): stop 9, clear 9, made 9. **In, by a nose over s05d.** Lid stirs, opens looking away, pupil shrinks to a point, and only then flicks to us. Being found is
+  its own event. The white of the eye is colder and jumps off a phone. Straight level creases throughout.
+- **s05d** (delivered): stop 9, clear 9, made 8. Bigger eye, warmer, but it shrinks and finds us in one go, and the whole iris shrinks to about two thirds: a button eye.
+- **s09a** (delivered): stop 9, clear 9, made 9. **In.** A line of light under each person, then they fold, then neat packets, then her eyes open and the line reaches her.
+- **s11d** (delivered): stop 8, clear 9, made 8. Skin turns to paper, exact fold, cord always in view. The purple edge-on frame is lovely. Weak: living hand to flat hand is one pop.
+- **s14d** (delivered): stop 7, clear 8, made 8. **In for now.** Same camera as s01a, tag readable, teal eye. Weak: wide open only in the last third, then it narrows again. The red
+  cross of cloth says "gift". Open earlier and hold.
+
+### Last look at unfinished takes (05:00)
+- **s04b** `t2.jpg` (its own sheet): coat, tie, hair, then half a face, eye shut, push in. Clear. But frames 14 to 39 hold hair with no face; 12 frames is enough.
+- **s07d** `r1.mp4`: he stays flat, eyes on us, small paper mouth, eyes roll to the window side. Beats s07a `v2.mp4`. Weak: the irises nearly vanish into the corner; open the "a" wider.
+- **s08a** `sheet_d.jpg`: the sea stands as one clean triangle, no smear. **s08d** `v13.jpg`: we see the golden plain back of the world. Richer idea, but the hill flap has a torn
+  outline, and nothing tears in this film.
+- **s13a** `big_c1.jpg`, `big_c2.jpg`: the walls turn over and their backs are her uniform: navy, brass buttons, then the red cloth. The room BECOMES her packet and her face stays
+  in the window until the last flap. This beats s13d (my 04:05 favourite) and explains s14 without a word. Best idea in the film.
+- **s15a** `v_flow59.jpg`: the warped in-between melts the packet's edge and bends the counter. Do not use that method. **s15d** `look_poses1.png`: the pinch reads at once; the first
+  pose has broken-looking fingertips, start from the second.

@@ -153,8 +153,9 @@ def draw(rgb, cov, st, t, w, amount=1.0, phase_id=0):
     belly = r.uniform(0.30, 0.55)
     prof = np.where(u < belly, 0.40 + 0.60 * np.sin(np.clip(u / belly, 0, 1) * math.pi / 2),
                     np.clip(np.cos(np.clip((u - belly) / (1 - belly), 0, 1) * math.pi / 2), 0, 1) ** 0.75)
+    prof = prof * np.clip(u / 0.09, 0, 1) ** 0.7
     knots = np.interp(u, np.linspace(0, 1, 9), 1 + r.normal(0, 0.12, 9) + boil.normal(0, 0.035, 9))
-    half = np.maximum(st.width * SS / 2 * prof * knots, 0.42 * SS * np.clip((1 - u) * 12, 0, 1))
+    half = np.maximum(st.width * SS / 2 * prof * knots, 0.42 * SS * np.clip((1 - u) * 12, 0, 1) * np.clip(u * 14, 0, 1))
     lit = st.light
     edge = (0.50 + 0.13 * st.width) * SS * np.clip(prof * 1.6, 0, 1)
     flat = lambda c: np.repeat(np.array([c], float), n, 0)
@@ -163,7 +164,7 @@ def draw(rgb, cov, st, t, w, amount=1.0, phase_id=0):
         _ribbon(rgb, cov, q, half + edge * 0.45, _mix(INK, (104, 48, 26), u ** 2), off=edge * 0.40)
         glow = np.interp(u, np.linspace(0, 1, 7), np.clip(r.normal(0.62, 0.30, 7), 0, 1)) * np.clip((1 - u) * 2.2, 0, 1)
         body = _mix(AMBER, GOLD, glow * (1 if lit > 0.95 else lit * 1.3 - 0.55))
-        dark = np.clip(1 - (u - 0.07) / 0.13, 0, 1)                      # comes out of the dark mass of hair
+        dark = 0.45 * np.clip(1 - (u - 0.07) / 0.13, 0, 1)                      # comes out of the dark mass of hair
         for _ in range(r.integers(1, 3)):                                # stretches where a neighbour blocks the sun
             c0, hw = r.uniform(0.18, 0.62), r.uniform(0.03, 0.08)
             dark = np.maximum(dark, 0.70 * np.clip(1.6 * (1 - np.abs(u - c0) / hw), 0, 1))

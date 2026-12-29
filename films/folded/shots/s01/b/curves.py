@@ -1,7 +1,7 @@
 """Trace the lip of the top flap (key, end of breath) and the top edge of the stack (empty plate). Saves curves.npz + a check picture."""
 import cv2, numpy as np, os
 B=os.path.dirname(os.path.abspath(__file__))+"/"
-k=cv2.imread(B+"key.png"); e=cv2.imread(B+"al/k_empty.png")
+k=cv2.imread(B+"k4_1.png"); e=cv2.imread(B+"al/k_empty.png")
 s=0.7986; P=lambda pts:np.array([(x/s,y/s+500) for x,y in pts],np.float64)
 lipk=np.array([(50,955),(90,946),(130,938),(200,926),(300,906),(400,887),(460,881),(520,878),(600,878),(700,890),(800,910),(900,927),(1000,943)],float)
 lip0=P([(40,362),(80,340),(150,322),(250,306),(330,302),(420,300),(500,300),(600,310),(700,330),(760,346),(800,362)])

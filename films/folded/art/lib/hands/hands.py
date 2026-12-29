@@ -4,6 +4,7 @@
     place(canvas, name, anchor, at, scale, rot, lift, ...)     lay it on a picture, with its cast shadow
     grip(a0, a1, a2, thumb)             his flat hand folded along its own creases: {"under", "over", "over_shadow"}
     grip_at(t)                          the same as one move, t 0 (open) to 1 (closed round a wrist)
+    clasp(canvas, at, t, scale, rot)    s10 in one call: his hand under her wrist, folding shut over the red cord
 """
 import json
 from functools import lru_cache
@@ -66,12 +67,12 @@ def matrix(anchor_xy, at, scale=1.0, rot=0.0, flip=False):
     return np.column_stack([A, np.array(at, float) - A @ np.array(anchor_xy, float)])
 
 
-def cast(layer, lift=26, soft=5, opacity=.62, direction=(.86, .5), color=SHADOW):
+def cast(layer, lift=26, soft=3, opacity=.62, direction=(.86, .5), color=SHADOW):
     """The cel shadow a layer throws on what lies under it: flat violet, `lift` px towards the lower right."""
     a = layer[..., 3].astype(np.float32)
-    n = max(1, int(lift // 8)); acc = np.zeros_like(a)
+    n = max(1, int(lift // 8)); acc = np.zeros_like(a); start = min(lift, 2.2 * soft)      # never a halo on the lit side
     for i in range(n + 1):                                         # swept from contact to full lift, so the shadow stays joined to the hand
-        d = lift * i / n
+        d = start + (lift - start) * i / n
         acc = np.maximum(acc, cv2.warpAffine(a, np.float32([[1, 0, direction[0] * d], [0, 1, direction[1] * d]]), (a.shape[1], a.shape[0])))
     if soft: acc = cv2.GaussianBlur(acc, (0, 0), soft)
     return np.dstack([np.full(a.shape + (3,), color, np.uint8), np.clip(acc * opacity, 0, 255).astype(np.uint8)])
@@ -84,11 +85,50 @@ def grade(layer, warm=0.0, violet=0.0):
     return o
 
 
-def place(canvas, name, at, anchor="wrist", scale=1.0, rot=0.0, lift=26, warm=.25, violet=0.0, soft=5, shadow=.62, parts=False):
+# which end of the arm is cut, the row where the clean sleeve starts, and how many rows of it can be mirrored on
+ENDS = {**{n: ("top", 62, 330) for n in ("L01_rest", "L02_pinch", "L03_lift", "L04_press", "L05_claw", "R01_rest", "R02_string", "R03_pinch_open", "R04_pinch_shut", "R06_smooth")},
+        "L08_caught": ("top", 50, 200), "L06_raised_back": ("bottom", 2012, 220), "L07_raised_palm": ("bottom", 2012, 220), "R05_ours_open": ("bottom", 2044, 700),
+        "R05b_ours_shut": ("bottom", 2044, 700), "M01_open": ("bottom", 1937, 215), "M02_back": ("bottom", 1928, 218), "M06_press": ("bottom", 1927, 218)}
+
+
+@lru_cache(None)
+def _long(name, extra=900, side=420):
+    """The drawing with its sleeve running on `extra` px past the cut end, so no stump ever shows. Returns (image, x offset, y offset)."""
+    end, y0, n = ENDS[name]; img = _load(HERE / f"{name}.png")
+    return _extend(img, end, y0, n, extra, side)
+
+
+def _extend(img, end, y0, n, extra, side):
+    im = img if end == "top" else img[::-1]
+    y0 = y0 if end == "top" else H - 1 - y0
+    big = np.zeros((H + extra, W + 2 * side, 4), np.uint8); big[extra:, side:side + W] = im; big[:extra + y0] = 0
+    span = lambda y: (lambda q: (q[0], q[-1]))(np.where(im[y, :, 3] > 128)[0])
+    E = np.array([span(y) for y in range(y0, y0 + n)], float)                    # left and right edge of the arm, row by row
+    m = min(120, n); fit = [np.polyfit(np.arange(m), E[:m, i], 1)[0] for i in (0, 1)]; mean = np.mean(fit)
+    x = np.arange(big.shape[1], dtype=np.float32); pos = E[0].copy()
+    P = im.astype(np.float32); P[..., :3] *= P[..., 3:4] / 255
+    mx, my = np.zeros((extra + y0, len(x)), np.float32), np.zeros((extra + y0, len(x)), np.float32)
+    for k in range(1, extra + y0 + 1):
+        pos = pos - (mean + (np.array(fit) - mean) * np.exp(-k / 90))             # the edges ease from their own slope into one common direction
+        j = k % (2 * n - 2); j = j if j < n else 2 * n - 2 - j                    # sleeve rows mirrored back and forth
+        l, r = E[j]; L_, R_ = pos + side
+        mx[extra + y0 - k] = l + (x - L_) * (r - l) / (R_ - L_); my[extra + y0 - k] = y0 + j
+    o = cv2.remap(P, mx, my, cv2.INTER_LINEAR, borderValue=(0, 0, 0, 0)); a = np.clip(o[..., 3:4], 0, 255)
+    l_, r_ = E[:, 0].min(), E[:, 1].max()
+    a = np.where(((mx > l_ - 500) & (mx < r_ + 500))[..., None], a, 0)
+    big[:extra + y0] = np.dstack([np.clip(o[..., :3] * 255 / np.maximum(a, 1), 0, 255), a]).astype(np.uint8)
+    return (big, side, extra) if end == "top" else (big[::-1].copy(), side, 0)
+
+
+def place(canvas, name, at, anchor="wrist", scale=1.0, rot=0.0, lift=26, warm=.25, violet=0.0, soft=3, shadow=.62, parts=False, arm=True):
     """Lay a hand on `canvas`. `name` = file name or a BGRA array; `anchor` = a name in anchors.json or an (x, y); `at` = where that point lands.
-    lift = height over the table in px (2 = touching, 60 = well above). parts=True returns (shadow, hand) as BGRA layers instead."""
-    img = hand(name) if isinstance(name, str) else name
-    if isinstance(anchor, str): anchor = anchors()[name][anchor]
+    lift = height over the table in px (2 = touching, 60 = well above). arm=True lets the sleeve run on past the cut end of the drawing.
+    parts=True returns (shadow, hand) as BGRA layers instead."""
+    if isinstance(name, str):
+        img, ox, oy = _long(name) if arm else (hand(name), 0, 0)
+        x, y = anchors()[name][anchor] if isinstance(anchor, str) else anchor
+        anchor = (x + ox, y + oy)
+    else: img = name
     h, w = canvas.shape[:2]
     lay = grade(warp(img, matrix(anchor, at, scale, rot), (w, h)), warm, violet)
     sh = cast(lay, lift, soft, shadow)
@@ -260,3 +300,20 @@ def grip_at(t, back="skin", order=(3, 2, 1, 0), floor=60.0, thumb=0):
         u = _ease((t - .09 * i) / .52)
         a1[f], a2[f] = 88 * u, 84 * _ease((u - .25) / .75)
     return grip(0, a1, a2, thumb * _ease((t - .55) / .45), back, floor)
+
+
+def clasp(canvas, at, t=1.0, scale=1.0, rot=0.0, her="L08_caught", his_scale=.6, his_turn=-67.5, warm=.25, back="skin", lift=14, thumb=0, slide=0.0):
+    """s10 in one call: his flat hand lies under her wrist and folds shut over it, t 0-1. `at` = where the held place of her wrist lands, scale and rot = her arm.
+    slide = px his hand is still away, along his own arm (animate it to 0 before t starts)."""
+    h, w = canvas.shape[:2]; g = grip_at(t, back, thumb=thumb)
+    r = np.radians(rot + his_turn); s = scale * his_scale
+    p = np.array(at, float) + slide * np.array([-np.sin(r), np.cos(r)])
+    end, y0, n = ENDS["M01_open"]; img, ox, oy = _extend(g["under"], end, y0, n, 900, 420)
+    hx, hy = anchors()["M01_open"]["hold"]; Mu, Mo = matrix((hx + ox, hy + oy), p, s, rot + his_turn), matrix((hx, hy), p, s, rot + his_turn)
+    under = grade(warp(img, Mu, (w, h)), warm)
+    out = over(over(canvas, cast(under, 5, 3, .6)), under)
+    sh, arm = place(canvas, her, at, "grip", scale, rot, lift, warm, parts=True)
+    out = over(over(out, sh), arm)
+    for k in ("over_shadow", "over"):
+        q = warp(g[k], Mo, (w, h)); out = over(out, q if k == "over_shadow" else grade(q, warm))
+    return out

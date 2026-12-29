@@ -240,7 +240,7 @@ def sync_of(path):
 
 def home_note():
     try:
-        return float(json.load(open(os.path.join(ROOT, "sound/score_c/notes.json")))["home_hz"])
+        return float(json.load(open(os.path.join(ROOT, "sound/mix_c/score/notes.json")))["home_hz"])
     except Exception:
         return 211.375
 

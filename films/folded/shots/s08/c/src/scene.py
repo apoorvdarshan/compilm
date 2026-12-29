@@ -103,7 +103,8 @@ def living_sky(w,k,amt,drift):
     im=cv2.remap(w.sky,x+dx,y,cv2.INTER_CUBIC,borderMode=cv2.BORDER_REFLECT_101)
     n=cv2.resize(r.random((120,60)).astype(np.float32),(x.shape[1],x.shape[0]),interpolation=cv2.INTER_CUBIC)
     lum=im[...,:3].mean(2); hi=ss(lum,.52,.8)*sea*amt
-    im[...,:3]*=(1+hi*(n-.5)*.75)[...,None]
+    v=hi*np.clip((n-.45)*.8,-.22,.4); up=np.maximum(v,0); dn=np.minimum(v,0)          # a dip goes to orange, never to olive
+    im[...,0]*=1+up+dn*.15; im[...,1]*=1+up+dn*1.25; im[...,2]*=1+up+dn*.2
     return np.clip(im,0,1)
 def sway(w,amp,ph):
     if amp<=.02: return w.near
@@ -141,7 +142,7 @@ def put_gull(tex,g,pose,x,y,width,rot=0,ghost=False):
 def petals(w,img,M,items):
     """a few hydrangea petals torn loose: (x,y,size,rot,squash,shade)"""
     for x,y,sz,ro,sq,sh in items:
-        a=np.linspace(0,2*np.pi,22)[:-1]; r=1+.16*np.cos(a*1)-.10*np.cos(2*a); P=np.c_[np.cos(a)*r*sz,np.sin(a)*r*sz*sq]; c_,s_=np.cos(ro),np.sin(ro)
+        a=np.linspace(0,2*np.pi,23)[:-1]; P=np.c_[np.cos(a)*sz,np.sin(a)*np.sin(a/2)**1.4*sz*(.38+.42*sq)]; c_,s_=np.cos(ro),np.sin(ro)
         P=P@np.array([[c_,s_],[-s_,c_]])+np.array([x,y]); Q=w.pts(M,P); cen=Q.mean(0)
         img=over(img,V(.16,.07,.16),w.poly(cen+(Q-cen)*(1+2.2/max(sz,1)))*.9); col=[V(1,.62,.72),V(.86,.60,.95),V(1,.80,.80)][sh%3]
         img=over(img,col,w.poly(Q)); img=over(img,col*VIO*1.5,w.poly(np.vstack([Q[:11],cen+(Q[:11][::-1]-cen)*.2]))*.5)

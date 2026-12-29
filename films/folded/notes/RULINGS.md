@@ -20,3 +20,19 @@
 11. If your take is already finished with an old master, redo the key frame only when the difference is visible in your framing.
     You get 8 extra images and 4 extra video takes for this. The queue is long: plan each call.
 12. Read your shot's notes in `notes/continuity.md` and `notes/critic.md` before you deliver, and once more after.
+
+# Part 2 (04:55): pictures and video are closed. Finish with what you have.
+
+- The grant's allowance for pictures AND video is used up (HTTP 402). `tools/flow image` and `tools/flow video` are closed. Do not retry them,
+  do not look for another account, key, model or service. Sounds still work.
+- Finish with the drawings and clips already made: yours, any other job's (`shots/*/*/work`, copy, never edit in place), and `art/lib/`
+  (clerk_faces, hands, man_parts, hair, eyes, packets, paper_back, crease and fold code, dust and light). Read their `index.md`.
+- Only if ONE missing drawing blocks your shot: the `edit_image` tool (connector openai, size 1024x1536, quality high, your own frame as
+  first reference). At most 2 calls per job in total. It is Apoorv's own plan, so treat each call as expensive.
+- Never use `generate_video`: it costs real money.
+- The route that has given the best shot so far is drawings + code: see `shots/s05/d/pick_sheet.jpg`. Few drawings, perfect registration,
+  confident timing, dead-straight creases, one or two living layers. Aim there.
+- The Mac is overloaded (80 renders at once). `export OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2`, `cv2.setNumThreads(2)`, test at 540x960 on few
+  frames, one render at a time, full size only for the pick. If you rendered folds with `art/lib/crease/fold.py` before 04:32, render again.
+- DELIVER a pick as soon as you have a good one, then improve it (new file name for the clip you replace it with only when it is better).
+  A shot with a solid simple pick beats an unfinished clever one.

@@ -45,7 +45,7 @@ def state(f,void='red'):
         s['sw']=2.6*float(1-ss(f,LE,LE+5)); s['swp']=((LE+24)//3)*.62
         for t0,a in ((LAND1-4,11.),(LAND2-4,13.)):
             if f>=t0: u=(f-t0)//2*2; s['sw']=a*float(np.exp(-u/7.5))*min(1,(u+2)/4); s['swp']=.6+u*.62
-    s['pet']=petal_set(f,LAND1-2,5,9)+petal_set(f,LAND2-2,11,13)
+    s['pet']=petal_set(f,LAND1-2,5,6)+petal_set(f,LAND2-2,11,9)
     # the shadow of the standing sheet crosses the town and the platform
     a=s['a1']
     if 8<a<180:

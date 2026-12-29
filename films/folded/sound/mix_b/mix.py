@@ -55,6 +55,11 @@ class Clock:
             base.update(ev.get(take, {}) if isinstance(ev.get(take), dict) else {})
             self.events[shot] = base
 
+    def missing(self, v):
+        """An event with a negative frame does not happen in this take."""
+        shot, _, ev = str(v).replace("+", "-").split("-")[0].partition(".")
+        return bool(ev) and self.events[shot][ev] < 0
+
     def __call__(self, v):
         if isinstance(v, (int, float)):
             return float(v)
@@ -263,6 +268,8 @@ def render(cue, clock, total, placeholders, marks):
         x, skip = trim_dead(x)
     if cut:  # keep only this many film frames after the beginning
         x = x[:int(cut * SPF * speed)]
+    if "fit" in cue:  # a line sounds for exactly as long as it takes to draw itself
+        speed = float(np.clip(len(x) / ((clock(cue["fit"]) - clock(cue["at"])) * SPF), 0.6, 2.2))
     x = resample(x, speed)
     if cue.get("reverse"):
         x = x[::-1].copy()
@@ -386,7 +393,7 @@ def mix(sheet, picks, placeholders=False):
     total = sheet["film"]["frames"] * SPF
     buses, infos, lanes, marks = {}, [], {}, sync_marks()
     for cue in sheet["cue"]:
-        if cue.get("off"):
+        if cue.get("off") or clock.missing(cue["at"]):
             continue
         lane, info = render(cue, clock, total, placeholders, marks)
         lanes[cue["name"]] = lane

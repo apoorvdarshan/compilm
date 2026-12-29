@@ -3,6 +3,7 @@ import sys,os,math,cv2,numpy as np,subprocess
 from concurrent.futures import ProcessPoolExecutor
 HERE=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,HERE); W_=os.path.dirname(HERE)
 import hair,sets
+hair.AMBER,hair.GOLD,hair.PALE=(238,124,36),(255,166,56),(255,206,112)
 W,H=1152,2048; OW,OH=1080,1920; N=int(os.environ.get('N',60)); SNAP=10          # N includes 6 handle frames
 EY={'A':((378,942),(796,942)),'H':((377,921),(792,921)),'E':((376,904),(789,904))}
 
@@ -28,9 +29,9 @@ def load():
         p=c[1000:1500,250:420].reshape(-1,3); return np.median(p[(p[:,0]<.55*p[:,2])&(p[:,2]>215)],0)
     ts=sun(A)*.6+sun(E)*.4
     def match(c):
-        g1,g2=tgt/cheek(c),ts/sun(c); r=c[...,:1]/np.maximum(c[...,2:],1); w=np.clip((.60-r)/.12,0,1)*np.clip((c[...,2:]-150)/60,0,1)
+        g1,g2=tgt/cheek(c),ts/sun(c); r=c[...,:1]/np.maximum(c[...,2:],1); w=np.clip((.46-r)/.07,0,1)*np.clip((c[...,2:]-150)/60,0,1)*(1-ell(598,1328,120,95,20))
         return np.clip(c*(g1*(1-w)+g2*w),0,255)
-    print('sun',sun(A).round(),sun(Hc).round(),sun(E).round(),'cheek',cheek(A).round(),cheek(Hc).round(),cheek(E).round())
+    if os.environ.get('SAY'): print('sun',sun(A).round(),sun(Hc).round(),sun(E).round(),'cheek',cheek(A).round(),cheek(Hc).round(),cheek(E).round())
     A,Hc,E=match(A),match(Hc),match(E)
     A=teal(A,EY['A'],43,1.0,1.0); Hc=teal(Hc,EY['H'],40,1.05,.97); E=teal(E,EY['E'],31,1.40,.86)
     # one body for the whole cut, from E: only the head is redrawn at the snap
@@ -40,7 +41,33 @@ def load():
     A,aA=A*(1-body)+E*body,aA*(1-body)+aE*body; Hc,aH=Hc*(1-body)+E*body,aH*(1-body)+aE*body
     # closed lips for the wide face, lifted from the half pose
     m=ell(598,1328,104,72,26); M=np.float32([[1,0,0],[0,1,-5]])
-    E0=E*(1-m)+cv2.warpAffine(Hc,M,(W,H))*m
+    Hl=cv2.warpAffine(Hc,M,(W,H)); ring=((ell(598,1328,112,80,2)-ell(598,1328,96,64,2))[...,0]>.5)
+    gain=np.median(E[ring],0)/np.median(Hl[ring],0); E0=E*(1-m)+np.clip(Hl*gain,0,255)*m
+    # same lip paint before and after they part
+    lipbox=lambda c:(lambda p:np.median(p[(p[:,1]<.60*p[:,2])&(p[:,2]>150)],0))(c[1290:1375,535:665].reshape(-1,3))
+    gl=lipbox(E0)/lipbox(E)
+    ml=ell(598,1332,92,52,12)*np.clip((.66-E[...,1:2]/np.maximum(E[...,2:],1))/.06,0,1); E=np.clip(E*(1-ml)+E*gl*ml,0,255)
+    # her bun keeps one size: the bun of the wide drawing goes behind the calm and half faces
+    def face(c,a):
+        k=((c[...,2]>120)&(c[...,1]>70)&(a[...,0]>.9)).astype(np.uint8); k=cv2.morphologyEx(k,cv2.MORPH_OPEN,np.ones((5,5),np.uint8))
+        n,l,st,_=cv2.connectedComponentsWithStats(k); z=(l==l[1200,650]).astype(np.uint8)
+        cs,_=cv2.findContours(z,cv2.RETR_EXTERNAL,cv2.CHAIN_APPROX_NONE); z[:]=0; cv2.drawContours(z,cs,-1,1,-1)
+        return cv2.dilate(z,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(13,13)))
+    R=np.zeros((H,W),np.float32); R[1262:1545,150:375]=1; R[1262:1545,790:1005]=1; R=cv2.GaussianBlur(R,(0,0),1.2)[...,None]
+    fE=face(E,aE)[...,None]; bun=np.where(fE>0,np.array([26,16,22.],np.float32),E)
+    def rebun(c,a):
+        f=cv2.GaussianBlur(face(c,a).astype(np.float32),(0,0),.8)[...,None]; k=R*(1-f)*aE
+        c,a=c*(1-k)+bun*k,np.maximum(a,k)
+        # from the middle of the bun down everything except the jaw is the wide drawing: neck, collar, uniform stand still
+        k=np.clip((y-1340)/4,0,1)[...,None]*(1-f)
+        return c*(1-k)+bun*k,a*(1-k)+aE*k
+    # one gold for the lit hair
+    def gold(c,a):
+        z=np.zeros((H,W),np.float32); z[60:1180,0:330]=1; z[820:1180,205:]=0; z=cv2.GaussianBlur(z,(0,0),14)
+        return z*np.clip((c[...,2]-120)/60,0,1)*np.clip((.55-c[...,0]/np.maximum(c[...,2],1))/.1,0,1)*(a[...,0]>.9)
+    gs=[gold(c,a) for c,a in((A,aA),(Hc,aH),(E,aE))]; md=[np.median(c[g>.9],0) for c,g in zip((A,Hc,E),gs)]; tg=.35*md[0]+.65*md[2]
+    A,Hc,E,E0=[np.clip(c*(1-g[...,None])+c*(tg/m)*g[...,None],0,255) for c,g,m in((A,gs[0],md[0]),(Hc,gs[1],md[1]),(E,gs[2],md[2]),(E0,gs[2],md[2]))]
+    A,aA=rebun(A,aA); Hc,aH=rebun(Hc,aH)
     return dict(A=(A,aA),H=(Hc,aH),E0=(E0,aE),E=(E,aE))
 
 # ------------------------------------------------------------------ loose hair
@@ -77,6 +104,8 @@ def locks():
     S=sets.strands('front'); src=sets.SETS['front']['eyes']; out=[]
     T=hair.place(S,src,EY['H'])
     for s in T:
+        r=np.random.default_rng(s.seed)
+        if s.lock in('temple_L','side_L','temple_R','side_R') and s.width<2.6 and r.random()<.5: continue
         r=np.random.default_rng(s.seed); s.side=s.side or (-1 if s.pts[0][0]<576 else 1)
         out.append(Lock(s,None,r))
     out=[L for L in out if L.st.lock!='fringe']
@@ -176,7 +205,7 @@ def dust(img,f):
         k=(yy>=0)&(yy<OH)&(xx>=0)&(xx<OW)
         dd=np.hypot(xx-px,yy-py); g=np.clip((r-dd)/max(.8,r*.45)+.5,0,1)*a; yy,xx,g=yy[k],xx[k],g[k]
         lay[yy,xx]=np.maximum(lay[yy,xx],g); col[yy,xx]=COL[c]
-    return img*(1-lay[...,None])+col*lay[...,None]
+    a=lay[...,None]; return img+(255-img)*(col/255.)*a*.95
 
 def cam(im,s,cx,cy,dy=0,interp=cv2.INTER_AREA):
     k=s*OW/W; M=np.float32([[k,0,cx*OW/W-cx*k],[0,k,cy*OW/W-cy*k+dy*k]])
@@ -210,7 +239,9 @@ def frame(f):
     bg=cam(G['bg'],sb,576,860); fg=cam(fig,s,576,900,dy)
     out=bg*(1-np.clip(fg[...,3:],0,1))+fg[...,:3]
     return np.clip(dust(out,f)+.5,0,255).astype(np.uint8)
+def poses():
+    C=load(); return [np.clip(C[k][0]*C[k][1]+np.array([160,160,64.])*(1-C[k][1]),0,255).astype(np.uint8) for k in 'A H E0 E'.split()]
 def job(a): f,out=a; cv2.imwrite(f'{out}/{f:03d}.png',frame(f)); return f
 if __name__=='__main__':
     out=sys.argv[1]; os.makedirs(out,exist_ok=True); fs=[int(v) for v in sys.argv[2].split(',')] if len(sys.argv)>2 else range(N)
-    with ProcessPoolExecutor(6,initializer=init) as ex: print(len(list(ex.map(job,[(f,out) for f in fs]))),'frames')
+    with ProcessPoolExecutor(3,initializer=init) as ex: print(len(list(ex.map(job,[(f,out) for f in fs]))),'frames')

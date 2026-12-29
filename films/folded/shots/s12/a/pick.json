@@ -1,0 +1,20 @@
+{
+  "in": 0,
+  "len": 2.5,
+  "speed": 1.0,
+  "step": 1,
+  "matrix": "bt709",
+  "why": "Cut from the folding wrist to her eyes shut; they open on us; wind lifts her hair; a dead-straight crease runs down, waits on the lid, goes through one iris to the chin; the halves slip and the right one turns out of the sun as a flat violet panel; in that instant all of her stops mid-air. Only one tear, one trembling iris and the dust still move.",
+  "weak": "Her head is tilted, so the line goes iris, corner of the lips, jaw just left of the chin point, not between the brows and over the nose. The hair freeze is deliberate but needs the sound to stop on it. Up close the hair has a little video-model crunch.",
+  "sound_frames": {
+    "eyes_open": 4,
+    "crease_starts_dry_crackle": 10,
+    "crease_waits_on_the_lid": 14,
+    "crease_through_iris": 17,
+    "crease_done": 20,
+    "slip_one_exact_fold_then_all_air_stops": 26,
+    "tear_lets_go": 37,
+    "tear_reaches_jaw": 58
+  },
+  "notes": "pick.mp4 has 72 frames: 60 for the shot and 12 spare at the end (the tear runs on). Already drawn on twos in the render, so keep step 1. Rebuild: make.py"
+}

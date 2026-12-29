@@ -15,6 +15,7 @@
   --allow s08,512   jumps meant to be there: a whole shot, or one frame      --mute  the file has no sound yet
 
 FIX  breaks the contract.   LOOK  measured as odd, a person has to judge it.
+Run it on the rough cut and again after finish.py: a single doubled frame can hide under grain.
 What it cannot see: hands, faces, spelling, whether a fold is straight, whether the sound is any good."""
 import argparse, json, re, struct, subprocess, sys
 from pathlib import Path
@@ -462,11 +463,11 @@ def measure(rgb):
 
 
 def picks(names, allow):
-    length, bad = dict(story()), 0
+    length, bad, seen = dict(story()), 0, 0
     for j in sorted((ROOT / "shots").glob("s[0-9][0-9]/*/pick.json")):
         shot, take = j.parent.parent.name, j.parent.name
         if names and not {shot, shot + take} & set(names): continue
-        rep = Report()
+        rep, seen = Report(), seen + 1
         try:
             d = json.loads(j.read_text()); clip = j.with_name(d.get("file", "pick.mp4"))
             if not clip.exists(): raise ValueError("pick.mp4 is missing")
@@ -486,7 +487,8 @@ def picks(names, allow):
         fix = rep.of("FIX"); bad += bool(fix)
         print(f"{shot + take:<5} {'FIX ' if fix else 'LOOK' if rep.items else 'ok  '}  {facts}")
         for kind, text, _ in rep.items: print(f"        {kind:<4}  {text.removeprefix(shot + take + ': ')}")
-    return bad
+    if not seen: print("no pick.json there yet")
+    return bad or not seen
 
 
 def main():

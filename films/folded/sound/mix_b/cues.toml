@@ -21,7 +21,9 @@
 #   room    box, office, hall, building, sky; wet/dry in dB. stop = dead stop on that frame, room and all.
 #   pan     -1..1 or [[frame, pan], ...]; env [[frame, dB], ...]; fades in frames.
 #   [[ride]] moves a bus fader, [[duck]] turns buses down under others, [[hush]] cuts a hole of silence.
-# An event may differ per take: [events.s04.b] unfold1 = 20 is used when src/picks.json says "s04": "b".
+# An event may differ per take: [events.s05.d] open = 11 is used when src/picks.json says "s05": "d" (nothing said: take a, else
+# the first take that has a pick, like the cutter). -1 = does not happen in this take, its cue is skipped.
+#   fit     stretch the sound so it lasts from `at` to this event.
 
 [film]
 frames = 1062
@@ -59,11 +61,16 @@ unfold1 = 18
 unfold2 = 47
 [events.s05]
 open = 9
+[events.s05.b]
+open = 10
 [events.s05.d]
 open = 11
 [events.s06]
 shut = 34
 e = 34
+[events.s06.b]
+shut = 27
+e = 28
 [events.s07]
 unstick = 2
 look = 75
@@ -77,17 +84,43 @@ p2 = 15
 p3 = 24
 p4 = 33
 p5 = 42
+p5b = -1
+p5c = -1
 p6 = 58
+eyes = -1
+line = -1
+[events.s09.a]           # five people fold; the old woman opens her eyes on us and the line starts across her
+p1 = 3
+p2 = 7
+p3 = 16
+p4 = 25
+p5 = 37
+p5b = 41
+p5c = 44
+p6 = -1
+eyes = 52
+line = 59
 [events.s10]
 hands = 2
 grip = 38
 [events.s11]
 crease = 12
+crease_end = 38
 land = 40
+[events.s11.d]
+crease = 8
+crease_end = 22
+land = 45
 [events.s12]
 crease = 8
+crease_end = 28
 slip = 30
 tear = 42
+[events.s12.a]           # after the slip all air stops: only the tear
+crease = 10
+crease_end = 20
+slip = 26
+tear = 37
 [events.s13]
 f1 = 10
 f2 = 28
@@ -99,15 +132,21 @@ f7 = 78
 f8 = 83
 land = 88
 [events.s14]
-breath = 17
+breath = 19
 eye = 30
 ding = 48
+[events.s14.d]
+breath = 8
+eye = 18
+ding = 42
 [events.s15]
 eyes = 8
 pinch = 58
 gasp = 64
 [events.s16]
 shut = 27
+[events.s16.b]
+shut = 26
 
 # ======================================== the evening (0-444, then never again) ========================================
 [[cue]]
@@ -175,7 +214,7 @@ lo = 160
 fade_in = 24
 stop = "s16"
 stop_ms = 4
-env = [["s08", 0], ["s12+40", 0], ["s13", -20], ["s14", -20], ["s14+20", 0]]
+env = [["s08", 0], ["s12.slip", 0], ["s12.slip+1", -40], ["s14", -40], ["s14+20", 0]]
 
 # ======================================== s01-s07: small things, close ========================================
 # the first sample is already air going in; it holds; it lets go; the next breath is cut by the edit. The film ends on her
@@ -476,6 +515,24 @@ level = -23
 pan = 0.12
 
 [[cue]]
+name = "commuter 5, again"
+bus = "fold"
+at = "s09.p5b"
+align = "mark"
+file = ["sound/folds_b/fold_4_sheet_a.wav"]
+synth = {kind = "crease", size = 0.15, seed = 57}
+level = -24
+
+[[cue]]
+name = "commuter 5, once more"
+bus = "fold"
+at = "s09.p5c"
+align = "mark"
+file = ["sound/folds_b/fold_3_letter_c.wav"]
+synth = {kind = "crease", size = 0.1, seed = 58}
+level = -25
+
+[[cue]]
 name = "last commuter"
 bus = "fold"
 at = "s09.p6"
@@ -485,6 +542,27 @@ synth = {kind = "crease", size = 0.22, seed = 56}
 speed = 0.85
 level = -19
 pan = 0
+
+[[cue]]
+name = "she looks at us"
+bus = "foley"
+at = "s09.eyes"
+align = "mark"
+file = ["sound/foley_2/pick_last_eye.wav"]
+synth = {kind = "crease", size = 0.0, dur = 0.05, seed = 59}
+level = -25
+
+[[cue]]
+name = "the line reaches her"
+bus = "fold"
+at = "s09.line"
+align = "start"
+file = ["sound/foley_2/pick_wrist_line.wav"]
+synth = {kind = "hairline", dur = 0.4}
+level = -25
+pan = [["s09.line", -0.5], ["s10", 0.4]]
+stop = "s10"
+stop_ms = 3
 
 [[cue]]
 name = "frantic paper"
@@ -527,7 +605,8 @@ align = "start"
 file = ["sound/foley_2/pick_wrist_line.wav"]
 synth = {kind = "crease", size = 0.02, dur = 0.7, seed = 71}
 level = -29
-pan = [["s11.crease", -0.5], ["s11.crease+26", 0.5]]
+pan = [["s11.crease", -0.5], ["s11.crease_end", 0.5]]
+fit = "s11.crease_end"
 
 [[cue]]
 name = "hand tips"
@@ -558,7 +637,7 @@ align = "start"
 file = ["sound/foley_2/pick_face_line.wav"]
 synth = {kind = "crease", size = 0.03, dur = 0.8, seed = 82}
 level = -27
-stop = "s12.slip-1.5"
+fit = "s12.crease_end"
 
 [[cue]]
 name = "halves slip"
@@ -804,6 +883,8 @@ synth = {kind = "air", dur = 0.6, seed = 100}
 level = -28
 lo = 250
 hi = 2600
+stop = "s14.eye"
+stop_ms = 30
 
 [[cue]]
 name = "teal eye"

@@ -1,6 +1,6 @@
 import cv2, numpy as np, sys, os
 B=os.path.dirname(os.path.abspath(__file__))+"/"
-key=cv2.imread(B+"key.png"); g0=cv2.cvtColor(key,cv2.COLOR_BGR2GRAY).astype(np.float32)/255
+key=cv2.imread(B+"k4_1.png"); g0=cv2.cvtColor(key,cv2.COLOR_BGR2GRAY).astype(np.float32)/255
 H,W=g0.shape
 m=np.ones((H,W),np.uint8)*255; m[520:1290,:]=0; m[:395]=0; m[:560,:330]=0        # static area only: tag and counter (wall and bell were repainted)
 os.makedirs(B+"al",exist_ok=True)

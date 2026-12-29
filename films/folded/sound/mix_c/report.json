@@ -2,116 +2,116 @@
  "out": "sound/mix_c/mix_c.wav",
  "samples": 2124000,
  "seconds": 44.25,
- "lufs": -15.02,
+ "lufs": -15.01,
  "true_peak": -1.1,
- "limiter_max_db": -3.4,
- "limiter_busy_pct": 4.0,
+ "limiter_max_db": -3.0,
+ "limiter_busy_pct": 2.0,
  "seam": {
   "last": [
-   0.00791,
-   0.01827
+   0.00758,
+   0.01753
   ],
   "first": [
-   0.00298,
-   0.00985
+   0.00289,
+   0.00948
   ]
  },
  "shots": {
   "s01": {
-   "mean": -16.5,
-   "loudest": -11.4,
-   "quietest": -21.4,
-   "phone_loss": -0.9
+   "mean": -16.4,
+   "loudest": -11.8,
+   "quietest": -19.9,
+   "phone_loss": -1.4
   },
   "s02": {
-   "mean": -18.9,
-   "loudest": -14.9,
-   "quietest": -23.4,
-   "phone_loss": -1.0
+   "mean": -18.8,
+   "loudest": -14.6,
+   "quietest": -28.2,
+   "phone_loss": -1.6
   },
   "s03": {
    "mean": -17.3,
-   "loudest": -12.9,
-   "quietest": -24.3,
-   "phone_loss": -0.9
+   "loudest": -13.1,
+   "quietest": -22.6,
+   "phone_loss": -1.3
   },
   "s04": {
-   "mean": -17.4,
-   "loudest": -9.8,
-   "quietest": -25.5,
-   "phone_loss": -2.2
+   "mean": -17.2,
+   "loudest": -10.2,
+   "quietest": -26.0,
+   "phone_loss": -2.6
   },
   "s05": {
-   "mean": -17.9,
-   "loudest": -11.3,
-   "quietest": -29.1,
-   "phone_loss": -2.9
+   "mean": -17.4,
+   "loudest": -11.4,
+   "quietest": -29.5,
+   "phone_loss": -3.5
   },
   "s06": {
-   "mean": -16.1,
-   "loudest": -11.3,
-   "quietest": -57.9,
+   "mean": -16.5,
+   "loudest": -11.7,
+   "quietest": -58.3,
    "phone_loss": -1.8
   },
   "s07": {
-   "mean": -17.0,
-   "loudest": -10.5,
-   "quietest": -33.4,
+   "mean": -17.4,
+   "loudest": -10.9,
+   "quietest": -33.8,
    "phone_loss": -2.3
   },
   "s08": {
-   "mean": -12.8,
-   "loudest": -7.0,
-   "quietest": -27.0,
-   "phone_loss": -3.0
+   "mean": -12.9,
+   "loudest": -7.1,
+   "quietest": -26.4,
+   "phone_loss": -3.2
   },
   "s09": {
-   "mean": -15.5,
-   "loudest": -10.3,
-   "quietest": -23.5,
-   "phone_loss": -2.3
+   "mean": -14.9,
+   "loudest": -10.5,
+   "quietest": -23.9,
+   "phone_loss": -3.2
   },
   "s10": {
    "mean": -16.5,
-   "loudest": -9.8,
-   "quietest": -24.6,
-   "phone_loss": -1.4
+   "loudest": -10.0,
+   "quietest": -24.8,
+   "phone_loss": -1.5
   },
   "s11": {
-   "mean": -20.2,
-   "loudest": -14.2,
-   "quietest": -44.0,
-   "phone_loss": -2.8
+   "mean": -19.8,
+   "loudest": -13.8,
+   "quietest": -44.4,
+   "phone_loss": -2.9
   },
   "s12": {
-   "mean": -17.7,
-   "loudest": -14.2,
-   "quietest": -22.7,
-   "phone_loss": -1.8
+   "mean": -16.5,
+   "loudest": -12.1,
+   "quietest": -22.9,
+   "phone_loss": -3.1
   },
   "s13": {
-   "mean": -10.8,
-   "loudest": -6.8,
-   "quietest": -44.9,
-   "phone_loss": -3.3
+   "mean": -11.3,
+   "loudest": -6.9,
+   "quietest": -45.3,
+   "phone_loss": -3.4
   },
   "s14": {
-   "mean": -18.7,
-   "loudest": -11.1,
-   "quietest": -25.0,
-   "phone_loss": -0.9
+   "mean": -17.1,
+   "loudest": -11.5,
+   "quietest": -47.8,
+   "phone_loss": -2.5
   },
   "s15": {
-   "mean": -13.2,
-   "loudest": -9.7,
-   "quietest": -20.6,
-   "phone_loss": -3.9
+   "mean": -13.1,
+   "loudest": -9.5,
+   "quietest": -19.3,
+   "phone_loss": -4.7
   },
   "s16": {
-   "mean": -16.0,
+   "mean": -16.5,
    "loudest": -9.2,
-   "quietest": -31.3,
-   "phone_loss": -2.8
+   "quietest": -31.4,
+   "phone_loss": -2.4
   }
  },
  "cues": [
@@ -121,9 +121,9 @@
    "frame": 0.0,
    "sounds_from": 0.0,
    "peak_at": 451.9,
-   "level": -14.5,
-   "over_rest": 3.5,
-   "over_rest_phone": 4.5,
+   "level": -14.9,
+   "over_rest": 3.2,
+   "over_rest_phone": 4.2,
    "file": "sound/mix_c/evening/stems/higurashi.wav"
   },
   {
@@ -132,9 +132,9 @@
    "frame": 0.0,
    "sounds_from": 0.0,
    "peak_at": 452.9,
-   "level": -21.5,
-   "over_rest": -6.8,
-   "over_rest_phone": -5.2,
+   "level": -21.9,
+   "over_rest": -7.0,
+   "over_rest_phone": -5.3,
    "file": "sound/mix_c/evening/stems/cicadas.wav"
   },
   {
@@ -143,9 +143,9 @@
    "frame": 0.0,
    "sounds_from": 0.0,
    "peak_at": 55.5,
-   "level": -35.1,
-   "over_rest": -13.4,
-   "over_rest_phone": -12.9,
+   "level": -35.5,
+   "over_rest": -15.4,
+   "over_rest_phone": -13.2,
    "file": "sound/mix_c/evening/stems/sea.wav"
   },
   {
@@ -154,9 +154,9 @@
    "frame": 0.0,
    "sounds_from": 0.0,
    "peak_at": 446.3,
-   "level": -23.4,
-   "over_rest": -7.5,
-   "over_rest_phone": -8.2,
+   "level": -23.8,
+   "over_rest": -7.6,
+   "over_rest_phone": -8.4,
    "file": "sound/mix_c/evening/stems/gulls.wav"
   },
   {
@@ -165,7 +165,7 @@
    "frame": 24.0,
    "sounds_from": 24.0,
    "peak_at": 476.8,
-   "level": -24.0,
+   "level": -24.4,
    "over_rest": -11.6,
    "over_rest_phone": -10.9,
    "file": "sound/mix_c/evening/stems/sea.wav"
@@ -176,9 +176,9 @@
    "frame": 0.0,
    "sounds_from": 0.0,
    "peak_at": 453.1,
-   "level": -45.5,
-   "over_rest": -31.3,
-   "over_rest_phone": -39.6,
+   "level": -45.9,
+   "over_rest": -31.5,
+   "over_rest_phone": -39.7,
    "file": "sound/mix_c/evening/stems/room.wav"
   },
   {
@@ -187,9 +187,9 @@
    "frame": 0.0,
    "sounds_from": 0.0,
    "peak_at": 466.6,
-   "level": -37.2,
-   "over_rest": -22.9,
-   "over_rest_phone": -37.4,
+   "level": -37.6,
+   "over_rest": -23.0,
+   "over_rest_phone": -37.5,
    "file": "sound/mix_c/evening/stems/railcar.wav"
   },
   {
@@ -198,8 +198,8 @@
    "frame": 246.0,
    "sounds_from": 246.0,
    "peak_at": 452.3,
-   "level": -27.1,
-   "over_rest": -13.2,
+   "level": -27.5,
+   "over_rest": -13.3,
    "over_rest_phone": -12.0,
    "file": "sound/mix_c/evening/stems/crossing.wav"
   },
@@ -209,8 +209,8 @@
    "frame": 478.0,
    "sounds_from": 478.0,
    "peak_at": 495.2,
-   "level": -37.5,
-   "over_rest": -24.5,
+   "level": -37.9,
+   "over_rest": -24.6,
    "over_rest_phone": -19.2,
    "file": "sound/mix_c/evening/stems/after.wav"
   },
@@ -220,9 +220,9 @@
    "frame": 1055.0,
    "sounds_from": 1055.0,
    "peak_at": 1060.8,
-   "level": -21.5,
-   "over_rest": 7.8,
-   "over_rest_phone": 8.0,
+   "level": -21.8,
+   "over_rest": 7.6,
+   "over_rest_phone": 7.8,
    "file": "sound/mix_c/evening/stems/loop_in.wav"
   },
   {
@@ -230,11 +230,11 @@
    "bus": "music",
    "frame": 0.0,
    "sounds_from": 0.0,
-   "peak_at": 832.7,
-   "level": -12.1,
-   "over_rest": -5.9,
-   "over_rest_phone": -5.1,
-   "file": "sound/score_c/stems/hum.wav"
+   "peak_at": 562.7,
+   "level": -13.7,
+   "over_rest": 8.5,
+   "over_rest_phone": -3.6,
+   "file": "sound/mix_c/score/hum.flac"
   },
   {
    "name": "hum in two halves",
@@ -242,32 +242,54 @@
    "frame": 732.0,
    "sounds_from": 732.0,
    "peak_at": 793.6,
-   "level": -17.7,
-   "over_rest": -0.0,
-   "over_rest_phone": -3.4,
-   "file": "sound/score_c/stems/halves.wav"
+   "level": -17.4,
+   "over_rest": -4.3,
+   "over_rest_phone": -8.1,
+   "file": "sound/mix_c/score/halves.flac"
   },
   {
    "name": "under the hum",
    "bus": "music",
    "frame": 488.0,
    "sounds_from": 488.0,
-   "peak_at": 829.3,
-   "level": -2.6,
-   "over_rest": 3.9,
-   "over_rest_phone": 4.3,
-   "file": "sound/score_c/stems/under.wav"
+   "peak_at": 832.7,
+   "level": -7.1,
+   "over_rest": 4.3,
+   "over_rest_phone": 1.8,
+   "file": "sound/mix_c/score/under.flac"
   },
   {
-   "name": "the folded hum along",
+   "name": "the folded hum along 1",
    "bus": "music",
    "frame": 942.0,
    "sounds_from": 942.0,
-   "peak_at": 1010.4,
-   "level": -9.9,
-   "over_rest": 7.3,
-   "over_rest_phone": 4.9,
-   "file": "sound/score_c/stems/choir.wav"
+   "peak_at": 993.8,
+   "level": -15.6,
+   "over_rest": -2.2,
+   "over_rest_phone": -4.5,
+   "file": "sound/mix_c/score/men.flac"
+  },
+  {
+   "name": "the folded hum along 2",
+   "bus": "music",
+   "frame": 942.0,
+   "sounds_from": 942.0,
+   "peak_at": 1016.2,
+   "level": -13.5,
+   "over_rest": 1.0,
+   "over_rest_phone": 2.6,
+   "file": "sound/mix_c/score/women.flac"
+  },
+  {
+   "name": "the folded hum along 3",
+   "bus": "music",
+   "frame": 942.0,
+   "sounds_from": 942.0,
+   "peak_at": 1022.8,
+   "level": -23.9,
+   "over_rest": -8.9,
+   "over_rest_phone": -9.3,
+   "file": "sound/mix_c/score/rows.flac"
   },
   {
    "name": "wool breathes",
@@ -275,9 +297,9 @@
    "frame": 18.0,
    "sounds_from": 0.6,
    "peak_at": 15.5,
-   "level": -16.3,
-   "over_rest": -3.3,
-   "over_rest_phone": -2.4,
+   "level": -16.6,
+   "over_rest": -3.4,
+   "over_rest_phone": -2.3,
    "file": "sound/foley_1/pick_cloth_breath.wav"
   },
   {
@@ -286,9 +308,9 @@
    "frame": 2.0,
    "sounds_from": 2.9,
    "peak_at": 8.8,
-   "level": -18.8,
-   "over_rest": -0.6,
-   "over_rest_phone": 0.0,
+   "level": -19.1,
+   "over_rest": -1.1,
+   "over_rest_phone": -0.2,
    "file": "sound/voice_clerk_b/pick_breath_packet.wav"
   },
   {
@@ -297,9 +319,9 @@
    "frame": 3.0,
    "sounds_from": 3.4,
    "peak_at": 50.3,
-   "level": -17.8,
-   "over_rest": 2.0,
-   "over_rest_phone": 3.0,
+   "level": -18.1,
+   "over_rest": 0.9,
+   "over_rest_phone": 3.5,
    "file": "sound/folds/pick_swell.wav"
   },
   {
@@ -308,9 +330,9 @@
    "frame": 20.0,
    "sounds_from": 0.0,
    "peak_at": 21.3,
-   "level": -16.8,
-   "over_rest": -0.1,
-   "over_rest_phone": 0.2,
+   "level": -17.2,
+   "over_rest": -0.7,
+   "over_rest_phone": -0.1,
    "file": "sound/foley_1/pick_bell_tremble.wav"
   },
   {
@@ -319,7 +341,7 @@
    "frame": 17.0,
    "sounds_from": 6.6,
    "peak_at": 17.3,
-   "level": -16.3,
+   "level": -16.6,
    "over_rest": -3.3,
    "over_rest_phone": -2.5,
    "file": "sound/foley_1/pick_twine_tighten.wav"
@@ -330,9 +352,9 @@
    "frame": 21.0,
    "sounds_from": 12.1,
    "peak_at": 16.4,
-   "level": -15.8,
+   "level": -16.1,
    "over_rest": -3.0,
-   "over_rest_phone": -2.9,
+   "over_rest_phone": -2.8,
    "file": "sound/foley_1/pick_tag_stir.wav"
   },
   {
@@ -341,42 +363,42 @@
    "frame": 43.0,
    "sounds_from": 42.4,
    "peak_at": 43.7,
-   "level": -15.8,
-   "over_rest": 1.2,
-   "over_rest_phone": 2.5,
+   "level": -16.2,
+   "over_rest": 0.5,
+   "over_rest_phone": 2.6,
    "file": "sound/foley_1/pick_tag_settle.wav"
   },
   {
    "name": "sleeve, counter, button 1",
    "bus": "foley",
-   "frame": 75.0,
-   "sounds_from": 60.3,
-   "peak_at": 75.3,
-   "level": -16.8,
-   "over_rest": 2.1,
-   "over_rest_phone": 3.4,
+   "frame": 90.0,
+   "sounds_from": 75.5,
+   "peak_at": 90.3,
+   "level": -16.7,
+   "over_rest": 4.6,
+   "over_rest_phone": 8.4,
    "file": "sound/foley_1/pick_uniform_lean.wav"
   },
   {
    "name": "sleeve, counter, button 2",
    "bus": "foley",
-   "frame": 81.0,
-   "sounds_from": 77.2,
-   "peak_at": 81.7,
-   "level": -18.3,
-   "over_rest": 1.7,
-   "over_rest_phone": 2.5,
+   "frame": 66.0,
+   "sounds_from": 62.2,
+   "peak_at": 66.7,
+   "level": -18.5,
+   "over_rest": 0.6,
+   "over_rest_phone": 1.6,
    "file": "sound/foley_1/pick_counter_creak.wav"
   },
   {
    "name": "sleeve, counter, button 3",
    "bus": "foley",
-   "frame": 88.0,
-   "sounds_from": 87.9,
-   "peak_at": 89.1,
-   "level": -19.0,
-   "over_rest": 4.1,
-   "over_rest_phone": 7.2,
+   "frame": 98.0,
+   "sounds_from": 97.9,
+   "peak_at": 99.1,
+   "level": -18.6,
+   "over_rest": -1.8,
+   "over_rest_phone": -0.3,
    "file": "sound/foley_1/pick_button_tick.wav"
   },
   {
@@ -385,20 +407,20 @@
    "frame": 64.0,
    "sounds_from": 64.4,
    "peak_at": 70.7,
-   "level": -17.8,
-   "over_rest": -0.3,
-   "over_rest_phone": 0.0,
+   "level": -18.1,
+   "over_rest": 4.2,
+   "over_rest_phone": 7.0,
    "file": "sound/voice_clerk/pick_breath_curious.wav"
   },
   {
    "name": "hair falls forward",
    "bus": "foley",
-   "frame": 100.0,
-   "sounds_from": 92.2,
-   "peak_at": 100.2,
-   "level": -19.3,
-   "over_rest": 3.3,
-   "over_rest_phone": 1.7,
+   "frame": 96.0,
+   "sounds_from": 88.2,
+   "peak_at": 96.5,
+   "level": -19.9,
+   "over_rest": 0.2,
+   "over_rest_phone": -0.6,
    "file": "sound/foley_1/pick_hair_strands.wav"
   },
   {
@@ -407,9 +429,9 @@
    "frame": 122.0,
    "sounds_from": 112.6,
    "peak_at": 122.3,
-   "level": -17.8,
-   "over_rest": 3.7,
-   "over_rest_phone": 4.4,
+   "level": -18.1,
+   "over_rest": 2.4,
+   "over_rest_phone": 5.2,
    "file": "sound/foley_1/pick_finger_wool.wav"
   },
   {
@@ -418,9 +440,9 @@
    "frame": 135.0,
    "sounds_from": 119.3,
    "peak_at": 130.3,
-   "level": -14.3,
-   "over_rest": 7.8,
-   "over_rest_phone": 9.0,
+   "level": -14.6,
+   "over_rest": 6.9,
+   "over_rest_phone": 10.2,
    "file": "sound/foley_1/pick_string_slip.wav"
   },
   {
@@ -429,9 +451,9 @@
    "frame": 138.0,
    "sounds_from": 137.9,
    "peak_at": 140.5,
-   "level": -17.8,
-   "over_rest": 2.3,
-   "over_rest_phone": 5.7,
+   "level": -18.1,
+   "over_rest": 2.7,
+   "over_rest_phone": 5.9,
    "file": "sound/foley_1/pick_twine_fall.wav"
   },
   {
@@ -440,8 +462,8 @@
    "frame": 142.0,
    "sounds_from": 142.0,
    "peak_at": 143.1,
-   "level": -12.8,
-   "over_rest": 5.7,
+   "level": -13.2,
+   "over_rest": 6.0,
    "over_rest_phone": 7.9,
    "file": "sound/foley_1/pick_tag_drop.wav"
   },
@@ -451,7 +473,7 @@
    "frame": 154.0,
    "sounds_from": 153.9,
    "peak_at": 155.2,
-   "level": -14.8,
+   "level": -15.1,
    "over_rest": 5.8,
    "over_rest_phone": 7.0,
    "file": "sound/folds/open/open_1_fingernail.wav"
@@ -462,9 +484,9 @@
    "frame": 168.0,
    "sounds_from": 165.6,
    "peak_at": 167.2,
-   "level": -16.3,
-   "over_rest": -0.1,
-   "over_rest_phone": 0.1,
+   "level": -16.7,
+   "over_rest": -0.3,
+   "over_rest_phone": -0.0,
    "file": "sound/folds/pick_1_fingernail.wav"
   },
   {
@@ -473,9 +495,9 @@
    "frame": 154.0,
    "sounds_from": 153.9,
    "peak_at": 160.8,
-   "level": -17.8,
-   "over_rest": 6.0,
-   "over_rest_phone": 6.2,
+   "level": -18.2,
+   "over_rest": 6.2,
+   "over_rest_phone": 6.3,
    "file": "sound/foley_1/pick_flap_lift.wav"
   },
   {
@@ -484,9 +506,9 @@
    "frame": 159.0,
    "sounds_from": 159.5,
    "peak_at": 168.1,
-   "level": -16.3,
-   "over_rest": -0.2,
-   "over_rest_phone": 0.5,
+   "level": -16.6,
+   "over_rest": -0.5,
+   "over_rest_phone": 0.4,
    "file": "sound/voice_clerk/pick_breath_held.wav"
   },
   {
@@ -495,9 +517,9 @@
    "frame": 188.0,
    "sounds_from": 187.9,
    "peak_at": 189.2,
-   "level": -13.4,
-   "over_rest": 6.8,
-   "over_rest_phone": 9.8,
+   "level": -13.8,
+   "over_rest": 6.5,
+   "over_rest_phone": 9.5,
    "file": "sound/folds/open/open_3_wrist.wav"
   },
   {
@@ -506,9 +528,9 @@
    "frame": 216.0,
    "sounds_from": 215.9,
    "peak_at": 217.2,
-   "level": -11.2,
-   "over_rest": 6.4,
-   "over_rest_phone": 8.9,
+   "level": -11.6,
+   "over_rest": 6.2,
+   "over_rest_phone": 8.6,
    "file": "sound/folds/open/open_4_sheet.wav"
   },
   {
@@ -517,9 +539,9 @@
    "frame": 192.0,
    "sounds_from": 186.5,
    "peak_at": 192.4,
-   "level": -11.2,
+   "level": -11.6,
    "over_rest": 5.7,
-   "over_rest_phone": 7.6,
+   "over_rest_phone": 7.5,
    "file": "sound/foley_1/pick_unfold_1.wav"
   },
   {
@@ -528,7 +550,7 @@
    "frame": 221.0,
    "sounds_from": 214.7,
    "peak_at": 221.3,
-   "level": -8.9,
+   "level": -9.3,
    "over_rest": 6.0,
    "over_rest_phone": 8.1,
    "file": "sound/foley_1/pick_unfold_2.wav"
@@ -539,9 +561,9 @@
    "frame": 204.0,
    "sounds_from": 195.0,
    "peak_at": 204.8,
-   "level": -18.3,
-   "over_rest": 3.2,
-   "over_rest_phone": 7.3,
+   "level": -18.6,
+   "over_rest": 1.8,
+   "over_rest_phone": 6.4,
    "file": "sound/foley_1/pick_palm_press.wav"
   },
   {
@@ -550,9 +572,9 @@
    "frame": 227.0,
    "sounds_from": 227.0,
    "peak_at": 228.1,
-   "level": -15.3,
-   "over_rest": 0.9,
-   "over_rest_phone": 1.8,
+   "level": -15.6,
+   "over_rest": 0.5,
+   "over_rest_phone": 1.5,
    "file": "sound/foley_1/pick_lens_tick.wav"
   },
   {
@@ -561,8 +583,8 @@
    "frame": 236.0,
    "sounds_from": 227.0,
    "peak_at": 236.8,
-   "level": -19.3,
-   "over_rest": 4.1,
+   "level": -19.7,
+   "over_rest": 0.2,
    "over_rest_phone": 5.9,
    "file": "sound/foley_1/pick_palm_press.wav"
   },
@@ -572,9 +594,9 @@
    "frame": 257.0,
    "sounds_from": 256.6,
    "peak_at": 257.7,
-   "level": -8.3,
-   "over_rest": 4.5,
-   "over_rest_phone": 8.2,
+   "level": -8.6,
+   "over_rest": 4.1,
+   "over_rest_phone": 7.7,
    "file": "sound/foley_1/pick_eye_snap.wav"
   },
   {
@@ -583,9 +605,9 @@
    "frame": 257.0,
    "sounds_from": 256.9,
    "peak_at": 258.2,
-   "level": -10.3,
-   "over_rest": 1.8,
-   "over_rest_phone": -4.8,
+   "level": -10.6,
+   "over_rest": 1.4,
+   "over_rest_phone": -5.1,
    "file": "sound/foley_1/pick_thump_eye.wav"
   },
   {
@@ -594,9 +616,9 @@
    "frame": 264.0,
    "sounds_from": 264.0,
    "peak_at": 268.1,
-   "level": -16.3,
-   "over_rest": 6.4,
-   "over_rest_phone": 10.8,
+   "level": -16.6,
+   "over_rest": 6.3,
+   "over_rest_phone": 10.7,
    "file": "sound/foley_1/pick_pupil_shrink.wav"
   },
   {
@@ -605,9 +627,9 @@
    "frame": 255.0,
    "sounds_from": 254.5,
    "peak_at": 255.3,
-   "level": -15.8,
-   "over_rest": 5.7,
-   "over_rest_phone": 7.7,
+   "level": -16.2,
+   "over_rest": 3.8,
+   "over_rest_phone": 7.0,
    "file": "sound/folds/takes/1_fingernail_c.wav"
   },
   {
@@ -616,9 +638,9 @@
    "frame": 265.0,
    "sounds_from": 265.0,
    "peak_at": 266.1,
-   "level": -12.3,
-   "over_rest": 1.1,
-   "over_rest_phone": 6.6,
+   "level": -12.6,
+   "over_rest": 0.8,
+   "over_rest_phone": 6.3,
    "file": "sound/foley_1/pick_lens_tick.wav"
   },
   {
@@ -627,9 +649,9 @@
    "frame": 265.0,
    "sounds_from": 264.9,
    "peak_at": 266.2,
-   "level": -13.3,
-   "over_rest": -1.0,
-   "over_rest_phone": -7.5,
+   "level": -13.6,
+   "over_rest": -1.4,
+   "over_rest_phone": -7.8,
    "file": "sound/foley_1/pick_thump_eye.wav"
   },
   {
@@ -638,7 +660,7 @@
    "frame": 314.0,
    "sounds_from": 295.1,
    "peak_at": 312.6,
-   "level": -12.0,
+   "level": -12.4,
    "over_rest": 4.7,
    "over_rest_phone": 8.3,
    "file": "sound/foley_1/pick_air_pull.wav"
@@ -649,7 +671,7 @@
    "frame": 311.0,
    "sounds_from": 283.6,
    "peak_at": 312.0,
-   "level": -16.1,
+   "level": -16.5,
    "over_rest": -3.0,
    "over_rest_phone": -7.6,
    "file": "sound/foley_1/pick_hair_lift.wav"
@@ -660,7 +682,7 @@
    "frame": 299.0,
    "sounds_from": 287.6,
    "peak_at": 296.1,
-   "level": -15.6,
+   "level": -16.0,
    "over_rest": -1.0,
    "over_rest_phone": -0.7,
    "file": "sound/foley_1/pick_notices_lift.wav"
@@ -671,7 +693,7 @@
    "frame": 303.0,
    "sounds_from": 298.6,
    "peak_at": 304.4,
-   "level": -19.1,
+   "level": -19.5,
    "over_rest": -1.8,
    "over_rest_phone": -0.7,
    "file": "sound/foley_1/pick_bell_shiver.wav"
@@ -682,7 +704,7 @@
    "frame": 290.0,
    "sounds_from": 290.2,
    "peak_at": 293.8,
-   "level": -13.3,
+   "level": -13.6,
    "over_rest": 4.7,
    "over_rest_phone": 5.9,
    "file": "sound/voice_clerk/pick_breath_sharp.wav"
@@ -693,7 +715,7 @@
    "frame": 316.0,
    "sounds_from": 315.1,
    "peak_at": 321.0,
-   "level": -12.3,
+   "level": -12.6,
    "over_rest": 4.1,
    "over_rest_phone": 7.0,
    "file": "sound/voice_clerk/pick_eh.wav"
@@ -704,7 +726,7 @@
    "frame": 336.0,
    "sounds_from": 343.2,
    "peak_at": 349.0,
-   "level": -10.8,
+   "level": -11.1,
    "over_rest": 0.1,
    "over_rest_phone": 6.5,
    "file": "sound/voice_man_b/alt/locked_xfun_s07.wav"
@@ -715,8 +737,8 @@
    "frame": 339.0,
    "sounds_from": 338.9,
    "peak_at": 339.9,
-   "level": -16.9,
-   "over_rest": 11.7,
+   "level": -17.3,
+   "over_rest": 11.8,
    "over_rest_phone": 13.6,
    "file": "sound/foley_1/pick_mouth_unstick.wav"
   },
@@ -726,7 +748,7 @@
    "frame": 342.0,
    "sounds_from": 341.7,
    "peak_at": 343.0,
-   "level": -20.8,
+   "level": -21.2,
    "over_rest": -2.9,
    "over_rest_phone": -2.6,
    "file": "sound/foley_1/pick_mouth_tanomu.wav"
@@ -737,7 +759,7 @@
    "frame": 376.0,
    "sounds_from": 375.7,
    "peak_at": 389.2,
-   "level": -19.3,
+   "level": -19.6,
    "over_rest": -2.0,
    "over_rest_phone": -0.9,
    "file": "sound/foley_1/pick_mouth_tatande.wav"
@@ -748,7 +770,7 @@
    "frame": 414.0,
    "sounds_from": 414.1,
    "peak_at": 424.4,
-   "level": -18.8,
+   "level": -19.1,
    "over_rest": -5.7,
    "over_rest_phone": -4.2,
    "file": "sound/foley_1/pick_mouth_mitsukaru.wav"
@@ -759,9 +781,9 @@
    "frame": 441.0,
    "sounds_from": 440.9,
    "peak_at": 441.9,
-   "level": -17.0,
+   "level": -17.4,
    "over_rest": 2.0,
-   "over_rest_phone": 3.2,
+   "over_rest_phone": 3.3,
    "file": "sound/foley_1/pick_mouth_close.wav"
   },
   {
@@ -770,7 +792,7 @@
    "frame": 362.0,
    "sounds_from": 342.0,
    "peak_at": 364.9,
-   "level": -28.3,
+   "level": -28.6,
    "over_rest": 10.5,
    "over_rest_phone": 11.6,
    "file": "sound/foley_1/pick_paper_throat.wav"
@@ -781,9 +803,9 @@
    "frame": 413.0,
    "sounds_from": 399.7,
    "peak_at": 411.0,
-   "level": -17.9,
-   "over_rest": 12.1,
-   "over_rest_phone": 13.7,
+   "level": -18.3,
+   "over_rest": 11.2,
+   "over_rest_phone": 13.5,
    "file": "sound/foley_1/pick_roll_eye.wav"
   },
   {
@@ -792,9 +814,9 @@
    "frame": 478.0,
    "sounds_from": 459.0,
    "peak_at": 475.9,
-   "level": -10.2,
-   "over_rest": 4.9,
-   "over_rest_phone": 4.6,
+   "level": -10.6,
+   "over_rest": 5.2,
+   "over_rest_phone": 4.9,
    "file": "sound/folds_b/draw_sky.wav"
   },
   {
@@ -803,9 +825,9 @@
    "frame": 454.0,
    "sounds_from": 454.3,
    "peak_at": 470.4,
-   "level": -12.3,
-   "over_rest": 1.8,
-   "over_rest_phone": 2.8,
+   "level": -12.7,
+   "over_rest": 1.5,
+   "over_rest_phone": 2.6,
    "file": "sound/folds/lines/line_sky_34f.wav"
   },
   {
@@ -814,9 +836,9 @@
    "frame": 488.0,
    "sounds_from": 484.8,
    "peak_at": 492.1,
-   "level": -2.8,
-   "over_rest": 6.2,
-   "over_rest_phone": 6.1,
+   "level": -3.1,
+   "over_rest": 5.9,
+   "over_rest_phone": 5.7,
    "file": "sound/folds_b/fold_7_hill_b.wav"
   },
   {
@@ -825,9 +847,9 @@
    "frame": 488.0,
    "sounds_from": 488.0,
    "peak_at": 489.2,
-   "level": -5.2,
-   "over_rest": 3.7,
-   "over_rest_phone": 4.4,
+   "level": -5.6,
+   "over_rest": 3.3,
+   "over_rest_phone": 4.0,
    "file": "sound/foley_2/mat/fold_sea.wav"
   },
   {
@@ -836,9 +858,9 @@
    "frame": 512.0,
    "sounds_from": 506.3,
    "peak_at": 517.3,
-   "level": -2.3,
-   "over_rest": 6.2,
-   "over_rest_phone": 5.9,
+   "level": -2.6,
+   "over_rest": 5.9,
+   "over_rest_phone": 5.6,
    "file": "sound/folds_b/fold_8_building_b.wav"
   },
   {
@@ -847,9 +869,9 @@
    "frame": 512.0,
    "sounds_from": 509.2,
    "peak_at": 513.2,
-   "level": -5.2,
-   "over_rest": 3.4,
-   "over_rest_phone": 4.3,
+   "level": -5.5,
+   "over_rest": 3.0,
+   "over_rest_phone": 3.9,
    "file": "sound/foley_2/mat/fold_hills.wav"
   },
   {
@@ -858,9 +880,9 @@
    "frame": 488.0,
    "sounds_from": 487.9,
    "peak_at": 489.1,
-   "level": -5.8,
-   "over_rest": 2.1,
-   "over_rest_phone": 4.2,
+   "level": -6.1,
+   "over_rest": 1.8,
+   "over_rest_phone": 3.9,
    "file": "sound/folds/layers/6_set.wav"
   },
   {
@@ -869,9 +891,9 @@
    "frame": 512.0,
    "sounds_from": 511.9,
    "peak_at": 513.1,
-   "level": -5.3,
-   "over_rest": 3.3,
-   "over_rest_phone": 4.7,
+   "level": -5.6,
+   "over_rest": 2.9,
+   "over_rest_phone": 4.3,
    "file": "sound/folds/layers/7_set.wav"
   },
   {
@@ -880,7 +902,7 @@
    "frame": 512.0,
    "sounds_from": 523.0,
    "peak_at": 524.2,
-   "level": -14.8,
+   "level": -15.1,
    "over_rest": -0.4,
    "over_rest_phone": 2.1,
    "file": "sound/folds/layers/7_tail.wav"
@@ -891,9 +913,9 @@
    "frame": 488.0,
    "sounds_from": 488.0,
    "peak_at": 489.5,
-   "level": -10.8,
-   "over_rest": -2.7,
-   "over_rest_phone": -18.6,
+   "level": -11.1,
+   "over_rest": -3.1,
+   "over_rest_phone": -18.9,
    "file": "synth:sub"
   },
   {
@@ -902,9 +924,9 @@
    "frame": 512.0,
    "sounds_from": 512.0,
    "peak_at": 513.5,
-   "level": -9.8,
-   "over_rest": -2.0,
-   "over_rest_phone": -18.4,
+   "level": -10.1,
+   "over_rest": -2.3,
+   "over_rest_phone": -18.8,
    "file": "synth:sub"
   },
   {
@@ -913,9 +935,9 @@
    "frame": 540.0,
    "sounds_from": 538.6,
    "peak_at": 539.8,
-   "level": -14.8,
-   "over_rest": 3.3,
-   "over_rest_phone": 5.9,
+   "level": -15.2,
+   "over_rest": 2.6,
+   "over_rest_phone": 6.3,
    "file": "sound/folds/takes/5_person_b.wav"
   },
   {
@@ -924,9 +946,9 @@
    "frame": 549.0,
    "sounds_from": 547.5,
    "peak_at": 549.2,
-   "level": -13.9,
-   "over_rest": 3.4,
-   "over_rest_phone": 4.1,
+   "level": -14.3,
+   "over_rest": 2.3,
+   "over_rest_phone": 4.5,
    "file": "sound/folds/takes/5_person_c.wav"
   },
   {
@@ -935,9 +957,9 @@
    "frame": 558.0,
    "sounds_from": 556.3,
    "peak_at": 557.7,
-   "level": -13.3,
-   "over_rest": 2.3,
-   "over_rest_phone": 2.1,
+   "level": -13.7,
+   "over_rest": 1.1,
+   "over_rest_phone": 1.5,
    "file": "sound/folds/takes/5_person_d.wav"
   },
   {
@@ -946,9 +968,9 @@
    "frame": 567.0,
    "sounds_from": 565.6,
    "peak_at": 567.2,
-   "level": -11.9,
-   "over_rest": 4.6,
-   "over_rest_phone": 4.9,
+   "level": -12.2,
+   "over_rest": 3.0,
+   "over_rest_phone": 4.5,
    "file": "sound/folds/takes/5_person_e.wav"
   },
   {
@@ -957,9 +979,9 @@
    "frame": 576.0,
    "sounds_from": 575.3,
    "peak_at": 576.0,
-   "level": -10.8,
-   "over_rest": 4.1,
-   "over_rest_phone": 4.9,
+   "level": -11.2,
+   "over_rest": 3.6,
+   "over_rest_phone": 5.5,
    "file": "sound/folds/takes/5_person_f.wav"
   },
   {
@@ -968,9 +990,9 @@
    "frame": 592.0,
    "sounds_from": 589.1,
    "peak_at": 591.9,
-   "level": -7.8,
-   "over_rest": 4.3,
-   "over_rest_phone": 6.0,
+   "level": -8.1,
+   "over_rest": 4.0,
+   "over_rest_phone": 5.5,
    "file": "sound/folds/pick_5_person.wav"
   },
   {
@@ -979,8 +1001,8 @@
    "frame": 540.0,
    "sounds_from": 536.6,
    "peak_at": 539.2,
-   "level": -23.6,
-   "over_rest": -8.8,
+   "level": -24.0,
+   "over_rest": -9.4,
    "over_rest_phone": -5.8,
    "file": "sound/foley_2/mat/person1.wav"
   },
@@ -990,9 +1012,9 @@
    "frame": 549.0,
    "sounds_from": 546.9,
    "peak_at": 548.1,
-   "level": -15.2,
-   "over_rest": -0.4,
-   "over_rest_phone": -0.3,
+   "level": -15.6,
+   "over_rest": -1.9,
+   "over_rest_phone": 0.1,
    "file": "sound/foley_2/mat/person2.wav"
   },
   {
@@ -1001,9 +1023,9 @@
    "frame": 558.0,
    "sounds_from": 554.8,
    "peak_at": 557.0,
-   "level": -16.0,
-   "over_rest": -2.2,
-   "over_rest_phone": -1.7,
+   "level": -16.4,
+   "over_rest": -3.2,
+   "over_rest_phone": -2.2,
    "file": "sound/foley_2/mat/person3.wav"
   },
   {
@@ -1012,9 +1034,9 @@
    "frame": 567.0,
    "sounds_from": 563.9,
    "peak_at": 566.0,
-   "level": -15.2,
-   "over_rest": -1.5,
-   "over_rest_phone": -1.4,
+   "level": -15.6,
+   "over_rest": -3.2,
+   "over_rest_phone": -1.6,
    "file": "sound/foley_2/mat/person4.wav"
   },
   {
@@ -1023,9 +1045,9 @@
    "frame": 576.0,
    "sounds_from": 572.5,
    "peak_at": 575.2,
-   "level": -13.5,
-   "over_rest": 0.3,
-   "over_rest_phone": 0.7,
+   "level": -13.9,
+   "over_rest": -0.4,
+   "over_rest_phone": 1.5,
    "file": "sound/foley_2/mat/person5.wav"
   },
   {
@@ -1034,9 +1056,9 @@
    "frame": 592.0,
    "sounds_from": 585.2,
    "peak_at": 591.0,
-   "level": -12.7,
-   "over_rest": -0.9,
-   "over_rest_phone": 0.7,
+   "level": -13.0,
+   "over_rest": -1.0,
+   "over_rest_phone": 0.3,
    "file": "sound/foley_2/mat/person6.wav"
   },
   {
@@ -1045,9 +1067,9 @@
    "frame": 592.0,
    "sounds_from": 592.0,
    "peak_at": 593.2,
-   "level": -10.8,
-   "over_rest": 1.8,
-   "over_rest_phone": 1.9,
+   "level": -11.1,
+   "over_rest": 1.4,
+   "over_rest_phone": 1.5,
    "file": "sound/folds_b/land_5_body.wav"
   },
   {
@@ -1056,9 +1078,9 @@
    "frame": 602.0,
    "sounds_from": 603.3,
    "peak_at": 630.3,
-   "level": -14.3,
-   "over_rest": 5.3,
-   "over_rest_phone": 7.7,
+   "level": -14.6,
+   "over_rest": 4.6,
+   "over_rest_phone": 7.4,
    "file": "sound/foley_2/mat/hands_wrong.wav"
   },
   {
@@ -1067,9 +1089,9 @@
    "frame": 604.0,
    "sounds_from": 602.9,
    "peak_at": 603.8,
-   "level": -13.3,
-   "over_rest": 3.1,
-   "over_rest_phone": 3.6,
+   "level": -13.7,
+   "over_rest": 2.9,
+   "over_rest_phone": 3.3,
    "file": "sound/folds/takes/3_wrist_b.wav"
   },
   {
@@ -1078,9 +1100,9 @@
    "frame": 614.0,
    "sounds_from": 612.2,
    "peak_at": 613.4,
-   "level": -13.0,
-   "over_rest": 4.0,
-   "over_rest_phone": 5.1,
+   "level": -13.3,
+   "over_rest": 3.3,
+   "over_rest_phone": 4.5,
    "file": "sound/folds/takes/2_letter_b.wav"
   },
   {
@@ -1089,9 +1111,9 @@
    "frame": 624.0,
    "sounds_from": 622.1,
    "peak_at": 623.3,
-   "level": -11.8,
-   "over_rest": 3.6,
-   "over_rest_phone": 4.7,
+   "level": -12.2,
+   "over_rest": 3.1,
+   "over_rest_phone": 4.4,
    "file": "sound/folds/takes/3_wrist_c.wav"
   },
   {
@@ -1100,9 +1122,9 @@
    "frame": 600.0,
    "sounds_from": 600.7,
    "peak_at": 636.4,
-   "level": -15.8,
-   "over_rest": -2.6,
-   "over_rest_phone": -1.5,
+   "level": -16.1,
+   "over_rest": -2.5,
+   "over_rest_phone": -1.2,
    "file": "sound/voice_clerk/pick_breath_shaking.wav"
   },
   {
@@ -1111,9 +1133,9 @@
    "frame": 638.0,
    "sounds_from": 633.5,
    "peak_at": 637.3,
-   "level": -8.3,
-   "over_rest": 3.4,
-   "over_rest_phone": 4.4,
+   "level": -8.6,
+   "over_rest": 3.2,
+   "over_rest_phone": 4.2,
    "file": "sound/foley_2/pick_grip.wav"
   },
   {
@@ -1122,9 +1144,9 @@
    "frame": 638.0,
    "sounds_from": 638.0,
    "peak_at": 639.2,
-   "level": -11.8,
-   "over_rest": 1.0,
-   "over_rest_phone": 1.9,
+   "level": -12.1,
+   "over_rest": 0.6,
+   "over_rest_phone": 1.5,
    "file": "sound/folds_b/land_5_body.wav"
   },
   {
@@ -1133,9 +1155,9 @@
    "frame": 678.0,
    "sounds_from": 678.7,
    "peak_at": 693.6,
-   "level": -18.6,
-   "over_rest": 0.7,
-   "over_rest_phone": 3.7,
+   "level": -19.0,
+   "over_rest": -0.5,
+   "over_rest_phone": 2.8,
    "file": "sound/foley_2/mat/wrist_line.wav"
   },
   {
@@ -1144,9 +1166,9 @@
    "frame": 678.0,
    "sounds_from": 678.5,
    "peak_at": 683.3,
-   "level": -16.6,
-   "over_rest": 1.7,
-   "over_rest_phone": 4.6,
+   "level": -17.0,
+   "over_rest": 1.0,
+   "over_rest_phone": 4.0,
    "file": "sound/folds/lines/line_wrist_26f.wav"
   },
   {
@@ -1155,9 +1177,9 @@
    "frame": 706.0,
    "sounds_from": 704.7,
    "peak_at": 705.6,
-   "level": -16.3,
-   "over_rest": -1.0,
-   "over_rest_phone": 0.9,
+   "level": -16.7,
+   "over_rest": -1.8,
+   "over_rest_phone": 0.2,
    "file": "sound/folds/pick_3_wrist.wav"
   },
   {
@@ -1166,9 +1188,9 @@
    "frame": 706.0,
    "sounds_from": 700.9,
    "peak_at": 705.1,
-   "level": -15.8,
-   "over_rest": 0.9,
-   "over_rest_phone": 1.6,
+   "level": -16.1,
+   "over_rest": -0.3,
+   "over_rest_phone": 0.7,
    "file": "sound/foley_2/mat/hand_tip.wav"
   },
   {
@@ -1177,9 +1199,9 @@
    "frame": 733.0,
    "sounds_from": 733.9,
    "peak_at": 742.6,
-   "level": -16.3,
-   "over_rest": 4.7,
-   "over_rest_phone": 8.7,
+   "level": -16.6,
+   "over_rest": 3.7,
+   "over_rest_phone": 7.1,
    "file": "sound/voice_clerk/pick_breath_crying.wav"
   },
   {
@@ -1188,9 +1210,9 @@
    "frame": 740.0,
    "sounds_from": 748.3,
    "peak_at": 748.4,
-   "level": -18.8,
-   "over_rest": -1.8,
-   "over_rest_phone": 0.3,
+   "level": -19.1,
+   "over_rest": -3.0,
+   "over_rest_phone": -0.4,
    "file": "sound/foley_2/mat/face_line.wav"
   },
   {
@@ -1199,9 +1221,9 @@
    "frame": 740.0,
    "sounds_from": 740.7,
    "peak_at": 755.3,
-   "level": -16.8,
-   "over_rest": 1.0,
-   "over_rest_phone": 1.5,
+   "level": -17.1,
+   "over_rest": 0.2,
+   "over_rest_phone": 1.4,
    "file": "sound/folds/lines/line_face_20f.wav"
   },
   {
@@ -1210,9 +1232,9 @@
    "frame": 762.0,
    "sounds_from": 761.9,
    "peak_at": 762.9,
-   "level": -13.8,
-   "over_rest": 4.9,
-   "over_rest_phone": 0.8,
+   "level": -14.2,
+   "over_rest": 4.5,
+   "over_rest_phone": 0.5,
    "file": "sound/foley_2/pick_face_slip.wav"
   },
   {
@@ -1221,9 +1243,9 @@
    "frame": 762.0,
    "sounds_from": 761.5,
    "peak_at": 762.3,
-   "level": -16.8,
-   "over_rest": 0.6,
-   "over_rest_phone": 5.0,
+   "level": -17.2,
+   "over_rest": 0.1,
+   "over_rest_phone": 4.9,
    "file": "sound/folds/takes/1_fingernail_c.wav"
   },
   {
@@ -1232,9 +1254,9 @@
    "frame": 774.0,
    "sounds_from": 761.9,
    "peak_at": 773.9,
-   "level": -16.8,
-   "over_rest": 1.7,
-   "over_rest_phone": 3.5,
+   "level": -17.1,
+   "over_rest": -0.5,
+   "over_rest_phone": 3.9,
    "file": "sound/foley_2/pick_tear.wav"
   },
   {
@@ -1243,9 +1265,9 @@
    "frame": 802.0,
    "sounds_from": 791.9,
    "peak_at": 807.3,
-   "level": -3.1,
-   "over_rest": 5.6,
-   "over_rest_phone": 5.4,
+   "level": -3.5,
+   "over_rest": 3.6,
+   "over_rest_phone": 4.4,
    "file": "sound/folds_b/fold_8_building_a.wav"
   },
   {
@@ -1254,9 +1276,9 @@
    "frame": 820.0,
    "sounds_from": 815.0,
    "peak_at": 825.3,
-   "level": -3.8,
-   "over_rest": 3.9,
-   "over_rest_phone": 4.6,
+   "level": -4.2,
+   "over_rest": 4.1,
+   "over_rest_phone": 3.9,
    "file": "sound/folds_b/fold_8_building_c.wav"
   },
   {
@@ -1265,9 +1287,9 @@
    "frame": 834.0,
    "sounds_from": 830.2,
    "peak_at": 838.1,
-   "level": -4.4,
-   "over_rest": 5.3,
-   "over_rest_phone": 6.1,
+   "level": -4.8,
+   "over_rest": 4.0,
+   "over_rest_phone": 4.7,
    "file": "sound/folds_b/fold_7_hill_a.wav"
   },
   {
@@ -1276,9 +1298,9 @@
    "frame": 846.0,
    "sounds_from": 842.9,
    "peak_at": 844.9,
-   "level": -5.5,
-   "over_rest": 3.9,
-   "over_rest_phone": 5.1,
+   "level": -5.9,
+   "over_rest": 4.3,
+   "over_rest_phone": 5.2,
    "file": "sound/folds_b/fold_6_wall_a.wav"
   },
   {
@@ -1287,9 +1309,9 @@
    "frame": 856.0,
    "sounds_from": 853.8,
    "peak_at": 855.0,
-   "level": -10.5,
-   "over_rest": 1.0,
-   "over_rest_phone": 2.0,
+   "level": -10.9,
+   "over_rest": 0.9,
+   "over_rest_phone": 2.1,
    "file": "sound/folds_b/fold_5_body_a.wav"
   },
   {
@@ -1298,9 +1320,9 @@
    "frame": 864.0,
    "sounds_from": 862.8,
    "peak_at": 864.1,
-   "level": -14.8,
-   "over_rest": -0.9,
-   "over_rest_phone": -0.7,
+   "level": -15.2,
+   "over_rest": -1.4,
+   "over_rest_phone": -1.3,
    "file": "sound/folds_b/fold_4_sheet_a.wav"
   },
   {
@@ -1309,9 +1331,9 @@
    "frame": 870.0,
    "sounds_from": 868.9,
    "peak_at": 869.9,
-   "level": -18.2,
-   "over_rest": -5.1,
-   "over_rest_phone": -4.6,
+   "level": -18.6,
+   "over_rest": -5.3,
+   "over_rest_phone": -4.8,
    "file": "sound/folds_b/fold_3_letter_a.wav"
   },
   {
@@ -1320,9 +1342,9 @@
    "frame": 875.0,
    "sounds_from": 874.5,
    "peak_at": 875.2,
-   "level": -26.0,
-   "over_rest": -9.5,
-   "over_rest_phone": -9.1,
+   "level": -26.4,
+   "over_rest": -9.8,
+   "over_rest_phone": -9.2,
    "file": "sound/folds_b/fold_2_flap_a.wav"
   },
   {
@@ -1331,9 +1353,9 @@
    "frame": 802.0,
    "sounds_from": 801.9,
    "peak_at": 803.1,
-   "level": -6.4,
-   "over_rest": 2.2,
-   "over_rest_phone": 3.9,
+   "level": -6.7,
+   "over_rest": 1.7,
+   "over_rest_phone": 3.4,
    "file": "sound/folds/layers/8_set.wav"
   },
   {
@@ -1342,8 +1364,8 @@
    "frame": 820.0,
    "sounds_from": 819.5,
    "peak_at": 821.1,
-   "level": -6.8,
-   "over_rest": 1.6,
+   "level": -7.2,
+   "over_rest": 1.5,
    "over_rest_phone": 4.3,
    "file": "sound/folds/takes/8_building_b.wav"
   },
@@ -1353,9 +1375,9 @@
    "frame": 834.0,
    "sounds_from": 833.9,
    "peak_at": 835.1,
-   "level": -7.8,
-   "over_rest": 1.8,
-   "over_rest_phone": 3.9,
+   "level": -8.2,
+   "over_rest": 1.4,
+   "over_rest_phone": 3.6,
    "file": "sound/folds/layers/7_set.wav"
   },
   {
@@ -1364,9 +1386,9 @@
    "frame": 846.0,
    "sounds_from": 845.9,
    "peak_at": 847.1,
-   "level": -9.2,
-   "over_rest": 0.5,
-   "over_rest_phone": 2.0,
+   "level": -9.6,
+   "over_rest": 0.1,
+   "over_rest_phone": 1.7,
    "file": "sound/folds/layers/6_set.wav"
   },
   {
@@ -1375,9 +1397,9 @@
    "frame": 856.0,
    "sounds_from": 855.9,
    "peak_at": 857.2,
-   "level": -10.8,
-   "over_rest": 1.4,
-   "over_rest_phone": 1.8,
+   "level": -11.1,
+   "over_rest": 1.1,
+   "over_rest_phone": 1.5,
    "file": "sound/folds/layers/5_set.wav"
   },
   {
@@ -1386,9 +1408,9 @@
    "frame": 864.0,
    "sounds_from": 863.9,
    "peak_at": 865.2,
-   "level": -12.8,
-   "over_rest": 2.5,
-   "over_rest_phone": 2.5,
+   "level": -13.1,
+   "over_rest": 1.7,
+   "over_rest_phone": 2.0,
    "file": "sound/folds/layers/4_set.wav"
   },
   {
@@ -1397,9 +1419,9 @@
    "frame": 870.0,
    "sounds_from": 870.0,
    "peak_at": 871.2,
-   "level": -14.8,
-   "over_rest": 1.5,
-   "over_rest_phone": 1.7,
+   "level": -15.1,
+   "over_rest": 1.7,
+   "over_rest_phone": 1.5,
    "file": "sound/folds/layers/3_set.wav"
   },
   {
@@ -1408,9 +1430,9 @@
    "frame": 875.0,
    "sounds_from": 874.9,
    "peak_at": 876.2,
-   "level": -16.3,
-   "over_rest": 1.1,
-   "over_rest_phone": 1.1,
+   "level": -16.6,
+   "over_rest": 1.0,
+   "over_rest_phone": 1.0,
    "file": "sound/folds/layers/2_set.wav"
   },
   {
@@ -1419,9 +1441,9 @@
    "frame": 802.0,
    "sounds_from": 796.3,
    "peak_at": 803.3,
-   "level": -5.1,
-   "over_rest": 3.4,
-   "over_rest_phone": 4.2,
+   "level": -5.5,
+   "over_rest": 3.0,
+   "over_rest_phone": 3.8,
    "file": "sound/foley_2/mat/room1.wav"
   },
   {
@@ -1430,9 +1452,9 @@
    "frame": 820.0,
    "sounds_from": 819.4,
    "peak_at": 821.2,
-   "level": -5.7,
-   "over_rest": 2.8,
-   "over_rest_phone": 4.6,
+   "level": -6.1,
+   "over_rest": 2.5,
+   "over_rest_phone": 4.5,
    "file": "sound/foley_2/mat/room2.wav"
   },
   {
@@ -1441,9 +1463,9 @@
    "frame": 834.0,
    "sounds_from": 833.4,
    "peak_at": 835.2,
-   "level": -7.3,
-   "over_rest": 2.5,
-   "over_rest_phone": 3.7,
+   "level": -7.7,
+   "over_rest": 2.2,
+   "over_rest_phone": 3.5,
    "file": "sound/foley_2/mat/room3.wav"
   },
   {
@@ -1452,9 +1474,9 @@
    "frame": 846.0,
    "sounds_from": 845.4,
    "peak_at": 847.2,
-   "level": -9.6,
-   "over_rest": 0.4,
-   "over_rest_phone": 0.7,
+   "level": -10.0,
+   "over_rest": -0.0,
+   "over_rest_phone": 0.3,
    "file": "sound/foley_2/mat/room4.wav"
   },
   {
@@ -1463,9 +1485,9 @@
    "frame": 856.0,
    "sounds_from": 855.4,
    "peak_at": 857.1,
-   "level": -11.8,
-   "over_rest": 1.6,
-   "over_rest_phone": 1.5,
+   "level": -12.2,
+   "over_rest": 1.4,
+   "over_rest_phone": 1.3,
    "file": "sound/foley_2/mat/room5.wav"
   },
   {
@@ -1474,9 +1496,9 @@
    "frame": 864.0,
    "sounds_from": 863.4,
    "peak_at": 864.4,
-   "level": -14.5,
-   "over_rest": -1.0,
-   "over_rest_phone": -0.7,
+   "level": -14.9,
+   "over_rest": -1.3,
+   "over_rest_phone": -1.1,
    "file": "sound/foley_2/mat/room6.wav"
   },
   {
@@ -1485,9 +1507,9 @@
    "frame": 870.0,
    "sounds_from": 869.9,
    "peak_at": 870.3,
-   "level": -17.1,
-   "over_rest": -3.1,
-   "over_rest_phone": -2.0,
+   "level": -17.5,
+   "over_rest": -3.3,
+   "over_rest_phone": -2.3,
    "file": "sound/foley_2/mat/room7.wav"
   },
   {
@@ -1496,8 +1518,8 @@
    "frame": 875.0,
    "sounds_from": 874.9,
    "peak_at": 875.2,
-   "level": -17.9,
-   "over_rest": -0.2,
+   "level": -18.3,
+   "over_rest": -0.5,
    "over_rest_phone": 0.5,
    "file": "sound/foley_2/mat/room8.wav"
   },
@@ -1507,9 +1529,9 @@
    "frame": 802.0,
    "sounds_from": 802.0,
    "peak_at": 803.6,
-   "level": -9.8,
-   "over_rest": -1.6,
-   "over_rest_phone": -18.7,
+   "level": -10.1,
+   "over_rest": -2.0,
+   "over_rest_phone": -19.1,
    "file": "synth:sub"
   },
   {
@@ -1518,9 +1540,9 @@
    "frame": 820.0,
    "sounds_from": 820.0,
    "peak_at": 821.4,
-   "level": -10.3,
-   "over_rest": -1.1,
-   "over_rest_phone": -15.7,
+   "level": -10.6,
+   "over_rest": -1.4,
+   "over_rest_phone": -16.1,
    "file": "synth:sub"
   },
   {
@@ -1529,9 +1551,9 @@
    "frame": 834.0,
    "sounds_from": 834.0,
    "peak_at": 835.5,
-   "level": -11.8,
-   "over_rest": -2.3,
-   "over_rest_phone": -15.9,
+   "level": -12.1,
+   "over_rest": -2.4,
+   "over_rest_phone": -16.0,
    "file": "synth:sub"
   },
   {
@@ -1540,9 +1562,9 @@
    "frame": 846.0,
    "sounds_from": 846.0,
    "peak_at": 847.5,
-   "level": -13.8,
-   "over_rest": -3.2,
-   "over_rest_phone": -16.5,
+   "level": -14.1,
+   "over_rest": -3.6,
+   "over_rest_phone": -16.9,
    "file": "synth:sub"
   },
   {
@@ -1551,9 +1573,9 @@
    "frame": 880.0,
    "sounds_from": 838.2,
    "peak_at": 878.8,
-   "level": -12.8,
-   "over_rest": 10.8,
-   "over_rest_phone": 12.1,
+   "level": -13.2,
+   "over_rest": 9.8,
+   "over_rest_phone": 10.8,
    "file": "sound/voice_clerk/pick_breath_last.wav"
   },
   {
@@ -1562,7 +1584,7 @@
    "frame": 880.0,
    "sounds_from": 879.9,
    "peak_at": 881.1,
-   "level": -13.3,
+   "level": -13.6,
    "over_rest": 5.7,
    "over_rest_phone": 5.6,
    "file": "sound/foley_2/pick_square.wav"
@@ -1573,9 +1595,9 @@
    "frame": 918.0,
    "sounds_from": 916.7,
    "peak_at": 917.9,
-   "level": -15.3,
-   "over_rest": 2.6,
-   "over_rest_phone": 3.1,
+   "level": -15.6,
+   "over_rest": 1.1,
+   "over_rest_phone": 3.0,
    "file": "sound/foley_2/pick_last_eye.wav"
   },
   {
@@ -1584,8 +1606,8 @@
    "frame": 936.0,
    "sounds_from": 935.9,
    "peak_at": 937.2,
-   "level": -9.8,
-   "over_rest": 9.7,
+   "level": -10.2,
+   "over_rest": 9.6,
    "over_rest_phone": 10.6,
    "file": "sound/foley_2/pick_ding.wav"
   },
@@ -1595,9 +1617,9 @@
    "frame": 888.0,
    "sounds_from": 962.3,
    "peak_at": 990.1,
-   "level": -12.3,
-   "over_rest": 2.7,
-   "over_rest_phone": 1.4,
+   "level": -12.6,
+   "over_rest": 1.0,
+   "over_rest_phone": 3.0,
    "file": "sound/end/stems/1_held_breath/eyes.wav"
   },
   {
@@ -1606,9 +1628,9 @@
    "frame": 1012.0,
    "sounds_from": 1010.0,
    "peak_at": 1012.7,
-   "level": -10.3,
-   "over_rest": 3.6,
-   "over_rest_phone": 7.0,
+   "level": -10.6,
+   "over_rest": 2.4,
+   "over_rest_phone": 5.8,
    "file": "sound/foley_2/pick_pinch.wav"
   },
   {
@@ -1617,9 +1639,9 @@
    "frame": 1026.0,
    "sounds_from": 1026.6,
    "peak_at": 1036.8,
-   "level": -14.8,
-   "over_rest": 2.6,
-   "over_rest_phone": 7.9,
+   "level": -15.1,
+   "over_rest": 1.8,
+   "over_rest_phone": 6.6,
    "file": "sound/folds/lines/line_fingernail_12f.wav"
   },
   {
@@ -1628,9 +1650,9 @@
    "frame": 1053.0,
    "sounds_from": 1050.4,
    "peak_at": 1053.5,
-   "level": -4.3,
-   "over_rest": 6.5,
-   "over_rest_phone": 6.6,
+   "level": -4.6,
+   "over_rest": 6.2,
+   "over_rest_phone": 6.3,
    "file": "sound/foley_2/pick_title_shut.wav"
   },
   {
@@ -1639,9 +1661,9 @@
    "frame": 1053.0,
    "sounds_from": 1052.9,
    "peak_at": 1054.1,
-   "level": -7.8,
-   "over_rest": 1.5,
-   "over_rest_phone": 1.6,
+   "level": -8.1,
+   "over_rest": 1.2,
+   "over_rest_phone": 1.2,
    "file": "sound/folds/layers/6_set.wav"
   }
  ]

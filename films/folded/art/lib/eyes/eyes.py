@@ -34,7 +34,9 @@ def pupil(img, name, radius):
     i = IRIS[name]; dx, dy = _xx - i['px'], _yy - i['py']; r = np.hypot(dx, dy) + 1e-6
     up = np.maximum(-dy / r, 1e-3)
     lim = np.maximum(np.minimum(.84 * min(i['rx'], i['ry']), LID[name] / up), i['pr'] + 4)
-    k = np.minimum(float(np.clip(radius, 3, 56)), lim - 6)
+    if name not in ('her_wide', 'his_flat', 'his_window'):   # leave the window glint (left, slightly up) alone
+        t = np.degrees(np.arctan2(-dy, -dx)); g = np.clip((42 - np.abs(t - 20)) / 14, 0, 1); lim = lim * (1 - g) + np.minimum(lim, 82) * g
+    k = np.minimum(float(np.clip(radius, 3, min(56, LID[name] - 4))), lim - 6)
     src = np.where(r < k, r * i['pr'] / k, i['pr'] + (r - k) * (lim - i['pr']) / (lim - k))
     src = np.where(r < lim, src, r) / r
     return _remap(img, i['px'] + dx * src, i['py'] + dy * src)

@@ -515,8 +515,8 @@ def view(f):
     """starts on the whole queue, pushes to the old woman while the last three fold, settles before she looks up"""
     t = np.clip((f - 17) / (51 - 17), 0, 1)
     e = t * t * t * (t * (6 * t - 15) + 10)
-    z0 = 1.10 + .012 * min(f, 20) / 20
-    z = z0 + (1.43 + .014 * max(0, f - 48) / 18 - z0) * e
+    z0 = 1.10
+    z = z0 + (1.44 - z0) * e
     hx, hy = LADY["x"], LADY["y"] - lady_box()[0] * .885      # her eyes, in the frame
     ax, ay = (hx - 58) * z0, (hy - 138) * z0                  # first framing: left edge at 58, top at 138
     tx, ty = ax + (266 - ax) * e, ay + (716 - ay) * e

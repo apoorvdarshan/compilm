@@ -11,8 +11,8 @@ W, H = 1080, 1920
 F, CX, CY, CAM = 2317.0, 576.0, 540.0, 1.55
 SUN = (1.15, 0.45)          # a point y metres up throws its shadow 1.15y to the right and 0.45y towards us
 SHADOW = np.array([1.02, 0.62, 0.53], np.float32)  # measured from the painted shadows, BGR
-VIOLET = np.array([0.98, 0.66, 0.66], np.float32)
-CREAM = np.array([172, 220, 252], np.float32)
+VIOLET = np.array([1.16, 0.60, 0.74], np.float32)
+CREAM = np.array([178, 228, 255], np.float32)
 INK = np.array([38, 24, 30], np.float32)
 SS = 2
 
@@ -117,8 +117,10 @@ class Person:
         ink = np.clip((0.42 - y) / 0.34, 0, 1) * 0.42          # only the ink comes through, brown violet
         col = CREAM * (0.93 + 0.10 * np.clip(y * 1.4, 0, 1)) + n
         col = col * (1 - ink) + np.array([120, 96, 150], np.float32) * ink
-        hue = np.clip(c, 0, 255) * 0.16 + col * 0.84
-        col = hue
+        col = np.clip(c, 0, 255) * 0.09 + col * 0.93
+        k = max(3, int(round(s.m / s.px * 2.2)))          # the cut edge keeps its ink outline
+        rim = np.clip(a - cv2.erode(a[..., 0], np.ones((k, k), np.uint8))[..., None], 0, 1) * 0.8
+        col = col * (1 - rim) + INK * rim
         return np.dstack([np.clip(col, 0, 255) * a, a])
 
     def _rear(s, t):
@@ -234,8 +236,8 @@ def warp_panel(tex, uv, world, shade, edges, seed, line=2.0, view=None):
     im *= (m.astype(np.float32) / 255)[..., None]
     if shade > 0.01:
         ht = hatch((h, w), seed, angle=-58, gap=11, width=2.2)
-        k = 1 - shade * (1 - VIOLET) - (shade * 0.30 * ht)[..., None]
-        im[..., :3] *= k
+        k = 1 - shade * (1 - VIOLET) - (shade * ht)[..., None] * np.array([0.16, 0.30, 0.26], np.float32)
+        im[..., :3] = np.minimum(im[..., :3] * k, 255 * im[..., 3:])
     al = im[..., 3:].copy()
     names = {"t": (0, 1), "r": (1, 2), "b": (2, 3), "l": (3, 0)}
     for e in edges:
@@ -267,7 +269,7 @@ def ground(world):
 
 
 def shadow_mask(panels, scale=0.5):
-    """union of the panels' shadows, half size, 0..1"""
+    """union of the panels' shadows, half size, 0 to 1"""
     w, h = int(W * scale), int(H * scale)
     out = np.zeros((h, w), np.float32)
     for tex, uv, world, *_ in panels:
@@ -275,6 +277,9 @@ def shadow_mask(panels, scale=0.5):
         if cv2.contourArea(pts) < 2:
             continue
         M = cv2.getPerspectiveTransform(np.array(uv, np.float32), pts)
-        al = cv2.warpPerspective(tex[..., 3], M, (w, h), flags=cv2.INTER_AREA)
-        out = np.maximum(out, al)
+        soft = cv2.GaussianBlur(tex[..., 3], (0, 0), max(2.0, tex.shape[0] / 260))
+        al = cv2.warpPerspective(soft, M, (w, h), flags=cv2.INTER_LINEAR)
+        cut = np.zeros((h, w), np.uint8)
+        cv2.fillPoly(cut, [np.round(pts * 16).astype(np.int32)], 255, cv2.LINE_AA, 4)
+        out = np.maximum(out, al * (cut.astype(np.float32) / 255))
     return out

@@ -56,14 +56,15 @@ def luma(x): return cv2.transform(x, YW[None])
 def probe(path):
     r = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-count_packets", "-show_entries",
                         "stream=width,height,r_frame_rate,nb_read_packets,color_space,pix_fmt", "-of", "json", str(path)],
-                       capture_output=True, text=True, check=True)
+                       capture_output=True, text=True)
+    if r.returncode or not json.loads(r.stdout or "{}").get("streams"): raise SystemExit(f"finish: {path} is missing or is not a video")
     s = json.loads(r.stdout)["streams"][0]
     a, b = map(int, s["r_frame_rate"].split("/"))
     space = s.get("color_space", "unknown")
     rgb = s["pix_fmt"].startswith(("gbr", "rgb", "bgr"))
     # Veo writes BT.601 colour without saying so (measured against the start frames). Untagged therefore means 601.
     m = None if rgb else {"bt709": "bt709", "bt2020nc": "bt2020"}.get(space, "bt601")
-    return dict(w=s["width"], h=s["height"], fps=a / b, n=int(s["nb_read_packets"]), matrix=m, tagged=space != "unknown")
+    return dict(w=s["width"], h=s["height"], fps=a / b, n=int(s["nb_read_packets"]), matrix=m)
 
 
 def read(path, info, i0, n, matrix=None):
@@ -141,7 +142,7 @@ def detail_gains(e, key_e=None):
     if key_e is not None: want = np.clip(key_e[:2] / key_e[2], [.9, .85], [1.45, 1.08])
     g = np.array([want[0] * e[2] * g3 / e[0], want[1] * e[2] * g3 / e[1], g3])
     if crunch < 1.1: g = np.maximum(g, 1)                     # drawn or coded shot, already right
-    return np.clip(g, .5, 1.12)
+    return np.clip(g, .5, 1.08)
 
 
 def stats(frames):
@@ -158,7 +159,9 @@ def family():
     c = stats([still(ROOT / "art/look/clerk.png")])
     rest = [stats([still(f)]) for f in sorted((ROOT / "art/look").glob("*.png")) if f.name != "clerk.png"]
     slack = dict(L=np.array([.02, .035, .03]), C=.006, sh=.008, hi=.010)
-    return {k: (np.min([x[k] for x in [c, *rest]], 0) - slack[k], np.max([x[k] for x in [c, *rest]], 0) + slack[k]) for k in c}
+    span = {k: (np.min([x[k] for x in [c, *rest]], 0) - slack[k], np.max([x[k] for x in [c, *rest]], 0) + slack[k]) for k in c}
+    span["L"][1][:] += [.02, .10, .10]; span["C"] = (span["C"][0], span["C"][1] + .04)      # bright and saturated is what we want: only dull is pulled
+    return span
 
 
 def outside(v, span): return np.clip(v, *span) - v                # how far to go to be back in the family; 0 when inside
@@ -199,7 +202,7 @@ def make_lut(k, X, st, ref, n=33):
         L = L + np.interp(L, [0, *st["L"], 1], [0, *d, 0])
         gain = np.clip(1 + outside(st["C"], ref["C"]) / max(st["C"], .01) * s, .95, 1.22)
         a, b = a * gain, b * gain
-        body = smooth(L, .02, .2) * (1 - smooth(L, .85, 1))    # pure black and white stay neutral
+        body = smooth(L, .17, .34) * (1 - smooth(L, .88, 1))   # ink and white take no tint
         for part, w in (("sh", 1 - smooth(L, *st["L"][:2])), ("hi", smooth(L, *st["L"][1:]))):
             t = np.clip(outside(st[part], ref[part]) * s, -.012, .012)
             a, b = a + t[0] * w * body, b + t[1] * w * body
@@ -235,11 +238,11 @@ def plan_shot(shot, path, info, i0, n, offset, ref, matrix=None, source=None):
     g = detail_gains(e, None)
     if key is not None:
         g = detail_gains(energy(first), energy(key))
-        g = np.clip(g * np.clip(energy(first) / e * (e[2] / energy(first)[2]), .85, 1.0), .5, 1.12)   # the crunch grows as a clip runs
+        g = np.clip(g * np.clip(energy(first) / e * (e[2] / energy(first)[2]), .85, 1.0), .5, 1.08)   # the crunch grows as a clip runs
     g = 1 + (g - 1) * k["detail"]
     X = drift_fit(soften(first, g), key) if key is not None and k["drift"] else None
     soft = [soften(f, g) for f in frames]
-    if X is not None: soft = [np.clip(f + (f @ X[:3].T.T + X[3] - f) * k["drift"], 0, 1).astype(np.float32) for f in soft]
+    if X is not None: soft = [np.clip(f + (f @ X[:3] + X[3] - f) * k["drift"], 0, 1).astype(np.float32) for f in soft]
     st = stats(soft) if shot != "s16" else None
     return dict(shot=shot, path=str(path), info=info, matrix=matrix, i0=i0, n=n, offset=offset, k=k, gains=g.tolist(),
                 lut=make_lut(k, X, st, ref), energy=e.tolist(), key=key is not None, drift=X is not None,
@@ -306,8 +309,7 @@ def place(img, f, s, scale):
     lim = .55 * scale / 2
     ys, xs = np.mgrid[0:h, 0:w].astype(np.float32)
     mx = xs - np.clip(sx * 22 * scale, -lim, lim); my = ys - np.clip(sy * 22 * scale, -lim, lim)
-    warped = cv2.remap(big, mx, my, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT_101)
-    return warped
+    return cv2.remap(big, mx, my, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT_101)
 
 
 _tiles = {}

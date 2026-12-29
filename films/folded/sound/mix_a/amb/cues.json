@@ -2,7 +2,7 @@
  "fps": 24,
  "rate": 48000,
  "frames": 1062,
- "stop_frame": 454,
+ "stop_frame": 450,
  "higurashi_calls_s": [
   [
    -0.45,
@@ -67,7 +67,7 @@
  ],
  "crossing_first_stroke_s": 10.915,
  "crossing_beat_s": 0.4615,
- "gull_cut_off_starts_s": 18.2,
+ "gull_cut_off_starts_s": 18.22,
  "room_folds": [
   802,
   820,

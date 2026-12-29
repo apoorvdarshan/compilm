@@ -3,6 +3,9 @@ import sys
 from pathlib import Path
 import cv2
 import numpy as np
+cv2.setNumThreads(2)
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from tones import tones
 L = Path(__file__).resolve().parents[1]; RAW = L / "raw"
 W, H = 1152, 2048
 SRC = {"L01_rest": "L01_rest", "L02_pinch": "L02_pinch", "L03_lift": "L03_lift", "L04_press": "L04_press", "L05_claw": "L05_claw", "L06_raised_back": "L06_raised_back",
@@ -27,6 +30,17 @@ def clean(im):
     edge = (a < .97)[..., None] & (k > .004)
     c = np.where(edge, s, c); c[a == 0] = 0
     return np.dstack([np.clip(c, 0, 255), a * 255 + .5]).astype(np.uint8)
+
+
+SKIN, NAVY = np.array([240, 172, 146.0]), np.array([50, 41, 67.0])                 # RGB: one skin and one cloth for the whole set
+
+
+def match(im):
+    """Gentle gain so every drawing of hers has the same skin and the same navy: no colour flicker between key drawings."""
+    skin, navy = tones(im); lum = cv2.GaussianBlur(im[..., :3].astype(np.float32).mean(2), (0, 0), 1.0)
+    w = np.clip((lum - 60) / 70, 0, 1)[..., None]
+    gs = (SKIN / skin)[::-1] if skin else np.ones(3); gn = (NAVY / navy)[::-1] if navy else np.ones(3)
+    o = im.copy(); o[..., :3] = np.clip(im[..., :3] * (gn * (1 - w) + gs * w) + .5, 0, 255); return o
 
 
 def grey(im, fill=128):
@@ -72,29 +86,34 @@ GRID_Y, GRID_X = (168, 404, 543, 685, 816, 955, 1080, 1213, 1341, 1456, 1582, 17
 
 
 def ungrid(im):
-    """Take the pale printed creases out of a drawing (they are ruled in again, exactly, where M01 has them)."""
-    g = cv2.cvtColor(im[..., :3], cv2.COLOR_BGR2GRAY).astype(np.float32); a = im[..., 3] > 200
-    hp = g - cv2.medianBlur(g.astype(np.uint8), 11).astype(np.float32); hp[~a] = 0
-    m = np.zeros(g.shape, np.uint8); found = []
-    for ax in (1, 0):
-        prof = hp.clip(0).sum(ax) / np.maximum(a.sum(ax), 60); med = np.median(prof[prof > 0])
-        for i in np.argsort(-prof):
-            if prof[i] < med * 3.0: break
-            if all(abs(i - j) > 40 for k, j in found if k == ax): found.append((ax, int(i)))
-    for ax, i in found:
-        if ax == 1: m[max(0, i - 5):i + 6] = 255
-        else: m[:, max(0, i - 5):i + 6] = 255
-    print("creases found: rows", sorted(i for k, i in found if k == 1), "columns", sorted(i for k, i in found if k == 0))
-    m[~a] = 0
-    m[(hp < 6) & (cv2.dilate(hp, np.ones((5, 5))) < 14)] = 0
-    m = cv2.dilate(m, np.ones((3, 3), np.uint8)); o = im.copy(); o[..., :3] = cv2.inpaint(im[..., :3], m, 4, cv2.INPAINT_TELEA)
-    return o
+    """Take the pale printed creases out of a drawing (they are ruled in again, exactly, where M01 has them): each hairline is bridged straight across,
+    so the ink strokes that cross it stay whole."""
+    a = im[..., 3] > 200; o = im[..., :3].astype(np.float32); found = {}
+    grey_ = cv2.cvtColor(im[..., :3], cv2.COLOR_BGR2GRAY).astype(np.float32)
+    for ax in (1,):                                               # vertical lines only: the row fit bends them; the horizontal ones stay straight and stay drawn
+        t = (lambda m: m) if ax == 0 else (lambda m: m.swapaxes(0, 1))
+        g_, a_, o_ = t(grey_), t(a), t(o)
+        ridge = ((g_ - np.maximum(np.roll(g_, 7, 0), np.roll(g_, -7, 0))) > 5) & a_
+        frac = cv2.dilate(ridge.astype(np.uint8), np.ones((3, 1), np.uint8)).sum(1) / np.maximum(a_.sum(1), 90)
+        rows = []
+        for i in np.argsort(-frac):
+            if frac[i] < .55: break
+            if all(abs(i - j) > 40 for j in rows): rows.append(int(i))
+        found[ax] = sorted(rows); w = 3
+        for r in rows:
+            if r - w - 4 < 0 or r + w + 4 >= o_.shape[0]: continue
+            c = r + int(np.argmax([ridge[r + d].sum() for d in range(-3, 4)])) - 3
+            top, bot = o_[c - w - 1].copy(), o_[c + w + 1].copy(); ok = (a_[c - w - 1] & a_[c + w + 1])[:, None]
+            for d in range(-w, w + 1):
+                u = (d + w + 1) / (2 * w + 2); o_[c + d] = np.where(ok, top * (1 - u) + bot * u, o_[c + d])
+    print("vertical creases found at", found[1])
+    r = im.copy(); r[..., :3] = np.clip(o, 0, 255); return r
 
 
-def rule_grid(img):
+def rule_grid(img, rows=True):
     """The printed creases, dead straight: a pale hairline with tiny ink breaks and a soft violet line under it."""
     o = img.astype(np.float32); rng = np.random.default_rng(11)
-    for ax, vals in ((0, GRID_Y), (1, GRID_X)):
+    for ax, vals in ((0, GRID_Y if rows else ()), (1, GRID_X)):
         for v in vals:
             n = W if ax == 0 else H
             t = np.clip(.80 + .5 * cv2.GaussianBlur(rng.normal(0, 1, (n, 1)).astype(np.float32), (1, 0 + 9), 2.5).ravel(), .25, 1)[:, None]
@@ -183,7 +202,7 @@ def reverse_sides(front, back):
     inside = cv2.distanceTransform((front[..., 3] > 128).astype(np.uint8), cv2.DIST_L2, 5)
     ink = np.clip((5.5 - inside) / 1.6, 0, 1)[..., None]
     edge = np.array([20, 16, 24.0])
-    skin = np.dstack([np.clip(rule_grid(col) * (1 - ink) + edge * ink, 0, 255), front[..., 3]]).astype(np.uint8)
+    skin = np.dstack([np.clip(rule_grid(col, rows=False) * (1 - ink) + edge * ink, 0, 255), front[..., 3]]).astype(np.uint8)
     # plain back: warm cream, the drawing shining through mirror-true, printed creases kept
     g = cv2.GaussianBlur(cv2.cvtColor(front[..., :3], cv2.COLOR_BGR2GRAY).astype(np.float32), (0, 0), 1.6) / 255
     base = np.array([182, 220, 243.0]); rng = np.random.default_rng(3)
@@ -202,13 +221,13 @@ if __name__ == "__main__":
         if not f.exists(): print("-- waiting for", n); continue
         if n not in want and n not in ("L01_rest", "R01_rest", "R03_pinch_open", "R05_ours_open", "M01_open", "M02_back"): continue
         im = clean(cv2.imread(str(f), cv2.IMREAD_UNCHANGED)); note = ""
-        if n in REG and REG[n] in done and n in want:
+        if n in REG and REG[n] in done:
             rows = (60, 940) if n[0] in "LR" and "ours" not in n else (1250, 2000)
             im2, cc, M = register(im, done[REG[n]], rows)
             if cc: im = im2; note = "arm on %s: cc %.4f, shift %.1f %.1f, turn %.2f deg" % (REG[n], cc, M[0, 2], M[1, 2], np.degrees(np.arctan2(M[1, 0], M[0, 0])))
             else: note = "REGISTRATION FAILED"
         done[n] = im
-        if n in want and n[0] != "M": cv2.imwrite(str(L / f"{n}.png"), im)
+        if n in want and n[0] != "M": cv2.imwrite(str(L / f"{n}.png"), match(im))
         print(n, note)
     if "M01_open" in done and "M02_back" in done:
         s, p = reverse_sides(done["M01_open"], done["M02_back"])

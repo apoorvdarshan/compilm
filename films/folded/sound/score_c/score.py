@@ -23,6 +23,7 @@ ap = argparse.ArgumentParser()
 ap.add_argument("--events", default=str(HERE.parent / "mix_a" / "cues.toml"))
 ap.add_argument("--bell", type=float, default=1691.0, help="pitch of the s14 desk bell in Hz")
 ap.add_argument("--name", default="pick_score_c")
+ap.add_argument("--paper", type=float, default=.35, help="how much the folded people's paper buzzes")
 arg = ap.parse_args()
 FRAMES = 1062
 TOTAL = FRAMES * F
@@ -43,7 +44,7 @@ if Path(arg.events).exists():
     E |= {k: frame(v) for k, v in raw.items()}
 
 rng = np.random.default_rng(76)
-stems = {k: np.zeros((TOTAL + 4 * SR, 2)) for k in ("hum", "halves", "under", "choir")}
+stems = {k: np.zeros((TOTAL + 4 * SR, 2)) for k in ("hum", "halves", "under", "men", "women", "rows")}
 plan = []                                                       # what should be heard, for check.py
 
 # ---- small tools -----------------------------------------------------------------------------------------------------
@@ -68,7 +69,7 @@ def close(x, lift=12.):
     """The microphone at her lips. A closed-mouth hum is almost a sine, which a phone cannot play: lift her own overtones."""
     return x + (db(lift) - 1) * filt(x, "highpass", 420) + .25 * filt(x, "lowpass", 240, 1)
 def play(y, at, gain=0., room="wood", send=-25., p=0., stem="hum"):
-    x = pan(y, p); add(stem, x, at, gain)
+    gain += 4.5; x = pan(y, p); add(stem, x, at, gain)
     if send > -90: add(stem, wet(x, room), at, gain + send)
 
 # ---- her take, slowed so that its home note is the bell --------------------------------------------------------------
@@ -87,12 +88,12 @@ def note_plan(at, until, k, j, cut, own=None):
         a, b = at + (n_(k, i)[0] - f0) * SLOW * FPS, at + (n_(k, i)[1] - f0) * SLOW * FPS
         if a < until - 1: plan.append(dict(frame=round(a, 2), until=round(min(b, until), 2), midi=round(n_(k, i)[2] + TRANS, 2), cut=bool(cut and b >= until - .6)))
 
-def piece(at, k, j, until, cut=True, gain=0., release=.12, attack=None, **k2):
+def piece(at, k, j, until, cut=True, gain=0., release=.12, attack=None, tight=False, **k2):
     """Her take from note j of phrase k, starting on film frame `at`, gone by film frame `until`."""
     a = n_(k, j)[0] * SLOW * SR; pre = int(.05 * SR); n = pre + int(round((until - at) * F))
     x = HER[int(a) - pre:int(a) - pre + n].copy(); quiet = level(HER, 20)[int(a - .03 * SR)] < .02
     at_ = attack or (.01 if quiet else .045)
-    x *= edge(n, 0 if quiet else pre - int(at_ * .5 * SR), n, at_, .006 if cut else release)
+    x *= edge(n, 0 if quiet and not tight else pre - int(at_ * .5 * SR), n, at_, .006 if cut else release)
     note_plan(at, until, k, j, cut); play(close(x), at * F - pre, gain, **k2)
 
 def bent(at, k, js, until, shifts, secs=None, bend=None, throat=1., octave=0, cut=True, attack=.045):
@@ -100,16 +101,23 @@ def bent(at, k, js, until, shifts, secs=None, bend=None, throat=1., octave=0, cu
     pre = .05; groups = [[8 * k + j] for j in js]; own = [n_(k, j)[2] + TRANS + s + octave for j, s in zip(js, shifts)]
     secs = secs or [(n_(k, j)[1] - n_(k, j)[0]) * SLOW for j in js]; secs = list(secs); secs[-1] = max(.12, (until - at) / FPS - sum(secs[:-1]) + .05)
     y, _, worst = render(T, groups, own, secs, bend, throat, pre); n = int(round((until - at) / FPS * SR + pre * SR)); y = np.pad(y, (0, max(0, n - len(y))))[:n]
+    y = signal.sosfiltfilt(signal.butter(2, 75 if octave < 0 else 120, "highpass", fs=SR, output="sos"), y)
     if worst > 1.6: print(f"  ! stretched x{worst:.1f} at frame {at:.0f}")
     quiet = N[groups[0][0]][3]
-    return y * edge(n, 0 if quiet else int((pre - attack / 2) * SR), n, .01 if quiet else attack, .006 if cut else .12), at * F - int(pre * SR)
+    return y * edge(n, 0 if quiet and attack > .03 else int((pre - attack / 2) * SR), n, .01 if quiet and attack > .03 else attack, .006 if cut else .12), at * F - int(pre * SR)
+MEN = take("man_1.mp3", 55, 330)
+low = lambda n, d: [i for i, v in enumerate(MEN.notes) if abs(v[2] - n) < 1.2 and v[1] - v[0] > d]
+def low_note(midi, secs, throat, r, attack=.05):
+    """A man on one note (film pitch, midi) for `secs`; sample 0 is 50 ms before it."""
+    near = min((44.9, 46.7, 48.7), key=lambda v: abs(v - (midi - TRANS))); src = low(near, min(.6, secs) if near > 45 else min(1.8, secs))
+    y, _, _ = render(MEN, [[int(r.choice(src))]], [midi], [secs + .07], None, throat, .05); return y
 BR = take("mother_1.mp3").x
 def breath(a, b, end, peak):
     """A breath in, finished at film frame `end` (seconds a..b of another take of a woman; hers has none this close)."""
     x = filt(BR[int(a * SR):int(b * SR)], "highpass", 180); n = len(x); x = x * edge(n, 0, n, .06, .05); add("hum", pan(x / level(x, 60).max(), 0), end * F - n, peak)
 
 # ---- 1. she hums over her work ---------------------------------------------------------------------------------------
-piece(0, 0, FS, 143.5, False)                                   # the whole tune, once, so that we know it
+piece(1.2, 0, FS, 144, False)                                   # the whole tune, once, so that we know it
 piece(146, 1, FS, E["flap"])                                    # first note of the second time round; the flap lifts
 piece(162, 1, CS, E["unfold1"])                                 # one note is missing
 piece(198, 1, A3, E["unfold2"])
@@ -119,8 +127,8 @@ piece(E["unfold2"] + 20, 3, FS, E["eye_open"])                  # his eye opens:
 # ---- 2. outside, looking. Four notes, far away; the fifth is at your ear ----------------------------------------------
 c = E["s08"] * F; a0 = E["s08"] - frames(2, FS, LONG)
 i0 = int(n_(2, FS)[0] * SLOW * SR); n = int(c - a0 * F); x = HER[i0:i0 + n].copy(); t = np.arange(n) / n
-x = filt(filt(close(x, 8), "highpass", 260), "lowpass", 2100) * db(-13 + 4 * t); x = pan(x, -.6 + .4 * t)
-far = np.concatenate([x, np.zeros((SR, 2))]); far = (far[:n] * .75 + wet(far, "sky")[:n] * db(-3)) * edge(n, 0, n, .02, .004)[:, None]
+x = filt(filt(close(x, 8), "highpass", 150), "lowpass", 2400) * db(-9 + 3 * t); x = pan(x, -.6 + .4 * t)
+far = np.concatenate([x, np.zeros((SR, 2))]); far = (far[:n] + wet(far, "sky")[:n] * db(-11)) * edge(n, 0, n, .02, .004)[:, None]
 note_plan(a0, E["s08"], 2, FS, True); add("hum", far, c - n)
 
 # ---- 3. the line crosses the sky while she holds the home note; the bay answers until the hills are folded away --------
@@ -139,7 +147,7 @@ piece(sea + 10, 3, FS2, hills, gain=1.5, send=-32.)
 # ---- 4. six people, six notes ----------------------------------------------------------------------------------------
 people = [E[f"person{i}"] for i in range(1, 7)]
 for b, e, (k, j) in zip([E["s09"]] + [p + 3 for p in people[:-1]], people, ((4, FS), (4, A), (1, CS), (1, B), (2, A3), (4, A3))):
-    piece(b, k, j, e, attack=.03, room="slot", send=-28.)
+    piece(b, k, j, e, attack=.03, tight=True, room="slot", send=-28.)
 
 # ---- 5. he is folded wrong; patiently, she starts again, and again -----------------------------------------------------
 for b, e, k in ((E["wrong1"] + 3, E["wrong2"], 1), (E["wrong2"] + 3, E["wrong3"], 5), (E["wrong3"] + 3, E["grip"], 4)): piece(b, k, FS, e)
@@ -164,18 +172,23 @@ for side, late, fall in ((-1, 0., lambda t: 0 * t + .06), (1, .031, lambda t: np
 
 # ---- 8. the room: a hundred of her, then fewer, and smaller, down to one square ----------------------------------------
 rooms = [E[f"room{i}"] for i in range(1, 9)] + [E["square"]]
-y, a = bent(tear + 4, 5, [LONG], r1, [0], octave=-12, throat=.84); play(close(y, 6) * np.linspace(.03, 1, len(y)) ** 1.5, a, -1, "hall", -14, 0, "under")
+d = (r1 - tear - 4) / FPS
+for th, pn, det in ((1., -.2, 0.), (.93, .25, .07)):
+    y = low_note(HOME - 12 + det, d, th, rng); n = int((d + .05) * SR); y = y[:n] * edge(n, 0, n, .05, .006) * np.linspace(.03, 1, n) ** 1.5
+    play(close(y, 0), (tear + 4) * F - int(.05 * SR), -1, "hall", -16, pn, "under")
 line = ((0, FS, 0), (0, A, 0), (1, CS, 0), (1, B, 0), (0, LONG, 0), (0, FS2, 0), (1, A3, 0), (4, A3, 12))
-crowd8 = [(-12, .84, 0.), (0, .93, -.7), (0, 1.08, .7), (-12, .9, -.4), (-12, .8, .4), (12, 1.16, .15), (0, 1.02, -.2)]
+crowd8 = [("man", 1., 0.), (0, .92, -.6), (0, 1.07, .6), ("man", .93, .3), (0, 1.12, -.35), ("man", 1.06, -.25), (0, .98, .2), (0, 1.2, -.1)]
 for k, (ph, j, up) in enumerate(line):
     b, e = rooms[k] + (4 if k < 2 else 3 if k < 4 else 2), rooms[k + 1]; u = k / 7
     y, a = bent(b, ph, [j], e, [0], octave=up, throat=1 + .42 * u ** 1.2, attack=.02); y = pan(close(y, 12 - 3 * u), 0)
     keep = int(round(len(crowd8) * (1 - u) ** 1.1)); x = np.zeros((len(y) + SR // 20, 2))
     for i, (o, th, p) in enumerate(crowd8[:keep]):
-        v, _ = bent(b, (i + ph + 1) % 6, [j], e, [rng.uniform(-.1, .1)], octave=o, throat=th, attack=.02)
-        v = pan(close(v, rng.uniform(8, 14)), p); q = int(rng.uniform(0, .012) * SR); x[q:q + len(v)] += v
+        if o == "man":
+            v = low_note(n_(ph, j)[2] + TRANS + up - 12 * (1 + (up > 0)) + rng.uniform(-.1, .1), (e - b) / FPS, th, rng); v = np.pad(v, (0, max(0, len(y) - len(v))))[:len(y)] * edge(len(y), int(.04 * SR), len(y), .025, .006)
+        else: v, _ = bent(b, (i + ph + 1) % 6, [j], e, [rng.uniform(-.1, .1)], octave=o, throat=th, attack=.02)
+        v = pan(close(v, 0 if o == "man" else rng.uniform(8, 14)), p); q = int(rng.uniform(0, .012) * SR); x[q:q + len(v)] += v
     x = x[:len(y)] * edge(len(y), -SR, len(y), .01, .006)[:, None]
-    mid = slice(len(y) // 3, len(y) - 300); rms = lambda v: np.sqrt((v[mid] ** 2).mean()) + 1e-9
+    mid = slice(len(y) // 3, len(y) - 300); rms = lambda v: np.percentile(level(v[mid].mean(1), 30), 90) + 1e-9
     y *= db((-4.5, -4, -3, -2, 0, 0, 0, 0)[k]) / rms(y); x = x / rms(x) if keep else x
     g = db((-13, -13.5, -14.5, -16, -17.5, -19.5, -22, -25)[k]) / rms(x + y); room, send = ("hall", -19 - 3 * k) if k < 3 else ("slot", -24 - 2 * k)
     for stem, v in (("hum", y * g), ("under", x * g)): add(stem, v, a, 0); add(stem, wet(v, room), a, send)
@@ -187,55 +200,52 @@ piece(s14, 0, FS, E["ding"] - 1.5, False, release=.11)
 
 # ---- 10. everyone who was ever folded hums it back, and holds the home note until the title shuts ----------------------
 s15, shut = E["s15"], E["title_shut"]; w0, w1 = E["wave"], E["wave_end"]
-starts = [s15 + frames(1, FS, j) for j in range(5)] + [shut]
+starts = [s15 + frames(1, FS, j) for j in range(6)]
 def paper(x, amount):
     """A hum behind folded paper: the sheet buzzes a little on every wave, like a comb and tissue."""
     e = level(x, 40); z = np.maximum(0, x / (e * 1.3) - .55) * e
     return filt(x, "lowpass", 3600, 1) + amount * filt(filt(z, "highpass", 900), "lowpass", 5200)
 def woman(k, throat, octave, det, r):
-    """One of the six times she hummed it, in another throat; phrase timing stays the performer's own."""
-    js = [FS, A, CS, B, LONG]; secs = [(starts[i + 1] - starts[i]) / FPS for i in range(5)]
-    y, a = bent(s15, k, js, shut, [det + r.normal(0, .06) for _ in js], secs, throat=throat, octave=octave); return y, a
-MEN = take("man_1.mp3", 55, 330)
-low = lambda n, d: [i for i, v in enumerate(MEN.notes) if abs(v[2] - n) < 1.2 and v[1] - v[0] > d]
+    """One of the six times she hummed it, whole and in its own timing, in another throat: another woman, or a child."""
+    js = [FS, A, CS, B, LONG, FS2, A2]; wob = np.cumsum(r.normal(0, 1, 60)); wob = (wob - np.linspace(wob[0], wob[-1], 60)) * .012
+    return bent(s15, k, js, shut, [det + r.normal(0, .05) for _ in js], bend=lambda t: np.interp(t, np.linspace(0, 4.2, 60), wob), throat=throat, octave=octave)
 def man(throat, det, r):
     """A man, one octave down, note by note: he starts every note a little late, like someone following."""
-    n = int((shut - s15) * F) + 2400; out = np.zeros(n)
+    n = int((shut - s15) * F) + 2400; out = np.zeros(n + SR)
     want = [N[8][2] + .0, N[9][2], N[10][2], N[11][2], HOME - TRANS]
     for i, w in enumerate(want):
         d = (starts[i + 1] - starts[i]) / FPS; near = {0: 44.9, 1: 44.9, 2: 48.7, 3: 46.7, 4: 44.7}[i]
         src = r.choice(low(near, min(.45, d))) if i < 4 else r.choice(low(near, 1.8)); L = min(MEN.notes[src][1] - MEN.notes[src][0], 9)
         y, _, worst = render(MEN, [[int(src)]], [w + TRANS - 12 + det + r.normal(0, .05)], [d + .07], None, throat, .05)
         late = 0 if i == 0 else abs(r.normal(0, .015)); b = int(((starts[i] - s15) / FPS + late) * SR); m = int((d + .10) * SR); y = y[:m] * edge(min(m, len(y)), 0, min(m, len(y)), .05, .06)
-        out[b:b + len(y)] += y[:n - b]
-    return out * edge(n, 0, n, .02, .006), s15 * F - 2400
-def seat(x, a, p, gain, dull, come, r):
+        out[b:b + len(y)] += y
+    return out[:n] * edge(n, 0, n, .02, .006), s15 * F - 2400
+def seat(x, a, p, gain, dull, come, r, who):
     """Put one hummer into one pigeonhole; he or she joins, with an eye, at film frame `come`."""
     q = np.arange(len(x)) / F + a / F; x = x * np.clip((q - come) / 5, 0, 1) ** 1.5
     x = filt(x, "lowpass", dull, 1); s = pan(x, p); o = 0 if p > 0 else 1; s[:, o] = filt(s[:, o], "lowpass", 5000 - 2800 * abs(p), 1)
-    n = int(round(shut * F - a)); w = wet(s, "slot")[:n] * edge(n, -SR, n, .01, .006)[:, None]; add("choir", s[:n], a, gain); add("choir", w, a, gain - 12)
-y, a = bent(s15, 1, [FS, A, CS, B, LONG], shut, [0] * 5, [(starts[i + 1] - starts[i]) / FPS for i in range(5)]); play(close(y), a, -1, "wood", -26)
-plan += [dict(frame=round(starts[i], 2), until=round(starts[i + 1], 2), midi=round(N[8 + i][2] + TRANS, 2), cut=i == 4) for i in range(5)]
-r = np.random.default_rng(1); y, a = man(1., 0., r); seat(paper(close(y, 5), .5), a + 2400 - 2400, -.3, -2., 6000, s15 - 9, r)     # first, the man in the mustard coat
+    n = int(round(shut * F - a)); w = wet(s, "slot")[:n] * edge(n, -SR, n, .01, .006)[:, None]; add(who, s[:n], a, gain); add(who, w, a, gain - 12)
+piece(s15, 1, FS, shut, gain=-1)
+r = np.random.default_rng(1); y, a = man(1., 0., r); seat(paper(close(y, 0), 1.4 * arg.paper), a, -.3, 1., 6000, s15 - 9, r, "men")     # first, the man in the mustard coat
 COUNT = 40
 for i in range(1, COUNT):
     r = np.random.default_rng(1000 + i); come = w0 + (w1 - w0) * np.log(1 + i) / np.log(COUNT) + r.uniform(-2, 2) - 3; p = (-1) ** i * r.uniform(.15, 1.)
-    if i % 5 in (0, 2): y, a = man(r.uniform(.9, 1.1), r.normal(0, .1), r); g = -11.
+    if i % 5 in (0, 2): y, a = man(r.uniform(.9, 1.1), r.normal(0, .1), r); g, who = -8., "men"
     else:
         kind = r.choice(3, p=[.5, .3, .2]); th = (r.uniform(.86, 1.0), r.uniform(1.0, 1.14), r.uniform(1.18, 1.3))[kind]
-        y, a = woman(int(r.integers(6)), th, 12 if kind == 2 and r.random() < .5 else 0, r.normal(0, .11), r); g = -10.5
+        y, a = woman(int(r.integers(6)), th, 12 if kind == 2 and r.random() < .5 else 0, r.normal(0, .11), r); g, who = -6.5, "women"
     late = int(abs(r.normal(0, .03)) * SR); y = np.concatenate([np.zeros(late), y])[:len(y)]
-    seat(paper(close(y, r.uniform(7, 15)), .35), a, p, g - r.uniform(0, 5), r.uniform(2000, 5000), come, r)
+    seat(paper(close(y, r.uniform(-2, 2) if who == "men" else r.uniform(7, 14)), arg.paper), a, p, g - r.uniform(0, 5), r.uniform(2000, 5000), come, r, who)
 # the far rows: a real crowd holding one note, tuned to hers
 c = load(HERE / "raw" / "crowd_1.mp3", False)[int(.02 * SR):int(7.2 * SR)]; up = HOME - 57.2
 c = signal.resample_poly(c, 20000, int(round(20000 * 2 ** (up / 12)))); n = int((shut - starts[4] + 6) * F); c = c[:n]; c = c + (db(8) - 1) * filt(c, "highpass", 420)
-c = c / np.sqrt((c[n // 2:] ** 2).mean()) * db(-21) * (np.clip(np.linspace(0, 1.6, n), 0, 1) ** 1.2 * edge(n, 0, n, .1, .006))[:, None]; add("choir", c, shut * F - n, 0)
+c = c / np.sqrt((c[n // 2:] ** 2).mean()) * db(-25) * (np.clip(np.linspace(0, 1.6, n), 0, 1) ** 1.2 * edge(n, 0, n, .1, .006))[:, None]; add("rows", c, shut * F - n, 0)
 
 # ---- 11. one breath in, and the film begins again --------------------------------------------------------------------
 breath(5.70, 6.02, FRAMES - .4, -35)
 
 # ---- out -------------------------------------------------------------------------------------------------------------
-out = {k: x[:TOTAL] * db({"hum": 0., "halves": 0., "under": 0., "choir": 0.}[k]) for k, x in stems.items()}
+out = {k: x[:TOTAL] * db({"rows": 0.}.get(k, 0.)) for k, x in stems.items()}
 mix = sum(out.values()); peak = abs(signal.resample_poly(mix, 4, 1, axis=0)).max(); g = min(db(3), db(-3) / peak)
 (HERE / "stems").mkdir(exist_ok=True)
 for k, x in out.items(): sf.write(HERE / "stems" / f"{k}.wav", x * g, SR, "PCM_24")

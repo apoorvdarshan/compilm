@@ -30,6 +30,7 @@ def place(zoom=1.0, at=(576, 1024)):
 
 
 class Stand(Scene):
+    pen_w = 1.7
     lean = np.eye(4)                              # extra rigid motion of the whole packet (the wobble)
 
     def cam(self, A):
@@ -100,7 +101,7 @@ class Stand(Scene):
             q = (P @ np.c_[X, np.ones(k)].T).T
             iz = 1 / q[:, 2]
             q = q[:, :2] / q[:, 2:]
-            w = np.interp(np.linspace(0, 1, k), np.linspace(0, 1, 23), self.pen.uniform(0.72, 1.25, 23)) * 2.9 * self.ss
+            w = np.interp(np.linspace(0, 1, k), np.linspace(0, 1, 23), self.pen.uniform(0.75, 1.25, 23)) * self.pen_w * self.ss
             for j in range(k - 1):
                 x, y = int(q[j, 0]), int(q[j, 1])
                 if not (al[j] and al[j + 1]) or not (0 <= x < self.W and 0 <= y < self.H):

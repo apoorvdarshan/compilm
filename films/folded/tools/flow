@@ -31,6 +31,8 @@ a = ap.parse_args()
 
 if a.kind == "budget":
     print(urllib.request.urlopen(URL, timeout=60).read().decode()); sys.exit()
+if a.kind in ("image", "video"):  # CLOSED 2026-12-29 04:13: the grant's picture and video allowance is used up
+    sys.exit("CLOSED: the grant's allowance for pictures and video is used up. Do not retry. Read notes/RULINGS.md, part 2.")
 if not a.out or not a.prompt:
     ap.error("--out and --prompt are required")
 prompt = Path(a.prompt[1:]).read_text() if a.prompt.startswith("@") else a.prompt

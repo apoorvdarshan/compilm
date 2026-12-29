@@ -1,7 +1,7 @@
 """Cuts the painted plates in work/ into clean, registered cel layers (wide canvas, 2160x3840).
 Run from films/folded:  uv run --with numpy --with opencv-python-headless python art/lib/town/src/build.py [layer ...]"""
 import cv2, numpy as np, os, sys
-cv2.setNumThreads(3)
+cv2.setNumThreads(2)
 D = 'art/lib/town/work/'; O = 'art/lib/town/wide/'; os.makedirs(O, exist_ok=True)
 W, H = 2160, 3840
 HZ = 1652                       # first row of the sea
@@ -97,17 +97,24 @@ if do('mid') or do('big'):
     cf, p5, cm = R('cfar'), R('p5'), R('cmid')
     right = poly(CURVE + [(W, 1700), (W, 380)])
 
-    def cloud(c, t0, t1, y0, y1, area=9000):
-        m = ss(G(dl(c, cf), 1.0), t0, t1) * ss(yy, y0, y0 + 40); b = fill(keep(m > .5, area), 6000).astype(np.uint8)
+    def cloud(c, t0, t1, y0, y1, area=9000, warm=False):
+        m = ss(G(dl(c, cf), 1.0), t0, t1) * ss(yy, y0, y0 + 40)
+        if warm:                                                       # violet, pink and butter are cloud; a different blue is only air
+            q = lab(c); m *= np.maximum(ss(G(q[..., 1], 1), 132, 141), ss(G(q[..., 2], 1), 126, 138))
+        b = fill(keep(m > .5, area), 1500 if warm else 6000).astype(np.uint8)
         return np.where(cv2.erode(b, el(3)) > 0, 1, m * (cv2.dilate(b, el(3)) > 0)).astype(F)
     base = 1 - ss(yy + 14 * np.sin(xx / 97) + 9 * np.sin(xx / 41 + 1), 1470, 1590)       # the flat base melts into the far streaks
     if do('mid'):
-        own = cloud(cm, 16, 44, 960, 1600); vis = cloud(p5, 16, 44, 960, 1600)
-        r = G(right, 2)[..., None]; c = p5 * (1 - r) + cm * r; a = np.maximum(vis * (1 - right), own * right) * base
-        save('03_cloud_mid', unmix(c, a, cf), a)
+        own = cloud(cm, 16, 44, 960, 1600) * right; vis = np.maximum(cloud(p5, 16, 44, 960, 1600), cloud(p5, 9, 24, 1180, 1600, 500, True)) * (1 - right)
+        # its top billow is cut by the tower in the painting: round it off behind the tower with its own mirrored paint in shadow
+        cy = np.interp(y, [q[1] for q in CURVE[3:9]], [q[0] for q in CURVE[3:9]]).astype(F)[:, None]; mx = np.clip(2 * cy - xx, 0, W - 1)
+        pm = cv2.remap(p5, mx, yy, cv2.INTER_LINEAR); am = cv2.remap(vis, mx, yy, cv2.INTER_LINEAR) * right * (yy < 1260) * (1 - ss(xx - cy, 150, 190))
+        pm = pm * .55 + F([188, 118, 150]) * .45; o = own[..., None]; hid = cm * o + pm * (1 - o); r = G(right, 1.2)[..., None]
+        save('03_cloud_mid', unmix(p5 * (1 - r) + hid * r, np.maximum(vis, np.maximum(own, am)) * base, cf), np.maximum(vis, np.maximum(own, am)) * base)
     if do('big'):
-        core = poly([(1100, 900), (1300, 700), (1700, 640), (1900, 860), (1925, 1010), (1930, 1090), (1960, 1130), (1900, 1165), (1925, 1220), (1915, 1255), (1930, 1300), (1960, 1420), (1900, 1520), (900, 1520), (1000, 1300), (1070, 1190)])
-        a = np.maximum(cloud(p5, 11, 30, 380, 1600), G(core, 3)) * right * base; save('04_cloud_big', unmix(p5, a, cf), a)
+        core = poly([(1150, 1000), (1250, 900), (1700, 900), (1850, 900), (1900, 1010), (1900, 1080), (1870, 1160), (1885, 1250), (1800, 1380), (1700, 1480), (950, 1500), (930, 1420), (1000, 1310), (1075, 1200)])
+        a = np.maximum(cloud(p5, 12, 32, 380, 1600), cloud(p5, 8, 22, 1010, 1600, 400, True) * ss(xx, 900, 1000)); a = np.maximum(a, G(core, 3)) * right * base
+        save('04_cloud_big', unmix(p5, a, cf), a)
 
 # ------------------------------------------------------------------ sea
 if do('sea'):
@@ -167,14 +174,18 @@ if do('poles'):
     c = R('poles'); a, K = key(c, 'green'); c = unmix(c, a, K); save('10_poles', c, a)
 if do('station'):
     c = R('station'); a, K = key(c, 'cyan')
-    rail = poly([(600, 2835), (780, 2835), (900, 2797), (978, 2778), (1100, 2739), (1300, 2668), (1464, 2614), (1507, 2601), (1714, 2559), (1823, 2534), (1823, 2440), (780, 2560), (600, 2560)])
+    rail = poly([(717, 2560), (717, 2619), (727, 2628), (738, 2641), (722, 2643), (712, 2645), (698, 2652), (695, 2669), (703, 2685), (707, 2697), (717, 2694), (720, 2689), (728, 2686), (737, 2688),
+                 (748, 2688), (750, 2692), (760, 2691), (773, 2691), (782, 2700), (782, 2835), (900, 2797), (978, 2778), (1100, 2739), (1300, 2668), (1464, 2614), (1507, 2601), (1714, 2559), (1823, 2534), (1823, 2440)])
     posts = poly([(1465, 2300), (1508.6, 2300), (1508.6, 2700), (1465, 2700)], [(1715, 2300), (1743, 2300), (1743, 2620), (1715, 2620)])
     leaf = poly([(819, 2689), (831, 2686), (840, 2687), (850, 2693), (857, 2704), (856, 2719), (847, 2711), (838, 2708), (823, 2707), (820, 2700)],
                 [(825, 2677), (828, 2678), (823, 2686), (815, 2697), (807, 2711), (805, 2711), (813, 2696), (818, 2686)],
                 [(813, 2715), (823, 2715), (829, 2722), (838, 2723), (841, 2732), (840, 2740), (858, 2740), (860, 2760), (828, 2758)],
-                [(600, 2690), (780, 2700), (814, 2714), (814, 2732), (827, 2733), (828, 2760), (812, 2768), (806, 2786), (780, 2790), (600, 2790)], [(780, 2676), (801, 2677), (806, 2690), (804, 2700), (780, 2702), (600, 2702), (600, 2660), (770, 2672)],
-                [(864, 2774), (868, 2767), (876, 2763), (886, 2767), (894, 2776), (900, 2794), (900, 2805), (866, 2805)], [(780, 2760), (830, 2772), (846, 2773), (866, 2796), (900, 2800), (900, 2850), (600, 2850), (600, 2760)],
+                [(776, 2698), (806, 2700), (814, 2714), (814, 2732), (827, 2733), (828, 2760), (812, 2768), (806, 2786), (776, 2790)], [(777, 2680), (801, 2677), (806, 2690), (804, 2702), (778, 2702)],
+                [(864, 2774), (868, 2767), (876, 2763), (886, 2767), (894, 2776), (900, 2794), (900, 2805), (866, 2805)], [(776, 2760), (830, 2772), (846, 2773), (866, 2796), (900, 2800), (900, 2850), (776, 2850)],
                 [(886, 2800), (890, 2789), (898, 2797), (903, 2788), (912, 2784), (926, 2785), (936, 2794), (937, 2805), (886, 2805)])
-    cut = rail * (1 - posts) * (1 - leaf); save('11_station', unmix(c, a * (1 - cut), K), a * (1 - cut))
+    stray = poly([(590, 2559), (596, 2556), (605, 2558), (620, 2577), (604, 2579), (600, 2582), (590, 2583), (587, 2578), (590, 2571), (591, 2564)])     # one leaf the mask colour had soaked into
+    a = a * (1 - rail * (1 - posts) * (1 - leaf)) * (1 - stray); c = unmix(c, a, K)
+    near = cv2.dilate((a < .5).astype(np.uint8), el(11)) > 0; e = np.maximum(np.minimum(c[..., 0], c[..., 1]) - c[..., 2] - 12, 0) * near     # cyan spill on the rims
+    c = np.stack([c[..., 0] - e, c[..., 1] - .6 * e, c[..., 2] + .3 * e], -1); save('11_station', c, a)
 if do('window'):
     c = R('window'); a, K = key(c, 'green'); save('12_window', unmix(c, a, K), a)

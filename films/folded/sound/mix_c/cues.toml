@@ -20,12 +20,14 @@
 # send    reverb per place (dB): desk, office, open, hall;  auto / pan lists = [[frame, value], ...]
 # until   makes it a bed;  pos = where the file stands at film frame 0;  tune = a pitch in Hz to bring to her key (nearest octave)
 
+# Set from the finished picture: s01 a, s02 a, s05 d, s06 a, s07 b, s09 a, s10 b, s11 d, s12 a, s14 d, s16 a.
+# Every other shot is still on the frames STORY.md and the foley jobs planned: check with sync.py and move the events here.
 [events]
-swell = 2
-breath = 18
-settle = 43
+swell = 1
+breath = 13
+settle = 38
 s02 = 60
-lean = 75
+tilt = 90
 s03 = 114
 finger = 122
 string = 135
@@ -42,9 +44,9 @@ lid = 255
 eye = 257
 pin = 265
 s06 = 282
-gasp = 290
-airend = 314
-eh = 316
+gasp = 293
+airend = 318
+eh = 320
 s07 = 336
 tanomu = 342
 tatande = 376
@@ -57,24 +59,32 @@ sea = 488
 hills = 512
 s09 = 534
 p1 = 540
-p2 = 549
-p3 = 558
-p4 = 567
-p5 = 576
-p6 = 592
+p2 = 545
+p3 = 548
+p4 = 557
+p5 = 568
+side = 574
+up = 577
+packet = 580
+looks = 584
+herline = 592
 s10 = 600
 wrong = 602
-w1 = 604
-w2 = 614
-w3 = 624
-grip = 638
+w1 = 605
+spring = 610
+w2 = 618
+w3 = 623
+stroke = 632
+grip = 646
 s11 = 666
-wline = 678
+wline = 674
+stiff = 691
 wtip = 706
+wland = 711
 s12 = 732
-fline = 740
-slip = 762
-tear = 774
+fline = 742
+slip = 758
+tear = 769
 s13 = 792
 r1 = 802
 r2 = 820
@@ -86,7 +96,7 @@ r7 = 870
 r8 = 875
 square = 880
 s14 = 888
-eye2 = 918
+eye2 = 926
 ding = 936
 s15 = 954
 wave = 962
@@ -116,7 +126,7 @@ eq = [["high", 7000, -2.5]]
 far_hz = 1100
 # 0 = at the open window, 1 = through a wall of cloth. s05: we are inside his eye. s06: the air leaves the room.
 far = [[0, 0.15], ["s02", 0.15], ["s04", 0.3], ["s05-1", 0.4], ["s05", 0.92], ["s06-1", 0.92], ["s06", 0.35], ["airend", 0.9], ["s07", 0.75], ["roll", 0.6], ["s08-8", 0.3], ["s08", 0], ["cut", 0], ["s16", 0], ["shut", 0.15], ["end", 0.15]]
-auto = [[0, 0], ["s03", -1], ["s04", -3], ["s05-1", -4], ["s05", -6], ["eye-1", -14], ["eye", -30], ["eye+14", -30], ["s06", -6], ["airend-10", -8], ["airend", -32], ["s07-2", -24], ["s07+10", -5], ["roll", -3], ["s08-10", 0], ["s08", 5], ["cut", 7], ["cut+1", 1], ["r1", 1], ["r1+1", -4], ["s14", -1], ["shut", -1], ["shut+1", 0], ["end", 0]]
+auto = [[0, 0], ["s03", -1], ["s04", -3], ["s05-1", -4], ["s05", -6], ["eye-1", -14], ["eye", -30], ["eye+14", -30], ["s06", -6], ["airend-10", -8], ["airend", -32], ["s07-2", -24], ["s07+10", -5], ["roll", -3], ["s08-10", 0], ["s08", 5], ["cut", 7], ["cut+1", 1], ["slip-0.2", 1], ["slip", -16], ["tear", -16], ["tear+10", 1], ["r1", 1], ["r1+1", -4], ["s14", -1], ["shut", -1], ["shut+1", 0], ["end", 0]]
 
 [bus.music]
 gain = -2
@@ -188,15 +198,16 @@ gain = 0
 fade = [0.04, 0]
 
 # =============================================== the hum ===============================================
+# score/ is a frozen copy of sound/score_c (stems and notes of one render), so a later take there cannot change this mix unasked.
 [[cue]]
 name = "hum"
 bus = "music"
 at = 0
 until = "end"
 pos = 0
-src = ["sound/score_c/stems/hum.wav"]
+src = ["sound/mix_c/score/hum.flac"]
 gain = 0
-auto = [[0, -10], ["flap", -9], ["s04", -9], ["unfold2", -7], ["eye", -6], ["eye+4", -5], ["s08-1", -9], ["s08", -13], ["sea-1", -13], ["sea+8", -13], ["sea+9", -3], ["hills", -3], ["s09", -3], ["p6", -1.5], ["s10", -6], ["grip", -6], ["grip+1", -7], ["s12-1", -7], ["s12", -4], ["r1", -2], ["r4", -1], ["r6", 0], ["square", 0], ["s14", -5], ["ding", -4], ["s15", -4], ["s16-2", -4], ["s16+4", -9], ["shut-2", -9], ["shut-1", 5], ["end", 5]]
+auto = [[0, -14], ["flap", -12], ["s04", -11.5], ["unfold2", -9.5], ["eye", -8], ["eye+4", -5], ["s08-1", -9], ["s08", -13], ["sea-1", -13], ["sea+8", -13], ["sea+9", -3], ["hills", -3], ["s09", -6], ["packet", -4], ["s10", -6], ["grip", -6], ["grip+1", -7], ["s12-1", -7], ["s12", -4], ["slip-0.2", -4], ["slip", -70], ["r1-1", -70], ["r1", -2], ["r4", -1], ["r6", 0], ["square", 0], ["s14", -8.5], ["ding", -8.5], ["s15", -6], ["s16-2", -6], ["s16+4", -9], ["shut-2", -9], ["shut-1", 5], ["end", 5]]
 fade = [0, 0]
 
 [[cue]]
@@ -205,7 +216,7 @@ bus = "music"
 at = "s12"
 until = "r1"
 pos = 0
-src = ["sound/score_c/stems/halves.wav"]
+src = ["sound/mix_c/score/halves.flac"]
 gain = -4
 fade = [0, 0]
 
@@ -215,18 +226,18 @@ bus = "music"
 at = "sea"
 until = "s14"
 pos = 0
-src = ["sound/score_c/stems/under.wav"]
+src = ["sound/mix_c/score/under.flac"]
 gain = 2
 fade = [0, 0]
 
 [[cue]]
 name = "the folded hum along"
 bus = "music"
-at = "s15-12"
+at = ["s15-12", "s15-12", "s15-12"]
 until = "end"
 pos = 0
-src = ["sound/score_c/stems/choir.wav"]
-gain = -1.5
+each = ["sound/mix_c/score/men.flac", "sound/mix_c/score/women.flac", "sound/mix_c/score/rows.flac"]
+gain = [-4, -6, -3]
 auto = [["s15", -3], ["wave", -3], ["pinch", -1], ["s16-2", -1], ["s16+4", -6], ["shut", -6]]
 fade = [0, 0]
 
@@ -288,7 +299,7 @@ send = {desk = -12}
 [[cue]]
 name = "sleeve, counter, button"
 bus = "foley"
-at = ["lean", "lean+6", "lean+13"]
+at = ["tilt", "s02+6", "tilt+8"]
 anchor = "sync"
 each = ["sound/foley_1/pick_uniform_lean.wav", "sound/foley_1/pick_counter_creak.wav", "sound/foley_1/pick_button_tick.wav"]
 level = [-21.5, -23, -24]
@@ -310,7 +321,7 @@ send = {desk = -20}
 [[cue]]
 name = "hair falls forward"
 bus = "foley"
-at = "s02+40"
+at = "tilt+6"
 anchor = "sync"
 src = ["sound/foley_1/pick_hair_strands.wav"]
 level = -25
@@ -672,42 +683,81 @@ synth_args = {f = 41, dur = 1.6}
 level = [-15, -14]
 drive = 4
 
-# =============================================== s09 six people ===============================================
+# =============================================== s09 five people, and one who watches ===============================================
+# Far to near, and each one nearer the ear. The gentleman is the big one: over at 568, then three quick folds into a packet.
+# The old woman never folds: she opens her eyes on us and the line starts across her. The cut to s10 stops it.
 [[cue]]
 name = "commuter crease"
 bus = "folds"
-at = ["p1", "p2", "p3", "p4", "p5", "p6"]
+at = ["p1", "p2", "p3", "p4", "p5"]
 anchor = "sync"
-each = ["sound/folds/takes/5_person_b.wav", "sound/folds/takes/5_person_c.wav", "sound/folds/takes/5_person_d.wav", "sound/folds/takes/5_person_e.wav", "sound/folds/takes/5_person_f.wav", "sound/folds/pick_5_person.wav"]
+each = ["sound/folds/takes/5_person_b.wav", "sound/folds/takes/5_person_c.wav", "sound/folds/takes/5_person_d.wav", "sound/folds/takes/5_person_e.wav", "sound/folds/pick_5_person.wav"]
 synth = "crease"
 synth_args = {size = 4}
-level = [-19, -18, -17, -16, -15, -12]
-run = [2, 2, 2, 2, 2, 5]
-pan = [-0.6, 0.5, -0.35, 0.35, -0.15, 0]
-send = {open = [-9, -10, -12, -14, -16, -18], desk = [-60, -60, -60, -20, -16, -12]}
+level = [-19.5, -18.5, -16.5, -15, -11.5]
+run = [3, 2, 2, 3, 4]
+pan = [0.55, 0.45, 0.4, 0.25, -0.05]
+send = {open = [-9, -10, -12, -14, -17], desk = [-60, -60, -60, -18, -12]}
 duck = 0
 
 [[cue]]
 name = "commuter cloth"
 bus = "foley"
-at = ["p1", "p2", "p3", "p4", "p5", "p6"]
+at = ["p1", "p2", "p3", "p4", "p5"]
 anchor = "sync"
-each = ["sound/foley_2/mat/person1.wav", "sound/foley_2/mat/person2.wav", "sound/foley_2/mat/person3.wav", "sound/foley_2/mat/person4.wav", "sound/foley_2/mat/person5.wav", "sound/foley_2/mat/person6.wav"]
-level = [-22, -21.5, -21, -20, -19.5, -16.5]
-run = [4, 4, 4, 4, 4, 8]
+each = ["sound/foley_2/mat/person1.wav", "sound/foley_2/mat/person2.wav", "sound/foley_2/mat/person3.wav", "sound/foley_2/mat/person4.wav", "sound/foley_2/mat/person6.wav"]
+level = [-19, -20, -19.5, -18, -15]
+run = [4, 3, 3, 5, 8]
 take = [0, 0.2]
-pan = [-0.6, 0.5, -0.35, 0.35, -0.15, 0]
-send = {open = [-12, -13, -14, -16, -18, -18]}
+pan = [0.55, 0.45, 0.4, 0.25, -0.05]
+send = {open = [-12, -13, -14, -16, -18]}
 
 [[cue]]
-name = "the last one, underneath"
+name = "the gentleman, underneath"
 bus = "folds"
-at = "p6"
+at = "p5"
 anchor = "sync"
 src = ["sound/folds_b/land_5_body.wav"]
 synth = "sub"
-level = -15
+level = -14.5
 drive = 3
+
+[[cue]]
+name = "into a packet"
+bus = "folds"
+at = ["side", "up", "packet"]
+anchor = "sync"
+each = ["sound/folds/takes/4_sheet_b.wav", "sound/folds/takes/4_sheet_c.wav", "sound/folds/takes/3_wrist_d.wav"]
+synth = "crease"
+synth_args = {size = 3}
+level = [-16, -15.5, -17]
+run = [2, 1, 1]
+pan = [-0.1, 0.05, 0.05]
+eq = [["low", 220, 2]]
+send = {open = -18, desk = -13}
+
+[[cue]]
+name = "she opens her eyes"
+bus = "foley"
+at = "looks"
+anchor = "sync"
+src = ["sound/foley_2/pick_last_eye.wav"]
+synth = "tick"
+level = -22
+pan = -0.35
+send = {open = -16}
+
+[[cue]]
+name = "the line starts across her"
+bus = "folds"
+at = "herline"
+anchor = "start"
+src = ["sound/folds/lines/line_wrist_26f.wav"]
+synth = "swell"
+level = -17.5
+take = [0, 0.333]
+fade = [0.02, 0.003]
+pan = -0.35
 
 # =============================================== s10 folded back wrong ===============================================
 [[cue]]
@@ -729,10 +779,44 @@ anchor = "sync"
 each = ["sound/folds/takes/3_wrist_b.wav", "sound/folds/takes/2_letter_b.wav", "sound/folds/takes/3_wrist_c.wav"]
 synth = "crease"
 synth_args = {size = 2}
-level = [-17.5, -17, -16]
-run = [2, 3, 3]
-pan = [-0.25, 0.3, -0.1]
+level = [-17, -16, -18]
+run = [2, 2, 2]
+pan = [0.1, 0.1, -0.1]
 send = {desk = -10}
+
+[[cue]]
+name = "flap springs up again"
+bus = "folds"
+at = "spring"
+anchor = "sync"
+src = ["sound/folds/open/open_2_letter.wav"]
+synth = "crease"
+synth_args = {size = 1}
+level = -18
+run = 2
+pan = 0.15
+send = {desk = -12}
+
+[[cue]]
+name = "his flat hand holds it"
+bus = "foley"
+at = "w3"
+anchor = "sync"
+src = ["sound/foley_1/pick_palm_press.wav"]
+level = -19
+run = 2
+eq = [["low", 200, 3]]
+send = {desk = -12}
+
+[[cue]]
+name = "his hand smooths the crease"
+bus = "folds"
+at = "stroke"
+anchor = "start"
+src = ["sound/folds/lines/line_fingernail_12f.wav"]
+synth = "swell"
+level = -17
+send = {desk = -14}
 
 [[cue]]
 name = "breath, shaking"
@@ -742,7 +826,7 @@ anchor = "start"
 src = ["sound/voice_clerk/pick_breath_shaking.wav", "sound/voice_clerk_b/pick_breath_hurry.wav"]
 synth = "breath"
 level = -20
-take = [0, 1.57]
+take = [0, 1.9]
 fade = [0.01, 0.006]
 eq = [["low", 260, 2]]
 send = {desk = -18}
@@ -772,6 +856,7 @@ level = -16
 drive = 3
 
 # =============================================== s11 the wrist ===============================================
+# Nothing after the hand is down: 20 frames with only the empty room.
 [[cue]]
 name = "line on her wrist"
 bus = "folds"
@@ -780,12 +865,27 @@ anchor = "start"
 each = ["sound/foley_2/mat/wrist_line.wav", "sound/folds/lines/line_wrist_26f.wav"]
 synth = "swell"
 level = [-23, -21]
-pan = [["wline", -0.35], ["wline+26", 0.35]]
+take = [0, 0.7]
+fade = [0.01, 0.06]
+pan = [["wline", -0.15], ["wline+16", 0.15]]
 eq = [["high", 7000, -2]]
 send = {desk = -14}
 
 [[cue]]
-name = "hand tips over"
+name = "her hand goes to paper"
+bus = "folds"
+at = "stiff"
+anchor = "sync"
+src = ["sound/folds/takes/2_letter_c.wav"]
+synth = "crease"
+synth_args = {size = 1}
+level = -21
+run = 2
+eq = [["low", 220, 3]]
+send = {desk = -12}
+
+[[cue]]
+name = "hand turns over"
 bus = "folds"
 at = "wtip"
 anchor = "sync"
@@ -800,10 +900,11 @@ send = {desk = -10}
 [[cue]]
 name = "hand lands"
 bus = "foley"
-at = "wtip"
+at = "wland"
 anchor = "sync"
 src = ["sound/foley_2/mat/hand_tip.wav", "sound/foley_2/pick_hand_tip.wav"]
-level = -21.5
+level = -20.5
+run = 4
 eq = [["low", 220, 3]]
 send = {desk = -12}
 
@@ -815,7 +916,9 @@ at = "s12+1"
 anchor = "start"
 src = ["sound/voice_clerk/pick_breath_crying.wav", "sound/voice_clerk_b/pick_breath_crying.wav"]
 synth = "breath"
-level = -20.5
+level = -20
+take = [0, 1.035]
+fade = [0.01, 0.004]
 eq = [["low", 260, 2]]
 send = {desk = -18}
 
@@ -826,6 +929,8 @@ at = ["fline", "fline"]
 anchor = "start"
 each = ["sound/foley_2/mat/face_line.wav", "sound/folds/lines/line_face_20f.wav"]
 synth = "swell"
+take = [0, 0.56]
+fade = [0.005, 0.05]
 level = [-23, -21]
 eq = [["high", 7000, -2]]
 send = {desk = -14}
@@ -838,10 +943,10 @@ anchor = "sync"
 each = ["sound/foley_2/pick_face_slip.wav", "sound/folds/takes/1_fingernail_c.wav"]
 synth = "crease"
 synth_args = {size = 0}
-level = [-20, -21]
+level = [-15.5, -17]
 run = [1, 1]
 width = 1.5
-send = {desk = -12}
+send = {desk = -16}
 
 [[cue]]
 name = "tear"
@@ -850,7 +955,7 @@ at = "tear"
 anchor = "sync"
 src = ["sound/foley_2/pick_tear.wav"]
 synth = "tick"
-level = -21.5
+level = -23
 send = {desk = -14}
 
 # =============================================== s13 the room folds ===============================================
@@ -941,6 +1046,15 @@ level = -21
 send = {desk = -14}
 
 [[cue]]
+name = "eye blinks"
+bus = "foley"
+at = "ding+10"
+anchor = "sync"
+src = ["sound/foley_2/pick_last_eye.wav"]
+level = -26
+send = {desk = -14}
+
+[[cue]]
 name = "ding, her last note"
 bus = "foley"
 at = "ding"
@@ -961,7 +1075,7 @@ anchor = "start"
 src = ["sound/end/stems/1_held_breath/eyes.wav"]
 level = -18
 take = [0, 6.0]
-auto = [["eye2+20", -80], ["ding", -80], ["s15", 0]]
+auto = [["s14", -80], ["s15-3", -80], ["s15", 0]]
 eq = [["low", 900, 2], ["high", 8000, -2]]
 
 [[cue]]

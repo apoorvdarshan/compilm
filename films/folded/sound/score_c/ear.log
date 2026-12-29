@@ -1,0 +1,13 @@
+s01_s03        humming 1.00 (min 1.00)  | humming 1.00, foghorn 0.21, music 0.08, tuning_fork 0.02, theremin 0.02
+s03_s05        humming 0.94 (min 0.91)  | humming 0.94, music 0.14, flute 0.09, wind_instrument 0.08, singing 0.04
+s07_far        humming 0.93 (min 0.93)  | humming 0.93, music 0.38, theremin 0.17, singing 0.10, keyboard_musical 0.07
+s08            humming 0.99 (min 0.99)  | humming 0.99, foghorn 0.67, tuning_fork 0.35, music 0.25, bell 0.21
+s09_six        humming 0.80 (min 0.80)  | humming 0.80, music 0.46, wind_instrument 0.36, flute 0.27, synthesizer 0.10
+s10            humming 0.81 (min 0.81)  | humming 0.81, music 0.49, telephone 0.29, ringtone 0.18, wind_instrument 0.08
+s11_wrist      humming 0.99 (min 0.99)  | humming 0.99, foghorn 0.18, music 0.17, tuning_fork 0.07, engine 0.07
+s12_face       humming 0.94 (min 0.94)  | humming 0.94, music 0.15, foghorn 0.15, door 0.06, tuning_fork 0.05
+s12_halves     humming 0.93 (min 0.93)  | humming 0.93, foghorn 0.40, tuning_fork 0.24, bell 0.11, whale_vocalization 0.10
+s13_room       humming 0.10 (min 0.10)  | music 0.96, wind_instrument 0.52, saxophone 0.37, brass_instrument 0.34, keyboard_musical 0.26
+s14            humming 1.00 (min 1.00)  | humming 1.00, music 0.14, foghorn 0.04, speech 0.02, singing 0.02
+s15_first      humming 1.00 (min 1.00)  | humming 1.00, music 0.37, singing 0.11, guitar 0.08, plucked_string_instrument 0.07
+s15_all        humming 0.88 (min 0.88)  | humming 0.88, foghorn 0.85, music 0.68, guitar 0.54, plucked_string_instrument 0.47

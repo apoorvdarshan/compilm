@@ -30,54 +30,64 @@ def fill_small(m, area):
 def soft(m, s=0.9): return np.clip(cv2.GaussianBlur(m.astype(np.float32), (0, 0), s), 0, 1)
 
 
-def sleeve(img, alpha, axis, left, cuff_r, low, navy, dark, seed=3):
-    """Run the sleeve on past the top and right of the frame.
-    axis = dx per px up; left = a point on the left contour; cuff_r = right end of the cuff; low = y of the lower cuff rim at the
-    right frame edge; navy / dark = the sleeve's flat colour and its shaded colour (BGR)."""
+def stroke(lay, p, q, w, rng):
+    """one tapered pen stroke, p to q"""
+    p, q = np.float64(p), np.float64(q); d = q-p; L = np.linalg.norm(d); n = np.float64([-d[1], d[0]])/L
+    t = np.linspace(0, 1, 9)[:, None]; bow = rng.uniform(-1.5, 1.5)
+    c = p+d*t+n*bow*np.sin(np.pi*t); r = w/2*np.sin(np.pi*np.clip(t, .02, .98))**.55
+    cv2.fillPoly(lay, [np.int32(np.round(np.vstack([c+n*r, (c-n*r)[::-1]])*16))], 255, cv2.LINE_AA, 4)
+
+
+def sleeve(img, alpha, cuff_r, front, low, navy, seed=3):
+    """Run the sleeve on past the top and right of the frame. The left contour is measured from the drawing.
+    cuff_r = right end of the cuff; front / low = y of the front and back rim of the cuff at the right frame edge."""
     h, w = img.shape[:2]; H, W = h+PT, w+PR
+    ys = np.arange(6, 118); xsL = np.array([np.argmax(alpha[y, 700:] > .5)+700 for y in ys])
+    k1, k0 = np.polyfit(ys, xsL, 1); axis = float(-k1); k0 = float(k0)
     out = np.zeros((H, W, 3), np.float32); a = np.zeros((H, W), np.float32)
     out[PT:, :w] = img; a[PT:, :w] = alpha
     yy, xx = np.mgrid[0:H, 0:W].astype(np.float32); X, Y = xx, yy-PT
-    u = X + axis*Y                                       # constant along the arm
-    u0 = left[0]+axis*left[1]; u1 = cuff_r[0]+axis*cuff_r[1]
-    new = ((Y < 1) & (u > u0-3) & (u < u1)) | ((X >= w-1) & (u < u1) & (Y < cuff_low(X, w, cuff_r, low)))
-    # flat colour, a little darker towards the shaded side
-    k = np.clip((u-u0-95)/120, 0, 1)[..., None]
-    flat = np.float32(navy)*(1-k)+np.float32(dark)*k
-    out[new] = flat[new]; a[new] = 1
-    # the sunlit rim with its brush teeth: carried up the arm from the drawn strip
-    per = 116; ys = 6+np.mod(Y-6, per); xs = X-axis*(ys-Y)
-    rim = new & (Y < 1) & (u < u0+92)
-    src = cv2.remap(img, xs, ys, cv2.INTER_LINEAR); sa = cv2.remap(alpha, xs, ys, cv2.INTER_LINEAR)
+    u = X+axis*Y; u0 = k0; u1 = cuff_r[0]+axis*cuff_r[1]
+    t = np.clip((X-w)/(cuff_r[0]-w), 0, 1)
+    fr = front+(cuff_r[1]-front)*(.55*t+.45*t**3); lo = cuff_r[1]+(low-cuff_r[1])*np.sqrt(1-t**2)
+    top = (Y < 1) & (u > u0-1) & (u < u1); right = (X >= w-1) & (u < u1) & (Y >= 1) & (Y < lo)
+    new = top | right
+    k = np.clip((u-u0-120)/150, 0, 1)[..., None]
+    out[new] = (np.float32(navy)*(1-k)+np.float32(navy)*.80*k)[new]; a[new] = 1
+    # sunlit rim with its brush teeth, carried up the arm
+    per = 112; yq = 6+np.mod(Y-6, per); xq = (X-axis*(yq-Y)).astype(np.float32); yq = yq.astype(np.float32)
+    rim = (Y < 1) & (u < u0+70) & (u > u0-8)
+    src = cv2.remap(img, xq, yq, cv2.INTER_LINEAR); sa = cv2.remap(alpha, xq, yq, cv2.INTER_LINEAR)
     out[rim] = src[rim]; a[rim] = sa[rim]
-    # pen hatching on the shaded side
-    rng = np.random.default_rng(seed); lay = np.zeros((H, W), np.uint8)
-    n = 0
-    for uu in np.arange(u0+104, u1-4, 8.5):
-        y = float(rng.uniform(-40, 60))
-        while y > -PT-120:
-            L = rng.uniform(90, 230) if uu > u0+170 else rng.uniform(40, 110)
-            slant = axis+rng.uniform(.03, .09); j = rng.uniform(-2, 2)
-            p = np.float32([[uu-axis*y+j, y+PT], [uu-axis*y+j+slant*L*.5+rng.uniform(-1, 1), y+PT-L*.5], [uu-axis*y+j+slant*L, y+PT-L]])
-            cv2.polylines(lay, [np.int32(p*8)], False, 255, 2 if uu > u0+150 else 1, cv2.LINE_AA, 3)
-            y -= L+rng.uniform(4, 26); n += 1
-    for yv in np.arange(-10, low, 11):                   # and right of the frame, down to the cuff
-        for s in range(3):
-            x = w-14+s*70+rng.uniform(-6, 6); L = rng.uniform(60, 110)
-            p = np.float32([[x, yv+PT+30], [x+(axis+.05)*L, yv+PT+30-L]])
-            cv2.polylines(lay, [np.int32(p*8)], False, 255, 2, cv2.LINE_AA, 3)
-    t = (lay/255.*new*np.clip((u-u0-100)/60, 0, 1))[..., None]*.8
-    out = out*(1-t)+np.float32((26, 15, 19))*t
-    # clean contour on the right, round the cuff's end
-    a[(u > u1) & (X > w-160) & (Y < cuff_r[1]+6)] = 0
-    a[(X >= w) & (Y > cuff_low(X, w, cuff_r, low))] = 0
-    a[(X > cuff_r[0]) & (u > u1)] = 0
-    ink = np.exp(-((u-u1)/2.9)**2)*(Y < cuff_r[1]+3)*(X > w-160)
-    rimk = np.exp(-((Y-cuff_low(X, w, cuff_r, low))/2.4)**2)*(X >= w-3)*(X <= cuff_r[0]+1)
-    lk = np.exp(-((u-u0)/2.2)**2)*(Y < 1)
-    k2 = np.clip(np.maximum.reduce([ink, rimk, lk]), 0, 1)
-    out = out*(1-k2[..., None])+np.float32((24, 13, 17))*k2[..., None]
-    a = np.maximum(a, np.clip(k2*1.15, 0, 1))
+    # pen hatching in the drawing's own slant
+    rng = np.random.default_rng(seed); lay = np.zeros((H, W), np.uint8); SL = .72
+    start = lambda y: u0+128-axis*y                       # x where the shade begins at height y
+    for c in np.arange(u0-500, u1+900, 8.2):              # x + SL*y = c
+        y = 330+rng.uniform(0, 80)
+        while y > -PT-60:
+            L = rng.uniform(120, 260); p, q = (c-SL*y, y+PT), (c-SL*(y-L), y-L+PT)
+            if q[0] > start(y-L)-20 or p[0] > start(y):
+                if p[0] < start(y)+rng.uniform(-14, 14):  # begin at the edge of the shade
+                    yy0 = (c-u0-128)/(SL-axis); p = (c-SL*yy0, yy0+PT) if y-L < yy0 < y else p
+                if p[1]-q[1] > 24: stroke(lay, p, q, 3.0 if c-SL*y+axis*y > u0+210 else 2.4, rng)
+            y -= L*.9
+    hem = right & (Y > fr-26)
+    inside = right & (Y > fr)
+    fade = np.clip(np.where(X < w-1, (18-Y)/18, 1), 0, 1)*(u > u0+100)
+    zone = (new | ((Y < 18) & (Y >= 0) & (X < w) & (u > u0+110))) & ~hem
+    tt = (lay/255.*zone*fade)[..., None]*.85
+    out = out*(1-tt)+np.float32((30, 17, 22))*tt
+    out[hem] = np.float32(navy)*.86; out[inside] = np.float32((38, 22, 26))
+    # clean contours
+    a[(u > u1) & (X > w-170) & (Y < cuff_r[1]+8)] = 0
+    a[(X >= w-1) & (Y > lo)] = 0; a[(X > cuff_r[0]) & (u > u1)] = 0
+    ln = lambda d, s: np.exp(-(d/s)**2)
+    ink = ln(u-u1, 2.6)*(Y < cuff_r[1]+2)*(X > w-170)
+    r2 = ln(Y-lo, 2.4)*(X >= w-2)*(X <= cuff_r[0]+1); r1 = ln(Y-fr, 2.2)*(X >= w-2)*(X <= cuff_r[0]+1)
+    lk = ln(u-u0-1, 2.0)*(Y < 1)
+    k2 = np.clip(np.maximum.reduce([ink, r1, r2, lk]), 0, 1)
+    out = out*(1-k2[..., None])+np.float32((24, 13, 17))*k2[..., None]; a = np.maximum(a, np.clip(k2*1.15, 0, 1))
+    print("sleeve axis", round(float(axis), 3), "u0", round(float(u0), 1))
     return np.dstack([np.clip(out, 0, 255), a*255])
 
 
@@ -123,31 +133,36 @@ def main():
     red = red_mask(e, [(826, 262), (960, 262), (1060, 330), (1135, 350), (1135, 440), (1112, 680), (1076, 745), (1046, 745), (1040, 420), (985, 415), (970, 330), (826, 330)])
     sl = poly(e.shape, [(934, -2), (846, 180), (851, 202), (888, 240), (980, 300), (1062, 336), (1100, 352), (1152, 363), (1152, -2)])
     m = np.maximum.reduce([soft(dil(s, 3)), soft(wrist), soft(dil(red, 3)), soft(sl)])
-    cv2.imwrite("cel_pinch.png", sleeve(e, m, 0.483, (846, 180), (1192, 330), 363, NAVY, DARK))
+    cv2.imwrite("cel_pinch.png", sleeve(e, m, (1196, 332), 284, 363, NAVY))
 
     # 2 the hooked hand on green, colours brought to the same hand as drawn in the scene (end_3)
     g = cv2.imread("handlift_1.png").astype(np.float32); B, G, R = cv2.split(g)
     m = 1-np.clip((G-np.maximum(B, R)-18)/70, 0, 1); m = np.clip((m-0.15)/0.75, 0, 1)
     g = cv2.merge([B, np.where(m < .995, np.minimum(G, np.maximum(B, R)*0.96+3), G), R])
-    sc = cv2.imread("end_3.png").astype(np.float32)
+    sc = cv2.imread("mid_3.png").astype(np.float32)
     skin = (g[..., 2] > 130) & (g[..., 0] > 62) & (g[..., 2]-g[..., 0] < 175) & (m > .9)
     cloth = poly(g.shape, [(945, 0), (850, 170), (900, 165), (1050, 205), (1152, 270), (1152, 0)]) & (g[..., 2] < 125) & (m > .9)
     cord = (g[..., 2] > 120) & (g[..., 1] < 85) & (g[..., 0] < 85) & (m > .9) & poly(g.shape, [(820, 250), (1152, 250), (1152, 780), (1000, 780), (960, 420), (820, 420)])
     z = ero(skin, 6) & poly(g.shape, [(560, 480), (860, 250), (960, 300), (900, 640), (640, 700)])
     print("skin", np.median(g[z], 0), "->", np.median(sc[z], 0))
-    match(g, sc, z, soft(skin & ~cord, 1.5))
-    match(g, sc, ero(cloth, 4), soft(cloth, 1.5))
+    zr = poly(g.shape, [(820, 540), (900, 440), (1000, 440), (1010, 600), (900, 620)])
+    ws = soft(skin & ~cord, 1.5)
+    for i in range(3): g[..., i] += ws*(np.median(sc[..., i][zr])-np.median(g[..., i][z]))
+    print("reach skin", np.median(sc[zr], 0))
+    wc = soft(cloth, 1.5); ec = ero(cloth, 4)
+    for i in range(3): g[..., i] += wc*(NAVY[i]-np.median(g[..., i][ec & poly(g.shape, [(900, 100), (960, 0), (1040, 0), (980, 150)])]))
     zc = ero(cord, 2); print("cord", np.median(g[zc], 0), "->", np.median(e[ero(red, 2)], 0))
     for i in range(3):
         w = soft(cord, 1.0); g[..., i] += w*(np.median(e[..., i][ero(red, 3)])-np.median(g[..., i][zc]))
     g = np.clip(g, 0, 255)
-    cv2.imwrite("cel_hook.png", sleeve(g, m, 0.49, (846, 170), (1198, 325), 365, NAVY, DARK, 5))
+    cv2.imwrite("cel_hook.png", sleeve(g, m, (1198, 326), 260, 365, NAVY, 5))
 
     # 3 the reaching hand (mid_3) with the hooked hand's wrist, cuff and cord: the cord hides the join
     r = cv2.imread("mid_3.png").astype(np.float32)
-    s = skin_mask(r, [(530, 760), (590, 560), (740, 460), (905, 330), (1120, 330), (1100, 440), (1085, 700), (1140, 800), (1080, 930), (1020, 990), (930, 1030),
+    s = skin_mask(r, [(530, 760), (590, 560), (740, 460), (905, 330), (1120, 330), (1098, 450), (1096, 690), (1145, 800), (1080, 930), (1020, 990), (930, 1030),
                       (850, 1075), (820, 1060), (790, 1000), (720, 1045), (690, 1010), (690, 940), (760, 700), (690, 660), (560, 765)])
     s &= ~poly(r.shape, [(880, 200), (880, 380), (925, 352), (1000, 335), (1060, 365), (1110, 405), (1152, 405), (1152, 200)])
+    s |= poly(r.shape, [(1000, 440), (1097, 447), (1073, 488), (1057, 553), (1058, 594), (1068, 647), (1086, 706), (1100, 745), (1062, 745), (1010, 600)])
     body = np.zeros((2048+PT, 1152+PR, 4), np.float32)
     body[PT:, :1152, :3] = r; body[PT:, :1152, 3] = soft(dil(s, 3))*255
     up = cv2.imread("cel_hook.png", -1).astype(np.float32)
@@ -196,7 +211,7 @@ def on(n, s, bg=(150, 90, 90)):
 
 if __name__ == "__main__":
     main()
-    a = np.hstack([on(n, .5)[60:900, 150:] for n in ("cel_pinch.png", "cel_reach.png", "cel_hook.png")]); cv2.imwrite("cels3.png", a)
+    a = np.hstack([on(n, .5)[60:900, 150:] for n in ("cel_pinch.png", "cel_reach.png", "cel_hook.png")]); cv2.imwrite("cels5.png", a)
     r = cv2.resize(cv2.imread("ribbon_raw.png"), None, fx=4, fy=4)
     b = np.hstack([on(n, 1.0)[1580:1960, 130:950] for n in ("cel_tag_hang.png", "cel_tag_flat.png")]); b[:r.shape[0], :r.shape[1]] = r
-    cv2.imwrite("cels4.png", b); print(a.shape, b.shape)
+    cv2.imwrite("cels6.png", b); print(a.shape, b.shape)

@@ -13,6 +13,8 @@ from functools import lru_cache
 from pathlib import Path
 import cv2, numpy as np
 
+cv2.setNumThreads(2)
+
 HERE = Path(__file__).parent
 META = json.loads((HERE / "packets.json").read_text())
 N, FLOOR, INFO = META["canvas"], META["floor"], META["packets"]
@@ -43,7 +45,7 @@ def load(k, state="open", text=False, turn=0):
     n = name(k); im = _read(HERE / (n + (f"_{state}" if INFO[n]["eye"] else "") + ".png"))
     if turn:
         lab = cv2.cvtColor(im[..., :3].copy(), cv2.COLOR_RGB2LAB); a, b = lab[..., 1].copy(), lab[..., 2].copy(); c, d = np.cos(np.radians(turn)), np.sin(np.radians(turn))
-        lab[..., 1], lab[..., 2] = a * c - b * d, a * d + b * c
+        lab[..., 1], lab[..., 2] = (a * c - b * d) * .85, (a * d + b * c) * .85
         tag = np.zeros((N, N), np.float32); cv2.fillConvexPoly(tag, np.int32(np.round(INFO[n]["tag"])), 1)
         tag = cv2.GaussianBlur(cv2.dilate(tag, np.ones((9, 9))), (0, 0), 1.5)[..., None]
         im[..., :3] = im[..., :3] * tag + np.clip(cv2.cvtColor(lab, cv2.COLOR_LAB2RGB), 0, 1) * (1 - tag)
@@ -122,6 +124,6 @@ def default_order():
     """every packet once, colours spread out; the last holes repeat packets without eyes in another cloth colour"""
     a = [23, 32, 27, 38, 17, 25, 8, 21, 9, 13, 4, 36, 30, 28, 20, 2, 31, 35, 14, 6, 19, 26, 12, 1, 34, 37, 16, 11, 40, 33, 5, 24,
          39, 3, 15, 10, 22, 18, 7, 29]
-    b = [(21, 140), (30, 95), (16, 170), (37, -75), (13, 110), (34, -110), (32, 175), (39, -130), (28, 120), (36, 130), (25, 100),
+    b = [(21, 140), (30, 95), (16, 170), (37, -75), (13, 110), (34, -110), (32, 195), (39, 60), (28, -65), (36, -130), (25, -55),
          (17, 60), (19, -110)]
     return a + b

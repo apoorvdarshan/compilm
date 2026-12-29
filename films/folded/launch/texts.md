@@ -35,7 +35,7 @@ A clerk at a seaside station finds a packet in lost property. She knows the clot
 
 Folded is a 44-second anime horror short from Compilm. Japanese with English subtitles. No blood. Sound on.
 
-It looks hand-drawn, but it’s made with AI. Claude Opus 5.6 wrote and directed it with a team of 100 AI agents. The pictures were generated with GPT Image, and the movement comes from Veo 3.1 and code. The voices, sound effects and music were generated with ElevenLabs. The characters are original.
+It looks hand-drawn, but it’s made with AI. Claude Opus 5.6 wrote and directed it with a large team of AI agents. The pictures were generated with GPT Image, and the movement comes from Veo 3.1 and code. The voices, sound effects and music were generated with ElevenLabs. The characters are original.
 
 Film source: https://github.com/apoorvdarshan/compilm/tree/main/films/folded
 About the film: https://compilm.com/films/folded/
@@ -68,7 +68,7 @@ For YouTube’s translated title and description, since the film is in Japanese.
 
 『Folded』は、Compilmによる44秒の短編ホラーアニメです。日本語音声、英語字幕。流血描写はありません。音を出してご覧ください。
 
-手描きのように見えますが、AIで制作しています。脚本と監督はClaude Opus 5.6と100のAIエージェント、絵はGPT Image、動きはVeo 3.1とコード、声・効果音・音楽はElevenLabsです。
+手描きのように見えますが、AIで制作しています。脚本と監督はClaude Opus 5.6と85のAIエージェント、絵はGPT Image、動きはVeo 3.1とコード、声・効果音・音楽はElevenLabsです。
 
 https://compilm.com
 ```
@@ -84,7 +84,7 @@ There’s a packet at the lost-property desk. The tag says “don’t unfold me�
 
 She knows the coat it’s folded from. It’s on the missing-person poster behind her.
 
-Folded, a 44-second anime horror short made with AI. Claude Opus 5.6 wrote and directed it with 100 AI agents. Pictures by GPT Image, movement by Veo 3.1 and code, sound by ElevenLabs.
+Folded, a 44-second anime horror short made with AI. Claude Opus 5.6 wrote and directed it with 85 AI agents. Pictures by GPT Image, movement by Veo 3.1 and code, sound by ElevenLabs.
 
 {YOUTUBE_URL}
 https://github.com/apoorvdarshan/compilm/tree/main/films/folded
@@ -98,7 +98,7 @@ The more personal one, and the one I would post. It says Apoorv went to sleep wh
 ```
 I asked Claude for an anime horror short, left the story up to it, and went to sleep.
 
-It wrote one about a packet at a lost-property desk with a tag that says “don’t unfold me”. Then it gave 100 AI agents a job each.
+It wrote one about a packet at a lost-property desk with a tag that says “don’t unfold me”. Then it gave 85 AI agents a job each.
 
 This is Folded. 44 seconds, sound on. Made with Claude Opus 5.6, GPT Image, Veo 3.1, ElevenLabs and some code for the folds.
 
@@ -116,7 +116,7 @@ She works at the lost-property desk of a seaside station. The packet in front of
 
 Folded, a 44-second anime horror short from Compilm. Japanese with English subtitles. No blood. Sound on.
 
-It looks hand-drawn, but it’s made with AI. Claude Opus 5.6 wrote and directed it with a team of 100 AI agents. Pictures by GPT Image, movement by Veo 3.1 and code, voices, sound and music by ElevenLabs.
+It looks hand-drawn, but it’s made with AI. Claude Opus 5.6 wrote and directed it with a large team of AI agents. Pictures by GPT Image, movement by Veo 3.1 and code, voices, sound and music by ElevenLabs.
 
 https://compilm.com
 https://github.com/apoorvdarshan/compilm/tree/main/films/folded
@@ -128,7 +128,7 @@ https://github.com/apoorvdarshan/compilm/tree/main/films/folded
 ## LinkedIn
 
 ```
-I asked for an anime horror short and went to sleep. Claude wrote it, directed it and gave 100 AI agents a job each.
+I asked for an anime horror short and went to sleep. Claude wrote it, directed it and gave 85 AI agents a job each.
 
 It’s called Folded. A clerk at a seaside station’s lost-property office finds a packet folded from a coat she knows. It’s the one on the missing-person poster behind her. The tag says “don’t unfold me”.
 
@@ -150,7 +150,7 @@ Studio: https://compilm.com
 Other first paragraph, if the “went to sleep” line is not wanted. Everything after it stays the same:
 
 ```
-What if the scariest thing in a horror film was how neatly it folds? That’s the idea behind a 44-second anime short that Claude Opus 5.6 wrote and directed for my studio, Compilm, with 100 AI agents.
+What if the scariest thing in a horror film was how neatly it folds? That’s the idea behind a 44-second anime short that Claude Opus 5.6 wrote and directed for my studio, Compilm, with 85 AI agents.
 ```
 
 ## Alt text
@@ -168,7 +168,7 @@ These lines were written before the film was finished. Change any text that no l
 | The texts say | True only if |
 |---|---|
 | 44 seconds | The full cut is used, not the 35 or 28 second one |
-| 100 AI agents | All 100 jobs in `ROSTER.md` ran. Otherwise use the real number |
+| 85 AI agents | Jobs 1-82, 94, 95 and 99 of `ROSTER.md` ran; the other 15 never started |
 | Claude Opus 5.6 wrote and directed it | This follows the credit in `ROSTER.md`. Earlier films say “Directed by Apoorv Darshan”, so he decides. If he reshapes the cut, change it everywhere |
 | Movement by Veo 3.1 and code, some folds in code | The final picks include both Veo clips and shots built in code |
 | Voices, sound effects and music by ElevenLabs | The final mix uses nothing from anywhere else. Sounds made in Python need a mention |
