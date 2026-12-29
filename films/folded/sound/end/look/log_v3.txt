@@ -3,7 +3,7 @@
 3 insects_are_eyes   peak  -4.9 dBFS   stems: air -33, hand -19, eyes -15, bell -9, insects -10, title -5, evening -23
 4 missing_note       peak  -4.9 dBFS   stems: air -36, eyes -17, tune -13, bell -10, hand -20, title -5, evening -23
 Traceback (most recent call last):
-  File "/Users/apoorvdarshan/compilm/.wt/folded/films/folded/sound/end/src/end.py", line 176, in <module>
+  File "sound/end/src/end.py", line 176, in <module>
     assert pk < -1, (nm, pk)
            ^^^^^^^
 AssertionError: ('nothing', np.float64(0.6786069261648113))

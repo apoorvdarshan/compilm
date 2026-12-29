@@ -20,3 +20,5 @@ art/lib/**/*.png
 *.aiff
 *.jpg
 !art/lib/*/sheet.jpg
+
+*.log

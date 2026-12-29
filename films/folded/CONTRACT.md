@@ -34,7 +34,7 @@ you are trusted to judge your own work, so judge it hard.
   start, 3D look, new text, dull colour.
 
 ## Tools
-- `cd /Users/apoorvdarshan/compilm/.wt/folded/films/folded` first; paths relative to it.
+- `cd .` first; paths relative to it.
 - `tools/flow -h`: draws images, animates video, makes sound effects, voices and music through one shared queue (calls may wait;
   give shell calls a 600000 ms timeout). Always pass `--who yourjob`. NEVER look for, read or print the API key, and never call the
   service any other way.

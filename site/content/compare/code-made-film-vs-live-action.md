@@ -32,7 +32,7 @@ Places and events no shoot could reach. [satellite](/films/satellite/) is set 40
 
 ## Changes
 
-A shoot is fixed once it wraps. A film built in code, as every Compilm film so far has been, keeps every decision editable: a camera move, a colour, a line's timing. The launch film package includes two rounds of changes; see [the packages](/work/#packages).
+A shoot is fixed once it wraps. A film built in code, as most Compilm films have been, keeps every decision editable: a camera move, a colour, a line's timing. The launch film package includes two rounds of changes; see [the packages](/work/#packages).
 
 ## Together
 

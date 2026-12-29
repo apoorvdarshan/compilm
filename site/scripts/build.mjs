@@ -289,7 +289,7 @@ const filmFactsTable = (films) => `      <div class="film-table">
 ${films.map((p) => `            <tr><th scope="row"><a href="${p.path}">${esc(p.h1)}</a></th><td data-label="Length">${esc(p.length)}</td><td data-label="Made by">${esc(p.model)}</td><td data-label="Language">${esc(p.language)}</td><td data-label="Tech stack">${esc(p.stack)}</td></tr>`).join('\n')}
           </tbody>
         </table>
-        <p class="muted">Every film is made by AI and directed by Apoorv Darshan.</p>
+        <p class="muted">Every film is made by AI. Apoorv Darshan directed all of them except Folded, which Claude Opus 5.6 wrote and directed from his brief.</p>
       </div>`
 
 function renderHub(key, hub, pages) {

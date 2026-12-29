@@ -235,6 +235,16 @@ Apoorv Darshan. Website https://compilm.com.
   music and all the sound. No recordings, no downloaded models. Render: 1 hour 49 minutes on a MacBook Air M4.
 - Sound: 48 kHz stereo, about -14 LUFS. Stills: `/images/moon/still-186.jpg`, `still-762.jpg`, `still-1150.jpg` (1080×1920).
 
+**Folded** (the ninth Compilm original):
+- 44.25 seconds, 24 fps, 1,062 frames, 1080×1920 (9:16), stereo, Japanese with English subtitles. Anime horror, no blood.
+  Written and directed by Claude Opus 5.6 with 85 AI agents, from a brief by Apoorv Darshan (the only film he didn't direct).
+  Watch: https://www.youtube.com/shorts/tbOPEMehtuo. Source: https://github.com/apoorvdarshan/compilm/tree/main/films/folded
+- Story: a clerk at a seaside lost-property office finds a packet tagged "don't unfold me", folded from the coat on a
+  missing-person poster. Public texts stop there and don't give away what is inside or what follows.
+- 16 shots. Pictures by GPT Image 2.6, movement by Veo 3.1 and Python, voices, sound effects and instrument notes by
+  ElevenLabs, music put together in Python. Not hand-drawn and not made entirely in code: never call it either.
+- Stills: `/images/folded/still-5.jpg`, `still-95.jpg`, `still-118.jpg` (1080×1920).
+
 **Packages** (prices in US dollars; 50% to start, 50% on delivery, except the title sting, which is paid in
 full when you book; the client gets the finished film in the formats they need and the source files that made it,
 and the film stays private unless the client wants it shown):
@@ -259,7 +269,7 @@ page; Contra only loads it on the sites allowed in its embed settings (compilm.c
 
 Hubs are generated automatically: `/films/`, `/for/`, `/how/`, `/guides/`, `/compare/`, `/blog/`.
 
-- Films: `/films/moon/`, `/films/eyes/`, `/films/freefall/`, `/films/anyway/`, `/films/four/`, `/films/seed/`, `/films/satellite/`, `/films/blink/`
+- Films: `/films/folded/`, `/films/moon/`, `/films/eyes/`, `/films/freefall/`, `/films/anyway/`, `/films/four/`, `/films/seed/`, `/films/satellite/`, `/films/blink/`
 - Packages: `/work/title-sting/`, `/work/teaser/`, `/work/launch-film/`, `/work/custom/`
 - Launch films for: `/for/app-launches/`, `/for/saas/`, `/for/product-hunt/`, `/for/open-source/`,
   `/for/ai-startups/`, `/for/developer-tools/`, `/for/mobile-apps/`, `/for/games/`, `/for/crowdfunding/`,
