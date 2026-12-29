@@ -1,0 +1,1017 @@
+# mix_b cue sheet: bold, sparse, long silences, two loud moments only (the sea folding, the room folding).
+#
+# THE IDEA
+#   1. One living evening: cicadas, sea, a crossing bell. It is cut dead at frame 444, in the middle of a beat, and never
+#      comes back. Everything after that is silence with single objects in it.
+#   2. One sound at a time. Each picture gets one sound, close, dry, alone.
+#   3. Two loud moments: 488 the sea folds, 802 the room folds. Each has a hole of true silence cut into it just before it
+#      lands: the sheet is in the air. The room starts as the biggest sound in the film and every halving is higher, closer,
+#      drier and quicker than the last, until a building has become a fingernail on a counter.
+#   4. The tune is folded in half at the desk bell. Four notes of a station chime climb in s02 and stop short of the top.
+#      The bell in s14 is that missing top note, and the crease: the same four notes come back down in s15.
+#   5. The title folding shut switches the evening back on: that is the loop.
+#
+# HOW TO READ IT
+#   at      film frame: "s04.unfold1" (an event below), "s04+14" (frames into the shot), or a number. May be fractional.
+#   align   what lands on that frame: onset (default), mark (the maker's own sync point), peak, start, end.
+#   level   loudest 100 ms of the cue, K-weighted dB (one ruler for a tick and for a bed). Voice about -14, a close tick -22.
+#   file    patterns in order of preference; synth is the stand-in until one matches. No file line = synth on purpose.
+#   in/out  seconds inside the source; cut = keep this many film frames; speed also moves pitch; lo/hi = band in Hz.
+#   raw     the file is a full-length stem: do not trim it. loop + until = repeat a bed up to that frame.
+#   room    box, office, hall, building, sky; wet/dry in dB. stop = dead stop on that frame, room and all.
+#   pan     -1..1 or [[frame, pan], ...]; env [[frame, dB], ...]; fades in frames.
+#   [[ride]] moves a bus fader, [[duck]] turns buses down under others, [[hush]] cuts a hole of silence.
+# An event may differ per take: [events.s05.d] open = 11 is used when src/picks.json says "s05": "d" (nothing said: take a, else
+# the first take that has a pick, like the cutter). -1 = does not happen in this take, its cue is skipped.
+#   fit     stretch the sound so it lasts from `at` to this event.
+
+[film]
+frames = 1062
+lufs = -17.0
+ceiling = -1.2
+max_gain = 3.0
+
+[shots]
+s01 = 0
+s02 = 60
+s03 = 114
+s04 = 174
+s05 = 246
+s06 = 282
+s07 = 336
+s08 = 444
+s09 = 534
+s10 = 600
+s11 = 666
+s12 = 732
+s13 = 792
+s14 = 888
+s15 = 954
+s16 = 1026
+
+# ---- what happens when, in frames inside the shot (a landing = the frame the fold is shut) ----
+[events.s02]
+tune = 8
+[events.s03]
+string = 21
+tag = 28
+flap = 40
+[events.s04]
+unfold1 = 18
+unfold2 = 47
+[events.s05]
+open = 9
+[events.s05.b]
+open = 10
+[events.s05.d]
+open = 11
+[events.s06]
+shut = 34
+e = 34
+[events.s06.b]
+shut = 27
+e = 28
+[events.s07]
+unstick = 2
+look = 75
+[events.s08]
+line = 10
+fold = 44
+hills = 68
+[events.s09]
+p1 = 6
+p2 = 15
+p3 = 24
+p4 = 33
+p5 = 42
+p5b = -1
+p5c = -1
+p6 = 58
+eyes = -1
+line = -1
+[events.s09.a]           # five people fold; the old woman opens her eyes on us and the line starts across her
+p1 = 3
+p2 = 7
+p3 = 16
+p4 = 25
+p5 = 37
+p5b = 41
+p5c = 44
+p6 = -1
+eyes = 52
+line = 59
+[events.s10]
+hands = 2
+grip = 38
+[events.s11]
+crease = 12
+crease_end = 38
+land = 40
+[events.s11.d]
+crease = 8
+crease_end = 22
+land = 45
+[events.s12]
+crease = 8
+crease_end = 28
+slip = 30
+tear = 42
+[events.s12.a]           # after the slip all air stops: only the tear
+crease = 10
+crease_end = 20
+slip = 26
+tear = 37
+[events.s13]
+f1 = 10
+f2 = 28
+f3 = 42
+f4 = 54
+f5 = 64
+f6 = 72
+f7 = 78
+f8 = 83
+land = 88
+[events.s14]
+breath = 19
+eye = 30
+ding = 48
+[events.s14.d]
+breath = 8
+eye = 18
+ding = 42
+[events.s15]
+eyes = 8
+pinch = 58
+gasp = 64
+[events.s16]
+shut = 27
+[events.s16.b]
+shut = 26
+
+# ======================================== the evening (0-444, then never again) ========================================
+[[cue]]
+name = "cicadas"
+bus = "amb"
+at = 0
+file = ["sound/ambience/stems/cicadas.wav"]
+synth = {kind = "cicadas", dur = 18.5}
+raw = true
+level = -30
+fade_in = 0.4
+stop = "s08"
+stop_ms = 2
+
+[[cue]]
+name = "higurashi"
+bus = "amb"
+at = 0
+file = ["sound/ambience/stems/higurashi.wav"]
+synth = {kind = "cicadas", dur = 18.5, seed = 5}
+raw = true
+level = -30
+fade_in = 0.4
+stop = "s08"
+stop_ms = 2
+
+[[cue]]
+name = "sea"
+bus = "amb"
+at = 0
+file = ["sound/ambience/stems/sea.wav"]
+synth = {kind = "room", dur = 18.5}
+raw = true
+level = -37
+fade_in = 0.4
+stop = "s08"
+stop_ms = 2
+
+[[cue]]
+name = "crossing bell"
+bus = "amb"
+at = 0
+file = ["sound/ambience/stems/crossing.wav"]
+synth = {kind = "room", dur = 18.5, seed = 6}
+raw = true
+level = -36
+stop = "s08"
+stop_ms = 2
+
+# her hearing narrows when the eye opens, the pulled air takes the insects with it, then they swell until they are cut
+[[ride]]
+buses = ["amb"]
+env = [[0, 0], ["s02", -1], ["s03", -3], ["s04", -5], ["s05", -6], ["s05.open-1", -7], ["s05.open", -20], ["s06", -17], ["s06.shut-8", -11], ["s06.shut", -26], ["s07", -14], ["s07+20", -8], ["s07.look", -6], ["s08-20", 0], ["s08-1", 5], ["s08", 5]]
+
+# after the cut: not a recording of silence, just enough air that the small sounds do not float (about -60 LUFS)
+[[cue]]
+name = "wrong stillness"
+bus = "amb"
+at = "s08"
+file = ["sound/ambience/pick_after.wav"]
+synth = {kind = "room", dur = 26, seed = 9}
+raw = true
+level = -56
+lo = 160
+fade_in = 24
+stop = "s16"
+stop_ms = 4
+env = [["s08", 0], ["s12.slip", 0], ["s12.slip+1", -40], ["s14", -40], ["s14+20", 0]]
+
+# ======================================== s01-s07: small things, close ========================================
+# the first sample is already air going in; it holds; it lets go; the next breath is cut by the edit. The film ends on her
+# breath in, cut by the black: the two cuts are the loop. (Bell shiver and wool are inside this file.)
+[[cue]]
+name = "packet breathes"
+bus = "fold"
+at = "s01"
+file = ["sound/hook/open1_breath_fx.wav", "sound/folds_b/breath_packet.wav"]
+synth = {kind = "breath", dur = 1.7}
+raw = true
+level = -18
+fade_in = 0
+stop = "s02"
+stop_ms = 4
+lo = 300
+
+# The other bold way to open: a whisper from inside the cloth reads the tag aloud ("hirakanaide"). It adds a voice that
+# STORY.md does not have, so it is off; to try it, set off = false here and off = true on "packet breathes".
+[[cue]]
+name = "packet reads its tag"
+off = true
+bus = "fold"
+at = "s01"
+file = ["sound/hook/open4_reads_its_tag_fx.wav"]
+synth = {kind = "breath", dur = 1.7}
+raw = true
+level = -17
+stop = "s02"
+
+[[cue]]
+name = "chime, first half"
+bus = "music"
+at = "s02.tune"
+synth = {kind = "tune", gap = 14}
+level = -27
+lo = 380
+hi = 3600
+room = "sky"
+wet = -9
+stop = "s04.unfold1-2.5"
+stop_ms = 40
+
+[[cue]]
+name = "string"
+bus = "foley"
+at = "s03.string"
+align = "mark"
+file = ["sound/foley_1/*string_slip.wav"]
+synth = {kind = "cloth", dur = 0.4}
+level = -25
+pan = -0.1
+
+[[cue]]
+name = "tag"
+bus = "foley"
+at = "s03.tag"
+file = ["sound/foley_1/*tag_drop.wav"]
+synth = {kind = "slab", dur = 0.12}
+level = -24
+pan = 0.2
+room = "box"
+wet = -14
+
+[[cue]]
+name = "first flap, a fingernail"
+bus = "fold"
+at = "s03.flap"
+align = "mark"
+file = ["sound/folds_b/fold_1_nail_a.wav"]
+synth = {kind = "crease", size = 0.06, dur = 0.28}
+level = -22
+
+[[cue]]
+name = "unfold 1"
+bus = "fold"
+at = "s04.unfold1"
+align = "mark"
+file = ["sound/folds_b/unfold_4_a.wav"]
+synth = {kind = "crease", size = 0.22, seed = 31}
+level = -18
+pan = -0.25
+room = "office"
+wet = -17
+
+[[cue]]
+name = "unfold 2"
+bus = "fold"
+at = "s04.unfold2"
+align = "mark"
+file = ["sound/folds_b/unfold_4_b.wav"]
+synth = {kind = "crease", size = 0.28, seed = 32}
+level = -16
+pan = 0.2
+room = "office"
+wet = -17
+
+[[cue]]
+name = "eye"
+bus = "foley"
+at = "s05.open"
+align = "mark"
+file = ["sound/foley_1/*eye_snap.wav"]
+synth = {kind = "crease", size = 0.0, dur = 0.05}
+level = -16
+
+[[cue]]
+name = "air goes"
+bus = "foley"
+at = "s06.shut-3"
+align = "mark"
+file = ["sound/foley_1/*air_pull.wav"]
+synth = {kind = "air", dur = 1.1}
+level = -22
+fade_out = 0.1
+
+[[cue]]
+name = "clerk: e"
+bus = "voice"
+at = "s06.e"
+align = "start"
+file = ["sound/voice_clerk/pick_eh.wav", "sound/voice_clerk_b/pick_e.wav"]
+synth = {kind = "murmur", dur = 0.5, f = 210}
+level = -18.5
+room = "office"
+wet = -20
+
+[[cue]]
+name = "lips come apart"
+bus = "foley"
+at = "s07.unstick"
+file = ["sound/foley_1/*mouth_unstick.wav"]
+synth = {kind = "crease", size = 0.03, dur = 0.12, seed = 33}
+level = -29
+off = true
+
+# the man: one uncut take, his own breath in between the phrases ("tanomu" 342, "tatande kure" 376, "mitsukaru" 414)
+[[cue]]
+name = "man"
+bus = "voice"
+at = "s07"
+file = ["sound/voice_man/pick_s07.wav"]
+synth = {kind = "murmur", dur = 4.2}
+raw = true
+level = -15.5
+stop = "s08"
+
+[[cue]]
+name = "eye rolls"
+bus = "foley"
+at = "s07.look"
+align = "mark"
+file = ["sound/foley_1/*roll_eye.wav", "sound/foley_1/*eye_roll.wav"]
+synth = {kind = "crease", size = 0.03, dur = 0.12}
+level = -29
+
+# ======================================== s08: nothing, a thread, a hole, then LOUD MOMENT ONE ========================================
+[[cue]]
+name = "line of light"
+bus = "fold"
+at = "s08.line"
+align = "start"
+file = ["sound/foley_2/pick_sky_line.wav"]
+synth = {kind = "hairline", dur = 1.27}
+level = -31
+lo = 900
+pan = [["s08.line", -0.9], ["s08.fold-4", 0.9]]
+stop = "s08.fold-3.5"
+
+[[cue]]
+name = "SEA FOLDS"
+bus = "fold"
+at = "s08.fold"
+align = "mark"
+file = ["sound/foley_2/pick_fold_sea.wav"]
+synth = {kind = "crease", size = 0.85, seed = 41}
+level = -6
+stop = "s09"
+stop_ms = 8
+env = [["s08.fold-15", -45], ["s08.fold-11", -9], ["s08.fold-4", -2], ["s08.fold", 0]]
+drive = 3
+
+[[cue]]
+name = "sea, the crease"
+bus = "fold"
+at = "s08.fold"
+align = "mark"
+file = ["sound/folds_b/fold_8_building_b.wav"]
+synth = {kind = "crease", size = 0.8, seed = 43}
+in = 0.33
+fade_in = 2
+level = -9
+room = "sky"
+wet = -9
+stop = "s09"
+stop_ms = 8
+drive = 3
+
+# a sail cracking once: it keeps the biggest sound in the film a SHEET and not a door
+[[cue]]
+name = "sea, the sheet"
+bus = "fold"
+at = "s08.fold"
+align = "onset"
+file = ["sound/folds_b/raw/sail_crack.mp3"]
+synth = {kind = "crease", size = 0.5, seed = 44}
+level = -9
+drive = 2
+room = "sky"
+wet = -10
+stop = "s09"
+stop_ms = 8
+in = 0.09
+out = 0.55
+
+[[cue]]
+name = "sea weight"
+bus = "fold"
+at = "s08.fold"
+synth = {kind = "weight", f = 58}
+level = -17
+stop = "s09"
+stop_ms = 8
+
+[[cue]]
+name = "hills fold"
+bus = "fold"
+at = "s08.hills"
+align = "mark"
+file = ["sound/foley_2/pick_fold_hills.wav"]
+synth = {kind = "crease", size = 0.6, seed = 42}
+level = -11
+room = "sky"
+wet = -11
+pan = 0.25
+stop = "s09"
+stop_ms = 8
+
+[[hush]]
+from = "s08.fold-3.5"
+to = "s08.fold-0.1"
+buses = ["all"]
+
+# ======================================== s09-s12: silence with single objects in it ========================================
+[[cue]]
+name = "commuter 1"
+bus = "fold"
+at = "s09.p1"
+align = "mark"
+file = ["sound/folds_b/fold_5_body_a.wav"]
+synth = {kind = "crease", size = 0.16, seed = 51}
+level = -29
+hi = 4500
+pan = 0.5
+in = 0.05
+
+[[cue]]
+name = "commuter 2"
+bus = "fold"
+at = "s09.p2"
+align = "mark"
+file = ["sound/folds_b/fold_5_body_b.wav"]
+synth = {kind = "crease", size = 0.17, seed = 52}
+level = -27.5
+hi = 5500
+pan = -0.45
+
+[[cue]]
+name = "commuter 3"
+bus = "fold"
+at = "s09.p3"
+align = "mark"
+file = ["sound/folds_b/fold_5_body_c.wav"]
+synth = {kind = "crease", size = 0.18, seed = 53}
+level = -26
+hi = 7000
+pan = 0.3
+
+[[cue]]
+name = "commuter 4"
+bus = "fold"
+at = "s09.p4"
+align = "mark"
+file = ["sound/folds_b/fold_5_body_d.wav"]
+synth = {kind = "crease", size = 0.19, seed = 54}
+level = -24.5
+hi = 9000
+pan = -0.25
+
+[[cue]]
+name = "commuter 5"
+bus = "fold"
+at = "s09.p5"
+align = "mark"
+file = ["sound/folds_b/fold_5_body_e.wav"]
+synth = {kind = "crease", size = 0.2, seed = 55}
+level = -23
+pan = 0.12
+
+[[cue]]
+name = "commuter 5, again"
+bus = "fold"
+at = "s09.p5b"
+align = "mark"
+file = ["sound/folds_b/fold_4_sheet_a.wav"]
+synth = {kind = "crease", size = 0.15, seed = 57}
+level = -24
+
+[[cue]]
+name = "commuter 5, once more"
+bus = "fold"
+at = "s09.p5c"
+align = "mark"
+file = ["sound/folds_b/fold_3_letter_c.wav"]
+synth = {kind = "crease", size = 0.1, seed = 58}
+level = -25
+
+[[cue]]
+name = "last commuter"
+bus = "fold"
+at = "s09.p6"
+align = "mark"
+file = ["sound/folds_b/fold_5_body_f.wav"]
+synth = {kind = "crease", size = 0.22, seed = 56}
+speed = 0.85
+level = -19
+pan = 0
+
+[[cue]]
+name = "she looks at us"
+bus = "foley"
+at = "s09.eyes"
+align = "mark"
+file = ["sound/foley_2/pick_last_eye.wav"]
+synth = {kind = "crease", size = 0.0, dur = 0.05, seed = 59}
+level = -25
+
+[[cue]]
+name = "the line reaches her"
+bus = "fold"
+at = "s09.line"
+align = "start"
+file = ["sound/foley_2/pick_wrist_line.wav"]
+synth = {kind = "hairline", dur = 0.4}
+level = -25
+pan = [["s09.line", -0.5], ["s10", 0.4]]
+stop = "s10"
+stop_ms = 3
+
+[[cue]]
+name = "frantic paper"
+bus = "foley"
+at = "s10.hands"
+align = "start"
+file = ["sound/foley_2/pick_hands_wrong.wav"]
+synth = {kind = "breath", dur = 1.8, seed = 61}
+level = -19
+fade_in = 0.1
+stop = "s10.grip-1"
+stop_ms = 6
+
+[[cue]]
+name = "grip"
+bus = "foley"
+at = "s10.grip"
+align = "mark"
+file = ["sound/foley_2/pick_grip.wav"]
+synth = {kind = "crease", size = 0.12, seed = 62, dur = 0.09}
+level = -17
+cut = 9
+
+[[cue]]
+name = "clerk: breath stopped"
+bus = "voice"
+at = "s10.grip+7"
+align = "start"
+file = ["sound/voice_clerk/pick_breath_sharp.wav", "sound/voice_clerk_b/pick_breath_sharp.wav"]
+synth = {kind = "air", dur = 0.35}
+level = -21
+stop = "s10.grip+14"
+stop_ms = 12
+
+[[cue]]
+name = "wrist crease"
+bus = "fold"
+at = "s11.crease"
+align = "start"
+file = ["sound/foley_2/pick_wrist_line.wav"]
+synth = {kind = "crease", size = 0.02, dur = 0.7, seed = 71}
+level = -29
+pan = [["s11.crease", -0.5], ["s11.crease_end", 0.5]]
+fit = "s11.crease_end"
+
+[[cue]]
+name = "hand tips"
+bus = "fold"
+at = "s11.land"
+align = "mark"
+file = ["sound/folds_b/fold_3_letter_a.wav"]
+synth = {kind = "crease", size = 0.14, dur = 0.12, seed = 72}
+hi = 5000
+level = -26
+
+[[cue]]
+name = "clerk: shaking in"
+bus = "voice"
+at = "s12.crease"
+align = "end"
+file = ["sound/voice_clerk_b/pick_breath_shaking.wav"]
+synth = {kind = "air", dur = 0.35, seed = 81}
+out = 0.40
+fade_out = 0.4
+level = -25
+
+[[cue]]
+name = "face crease"
+bus = "fold"
+at = "s12.crease"
+align = "start"
+file = ["sound/foley_2/pick_face_line.wav"]
+synth = {kind = "crease", size = 0.03, dur = 0.8, seed = 82}
+level = -27
+fit = "s12.crease_end"
+
+[[cue]]
+name = "halves slip"
+bus = "fold"
+at = "s12.slip"
+align = "mark"
+file = ["sound/folds_b/fold_2_flap_b.wav"]
+synth = {kind = "crease", size = 0.05, dur = 0.2, seed = 83}
+level = -22
+
+[[cue]]
+name = "tear"
+bus = "foley"
+at = "s12.tear"
+align = "mark"
+file = ["sound/foley_2/pick_tear.wav"]
+synth = {kind = "drop"}
+in = 0.62
+level = -28
+
+# ======================================== s13: LOUD MOMENT TWO, folding down to a fingernail ========================================
+[[cue]]
+name = "ROOM FOLDS 1"
+bus = "fold"
+at = "s13.f1"
+align = "mark"
+file = ["sound/folds_b/fold_8_building_a.wav"]
+synth = {kind = "crease", size = 1.0, seed = 91}
+in = 0.24
+fade_in = 1.5
+level = -6
+room = "building"
+wet = -10
+stop = "s13.f2"
+drive = 3.5
+
+[[cue]]
+name = "room 1, the sheet"
+bus = "fold"
+at = "s13.f1"
+align = "mark"
+file = ["sound/folds_b/fold_4_sheet_a.wav"]
+synth = {kind = "crease", size = 0.5, seed = 90}
+speed = 0.62
+in = 0.08
+level = -6
+drive = 2
+room = "building"
+wet = -10
+stop = "s13.f2"
+
+[[cue]]
+name = "room 1, wood and glass"
+bus = "fold"
+at = "s13.f1"
+align = "mark"
+file = ["sound/foley_2/pick_room1.wav"]
+synth = {kind = "slab", dur = 0.9}
+level = -6
+stop = "s13.f2"
+drive = 3.5
+
+[[cue]]
+name = "room weight 1"
+bus = "fold"
+at = "s13.f1"
+synth = {kind = "weight", f = 46}
+level = -15
+stop = "s13.f2"
+
+[[cue]]
+name = "room folds 2"
+bus = "fold"
+at = "s13.f2"
+align = "mark"
+file = ["sound/folds_b/fold_8_building_c.wav"]
+synth = {kind = "crease", size = 0.8, seed = 92}
+level = -6
+room = "building"
+wet = -12
+pan = -0.25
+stop = "s13.f3"
+drive = 3
+
+[[cue]]
+name = "room 2, the sheet"
+bus = "fold"
+at = "s13.f2"
+align = "mark"
+file = ["sound/folds_b/fold_4_sheet_c.wav"]
+synth = {kind = "crease", size = 0.4, seed = 89}
+speed = 0.78
+in = 0.05
+level = -8
+drive = 2
+room = "building"
+wet = -12
+pan = -0.25
+stop = "s13.f3"
+
+[[cue]]
+name = "room 2, wood and glass"
+bus = "fold"
+at = "s13.f2"
+align = "mark"
+file = ["sound/foley_2/pick_room2.wav"]
+synth = {kind = "slab", dur = 0.7}
+level = -7
+pan = -0.25
+stop = "s13.f3"
+drive = 3
+
+[[cue]]
+name = "room weight 2"
+bus = "fold"
+at = "s13.f2"
+synth = {kind = "weight", f = 62}
+level = -18
+stop = "s13.f3"
+
+[[cue]]
+name = "room folds 3"
+bus = "fold"
+at = "s13.f3"
+align = "mark"
+file = ["sound/folds_b/fold_7_hill_a.wav"]
+synth = {kind = "crease", size = 0.6, seed = 93}
+level = -9
+room = "hall"
+wet = -13
+pan = 0.25
+stop = "s13.f4"
+
+[[cue]]
+name = "room 3, wood and glass"
+bus = "fold"
+at = "s13.f3"
+align = "mark"
+file = ["sound/foley_2/pick_room3.wav"]
+synth = {kind = "slab", dur = 0.5}
+level = -12
+pan = 0.25
+stop = "s13.f4"
+
+[[cue]]
+name = "room folds 4"
+bus = "fold"
+at = "s13.f4"
+align = "mark"
+file = ["sound/folds_b/fold_6_wall_a.wav"]
+synth = {kind = "crease", size = 0.42, seed = 94}
+level = -12
+room = "office"
+wet = -13
+pan = -0.2
+stop = "s13.f5"
+
+[[cue]]
+name = "room folds 5"
+bus = "fold"
+at = "s13.f5"
+align = "mark"
+file = ["sound/folds_b/fold_5_body_c.wav"]
+synth = {kind = "crease", size = 0.28, seed = 95}
+level = -15
+room = "office"
+wet = -17
+pan = 0.15
+stop = "s13.f6"
+
+[[cue]]
+name = "room folds 6"
+bus = "fold"
+at = "s13.f6"
+align = "mark"
+file = ["sound/folds_b/fold_4_sheet_b.wav"]
+synth = {kind = "crease", size = 0.16, seed = 96, dur = 0.12}
+level = -18
+room = "box"
+wet = -16
+pan = -0.1
+stop = "s13.f7"
+
+[[cue]]
+name = "room folds 7"
+bus = "fold"
+at = "s13.f7"
+align = "mark"
+file = ["sound/folds_b/fold_3_letter_b.wav"]
+synth = {kind = "crease", size = 0.08, seed = 97, dur = 0.09}
+level = -20
+pan = 0.05
+stop = "s13.f8"
+
+[[cue]]
+name = "room folds 8"
+bus = "fold"
+at = "s13.f8"
+align = "mark"
+file = ["sound/folds_b/fold_1_nail_c.wav"]
+synth = {kind = "crease", size = 0.03, seed = 98, dur = 0.07}
+level = -22
+
+[[cue]]
+name = "square lands"
+bus = "foley"
+at = "s13.land"
+align = "mark"
+file = ["sound/foley_2/pick_square.wav"]
+synth = {kind = "slab", dur = 0.12, seed = 98}
+level = -23
+
+# the sheet is in the air: a hole before every landing, smaller each time
+[[hush]]
+from = "s13.f1-2.6"
+to = "s13.f1-0.1"
+buses = ["all"]
+[[hush]]
+from = "s13.f2-2.2"
+to = "s13.f2-0.1"
+buses = ["all"]
+[[hush]]
+from = "s13.f3-1.7"
+to = "s13.f3-0.1"
+buses = ["all"]
+[[hush]]
+from = "s13.f4-1.3"
+to = "s13.f4-0.1"
+buses = ["all"]
+[[hush]]
+from = "s13.f5-1"
+to = "s13.f5-0.1"
+buses = ["all"]
+
+# ======================================== s14-s16: the bell is the crease ========================================
+[[cue]]
+name = "breath in the packet"
+bus = "voice"
+at = "s14.breath"
+align = "start"
+file = ["sound/voice_clerk/pick_breath_curious.wav", "sound/voice_clerk_b/pick_breath_packet.wav"]
+synth = {kind = "air", dur = 0.6, seed = 100}
+level = -28
+lo = 250
+hi = 2600
+stop = "s14.eye"
+stop_ms = 30
+
+[[cue]]
+name = "teal eye"
+bus = "foley"
+at = "s14.eye"
+align = "mark"
+file = ["sound/foley_2/pick_last_eye.wav"]
+synth = {kind = "crease", size = 0.0, dur = 0.05, seed = 101}
+level = -26
+
+[[cue]]
+name = "DING"
+bus = "music"
+at = "s14.ding"
+file = ["sound/foley_2/pick_ding.wav"]
+synth = {kind = "bell", dur = 5, f0 = 1051.8}
+level = -17
+pan = -0.3
+room = "office"
+wet = -16
+stop = "s16"
+stop_ms = 6
+
+# the four notes of s02 back to front, one real music-box tooth (740.5 Hz) retuned to the bell
+[[cue]]
+name = "tune home: A"
+bus = "music"
+at = "s14.ding+14"
+file = ["sound/end/raw/mbox_note_a.mp3"]
+synth = {kind = "note_box", f = 884.4}
+speed = 1.1944
+lo = 300
+level = -23
+room = "office"
+wet = -13
+stop = "s16"
+stop_ms = 6
+
+[[cue]]
+name = "tune home: G"
+bus = "music"
+at = "s14.ding+28"
+file = ["sound/end/raw/mbox_note_a.mp3"]
+synth = {kind = "note_box", f = 787.9}
+speed = 1.0641
+lo = 300
+level = -23.5
+room = "office"
+wet = -13
+stop = "s16"
+stop_ms = 6
+
+[[cue]]
+name = "tune home: F"
+bus = "music"
+at = "s14.ding+42"
+file = ["sound/end/raw/mbox_note_a.mp3"]
+synth = {kind = "note_box", f = 702.0}
+speed = 0.9480
+lo = 300
+level = -24
+room = "office"
+wet = -13
+stop = "s16"
+stop_ms = 6
+
+[[cue]]
+name = "tune home: C"
+bus = "music"
+at = "s14.ding+57"
+file = ["sound/end/raw/mbox_note_a.mp3"]
+synth = {kind = "note_box", f = 525.9}
+speed = 0.7102
+lo = 300
+level = -24
+room = "office"
+wet = -13
+stop = "s16"
+stop_ms = 6
+
+[[cue]]
+name = "hundred eyelids"
+bus = "foley"
+at = "s15.eyes"
+align = "start"
+file = ["sound/foley_2/pick_eyelids.wav"]
+synth = {kind = "ticks", dur = 1.8, count = 90}
+level = -25
+stop = "s15.pinch-2"
+stop_ms = 10
+
+[[cue]]
+name = "pinch"
+bus = "foley"
+at = "s15.pinch"
+align = "mark"
+file = ["sound/foley_2/pick_pinch.wav"]
+synth = {kind = "crease", size = 0.05, dur = 0.16, seed = 111}
+level = -23
+stop = "s16"
+
+[[cue]]
+name = "she breathes in"
+bus = "voice"
+at = "s16"
+align = "end"
+file = ["sound/voice_clerk/pick_breath_last.wav", "sound/voice_clerk_b/pick_breath_last.wav"]
+synth = {kind = "air", dur = 0.35, seed = 112}
+level = -22
+fade_out = 0.05
+stop = "s16"
+in = 1.26
+
+[[cue]]
+name = "title shut"
+bus = "fold"
+at = "s16.shut"
+align = "mark"
+file = ["sound/folds_b/fold_6_wall_b.wav"]
+synth = {kind = "crease", size = 0.3, seed = 121}
+level = -18
+
+# ---- the desk ----
+[[duck]]
+when = ["voice"]
+turn_down = ["amb"]
+db = -5
+attack = 2
+release = 10
+ahead = 2

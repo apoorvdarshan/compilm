@@ -6,19 +6,19 @@ section: faq
 h1: "Frequently asked questions"
 summary: "How Compilm films are made, what is open source, what the packages include, what they cost and how to book one."
 published: 2026-12-09
-updated: 2026-12-19
-related: [/films/moon/, /films/eyes/, /films/freefall/, /films/seed/, /work/launch-film/, /blog/why-make-films-in-code/, /compare/code-made-film-vs-ai-video-generators/]
+updated: 2026-12-29
+related: [/films/folded/, /films/moon/, /films/eyes/, /films/freefall/, /films/seed/, /work/launch-film/, /blog/why-make-films-in-code/, /compare/code-made-film-vs-ai-video-generators/]
 faq:
   - q: "What is Compilm?"
     a: "A film studio. Every film AI-made. Every original open source. You can watch the originals and explore their source on the films page."
   - q: "What does 'AI-made' mean?"
     a: "AI makes every Compilm film. AI models write the code, build the sets and characters, and make the images, video, voices and music, with whichever tools give the best result: code such as Python and Three.js, Blender, AI image and video models, and ElevenLabs."
   - q: "Are Compilm films made entirely in code?"
-    a: "We made the first five originals entirely in code: blink, satellite, seed, four and …anyway. Free Fall combines 3D animation in code with four AI-generated background paintings. In Eyes every picture is drawn in code, with no image files or 3D models. The Moon Is Late is built by code in Blender, and its motion, clouds, music and sound come from programs written in Blood."
+    a: "We made the first five originals entirely in code: blink, satellite, seed, four and …anyway. Free Fall combines 3D animation in code with four AI-generated background paintings. In Eyes every picture is drawn in code, with no image files or 3D models. The Moon Is Late is built by code in Blender, and its motion, clouds, music and sound come from programs written in Blood. Folded mixes AI-generated drawings and video clips with folds worked out in code."
   - q: "Who directs Compilm films?"
-    a: "Apoorv Darshan directs every Compilm film. AI models do the making."
+    a: "Apoorv Darshan directs Compilm films, and AI models do the making. The one exception is Folded, which Claude Opus 5.6 wrote and directed from Apoorv's brief."
   - q: "Which AI made each film, and with what?"
-    a: "GPT-6.3 Astra Fast made Free Fall using Three.js, GLSL and Python. Claude Opus 5.5 made blink and satellite in Blender and …anyway in Three.js. Claude Fable 5.2 made seed and Eyes in Three.js and four in Blender. Claude Opus 5.6 made The Moon Is Late in Blender and Blood. Apoorv Darshan directed all eight originals."
+    a: "GPT-6.3 Astra Fast made Free Fall using Three.js, GLSL and Python. Claude Opus 5.5 made blink and satellite in Blender and …anyway in Three.js. Claude Fable 5.2 made seed and Eyes in Three.js and four in Blender. Claude Opus 5.6 made The Moon Is Late in Blender and Blood, and Folded with GPT Image, Veo 3.1, Python and ElevenLabs. Apoorv Darshan directed the first eight originals; Claude Opus 5.6 directed Folded."
   - q: "Are Compilm films open source?"
     a: "Every original Compilm film is. Its source, meaning the code, prompts, project files and settings, is public on GitHub, and anyone may share and remix the film with credit to Compilm."
   - q: "Which licences do the films use?"

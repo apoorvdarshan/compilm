@@ -1,0 +1,86 @@
+1 held_breath        peak  -4.9 dBFS   stems: air -33, hand -19, eyes -15, breath -13, bell -9, title -5, evening -23
+2 bell_backwards     peak  -7.1 dBFS   stems: air -33, hand -20, eyes -15, bell -7, title -7, evening -23
+3 insects_are_eyes   peak  -4.9 dBFS   stems: air -33, hand -19, eyes -15, bell -9, insects -10, title -5, evening -23
+4 missing_note       peak  -4.9 dBFS   stems: air -36, eyes -17, tune -11, bell -10, hand -20, title -5, evening -23
+5 nothing            peak  -4.2 dBFS   stems: air -39, eyes -13, bell -6, hand -21, title -4, evening -19
+
+#1 integrated -26.7 LUFS  phone band -27.1  mono fold -0.9 dB  peak -4.9
+   by part (LUFS): before eye -45 | eye -36 | ding -19 | wave1 -29 | wave2 -24 | hold -44 | pinch -40 | black -44 | line -33 | shut -22 | last 10 f -22 || s01 first 10 f -23 | next 20 f -26
+   seam: level -21.0 -> -21.3 LUFS (50 ms each side), sample step 0.58 x the steps around it, octaves differ by [5 2 2 2 3 7 1] dB
+
+#2 integrated -25.1 LUFS  phone band -25.4  mono fold -0.3 dB  peak -7.1
+   by part (LUFS): before eye -45 | eye -36 | ding -15 | wave1 -31 | wave2 -35 | hold -40 | pinch -40 | black -44 | line -34 | shut -23 | last 10 f -24 || s01 first 10 f -23 | next 20 f -26
+   seam: level -18.7 -> -18.7 LUFS (50 ms each side), sample step 0.03 x the steps around it, octaves differ by [5 0 1 2 2 0 2] dB
+
+#3 integrated -24.7 LUFS  phone band -25.0  mono fold -0.5 dB  peak -4.9
+   by part (LUFS): before eye -45 | eye -36 | ding -19 | wave1 -26 | wave2 -19 | hold -44 | pinch -40 | black -44 | line -33 | shut -22 | last 10 f -34 || s01 first 10 f -26 | next 20 f -26
+   seam: level -28.3 -> -25.7 LUFS (50 ms each side), sample step 0.23 x the steps around it, octaves differ by [5 0 1 2 4 8 2] dB
+
+#4 integrated -22.2 LUFS  phone band -22.5  mono fold -0.3 dB  peak -4.9
+   by part (LUFS): before eye -22 | eye -20 | ding -17 | wave1 -22 | wave2 -24 | hold -33 | pinch -38 | black -46 | line -33 | shut -22 | last 10 f -34 || s01 first 10 f -20 | next 20 f -24
+   seam: level -28.5 -> -18.9 LUFS (50 ms each side), sample step 0.09 x the steps around it, octaves differ by [ 3 20 31 27  2 10 11] dB
+
+#5 integrated -25.5 LUFS  phone band -26.0  mono fold -0.4 dB  peak -4.2
+   by part (LUFS): before eye -51 | eye -35 | ding -15 | wave1 -32 | wave2 -28 | hold -50 | pinch -44 | black -50 | line -51 | shut -19 | last 10 f -29 || s01 first 10 f -26 | next 20 f -26
+   seam: level -26.9 -> -25.7 LUFS (50 ms each side), sample step 0.23 x the steps around it, octaves differ by [2 0 0 0 6 5 0] dB
+### 1
+    0.0s  frying_food 0.14, saxophone 0.13, music 0.12, fire 0.09
+    1.0s  music 0.44, finger_snapping 0.42, nose_blowing 0.37, slap_smack 0.24
+    2.0s  tuning_fork 0.59, door 0.49, bell 0.44, truck 0.35
+    3.0s  tearing 0.49, mallet_percussion 0.35, breathing 0.28, glockenspiel 0.26
+    4.0s  nose_blowing 0.70, music 0.56, air_horn 0.44, zipper 0.35
+    5.0s  tearing 0.55, zipper 0.36, crumpling_crinkling 0.31, music 0.24
+    6.0s  crumpling_crinkling 0.70, tearing 0.56, wood_cracking 0.38, fire_crackle 0.23
+    7.0s  cricket_chirp 0.43, rail_transport 0.42, train 0.35, railroad_car 0.31
+    8.0s  fowl 0.45, bird 0.42, cricket_chirp 0.40, coyote_howl 0.38
+### 2
+    0.0s  frying_food 0.14, saxophone 0.13, music 0.12, fire 0.09
+    1.0s  fire_crackle 0.80, fire 0.79, music 0.27, keyboard_musical 0.12
+    2.0s  tuning_fork 0.67, door 0.51, truck 0.44, bell 0.34
+    3.0s  wood_cracking 0.53, crumpling_crinkling 0.43, tearing 0.37, fire_crackle 0.36
+    4.0s  crumpling_crinkling 0.35, truck 0.29, fire_crackle 0.28, fire 0.27
+    5.0s  door 0.47, truck 0.36, reverse_beeps 0.23, door_bell 0.22
+    6.0s  tuning_fork 0.87, crumpling_crinkling 0.76, smoke_detector 0.59, bell 0.58
+    7.0s  bell 0.54, wind_chime 0.54, chime 0.51, squeak 0.15
+    8.0s  cricket_chirp 0.57, bird 0.43, fowl 0.41, insect 0.29
+### 3
+    0.0s  frying_food 0.14, saxophone 0.13, music 0.12, fire 0.09
+    1.0s  fire_crackle 0.80, fire 0.79, music 0.27, keyboard_musical 0.12
+    2.0s  tuning_fork 0.55, door 0.53, bell 0.43, music 0.33
+    3.0s  firecracker 0.67, chime 0.64, wind_chime 0.55, bell 0.46
+    4.0s  cricket_chirp 0.78, insect 0.68, door 0.43, firecracker 0.28
+    5.0s  tearing 0.51, zipper 0.35, crumpling_crinkling 0.28, music 0.25
+    6.0s  crumpling_crinkling 0.92, tearing 0.59, wood_cracking 0.47, crushing 0.40
+    7.0s  cricket_chirp 0.76, insect 0.43, music 0.14, keyboard_musical 0.11
+    8.0s  cricket_chirp 0.49, bird 0.47, fowl 0.36, insect 0.28
+### 4
+    0.0s  music 0.93, mallet_percussion 0.92, percussion 0.91, glockenspiel 0.89
+    1.0s  music 0.84, mallet_percussion 0.82, glockenspiel 0.80, percussion 0.79
+    2.0s  telephone 0.95, ringtone 0.89, door 0.84, music 0.82
+    3.0s  glockenspiel 0.89, mallet_percussion 0.84, percussion 0.83, music 0.75
+    4.0s  music 0.80, glockenspiel 0.75, percussion 0.63, marimba_xylophone 0.62
+    5.0s  door 0.92, door_bell 0.79, zipper 0.67, tearing 0.61
+    6.0s  wood_cracking 0.90, crumpling_crinkling 0.86, tearing 0.66, crushing 0.29
+    7.0s  door 0.88, music 0.79, door_bell 0.72, glockenspiel 0.49
+    8.0s  singing_bowl 0.67, music 0.66, tuning_fork 0.58, bell 0.56
+### 5
+    0.0s  fire 0.23, fire_crackle 0.20, zipper 0.19, air_horn 0.13
+    1.0s  fire_crackle 0.59, fire 0.56, music 0.44, guitar 0.17
+    2.0s  door 0.67, beep 0.52, truck 0.38, music 0.28
+    3.0s  crumpling_crinkling 0.85, fire_crackle 0.53, fire 0.50, tearing 0.49
+    4.0s  door 0.50, music 0.34, rain 0.33, fire 0.30
+    5.0s  tearing 0.60, crumpling_crinkling 0.52, zipper 0.38, music 0.23
+    6.0s  hammer 0.65, glass_clink 0.32, gunshot_gunfire 0.31, music 0.19
+    7.0s  cricket_chirp 0.28, insect 0.12, music 0.10, door 0.04
+    8.0s  cricket_chirp 0.49, bird 0.47, fowl 0.36, insect 0.28
+== stems/1_held_breath/breath.wav
+    0.0s  music 0.38, bell 0.22, keyboard_musical 0.11, tuning_fork 0.11
+    0.8s  breathing 0.69, sigh 0.61, gasp 0.57, nose_blowing 0.55
+    1.6s  sneeze 0.81, sigh 0.41, nose_blowing 0.40, music 0.37
+    2.4s  music 0.35, bell 0.19, tuning_fork 0.12, speech 0.12
+    3.2s  breathing 0.66, snoring 0.50, gasp 0.38, music 0.31
+    4.0s  nose_blowing 0.59, breathing 0.42, gasp 0.27, sigh 0.25
+    4.8s  sneeze 0.66, music 0.45, cough 0.33, hiccup 0.30
+    5.6s  music 0.38, bell 0.22, keyboard_musical 0.11, tuning_fork 0.11
+    6.4s  sigh 0.91, breathing 0.88, gasp 0.81, nose_blowing 0.59
+DONE

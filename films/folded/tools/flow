@@ -1,0 +1,74 @@
+#!/usr/bin/env python3
+"""flow: draw, animate and record for the film through the local flowd queue.
+
+  tools/flow image --out art/x.png --prompt "..." [--ref a.png --ref b.png] [--ar 9:16] [--res 2K] [--quality high]
+  tools/flow video --out shots/s01/a.mp4 --prompt "..." --start a.png [--end b.png] [--dur 4|6|8] [--res 1080p|4K]
+  tools/flow video --out shots/s01/a.mp4 --prompt "..." --ref sheet.png --ref bg.png   (up to 3 refs, 8 s, no start/end)
+  tools/flow sfx   --out sound/x.mp3 --prompt "..." [--dur 3] [--loop] [--influence 0.5]
+  tools/flow tts   --out sound/x.mp3 --prompt "..." --voice VOICE_ID [--model eleven_v4] [--stability 0.4]
+  tools/flow music --out sound/x.mp3 --prompt "..." --dur 40
+  tools/flow budget
+
+--prompt @file reads the prompt from a file. Paths are relative to films/folded. Nothing is ever overwritten: a second
+x.png is saved as x-2.png; the printed path is the real one. --who NAME puts your job name in the ledger."""
+import argparse, json, os, random, socket, sys, urllib.request
+from pathlib import Path
+
+def alive(p):
+    with socket.socket() as s:
+        s.settimeout(1); return s.connect_ex(("127.0.0.1", p)) == 0
+PORTS = [int(x) for x in os.environ.get("FLOW_PORT", "7431,7432").split(",")]  # two queues may run side by side
+URL = f"http://127.0.0.1:{random.choice([p for p in PORTS if alive(p)] or PORTS)}/"
+ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+ap.add_argument("kind", choices=["image", "video", "sfx", "tts", "music", "budget"])
+ap.add_argument("--out"); ap.add_argument("--prompt"); ap.add_argument("--who", default=os.environ.get("FLOW_WHO", "?"))
+ap.add_argument("--ref", action="append", default=[]); ap.add_argument("--vref", action="append", default=[])
+ap.add_argument("--start"); ap.add_argument("--end"); ap.add_argument("--ar", default="9:16"); ap.add_argument("--res")
+ap.add_argument("--quality", default="high"); ap.add_argument("--dur", type=float); ap.add_argument("--model")
+ap.add_argument("--neg"); ap.add_argument("--voice"); ap.add_argument("--stability", type=float); ap.add_argument("--loop", action="store_true")
+ap.add_argument("--influence", type=float); ap.add_argument("--seed", type=int); ap.add_argument("--bg")
+a = ap.parse_args()
+
+if a.kind == "budget":
+    print(urllib.request.urlopen(URL, timeout=60).read().decode()); sys.exit()
+if a.kind in ("image", "video"):  # CLOSED 2026-12-29 04:13: the grant's picture and video allowance is used up
+    sys.exit("CLOSED: the grant's allowance for pictures and video is used up. Do not retry. Read notes/RULINGS.md, part 2.")
+if not a.out or not a.prompt:
+    ap.error("--out and --prompt are required")
+prompt = Path(a.prompt[1:]).read_text() if a.prompt.startswith("@") else a.prompt
+full = lambda p: str(Path(p).resolve()) if Path(p).exists() else p
+job = {"kind": a.kind, "out": a.out, "who": a.who, "refs": {}}
+if a.kind == "image":
+    b = {"model_id": a.model or "gpt-image-2.6-sunburst", "prompt": prompt, "aspect_ratio": a.ar, "resolution": a.res or "2K"}
+    if b["model_id"].startswith("gpt"): b["quality"] = a.quality
+    if a.bg: b["background"] = a.bg
+    if a.ref: job["refs"]["images"] = [full(r) for r in a.ref]
+elif a.kind == "video":
+    dur = min((4, 6, 8), key=lambda d: (d < (a.dur or 4), d))
+    b = {"model_id": a.model or "veo-3.1-generate-001", "prompt": prompt, "aspect_ratio": a.ar, "resolution": a.res or "1080p",
+         "duration_secs": dur, "generate_audio": False,
+         "negative_prompt": a.neg or "3D render, photorealistic, morphing, melting, extra fingers, changing face, new text, captions, blur, camera shake, dark, grey, flicker"}
+    if a.start: job["refs"]["start_frame"] = full(a.start)
+    if a.end: job["refs"]["end_frame"] = full(a.end)
+    if a.ref: job["refs"]["images"] = [full(r) for r in a.ref]
+    if a.vref: job["refs"]["videos"] = [full(r) for r in a.vref]
+elif a.kind == "sfx":
+    b = {"text": prompt}
+    if a.dur: b["duration_seconds"] = a.dur
+    if a.loop: b["loop"] = True
+    if a.influence is not None: b["prompt_influence"] = a.influence
+    job["path"] = "/v1/sound-generation?output_format=mp3_44100_192"
+elif a.kind == "tts":
+    b = {"text": prompt, "model_id": a.model or "eleven_v4"}
+    if a.stability is not None: b["voice_settings"] = {"stability": a.stability}
+    job["path"] = f"/v1/text-to-speech/{a.voice}?output_format=mp3_44100_192"
+else:
+    b = {"prompt": prompt, "music_length_ms": int((a.dur or 40) * 1000)}
+    if a.model: b["model_id"] = a.model
+    job["path"] = "/v1/music?output_format=mp3_44100_192"
+if a.seed is not None: b["seed"] = a.seed
+job["body"] = b
+req = urllib.request.Request(URL, data=json.dumps(job).encode(), headers={"content-type": "application/json", "x-flow": "folded"})
+r = json.loads(urllib.request.urlopen(req, timeout=5400).read())
+print(json.dumps(r))
+sys.exit(0 if r.get("ok") else 1)

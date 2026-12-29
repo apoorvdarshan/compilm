@@ -1,0 +1,70 @@
+{
+ "fps": 24,
+ "size": [
+  1080,
+  1920
+ ],
+ "timing_from": "sound/voice_man/timing.json",
+ "s07_at": 336,
+ "s07_len": 108,
+ "frames": "from 0; in = first frame shown, out = first frame not shown; in/out are film frames, s07_in/s07_out count from the start of s07",
+ "soft_in_out": [
+  0.45,
+  0.85
+ ],
+ "soft_note": "opacity of the first frames, mirrored at the end unless cut_out",
+ "font": "Optima.ttc",
+ "lines": [
+  {
+   "id": "please",
+   "text": "Please...",
+   "voice": "たのむ",
+   "png": "sound/subs/please.png",
+   "s07_in": 6,
+   "s07_out": 38,
+   "in": 342,
+   "out": 374,
+   "cut_out": false,
+   "letters_box": [
+    381,
+    1407,
+    744,
+    1488
+   ]
+  },
+  {
+   "id": "fold_me_back",
+   "text": "fold me back.",
+   "voice": "たたんでくれ",
+   "png": "sound/subs/fold_me_back.png",
+   "s07_in": 40,
+   "s07_out": 69,
+   "in": 376,
+   "out": 405,
+   "cut_out": false,
+   "letters_box": [
+    235,
+    1405,
+    856,
+    1488
+   ]
+  },
+  {
+   "id": "itll_find_me",
+   "text": "It’ll find me.",
+   "voice": "みつかる",
+   "png": "sound/subs/itll_find_me.png",
+   "s07_in": 77,
+   "s07_out": 108,
+   "in": 413,
+   "out": 444,
+   "cut_out": true,
+   "letters_box": [
+    272,
+    1406,
+    826,
+    1488
+   ]
+  }
+ ]
+}

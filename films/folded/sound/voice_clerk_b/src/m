@@ -1,0 +1,2 @@
+#!/bin/zsh
+exec uv run --offline --with numpy --with scipy --with pillow python "$@"

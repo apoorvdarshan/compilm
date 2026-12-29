@@ -19,12 +19,21 @@ AI makes every Compilm film, with whatever gives the best result: code, Blender,
 <table>
   <tr>
     <td width="50%" valign="top">
+      <a href="https://www.youtube.com/shorts/tbOPEMehtuo"><img src=".github/readme/folded.gif" width="100%" alt="A clerk with teal eyes looks up, a hand unfolds a checked coat, an eye snaps open behind round glasses, and a straight line of light crosses the evening sky"></a>
+      <h3>Folded <sub>· 44 s · anime horror</sub></h3>
+      A lost-property clerk finds a packet folded from a missing man’s coat. The tag says “don’t unfold me”. Vertical, in Japanese with English subtitles, and no blood.<br><br>
+      <b>Written, directed and made by</b> Claude Opus 5.6 · <b>Stack</b> GPT Image, Veo 3.1, Python + ElevenLabs<br>
+      <a href="https://www.youtube.com/shorts/tbOPEMehtuo">▶ Watch on YouTube</a> · <a href="films/folded">Code</a> · <a href="https://compilm.com/films/folded/">About the film</a>
+    </td>
+    <td width="50%" valign="top">
       <a href="https://www.youtube.com/shorts/LDo7vZrSzB4"><img src=".github/readme/moon.gif" width="100%" alt="A girl on a scooter tows the sleeping moon up a hill road on a rope, above a valley of rice terraces"></a>
       <h3>The Moon Is Late <sub>· 52 s · cartoon</sub></h3>
       The moon overslept in a rice field, so a girl ties it to her scooter and tows it to the sky. A vertical short with no dialogue.<br><br>
       <b>Made by</b> Claude Opus 5.6 · <b>Stack</b> Blender 5.3 through Baku + Blood<br>
       <a href="https://www.youtube.com/shorts/LDo7vZrSzB4">▶ Watch on YouTube</a> · <a href="films/moon">Code</a> · <a href="https://compilm.com/films/moon/">About the film</a>
     </td>
+  </tr>
+  <tr>
     <td width="50%" valign="top">
       <a href="https://www.youtube.com/shorts/WcqhOe35-3s"><img src=".github/readme/eyes.gif" width="100%" alt="An eye opens in a palm, a girl's eye widens, and the moon opens into an eye in a sky full of eyes"></a>
       <h3>Eyes <sub>· 46 s · anime horror</sub></h3>
@@ -32,8 +41,6 @@ AI makes every Compilm film, with whatever gives the best result: code, Blender,
       <b>Made by</b> Claude Fable 5.2 · <b>Stack</b> Three.js, GLSL + Python<br>
       <a href="https://www.youtube.com/shorts/WcqhOe35-3s">▶ Watch on YouTube</a> · <a href="films/eyes">Code</a> · <a href="https://compilm.com/films/eyes/">About the film</a>
     </td>
-  </tr>
-  <tr>
     <td width="50%" valign="top">
       <a href="https://www.youtube.com/shorts/2-w3-_KNskg"><img src=".github/readme/freefall.gif" width="100%" alt="Pip flies with a ginger kitten and crashes a pigeon wedding"></a>
       <h3>Free Fall <sub>· 60 s · cartoon</sub></h3>
@@ -41,6 +48,8 @@ AI makes every Compilm film, with whatever gives the best result: code, Blender,
       <b>Made by</b> GPT-6.3 Astra Fast · <b>Stack</b> Three.js, GLSL + Python<br>
       <a href="https://www.youtube.com/shorts/2-w3-_KNskg">▶ Watch on YouTube</a> · <a href="films/freefall">Code</a> · <a href="https://compilm.com/films/freefall/">About the film</a>
     </td>
+  </tr>
+  <tr>
     <td width="50%" valign="top">
       <a href="https://www.youtube.com/shorts/zEweAdBwwMc"><img src=".github/readme/anyway.gif" width="100%" alt="…anyway in motion"></a>
       <h3>…anyway <sub>· 21 s · anime meme</sub></h3>
@@ -48,8 +57,6 @@ AI makes every Compilm film, with whatever gives the best result: code, Blender,
       <b>Made by</b> Claude Opus 5.5 · <b>Stack</b> JavaScript, GLSL + Three.js<br>
       <a href="https://www.youtube.com/shorts/zEweAdBwwMc">▶ Watch on YouTube</a> · <a href="films/anyway">Code</a> · <a href="https://compilm.com/films/anyway/">About the film</a>
     </td>
-  </tr>
-  <tr>
     <td width="50%" valign="top">
       <a href="https://youtu.be/Gvf6IN4pFEA"><img src=".github/readme/four.gif" width="100%" alt="four in motion"></a>
       <h3>four <sub>· 60 s · anime horror</sub></h3>
@@ -57,6 +64,8 @@ AI makes every Compilm film, with whatever gives the best result: code, Blender,
       <b>Made by</b> Claude Fable 5.2 · <b>Stack</b> Python + Blender 5.3.1, no .blend file<br>
       <a href="https://youtu.be/Gvf6IN4pFEA">▶ Watch on YouTube</a> · <a href="films/four">Code</a> · <a href="https://compilm.com/films/four/">About the film</a>
     </td>
+  </tr>
+  <tr>
     <td width="50%" valign="top">
       <a href="https://youtu.be/3iQSBcGUUzs"><img src=".github/readme/seed.gif" width="100%" alt="seed in motion"></a>
       <h3>seed <sub>· 90 s · a thousand years</sub></h3>
@@ -64,8 +73,6 @@ AI makes every Compilm film, with whatever gives the best result: code, Blender,
       <b>Made by</b> Claude Fable 5.2 · <b>Stack</b> JavaScript, GLSL + Three.js<br>
       <a href="https://youtu.be/3iQSBcGUUzs">▶ Watch on YouTube</a> · <a href="films/seed/three">Code</a> · <a href="https://compilm.com/films/seed/">About the film</a>
     </td>
-  </tr>
-  <tr>
     <td width="50%" valign="top">
       <a href="https://youtu.be/k1YNxWAPgLI"><img src=".github/readme/satellite.gif" width="100%" alt="satellite in motion"></a>
       <h3>satellite <sub>· 86 s · lights out</sub></h3>
@@ -73,6 +80,8 @@ AI makes every Compilm film, with whatever gives the best result: code, Blender,
       <b>Made by</b> Claude Opus 5.5 · <b>Stack</b> Python + Blender 5.3, Cycles<br>
       <a href="https://youtu.be/k1YNxWAPgLI">▶ Watch on YouTube</a> · <a href="films/satellite">Code</a> · <a href="https://compilm.com/films/satellite/">About the film</a>
     </td>
+  </tr>
+  <tr>
     <td width="50%" valign="top">
       <a href="https://youtu.be/KIlTt6RtLVk"><img src=".github/readme/blink.gif" width="100%" alt="blink in motion"></a>
       <h3>blink <sub>· 84 s · the first film</sub></h3>
@@ -83,13 +92,13 @@ AI makes every Compilm film, with whatever gives the best result: code, Blender,
   </tr>
 </table>
 
-The first five films use ElevenLabs for sound. Free Fall has a [score written in Python](films/freefall/music) and synthesised effects alongside eight reworked clips from earlier films. The sound of Eyes is [synthesised in Python](films/eyes/sound), apart from five short recordings from four. The music and every sound in The Moon Is Late are [generated in Blood](films/moon/blood). Each film’s folder explains how to render it and encode the result with FFmpeg.
+The first five films use ElevenLabs for sound. Free Fall has a [score written in Python](films/freefall/music) and synthesised effects alongside eight reworked clips from earlier films. The sound of Eyes is [synthesised in Python](films/eyes/sound), apart from five short recordings from four. The music and every sound in The Moon Is Late are [generated in Blood](films/moon/blood). Folded uses ElevenLabs for its voices, sound effects and instrument notes, and [Python](films/folded/sound/score_a/score.py) to put the music together. Each film’s folder explains how it was made and put together.
 
 ## 🧪 How a film is made
 
-- **AI does the making.** The first five originals were made entirely in code, with Python driving Blender or JavaScript driving Three.js. Free Fall combines 3D animation with four AI-generated [background paintings](films/freefall/art/plates.md). Every picture in Eyes is [drawn in code](films/eyes#inside-the-shots), with no image files or 3D models. In The Moon Is Late, Blood programs work out the motion and paint the clouds, and Blender builds everything else [from code](films/moon#inside-the-film).
-- **One clock.** Every frame is a function of its time: shots, cameras, acting, light and sound all read the same timeline, so any frame can be rendered on its own.
-- **Open source.** You can rebuild and change every original film from this repository. Each film lists the downloads it needs, such as fonts, Three.js, Poly Haven textures for …anyway and orchestral samples for Free Fall.
+- **AI does the making.** The first five originals were made entirely in code, with Python driving Blender or JavaScript driving Three.js. Free Fall combines 3D animation with four AI-generated [background paintings](films/freefall/art/plates.md). Every picture in Eyes is [drawn in code](films/eyes#inside-the-shots), with no image files or 3D models. In The Moon Is Late, Blood programs work out the motion and paint the clouds, and Blender builds everything else [from code](films/moon#inside-the-film). Folded is drawn by GPT Image and moved by Veo 3.1 and code, with [the folds](films/folded#the-one-rule) worked out as geometry.
+- **One clock.** In the films built in code, every frame is a function of its time: shots, cameras, acting, light and sound all read the same timeline, so any frame can be rendered on its own.
+- **Open source.** The source of every original film is in this repository. You can rebuild the first eight from it; Folded comes with its prompts, code and reference art, but not its finished shots and recordings, which are too large. Each film lists the downloads it needs, such as fonts, Three.js, Poly Haven textures for …anyway and orchestral samples for Free Fall.
 
 The details, with excerpts from the code, are on the website: [How it's made](https://compilm.com/how/) (for example [the mirror in four](https://compilm.com/how/four-the-mirror/) or [a maple grown through a thousand years](https://compilm.com/how/seed-tree-through-a-thousand-years/)).
 
@@ -110,6 +119,7 @@ Book on the website, email apoorvdarshan@gmail.com, or hire us on [Upwork](https
 
 | Folder | What it is |
 | --- | --- |
+| [`films/folded`](films/folded) | Folded: the story, the prompts, the reference art, the code for the folds, the edit and the sound, and the roster the agents worked from. |
 | [`films/moon`](films/moon) | The Moon Is Late: the characters, sets and shots, the Blood programs for motion, clouds, music and sound, the render queue, and the contract the 50 agents worked from. |
 | [`films/eyes`](films/eyes) | Eyes: the eye shader, the cel-animated hands, the girl and her sets, the shot timing, the finishing pass, the renderer, the synthesised score and sound effects. |
 | [`films/freefall`](films/freefall) | Free Fall: the characters, sets, shaders, painting prompts, shot timing, renderer, orchestral score and sound effects. |

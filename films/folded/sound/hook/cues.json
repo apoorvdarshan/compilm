@@ -1,0 +1,147 @@
+{
+ "fps": 24,
+ "events": {
+  "swell": 3,
+  "shiver": 20,
+  "settle": 34
+ },
+ "openings": {
+  "open1_breath": {
+   "idea": "BREATH. The first sample is already air going in, right at your ear. It holds. So does the evening.",
+   "layers": [
+    {
+     "frame": 0.0,
+     "what": "inhale"
+    },
+    {
+     "frame": 3.0,
+     "what": "wool swells"
+    },
+    {
+     "frame": 21.0,
+     "what": "bell shivers"
+    },
+    {
+     "frame": 32.0,
+     "what": "exhale"
+    },
+    {
+     "frame": 35.0,
+     "what": "wool settles"
+    },
+    {
+     "frame": 55.0,
+     "what": "second inhale, cut by the edit"
+    }
+   ]
+  },
+  "open2_bell_folded": {
+   "idea": "THE BELL, FOLDED. One polite ding. Half way through, its ring turns round and goes back into the bell.",
+   "layers": [
+    {
+     "frame": 0.0,
+     "what": "ding; the ring folds at frame 14 and is back in the bell at 28"
+    },
+    {
+     "frame": 14.0,
+     "what": "one fingernail crease on the fold"
+    },
+    {
+     "frame": 14.0,
+     "what": "breath in, under the ring going back"
+    },
+    {
+     "frame": 32.0,
+     "what": "exhale"
+    },
+    {
+     "frame": 35.0,
+     "what": "wool settles"
+    },
+    {
+     "frame": 39.0,
+     "what": "tag stirs"
+    }
+   ]
+  },
+  "open3_missing_note": {
+   "idea": "THE CHIME WITHOUT ITS LAST NOTE. E, G sharp, B, D sharp ... and the E that must come does not. The desk bell, which is that E, shivers instead. It rings at last in s14: the film's one clear ding finishes this tune.",
+   "layers": [
+    {
+     "frame": 0.0,
+     "what": "station chime, four notes of five"
+    },
+    {
+     "frame": 3.0,
+     "what": "breath in, under the tune"
+    },
+    {
+     "frame": 24.0,
+     "what": "bell trembles where the last note should be"
+    },
+    {
+     "frame": 32.0,
+     "what": "exhale"
+    },
+    {
+     "frame": 35.0,
+     "what": "wool settles"
+    }
+   ]
+  },
+  "open4_reads_its_tag": {
+   "idea": "IT READS ITS OWN TAG. A whisper from inside the cloth says the line you are reading: hirakanaide. The folds open as it swells, so the voice comes from behind wool to right beside you, and then they close.",
+   "layers": [
+    {
+     "frame": 0.0,
+     "what": "whisper: hirakanaide"
+    },
+    {
+     "frame": 3.0,
+     "what": "wool swells"
+    },
+    {
+     "frame": 23.0,
+     "what": "bell shivers"
+    },
+    {
+     "frame": 32.0,
+     "what": "exhale"
+    },
+    {
+     "frame": 39.0,
+     "what": "tag stirs"
+    }
+   ]
+  },
+  "open5_string": {
+   "idea": "THE STRING. Something swells against its string: ticks, closer ticks, the start of a squeal ... and it stops one breath before it snaps.",
+   "layers": [
+    {
+     "frame": 0.0,
+     "what": "the string tightens; dead stop"
+    },
+    {
+     "frame": 3.0,
+     "what": "breath in behind it"
+    },
+    {
+     "frame": 27.0,
+     "what": "one last fibre"
+    },
+    {
+     "frame": 32.0,
+     "what": "exhale"
+    },
+    {
+     "frame": 35.0,
+     "what": "wool settles"
+    },
+    {
+     "frame": 54.0,
+     "what": "it takes the strain again, cut by the edit"
+    }
+   ]
+  }
+ }
+}

@@ -1,0 +1,577 @@
+{
+ "fps": 24,
+ "voice": "Mint, Calm & Low (hHE6ewiIvfn9j19uaImg), eleven_v4",
+ "note": "gain_db 0 = levels as balanced here; every file is 48 kHz 24-bit, already trimmed and faded",
+ "cues": [
+  {
+   "file": "pick_breath_curious.wav",
+   "frame": 64,
+   "end_frame": 83.2,
+   "shot": "s02",
+   "gain_db": 0,
+   "picture": "leans in: breath in through the nose, stops as her eyes come up to us",
+   "len": 0.8,
+   "peak_dbfs": -20.5,
+   "loudest_40ms_dbfs": -31.0,
+   "loudest_at": 0.27,
+   "voiced_share": 0.0,
+   "mouth": [
+    {
+     "at": 0,
+     "frame": 64,
+     "what": "closed, nostrils open a little"
+    },
+    {
+     "at": 0.27,
+     "frame": 70,
+     "what": "chest up"
+    },
+    {
+     "at": 0.8,
+     "frame": 83,
+     "what": "still: she holds it"
+    }
+   ]
+  },
+  {
+   "file": "pick_breath_tired.wav",
+   "frame": 119,
+   "end_frame": 150.7,
+   "shot": "s03",
+   "gain_db": 0,
+   "picture": "string slips off: the held air goes out through the nose, tired",
+   "len": 1.32,
+   "peak_dbfs": -21.9,
+   "loudest_40ms_dbfs": -33.0,
+   "loudest_at": 0.27,
+   "voiced_share": 0.1,
+   "mouth": [
+    {
+     "at": 0,
+     "frame": 119,
+     "what": "closed, shoulders sink"
+    },
+    {
+     "at": 0.27,
+     "frame": 125,
+     "what": "most air"
+    },
+    {
+     "at": 1.0,
+     "frame": 143,
+     "what": "empty"
+    }
+   ]
+  },
+  {
+   "file": "pick_breath_held.wav",
+   "frame": 155,
+   "end_frame": 235.6,
+   "shot": "s03-s04",
+   "gain_db": 0,
+   "picture": "first flap lifts: small breath in, held through both unfolds; a little air escapes at frame 221 when half a face is there",
+   "len": 3.36,
+   "peak_dbfs": -20.2,
+   "loudest_40ms_dbfs": -32.0,
+   "loudest_at": 0.24,
+   "voiced_share": 0.04,
+   "mouth": [
+    {
+     "at": 0,
+     "frame": 155,
+     "what": "lips part"
+    },
+    {
+     "at": 0.24,
+     "frame": 161,
+     "what": "chest up"
+    },
+    {
+     "at": 0.6,
+     "frame": 169,
+     "what": "still, no breath"
+    },
+    {
+     "at": 2.75,
+     "frame": 221,
+     "what": "lips barely open, a little air out"
+    },
+    {
+     "at": 3.3,
+     "frame": 234,
+     "what": "still"
+    }
+   ]
+  },
+  {
+   "file": "pick_breath_sharp.wav",
+   "frame": 279,
+   "end_frame": 294.0,
+   "shot": "s05-s06",
+   "gain_db": 0,
+   "picture": "starts 3 frames before the cut, loudest on her face as the hair lifts; then no air at all",
+   "len": 0.625,
+   "peak_dbfs": -11.2,
+   "loudest_40ms_dbfs": -22.0,
+   "loudest_at": 0.2,
+   "voiced_share": 0.0,
+   "mouth": [
+    {
+     "at": 0,
+     "frame": 279,
+     "what": "mouth opens"
+    },
+    {
+     "at": 0.2,
+     "frame": 284,
+     "what": "widest, hair lifts"
+    },
+    {
+     "at": 0.45,
+     "frame": 290,
+     "what": "stays open, no air moves"
+    }
+   ]
+  },
+  {
+   "file": "pick_e.wav",
+   "frame": 309,
+   "end_frame": 332.0,
+   "shot": "s06",
+   "gain_db": 0,
+   "picture": "the only word; voice from frame 313, air out by 331",
+   "len": 0.96,
+   "peak_dbfs": -12.2,
+   "loudest_40ms_dbfs": -17.0,
+   "loudest_at": 0.47,
+   "voiced_share": 0.71,
+   "voice_from": 0.22,
+   "pitch_hz": [
+    145,
+    258
+   ],
+   "mouth": [
+    {
+     "at": 0.05,
+     "frame": 310,
+     "what": "open: a dry tick in the throat"
+    },
+    {
+     "at": 0.18,
+     "frame": 313,
+     "what": "small 'e' shape, corners back"
+    },
+    {
+     "at": 0.23,
+     "frame": 315,
+     "what": "voice starts, low and flat, 145 Hz"
+    },
+    {
+     "at": 0.36,
+     "frame": 318,
+     "what": "voice begins to climb"
+    },
+    {
+     "at": 0.47,
+     "frame": 320,
+     "what": "widest, loudest"
+    },
+    {
+     "at": 0.57,
+     "frame": 323,
+     "what": "voice gone at 258 Hz, only air"
+    },
+    {
+     "at": 0.92,
+     "frame": 331,
+     "what": "half open, stays so"
+    }
+   ]
+  },
+  {
+   "file": "pick_breath_shaking_low.wav",
+   "frame": 396,
+   "end_frame": 441.6,
+   "shot": "s07",
+   "gain_db": 0,
+   "picture": "under him, after 'tatande kure'; stops before 'mitsukaru'. Move it to fit his timing",
+   "len": 1.9,
+   "peak_dbfs": -20.9,
+   "loudest_40ms_dbfs": -31.2,
+   "loudest_at": 0.39,
+   "voiced_share": 0.1,
+   "mouth": [
+    {
+     "at": 0,
+     "frame": 396,
+     "what": "lips part, in"
+    },
+    {
+     "at": 0.62,
+     "frame": 411,
+     "what": "stop"
+    },
+    {
+     "at": 0.92,
+     "frame": 418,
+     "what": "out, chin trembles"
+    },
+    {
+     "at": 1.7,
+     "frame": 437,
+     "what": "empty"
+    }
+   ]
+  },
+  {
+   "file": "pick_breath_shaking.wav",
+   "frame": 463,
+   "end_frame": 496.6,
+   "shot": "s08",
+   "gain_db": 0,
+   "picture": "cicadas stop at 444, 19 frames of nothing, then this alone; the line crosses the sky over it",
+   "len": 1.4,
+   "peak_dbfs": -14.7,
+   "loudest_40ms_dbfs": -25.8,
+   "loudest_at": 0.45,
+   "voiced_share": 0.16,
+   "mouth": [
+    {
+     "at": 0,
+     "frame": 463,
+     "what": "lips part, out"
+    },
+    {
+     "at": 0.3,
+     "frame": 470,
+     "what": "trembling, about six times a second"
+    },
+    {
+     "at": 1.25,
+     "frame": 493,
+     "what": "empty, still"
+    }
+   ]
+  },
+  {
+   "file": "pick_breath_hurry.wav",
+   "frame": 600,
+   "end_frame": 655.8,
+   "shot": "s10",
+   "gain_db": 0,
+   "picture": "hands folding him back, wrong: six short breaths; at frame 646 his hand closes on her wrist and a breath in is stopped dead at 656",
+   "len": 2.327,
+   "peak_dbfs": -9.1,
+   "loudest_40ms_dbfs": -20.0,
+   "loudest_at": 2.15,
+   "voiced_share": 0.05,
+   "mouth": [
+    {
+     "at": 0,
+     "frame": 600,
+     "what": "in"
+    },
+    {
+     "at": 0.42,
+     "frame": 610,
+     "what": "out"
+    },
+    {
+     "at": 0.66,
+     "frame": 616,
+     "what": "in"
+    },
+    {
+     "at": 1.07,
+     "frame": 626,
+     "what": "out"
+    },
+    {
+     "at": 1.3,
+     "frame": 631,
+     "what": "in"
+    },
+    {
+     "at": 1.72,
+     "frame": 641,
+     "what": "out"
+    },
+    {
+     "at": 1.917,
+     "frame": 646,
+     "what": "hand closes: sharp in"
+    },
+    {
+     "at": 2.32,
+     "frame": 656,
+     "what": "stopped, frozen"
+    }
+   ]
+  },
+  {
+   "file": "pick_breath_choke.wav",
+   "frame": 684,
+   "end_frame": 730.6,
+   "shot": "s11",
+   "gain_db": 0,
+   "picture": "the crease draws itself: shallow breath in, held; frame 716, hand already flat: a little air falls out",
+   "len": 1.943,
+   "peak_dbfs": -21.4,
+   "loudest_40ms_dbfs": -31.1,
+   "loudest_at": 1.59,
+   "voiced_share": 0.05,
+   "mouth": [
+    {
+     "at": 0,
+     "frame": 684,
+     "what": "lips part, shallow in"
+    },
+    {
+     "at": 0.4,
+     "frame": 694,
+     "what": "still"
+    },
+    {
+     "at": 1.37,
+     "frame": 717,
+     "what": "a little air falls out"
+    },
+    {
+     "at": 1.9,
+     "frame": 730,
+     "what": "still"
+    }
+   ]
+  },
+  {
+   "file": "pick_breath_crying_split.wav",
+   "frame": 737,
+   "end_frame": 793.1,
+   "shot": "s12",
+   "gain_db": 0,
+   "picture": "breath in, in three hitches; the crease reaches the eye at 761; the breath out is two breaths, one per half of her face, the right one 45 ms late",
+   "len": 2.337,
+   "peak_dbfs": -14.5,
+   "loudest_40ms_dbfs": -26.0,
+   "loudest_at": 0.51,
+   "voiced_share": 0.02,
+   "mouth": [
+    {
+     "at": 0,
+     "frame": 737,
+     "what": "in, first hitch"
+    },
+    {
+     "at": 0.21,
+     "frame": 742,
+     "what": "second hitch"
+    },
+    {
+     "at": 0.41,
+     "frame": 747,
+     "what": "third hitch"
+    },
+    {
+     "at": 0.65,
+     "frame": 753,
+     "what": "held; crease reaches the eye at 1.0"
+    },
+    {
+     "at": 1.21,
+     "frame": 766,
+     "what": "out, lips tremble, two halves"
+    },
+    {
+     "at": 2.2,
+     "frame": 790,
+     "what": "empty"
+    }
+   ]
+  },
+  {
+   "file": "pick_breath_cut.wav",
+   "frame": 798,
+   "end_frame": 880.0,
+   "shot": "s13",
+   "gain_db": 0,
+   "picture": "one breath per fold, each shorter and thinner; the last is shut off at frame 880",
+   "len": 3.417,
+   "peak_dbfs": -15.1,
+   "loudest_40ms_dbfs": -26.0,
+   "loudest_at": 0.34,
+   "voiced_share": 0.0,
+   "mouth": [
+    {
+     "at": 0.03,
+     "frame": 799,
+     "what": "out"
+    },
+    {
+     "at": 0.905,
+     "frame": 820,
+     "what": "in"
+    },
+    {
+     "at": 1.655,
+     "frame": 838,
+     "what": "out"
+    },
+    {
+     "at": 2.28,
+     "frame": 853,
+     "what": "in"
+    },
+    {
+     "at": 2.78,
+     "frame": 865,
+     "what": "out"
+    },
+    {
+     "at": 3.155,
+     "frame": 874,
+     "what": "in, shut off"
+    }
+   ]
+  },
+  {
+   "file": "pick_breath_packet.wav",
+   "frame": 905,
+   "end_frame": 921.3,
+   "shot": "s14",
+   "gain_db": 0,
+   "picture": "inside the navy packet, through cloth: a small breath in just before the eye opens",
+   "len": 0.68,
+   "peak_dbfs": -26.3,
+   "loudest_40ms_dbfs": -36.0,
+   "loudest_at": 0.26,
+   "voiced_share": 0.12,
+   "mouth": [
+    {
+     "at": 0,
+     "frame": 905,
+     "what": "not seen: cloth lifts a hair"
+    },
+    {
+     "at": 0.25,
+     "frame": 911,
+     "what": "fullest"
+    },
+    {
+     "at": 0.65,
+     "frame": 921,
+     "what": "still, the eye opens"
+    }
+   ]
+  },
+  {
+   "file": "pick_breath_last.wav",
+   "frame": 1018,
+   "end_frame": 1026.0,
+   "shot": "s15",
+   "gain_db": 0,
+   "picture": "our hand pinches the corner: breath in, cut dead by the black at 1026",
+   "len": 0.365,
+   "peak_dbfs": -21.0,
+   "loudest_40ms_dbfs": -31.0,
+   "loudest_at": 0.24,
+   "voiced_share": 0.07,
+   "mouth": [
+    {
+     "at": 0,
+     "frame": 1018,
+     "what": "not seen"
+    },
+    {
+     "at": 0.333,
+     "frame": 1026,
+     "what": "cut by black"
+    }
+   ]
+  }
+ ],
+ "s13_folds": [
+  {
+   "fold_frame": 798,
+   "at": 0.03,
+   "len": 0.69,
+   "dir": "out"
+  },
+  {
+   "fold_frame": 819,
+   "at": 0.905,
+   "len": 0.58,
+   "dir": "in"
+  },
+  {
+   "fold_frame": 837,
+   "at": 1.655,
+   "len": 0.545,
+   "dir": "out"
+  },
+  {
+   "fold_frame": 852,
+   "at": 2.28,
+   "len": 0.42,
+   "dir": "in"
+  },
+  {
+   "fold_frame": 864,
+   "at": 2.78,
+   "len": 0.295,
+   "dir": "out"
+  },
+  {
+   "fold_frame": 873,
+   "at": 3.155,
+   "len": 0.262,
+   "dir": "in"
+  }
+ ],
+ "alts": {
+  "alt_e_small.wav": {
+   "len": 1.125,
+   "peak_dbfs": -15.0,
+   "loudest_40ms_dbfs": -21.0,
+   "loudest_at": 0.18,
+   "voiced_share": 0.5,
+   "voice_from": 0.14,
+   "pitch_hz": [
+    143,
+    290
+   ]
+  },
+  "alt_e_airy.wav": {
+   "len": 1.165,
+   "peak_dbfs": -15.4,
+   "loudest_40ms_dbfs": -22.0,
+   "loudest_at": 0.22,
+   "voiced_share": 0.35,
+   "voice_from": 0.18,
+   "pitch_hz": [
+    181,
+    322
+   ]
+  },
+  "alt_e_after_breath.wav": {
+   "len": 1.68,
+   "peak_dbfs": -10.8,
+   "loudest_40ms_dbfs": -19.0,
+   "loudest_at": 1.2,
+   "voiced_share": 0.26
+  },
+  "alt_breath_sharp_voiced.wav": {
+   "len": 0.49,
+   "peak_dbfs": -9.9,
+   "loudest_40ms_dbfs": -20.0,
+   "loudest_at": 0.22,
+   "voiced_share": 0.0
+  },
+  "alt_breath_nose_long.wav": {
+   "len": 1.27,
+   "peak_dbfs": -19.6,
+   "loudest_40ms_dbfs": -30.0,
+   "loudest_at": 0.58,
+   "voiced_share": 0.0
+  }
+ }
+}

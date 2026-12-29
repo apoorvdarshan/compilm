@@ -1,0 +1,3 @@
+{"in": 0.0, "len": 2.5, "speed": 1.0, "step": 1,
+ "why": "Exact v2 hook camera. The packet breathes by geometry: rigid layers, straight creases, flap always joined. The eyelid moves from the first drawing change (frame 2), the breath peaks at frame 12, holds, settles by frame 40, then the eye twitches under its lid (frames 44-56). Tag tugged by its string, bell trembles. Already drawn on twos, so step stays 1. Frames 60-71 are a still handle.",
+ "weak": "The last 20 frames are quiet: only the eyelid, a faint bell tremble and dust. The eyelid twitch is small on a phone. The bell tremble is about 3 px."}

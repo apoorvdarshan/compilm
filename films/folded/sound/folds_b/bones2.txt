@@ -1,0 +1,10 @@
+sail_crack|5|0.7|One single hard whip-crack of thick heavy canvas pulled suddenly tight by two people, then complete silence.
+sail_lay|6|0.6|A thick stack of folded heavy canvas dropped flat on a wooden floor, one short soft deep thud with a puff of air, three times with silence between.
+linen_lay|6|0.6|A crisply ironed folded cotton sheet patted flat with an open palm, one short dry soft pat, five times with a second of silence between.
+linen_draw|5|0.6|One long straight steady pull of a fingernail along a taut starched linen edge, even fine dry zip rising slightly, then an abrupt stop.
+card_crease|6|0.7|A stiff thick card folded exactly in half along a scored line, one short dry crunchy crease, four times with a second of silence between.
+card_pull|5|0.6|One stiff playing card slid slowly across dry felt then tapped square with one click, twice, silence between.
+tin_damped|6|0.7|A thick steel roof sheet struck once with a leather mallet while held firmly, one short dead heavy metal thud with no ringing, four times with silence between.
+tin_score|5|0.6|A steel scribe drawn in one straight slow line across a large sheet of roof tin, thin dry even scratch, then an abrupt stop.
+tin_groan|6|0.6|A huge tin roof slowly bending under load, one long low dry creak of sheet metal and wooden rafters, building tension, then one hard clack and silence.
+roof_slam|6|0.7|A massive wooden and tin barn door slammed flat shut one single time, huge dry flat impact, no echo, then complete silence.

@@ -1,0 +1,108 @@
+# Voices this account can use (id, name, notes). Eleven v4 speaks Japanese with any of them.
+
+- O4MtuMnH7ahDiPGxxIC7 Jack - Slow, Monotone Sleep Narrator | male middle_aged american | meditative | A middle-aged American male, perfect for sleep stories, deliberately boring narration, slow bedtime listening,
+- 0pkdtmrxitYBWv6q9NJO Potato - Earthy & Rooted | male old german | wise | A deep wooden throat heavy character voice with a distinct German accent. Potato brings a dry, stoic, and eart
+- Cx1u6YPIa1SPiAbYj3gJ Cavendish | male young american | calm | Dry, flat, quietly exhausted young-adult male. Deadpan delivery, minimal pitch movement. Narration and charact
+- TTyZrDYo6LQowrH8mixJ Joseph Ortman - Deep & Raspy | male old american | mature | A deep, gruff voice with a raspy, weathered character and calm, confident delivery. Natural, approachable, and
+- Bj9UqZbhQsanLzgalpEG Austin - Deep, Raspy and Authentic | male middle_aged us southern | deep | Good ol' boy, goes to the state fair every year, low, deep gravelly voice, proud of his state, can get intimat
+- cG5aywCwo02La1qAJKNJ Chris - Dry Sarcastic Sardonic Straight | male middle_aged american | sassy | Dry, Sarcastic, Sardonic, Straight, Bored, Background, Mockumentary, Functional - when you want your story to 
+- SIhHalPo6AKqWOgqhp9R Ujjal - The Sleepy Narrator | male young american | calm | Deep, warm male voice with a naturally sleepy, soothing quality. Smooth bass-baritone tone with a slow, calm d
+- 8TMmdpPgqHKvDOGYP2lN Gregory Grumble - Old Lovable Bedtime Bear | male old standard | calm | Gregory Grumble is a gruff but lovable old bear with a warm, gravelly voice full of character. His tone carrie
+- 482uNsgswFPs3grclyBu Caelan - V3 Cinematic Titan  | male middle_aged american | deep | Optimized and Engineered for v3. Caelan is a hyper-realistic Middle-Aged powerhouse, boasting massive, Gravell
+- ynYBwkkizwpjJAinb0br Kevin Nguyen - Asian American | male young american | relaxed | Unimpressed and unhurried. He speaks as though nothing has ever surprised him and nothing is likely to. The pa
+- LysucvtFmzi1NVAE0rKp Marshal - Dry, Hoarse and Grumpy | male middle_aged american | grumpy | Marshal is a rough and dour fellow, with a dreary delivery and a perpetually horse throat. Well suited for mop
+- NZCHiZl9ydU4j5Gm7s63 Sebastian Everheart - Deep and Monotone | male young american | chill | This voice is a rich, resonant baritone, grounded in a deep, steady timbre that carries a raw, unpolished char
+- NeftuvdlkwRxyZ4hmirf Mischievous Duck - it's pretty unique | male middle_aged us southern | deep | 40s male with an extreme 4.5-octave natural range (F0 down to 48 Hz subharmonics, clean up to C5). Specializes
+- cQrSgU1CeOOz73lBM5Cb K. V. Hagen - Exceptionally Deep Bass | male middle_aged american | deep | A rare, exceptionally deep male voice with a naturally low, effortless bass register. Warm, resonant and comma
+- dT6sKgPdhCdttFiM2eHs Russell - Steady, Natural and Direct | male middle_aged american | deep | Commanding presence, distinguished with a low, bass-like monotone. The voice has a soothing and authoritative 
+- wcATjh8zBDfepqUbl99V Rick - Raspy Late Night Vibes | male old american | raspy | A slow, mellow, and slightly monotone voice with a tired, raspy texture. It has a soft, intimate closeness and
+- aAsWcN5jdLdiYG7Hq0YL Harriet- Mature British Actress | female old british | mature | Refined, educated, bossy female voice.
+- kkPJzQOWz2Oz9cUaEaQd Beatrice - Mature Female Storyteller  | female old british | mature | I have a mature British voice with a naturally warm, rich tone and a calm, steady pace. My delivery is engagin
+- Z5Rahxh8jMhJKEgBfCSS yukiko - native female calm & clear tone voice | female young kanto | calm | This is a native Japanese yong female voice. Tone is calm and clear. It is a good use for business material, n
+- 0ptCJp0xgdabdcpVtCB5 Yoko Honda - Soft, Kawaii, Feminine  | female young standard | cute | Your Japanese Voice Solution.
+
+A clear, warm, and natural Japanese female voice.
+My voice is professional, 
+- l7ME2dcqpdvq6E8sCS24 Sara - Professional JP/EN Bilingual | female young standard | calm | Sara offers a calm, mature, and deeply soothing voice. Perfect for high-quality narrations, meditation, and ed
+- RWZ1lnBIIgPBTpyCnKn2 RENREN – Soft and Calm Japanese Female | female young kanto | cute | A natural young Japanese female voice, soft and calm, ideal for YouTube narration, audiobooks, and informative
+- dhGvgIx0X6G3xzSWqOye Kana - Japanese Young Female | female young standard | calm | Japanese female voice, thirties. A pleasant, balanced tone — bright but calm, soft but clear. Works well for b
+- lhTvHflPVOqgSWyuWQry Japanese Cute Voice -shunshun | female young standard | soft | Shunshun - Japanese Cute Voice  - Young Japanese female voice, very cute and kawaii, with an anime idol style.
+- a0MsDWokG5Xsuji8g8er Haru - Calm & Friendly Japanese Female | female young kanto | casual | Natural and cheerful voice perfect for Vlogs, Podcasts, and YouTube narrations. Supports both Japanese and Eng
+- HxuFAkkGVeQs1sDIMF5g Claire - Cute & Cheerful JP | female young standard | cute | A bright and cute Japanese female voice with a Kansai accent nuance. Perfect for podcasts, narration, and char
+- WUyjxM8OTY6l8LhTmdkq Folly Willowmere - Moonlight Fairy & Forrest Guardian | female young british | whispery | Whispery, gentle voice with childlike wonder and gentle wisdom. Speaks in fragmented patterns with thoughtful 
+- mHX7OoPk2G45VMAuinIt celine - cuddly, thin and soft. | female young american | cute | Excited, natural, soft, and cute.
+- B4wUDSZmHFnxqY60nxXm Claire - Clear, goofy and fun | female young american | cute | Claire - Goofy and fun - Sweet, young, cute female talking in a normal tone. Average, bubbly, and friendly!
+- OHY6EjdeHKeQymoihwfz Riyanka – Cute & Cheerful Companion | female young indian | cute | Riyanka delivers a bubbly, cute, & heartwarming tone designed for friendly AI companion conversations. Her che
+- jpICOesdLlRSc39O1UB5 Hallie - Fun, Young & Feminine | female young american | cute | Cute, high-energy feminine voice specifically optimized for short-form trendy content on social media. Convers
+- Pt5YrLNyu6d2s3s4CVMg Lily | female young american | cute | Lily - A young female voice with a soft and cute tone. Perfect for animated characters and storytelling. Ideal
+- z12gfZvqqjJ9oHFbB5i6 Pixie | female young american | professional | Ultra-high magical female voice with a bright, sparkling tone. Perfect for fairy characters, pixies, sprites, 
+- XJ2fW4ybq7HouelYYGcL Cherry Twinkle – Adorable Cartoon Girl | female young american | cute | Cherry Twinkle – Adorable Cartoon Girl - A bright, bubbly, and utterly sweet animated voice inspired by classi
+- TmK7x2BFDD7TOVlR69J2 Kimmy: Youthful and Sweet | female young american | cute | A lovely woman's voice with natural charm and subtle depth. Perfect for social media, conversational content, 
+- vGQNBgLaiM3EdZtxIiuY Kawaii Aerisita | female young american | pleasant | Kawaii Aerisita - Young, American female with an adorable and youthful voice. Perfect for anime, video games, 
+- Nggzl2QAXh3OijoXD116 Candy - Girly and Sweet | female young american | cute | Youthful, cute, sassy, energetic, bubbly, expressive, high pitched, excited, happy, sparkly, giggly, whimsical
+- ocZQ262SsZb9RIxcQBOj Lulu Lollipop – Sweet & Bubbly Girl | female young american | cute | Lulu Lollipop – Sweet & Bubbly Girl - Bright, playful and irresistibly cute animated cartoon girl inspired by 
+- hpp4J3VqNfWAUOO0d1Us Bella - Professional, Bright, Warm | female middle_aged american | professional | This voice is warm, bright, and professional, characterized by a Standard American accent and a polished, narr
+- CwhRBWXzGAHq8TQ4Fs17 Roger - Laid-Back, Casual, Resonant | male middle_aged american | classy | Easy going and perfect for casual conversations.
+- EXAVITQu4vr4xnSDxMaL Sarah - Mature, Reassuring, Confident | female young american | professional | Young adult woman with a confident and warm, mature quality and a reassuring, professional tone.
+- FGY2WhTYpPnrIDTdsKH5 Laura - Enthusiast, Quirky Attitude | female young american | sassy | This young adult female voice delivers sunny enthusiasm with a quirky attitude.
+- IKne3meq5aSn9XLyUdCD Charlie - Deep, Confident, Energetic | male young australian | hyped | A young Australian male with a confident and energetic voice.
+- JBFqnCBsd6RMkjVDRZzb George - Warm, Captivating Storyteller | male middle_aged british | mature | Warm resonance that instantly captivates listeners.
+- N2lVS1w4EtoT3dr4eOWO Callum - Husky Trickster | male middle_aged american |  | Deceptively gravelly, yet unsettling edge.
+- SAz9YHcvj6GT2YYXdXww River - Relaxed, Neutral, Informative | neutral middle_aged american | calm | A relaxed, neutral voice ready for narrations or conversational projects.
+- SOYHLrjzK2X1ezoPC6cr Harry - Fierce Warrior | male young american | rough | An animated warrior ready to charge forward.
+- TX3LPaxmHKxFdv7VOQHJ Liam - Energetic, Social Media Creator | male young american | confident | A young adult with energy and warmth - suitable for reels and shorts.
+- Xb7hH8MSUJpSbSDYk0k2 Alice - Clear, Engaging Educator | female middle_aged british | professional | Clear and engaging, friendly woman with a British accent suitable for e-learning.
+- XrExE9yKIg1WjnnlVkGX Matilda - Knowledgable, Professional | female middle_aged american | upbeat | A professional woman with a pleasing alto pitch. Suitable for many use cases.
+- bIHbv24MWmeRgasZH58o Will - Relaxed Optimist | male young american | chill | Conversational and laid back.
+- cgSgspJ2msm6clMCkdW9 Jessica - Playful, Bright, Warm | female young american | cute | Young and popular, this playful American female voice is perfect for trendy content.
+- cjVigY5qzO86Huf0OWal Eric - Smooth, Trustworthy | male middle_aged american | classy | A smooth tenor pitch from a man in his 40s - perfect for agentic use cases.
+- iP95p4xoKVk53GoZ742B Chris - Charming, Down-to-Earth | male middle_aged american | casual | Natural and real, this down-to-earth voice is great across many use-cases.
+- nPczCjzI2devNBz1zQrb Brian - Deep, Resonant and Comforting | male middle_aged american | classy | Middle-aged man with a resonant and comforting tone. Great for narrations and advertisements.
+- onwK4e9ZLuTAKqWW03F9 Daniel - Steady Broadcaster | male middle_aged british | formal | A strong voice perfect for delivering a professional broadcast or news story.
+- pFZP5JQG7iQjIQuC4Bku Lily - Velvety Actress | female middle_aged british | confident | Velvety British female voice delivers news and narrations with warmth and clarity.
+- pNInz6obpgDQGcFmaJgB Adam - Dominant, Firm | male middle_aged american |  | A bright tenor pitch that immediately cuts through. The delivery is brash and openly confident, speaking with 
+- pqHfZKP75CvOlQylNhV4 Bill - Wise, Mature, Balanced | male old american | crisp | Friendly and comforting voice ready to narrate your stories.
+
+## Japanese voices in the public library (try one; if the service refuses it, use a voice above)
+
+- J9RZNE8tSAElYnEctrFh Yushi - Japanese Documentary Narrator | male middle_aged | calm narrative_story | A calm, warm Japanese male voice with a mid-low tone, gentle intonation and natural pauses. Ideal for document
+- 38r6lOtsliFDzXxk913K Hayato - Natural, Friendly Japanese | male young | casual narrative_story | Natural, conversational Japanese male voice with a relaxed, friendly tone. Great for narration, explainers, st
+- wCjekSkdZ2WmosGvZtHR Aki - Energetic & Engaging Japanese | male young | confident advertisement | Native Japanese male voice with an energetic, expressive, and engaging delivery. Features clear pronunciation,
+- cwAw12Kdb5WB3WiI9wmi Ginji - Deep Kansai Japanese | male middle_aged | calm narrative_story | Deep, rich, and charismatic. A mature Japanese male voice with subtle sensuality and an authentic Kansai diale
+- 6oUiJgGIUvdAUJglxGuR Roni - Clear Japanese Instructor | male young | calm informative_educational | Japanese male voice for educational narration, training materials, explainers, and audiobooks. Calm, clear, an
+- Px3rBCCsqpaLMzmoyPnU Xfun - Japanese | male old | calm narrative_story | A slightly serious, composed speaking style with a grounded, thoughtful tone and confident delivery. 
+- lhXaKXavtojo8RIkXlUI Kamiyama - Japanese Narrator | male young | calm narrative_story | A natural, calm Japanese male voice with a smooth and friendly tone. Ideal for YouTube narration, documentarie
+- yRh6JwTf9ptP1EmioTDl Shunpei - Friendly How-To Guide | male young | calm narrative_story | A relaxed, natural Japanese male voice in his 30s with a medium-low tone. He talks like a friend showing you h
+- OesUySYIw2BK2DqMQvHD Daichi - Calm Japanese Male Narrator | male middle_aged | calm narrative_story | A calm, male Japanese voice-over. Suitable for explanatory videos, product presentations, corporate training, 
+- G6mxCrEX5Yxl39gnjq7R Yutaka - Warm & Clear Japanese Educator | male young | calm informative_educational | A native Japanese male voice (30s-40s, Kanto accent) with a warm low-mid to mid-range tone and clear articulat
+- Sghlqe18elU5m9lhFJju Puchi - Calm Japanese Narrator | male young | casual conversational | A calm, natural Japanese male voice with a clear and steady delivery. Well suited to narration, explainer vide
+- sPA6Qjdm9ivArgc1q02m Masamune - Inviting, Clear and Natural | male middle_aged | calm narrative_story | A middle-aged male voice that is warm and calm, with a gentle, friendly touch. Clear, natural delivery that pu
+- UNT3EjkcutWYvXVmtVoR Joy - Friendly | male young | casual conversational | A friendly, natural-sounding Japanese male voice with subtle traces of Kansai intonation. The tone is conversa
+- fQq6AMeUdWmW6B9e9Plj Soichiro - Calm, Mature Storyteller | male middle_aged | calm narrative_story | Soichiro is a middle-aged Japanese male with a calm, mature delivery. He speaks at an unhurried pace, like a s
+- syr8dMOVFHcOFqPTzx8X Hayato - Clear Business Explainer | male young | calm informative_educational | A calm, clear Japanese male voice in his early 30s, from a real workshop instructor and new-business professio
+- 9MfpjsqaZNAKPFzUzjPB Kengo - Warm Kansai Teacher | male middle_aged | calm informative_educational | Warm, calm middle-aged male voice with a natural, gentle Kansai (Osaka) accent. Friendly teacher style, ideal 
+- Rnmkun7gUB3D8CMUKpCp Ken - Japanese Documentary Narrator | male middle_aged | deep narrative_story | A native Japanese male narrator with a lower vocal register and a natural, conversational storytelling style. 
+- uGlLNuqMY10XD98WtCRx Hiro - Warm & Clear Japanese Narrator | male young | gentle social_media | A warm, gentle, and clear native Japanese male voice with a friendly, natural delivery. Ideal for videos, soci
+- hYO2MzgRmIn7D3bb2uKo Inaba - Natural Japanese Male | male young | pleasant narrative_story | A natural, warm Japanese male voice with clear pronunciation and a conversational delivery. Well suited to sto
+- G16dqpL3SusAzEeAkFx0 Ren - Japanese narrator | male middle_aged | calm narrative_story | A calm, warm, lower-pitched Japanese male voice with natural, expressive intonation. Ideal for narration, docu
+- KFyJZXrHYgOThnSyXtAX Hana Sato - Clear, Bright | female young | calm conversational | Cute, Bright and Clear. 
+- jjzcn7OA5f9Cxnj4VVvC Yuko - Warm Japanese | female middle_aged | soft conversational | A soft, soothing speaking style with a calm, conversational tone and gentle pacing. 
+- FBMnO6B37gT8yZmtRPMe Mira - Natural Japanese Beauty | female young | casual advertisement | A natural, youthful Japanese female voice with a warm, friendly, and conversational tone. Ideal for beauty and
+- c0XssQPDlTVZqNqRpblF Madoka - Breezy Best Friend | female young | casual conversational | Sounds like your best friend, not an announcer. A warm, breezy Japanese female voice with a slightly boyish, n
+- Kt4aLvXGEcRaswIGBJny Satomi - Warm & Clear Japanese Narrator | female middle_aged | professional narrative_story | A warm, clear and sophisticated native Japanese female voice with 16 years of experience in relationship couns
+- hHE6ewiIvfn9j19uaImg Mint - Calm ＆ Low | female middle_aged | calm narrative_story | Calm Japanese female voice.
+
+- UYZ6hB5A6bfoq1gZzkXO Wakana - Clear Japanese Educator | female young | crisp informative_educational | A bright, clear and friendly young Japanese female voice. Warm and easy to follow, perfect for online courses,
+- 2YnGRH4trEnRaaHcUYlY Koko - Calm and Clear | female middle_aged | calm conversational | A warm, calm and clear voice with a gentle, elegant tone. Ideal for narration, museum guides, documentaries an
+- kwAvkSpFd4zSivwFnj6k Hiyori - Gentle | female young | gentle informative_educational | A warm and approachable Japanese female voice. Well-suited for natural-sounding conversation or narration for 
+- cM17oThIaf27vDRNWzuo Kazuko - Warm & Natural Japanese | female middle_aged | calm narrative_story |  Warm, friendly Japanese female voice with a natural Kanto accent and clear pronunciation. Ideal for narration
+- vbjEImtD4Ram9dS90tR7 Akina - Calm and Bright | female young | pleasant conversational | A female Japanese voice that combines a sense of composure with a bright quality. With a natural, approachable
+- sgA6kJHYu30R1IfFwna3 Shizuku - Calm, Gentle, Warm | female young | calm narrative_story | A calm, gentle Japanese female voice with a warm, unhurried pace. Well suited to narration, storytelling, docu
+- 0N8e4vSZ8dBkXWMnQyRn Aina - Calm, Warm Japanese Narrator | female young | calm narrative_story | A calm, warm, and clear native Japanese female voice with natural standard Japanese pronunciation and unhurrie
+- KMztGto17xU0hd94YVUM Akari - Clear | female young | calm conversational | A polished, professional announcer speaking style with clear articulation, confident projection, and an engagi
+- YJpWCmXexxcRUI6e78ds Satomi - Japanese Female Narrator | female middle_aged | classy narrative_story | Native Japanese female voice for professional narration, videos, documentaries, audiobooks, e-learning, corpor
+- RF4oMoZmVy1Skhsh3ueo Koharu - Bright, Clear & Natural | female young | crisp narrative_story | A bright, clear, and refreshing Japanese female voice with crisp articulation and a pleasant natural rhythm. I
+- 7aIOvIqwDAbdgflY5mYc Yui - Cute＆Bright | female young | cute conversational | A youthful Japanese female voice with a cute, bright, and clear tone. Slightly high-pitched and lively, with a
+- dPS7z8kZZhVZHq0jfFP1 Nagi - Playful Japanese Anime Heroine | female young | crisp conversational | A bright, sweet Japanese woman in her 20s with anime charm and sharp comic timing. Great for characters, games
+- V7Fx1anVx3oMyLJPKlK2 ichika - Calm, explanatory narration | female young | calm narrative_story | A calm, clear Japanese narration voice. Ideal for software tutorials, how-to videos, e-learning, corporate tra
+- 8RucHLL5UZQAiBKEHwqJ Kanata - Bright & Expressive Japanese | female young | calm characters_animation | A bright, expressive Japanese female voice with a youthful character and a wide, dynamic pitch range. Natural 

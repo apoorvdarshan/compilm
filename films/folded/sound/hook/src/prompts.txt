@@ -1,0 +1,17 @@
+breath_a|4|0.6|One slow human breath in, then one slow breath out, heard through thick folded wool cloth held against the microphone. Extremely close, intimate, dry. Air through the nose, tiny wool fibres rubbing. A man asleep. No voice, no music, silent room.
+breath_b|4|0.75|Extremely close ASMR recording of a single long inhale by an adult man, a short held pause, then a soft trembling exhale. Dry, mono, right at the ear, no voice, no room echo, no background.
+breath_c|4|0.5|Something alive breathing inside a tightly wrapped cloth parcel: the wool swells and tightens with a dry creak as it breathes in, holds, then sinks and settles with a soft rustle as it breathes out. Extreme close-up foley, silence around it.
+swell_a|3|0.7|Thick wool tweed cloth folded tight, slowly swelling: dense dry fibre creak and soft rustle growing for one second, then relaxing. Extreme close-up foley, dry, silent room.
+ding_a|5|0.7|One single ding of an old brass hotel counter bell, soft tap, pure bright tone, long clean ring fading to silence. Close microphone, dry room, nothing else.
+ding_b|5|0.8|Vintage brass desk service bell rung once, very clear high ring, long natural decay, close and quiet, no other sound.
+shiver_a|4|0.7|A brass counter bell shivering by itself: the thin dome rattles very fast and very quietly against its screw, a delicate nervous metallic trembling that swells and dies in one second. Close, dry, no rumble.
+shiver_b|4|0.6|Tiny fast chatter of a small metal clapper just touching the inside of a thin brass bell, light and high like teeth chattering, one second, then the brass hums and fades. Close, dry.
+string_a|4|0.7|Thin cotton string tied around a wool parcel being pulled tighter and tighter: slow dry creak, stick-slip ticks of fibre under tension, rising in pitch, stopping just before it snaps. Extreme close-up foley, dry, silent room.
+string_b|4|0.6|Thin rope under rising tension, small dry creaks getting faster and higher, single fibres popping, then it stops suddenly. Extremely close, dry, no wind, no wood.
+string_c|4|0.8|Extreme close-up of twine twisting tight, dry stick-slip creaking, tick, tick, tick, slowly tightening. Dry foley.
+wood_a|3|0.7|One very soft knock from inside a wooden counter, muffled, close, dry, a second softer one after it. Silent room, nothing else.
+rope_a|4|0.6|A thick cotton rope creaks as it is pulled slowly tighter: one long dry creak that rises in pitch, strains, and stops dead. Extremely close, dry foley, silent room.
+rope_b|5|0.75|Foley, three separate pulls with short silence between them: a string around a parcel is pulled tight, each pull a short dry rising creak, each one tighter and higher than the last. Extremely close, dry, no wood, no music.
+rope_c|4|0.7|Old mooring rope under great strain, slow groaning fibre creak, very close, dry, about to snap, then sudden silence.
+leather_a|4|0.7|Tight dry leather strap slowly stretched, a long squeaking creak rising in pitch, extremely close, silent room, stops suddenly.
+glass_a|3|0.7|A small brass bell on a wooden shelf trembles faintly by itself, tiny irregular metallic ticks, like a teaspoon shivering against a cup, delicate, uneven, very quiet, one second, then nothing. Close, dry.

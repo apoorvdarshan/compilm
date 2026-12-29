@@ -1,0 +1,382 @@
+{
+ "fold_1_nail_a": {
+  "file": "sound/folds_b/fold_1_nail_a.wav",
+  "hit_ms": 59.0,
+  "land_ms": 74.0,
+  "len_ms": 128.5,
+  "gain_db": -6.8,
+  "lufs_m": -26.2,
+  "phone_loss_db": 0.0,
+  "use": "s03 fingernail on the crease; last squares of s13"
+ },
+ "fold_1_nail_b": {
+  "file": "sound/folds_b/fold_1_nail_b.wav",
+  "hit_ms": 59.0,
+  "land_ms": 74.0,
+  "len_ms": 128.5,
+  "gain_db": -6.6,
+  "lufs_m": -26.4,
+  "phone_loss_db": 0.0,
+  "use": "s03 fingernail on the crease; last squares of s13"
+ },
+ "fold_1_nail_c": {
+  "file": "sound/folds_b/fold_1_nail_c.wav",
+  "hit_ms": 59.0,
+  "land_ms": 74.0,
+  "len_ms": 128.5,
+  "gain_db": -4.8,
+  "lufs_m": -28.2,
+  "phone_loss_db": 0.0,
+  "use": "s03 fingernail on the crease; last squares of s13"
+ },
+ "fold_2_flap_a": {
+  "file": "sound/folds_b/fold_2_flap_a.wav",
+  "hit_ms": 82.88,
+  "land_ms": 104.09,
+  "len_ms": 172.4,
+  "gain_db": -5.5,
+  "lufs_m": -25.5,
+  "phone_loss_db": 0.0,
+  "use": "s03 first flap; s12 the slip; s14 last fold"
+ },
+ "fold_2_flap_b": {
+  "file": "sound/folds_b/fold_2_flap_b.wav",
+  "hit_ms": 82.88,
+  "land_ms": 104.09,
+  "len_ms": 172.4,
+  "gain_db": -5.4,
+  "lufs_m": -25.6,
+  "phone_loss_db": 0.0,
+  "use": "s03 first flap; s12 the slip; s14 last fold"
+ },
+ "fold_2_flap_c": {
+  "file": "sound/folds_b/fold_2_flap_c.wav",
+  "hit_ms": 82.88,
+  "land_ms": 104.09,
+  "len_ms": 172.4,
+  "gain_db": -3.7,
+  "lufs_m": -27.3,
+  "phone_loss_db": 0.0,
+  "use": "s03 first flap; s12 the slip; s14 last fold"
+ },
+ "fold_3_letter_a": {
+  "file": "sound/folds_b/fold_3_letter_a.wav",
+  "hit_ms": 116.5,
+  "land_ms": 146.5,
+  "len_ms": 235.5,
+  "gain_db": -4.5,
+  "lufs_m": -24.0,
+  "phone_loss_db": 0.0,
+  "use": "s10 hands folding him back; s14"
+ },
+ "fold_3_letter_b": {
+  "file": "sound/folds_b/fold_3_letter_b.wav",
+  "hit_ms": 116.5,
+  "land_ms": 146.5,
+  "len_ms": 235.5,
+  "gain_db": -4.5,
+  "lufs_m": -24.0,
+  "phone_loss_db": 0.0,
+  "use": "s10 hands folding him back; s14"
+ },
+ "fold_3_letter_c": {
+  "file": "sound/folds_b/fold_3_letter_c.wav",
+  "hit_ms": 116.5,
+  "land_ms": 146.5,
+  "len_ms": 235.5,
+  "gain_db": -3.1,
+  "lufs_m": -25.4,
+  "phone_loss_db": 0.0,
+  "use": "s10 hands folding him back; s14"
+ },
+ "fold_4_sheet_a": {
+  "file": "sound/folds_b/fold_4_sheet_a.wav",
+  "hit_ms": 163.85,
+  "land_ms": 206.28,
+  "len_ms": 332.1,
+  "gain_db": -3.9,
+  "lufs_m": -22.1,
+  "phone_loss_db": 0.1,
+  "use": "s04, s10, s16 title shut"
+ },
+ "fold_4_sheet_b": {
+  "file": "sound/folds_b/fold_4_sheet_b.wav",
+  "hit_ms": 163.85,
+  "land_ms": 206.28,
+  "len_ms": 332.1,
+  "gain_db": -3.9,
+  "lufs_m": -22.1,
+  "phone_loss_db": 0.1,
+  "use": "s04, s10, s16 title shut"
+ },
+ "fold_4_sheet_c": {
+  "file": "sound/folds_b/fold_4_sheet_c.wav",
+  "hit_ms": 163.85,
+  "land_ms": 206.28,
+  "len_ms": 332.1,
+  "gain_db": -2.4,
+  "lufs_m": -23.6,
+  "phone_loss_db": 0.1,
+  "use": "s04, s10, s16 title shut"
+ },
+ "fold_5_body_a": {
+  "file": "sound/folds_b/fold_5_body_a.wav",
+  "hit_ms": 230.56,
+  "land_ms": 290.56,
+  "len_ms": 471.6,
+  "gain_db": -3.5,
+  "lufs_m": -20.0,
+  "phone_loss_db": 0.2,
+  "use": "s09 one per commuter; s11 the hand lands"
+ },
+ "fold_5_body_b": {
+  "file": "sound/folds_b/fold_5_body_b.wav",
+  "hit_ms": 230.56,
+  "land_ms": 290.56,
+  "len_ms": 471.6,
+  "gain_db": -3.0,
+  "lufs_m": -20.5,
+  "phone_loss_db": 0.2,
+  "use": "s09 one per commuter; s11 the hand lands"
+ },
+ "fold_5_body_c": {
+  "file": "sound/folds_b/fold_5_body_c.wav",
+  "hit_ms": 230.56,
+  "land_ms": 290.56,
+  "len_ms": 471.6,
+  "gain_db": -2.3,
+  "lufs_m": -21.2,
+  "phone_loss_db": 0.2,
+  "use": "s09 one per commuter; s11 the hand lands"
+ },
+ "fold_5_body_d": {
+  "file": "sound/folds_b/fold_5_body_d.wav",
+  "hit_ms": 230.56,
+  "land_ms": 290.56,
+  "len_ms": 471.6,
+  "gain_db": -2.6,
+  "lufs_m": -20.9,
+  "phone_loss_db": 0.2,
+  "use": "s09 one per commuter; s11 the hand lands"
+ },
+ "fold_5_body_e": {
+  "file": "sound/folds_b/fold_5_body_e.wav",
+  "hit_ms": 230.56,
+  "land_ms": 290.56,
+  "len_ms": 471.6,
+  "gain_db": -3.2,
+  "lufs_m": -20.3,
+  "phone_loss_db": 0.2,
+  "use": "s09 one per commuter; s11 the hand lands"
+ },
+ "fold_5_body_f": {
+  "file": "sound/folds_b/fold_5_body_f.wav",
+  "hit_ms": 230.56,
+  "land_ms": 290.56,
+  "len_ms": 471.6,
+  "gain_db": -2.8,
+  "lufs_m": -20.7,
+  "phone_loss_db": 0.2,
+  "use": "s09 one per commuter; s11 the hand lands"
+ },
+ "fold_6_wall_a": {
+  "file": "sound/folds_b/fold_6_wall_a.wav",
+  "hit_ms": 324.58,
+  "land_ms": 409.44,
+  "len_ms": 728.4,
+  "gain_db": -1.6,
+  "lufs_m": -18.4,
+  "phone_loss_db": 0.4,
+  "use": "s13 shelves and window; s08 hills"
+ },
+ "fold_6_wall_b": {
+  "file": "sound/folds_b/fold_6_wall_b.wav",
+  "hit_ms": 324.58,
+  "land_ms": 409.44,
+  "len_ms": 728.4,
+  "gain_db": -1.0,
+  "lufs_m": -19.0,
+  "phone_loss_db": 0.5,
+  "use": "s13 shelves and window; s08 hills"
+ },
+ "fold_6_wall_c": {
+  "file": "sound/folds_b/fold_6_wall_c.wav",
+  "hit_ms": 324.58,
+  "land_ms": 409.44,
+  "len_ms": 728.4,
+  "gain_db": -1.0,
+  "lufs_m": -19.0,
+  "phone_loss_db": 0.6,
+  "use": "s13 shelves and window; s08 hills"
+ },
+ "fold_7_hill_a": {
+  "file": "sound/folds_b/fold_7_hill_a.wav",
+  "hit_ms": 457.15,
+  "land_ms": 577.15,
+  "len_ms": 1149.1,
+  "gain_db": -0.7,
+  "lufs_m": -15.8,
+  "phone_loss_db": 1.8,
+  "use": "s08 the bay; s13 walls"
+ },
+ "fold_7_hill_b": {
+  "file": "sound/folds_b/fold_7_hill_b.wav",
+  "hit_ms": 457.15,
+  "land_ms": 577.15,
+  "len_ms": 1149.1,
+  "gain_db": 0.5,
+  "lufs_m": -17.0,
+  "phone_loss_db": 1.4,
+  "use": "s08 the bay; s13 walls"
+ },
+ "fold_7_hill_c": {
+  "file": "sound/folds_b/fold_7_hill_c.wav",
+  "hit_ms": 457.15,
+  "land_ms": 577.15,
+  "len_ms": 1149.1,
+  "gain_db": 2.3,
+  "lufs_m": -18.8,
+  "phone_loss_db": 1.5,
+  "use": "s08 the bay; s13 walls"
+ },
+ "fold_8_building_a": {
+  "file": "sound/folds_b/fold_8_building_a.wav",
+  "hit_ms": 644.1,
+  "land_ms": 813.81,
+  "len_ms": 1868.8,
+  "gain_db": 0.6,
+  "lufs_m": -13.6,
+  "phone_loss_db": 3.1,
+  "use": "s13 the room; s08 the horizon"
+ },
+ "fold_8_building_b": {
+  "file": "sound/folds_b/fold_8_building_b.wav",
+  "hit_ms": 644.1,
+  "land_ms": 813.81,
+  "len_ms": 1868.8,
+  "gain_db": -0.3,
+  "lufs_m": -12.7,
+  "phone_loss_db": 3.3,
+  "use": "s13 the room; s08 the horizon"
+ },
+ "fold_8_building_c": {
+  "file": "sound/folds_b/fold_8_building_c.wav",
+  "hit_ms": 644.1,
+  "land_ms": 813.81,
+  "len_ms": 1868.8,
+  "gain_db": 0.6,
+  "lufs_m": -13.6,
+  "phone_loss_db": 3.2,
+  "use": "s13 the room; s08 the horizon"
+ },
+ "land_4_sheet": {
+  "file": "sound/folds_b/land_4_sheet.wav",
+  "hit_ms": 5.0,
+  "land_ms": 5.0,
+  "len_ms": 130.8,
+  "gain_db": -1.1,
+  "lufs_m": -24.9,
+  "phone_loss_db": 0.3,
+  "use": "only the landing: s11 the hand tips over"
+ },
+ "land_5_body": {
+  "file": "sound/folds_b/land_5_body.wav",
+  "hit_ms": 5.0,
+  "land_ms": 5.0,
+  "len_ms": 186.0,
+  "gain_db": 1.9,
+  "lufs_m": -25.4,
+  "phone_loss_db": 0.9,
+  "use": "only the landing: s10 his flat hand closes"
+ },
+ "land_6_wall": {
+  "file": "sound/folds_b/land_6_wall.wav",
+  "hit_ms": 5.0,
+  "land_ms": 5.0,
+  "len_ms": 324.0,
+  "gain_db": 3.3,
+  "lufs_m": -23.3,
+  "phone_loss_db": 1.3,
+  "use": "only the landing: s13, s16"
+ },
+ "land_7_hill": {
+  "file": "sound/folds_b/land_7_hill.wav",
+  "hit_ms": 5.0,
+  "land_ms": 5.0,
+  "len_ms": 577.0,
+  "gain_db": 2.4,
+  "lufs_m": -18.9,
+  "phone_loss_db": 2.3,
+  "use": "only the landing: s08 hills"
+ },
+ "land_8_building": {
+  "file": "sound/folds_b/land_8_building.wav",
+  "hit_ms": 5.0,
+  "land_ms": 5.0,
+  "len_ms": 1060.0,
+  "gain_db": 0.6,
+  "lufs_m": -13.6,
+  "phone_loss_db": 3.2,
+  "use": "only the landing: s08 the horizon, after draw_sky"
+ },
+ "draw_wrist": {
+  "file": "sound/folds_b/draw_wrist.wav",
+  "hit_ms": 1000.0,
+  "land_ms": 1000.0,
+  "len_ms": 1070.0,
+  "gain_db": -15.8,
+  "lufs_m": -17.2,
+  "phone_loss_db": 0.0,
+  "use": "s11 the crease draws itself across the wrist"
+ },
+ "draw_face": {
+  "file": "sound/folds_b/draw_face.wav",
+  "hit_ms": 916.67,
+  "land_ms": 916.67,
+  "len_ms": 986.7,
+  "gain_db": -14.1,
+  "lufs_m": -17.9,
+  "phone_loss_db": 0.0,
+  "use": "s12 the crease runs down her face"
+ },
+ "draw_sky": {
+  "file": "sound/folds_b/draw_sky.wav",
+  "hit_ms": 1083.33,
+  "land_ms": 1083.33,
+  "len_ms": 1153.3,
+  "gain_db": -6.6,
+  "lufs_m": -15.4,
+  "phone_loss_db": 0.1,
+  "use": "s08 the line of light crosses the sky; cicadas stop on the click"
+ },
+ "unfold_4_a": {
+  "file": "sound/folds_b/unfold_4_a.wav",
+  "hit_ms": 209.67,
+  "land_ms": 209.67,
+  "len_ms": 679.7,
+  "gain_db": -5.8,
+  "lufs_m": -20.2,
+  "phone_loss_db": 0.5,
+  "use": "s04 the two unfolds; hit = sheet lands open"
+ },
+ "unfold_4_b": {
+  "file": "sound/folds_b/unfold_4_b.wav",
+  "hit_ms": 287.0,
+  "land_ms": 287.0,
+  "len_ms": 757.0,
+  "gain_db": -8.2,
+  "lufs_m": -16.8,
+  "phone_loss_db": 1.0,
+  "use": "s04 the two unfolds; hit = sheet lands open"
+ },
+ "breath_packet": {
+  "file": "sound/folds_b/breath_packet.wav",
+  "hit_ms": 1500.0,
+  "land_ms": 1500.0,
+  "len_ms": 2500.0,
+  "gain_db": -9.9,
+  "lufs_m": -26.1,
+  "phone_loss_db": 0.1,
+  "use": "s01 swell and settle, 60 frames long: start it at frame 0 (land = the settle, frame 36)"
+ }
+}

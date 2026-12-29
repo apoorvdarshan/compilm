@@ -1,0 +1,4 @@
+{"in": 0.0, "len": 2.75, "speed": 1.0, "step": 1,
+ "why": "Read without sound: she pushes his flap down, it springs back; his flat hand holds it and it stays; the same hand smooths the crease, then her hand, and closes on the wrist with the red cord, which hands over to s11. Her drawings are on twos, his moves are exact straight slides and hinges on ones. Ends with his half face looking up at her and one slow blink.",
+ "weak": "Seen from her own side of the counter (ruling 3 allows it, but s03 and s10a have her hands from the top). The red cord is covered by his hand from frame 43, only its loose ends show. Her body is four drawings moved in code, so the first 18 frames are fast pose changes without drawn in-betweens.",
+ "cues": {"flap_slaps_shut": [5, 18], "flap_springs_up": [9, 11], "his_hand_lands": 23, "her_hands_jerk_off": 26, "smoothing_stroke": [32, 43], "fingers_fold_shut": [44, 47], "eye_rolls_up": [51, 53], "blink": [59, 61]}}

@@ -1,0 +1,4 @@
+{"in": 0.0, "len": 1.5, "speed": 1.0, "step": 1,
+ "why": "Five aligned drawings on one plate, timed in code. Frames in the window: 0-8 shut (3-4 twitch under the lid, 7-8 squeeze), 9-10 half, 11 SNAP OPEN looking past us, 18 smear, 19 PUPIL PINNED on us, 21-35 held stare. Vertical cloth flap on our right still covers half the face (ruling 4). Camera creeps in 5 percent, on ones; drawings are on twos. 12 spare frames of held stare after the window.",
+ "weak": "Flap settling, lid twitch and paper crumbs are small and may not register on a phone; the hair does not move; the change from shut to half is a clean pop with no in-between.",
+ "sound": {"snap_open_frame": 11, "pupil_lock_frame": 19}}
