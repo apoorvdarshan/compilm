@@ -1,12 +1,12 @@
 ---
-title: "Blender with Python vs Three.js for making films in code"
-description: "Compilm has made films both ways: Blender driven by Python and rendered in Cycles, and Three.js in a browser. What each is better at, from the films themselves."
+title: "Blender vs Three.js: which to use for films and animation"
+description: "Blender for realistic light, Three.js for a stylised look or a film that plays live in a browser. A side-by-side from four films made with both."
 path: /compare/blender-python-vs-threejs-for-films/
 section: compare
-h1: "Blender + Python vs Three.js for films"
+h1: "Blender vs Three.js for films"
 summary: "What Blender with Python and Three.js each do well for films made in code, from blink, satellite, seed and four."
 published: 2026-12-13
-updated: 2026-12-13
+updated: 2026-12-30
 related: [/how/seed-frame-by-number/, /how/blender-python-film/, /how/four-toon-shading-without-lights/]
 sources:
   - title: "Blender Python API documentation"
@@ -14,6 +14,8 @@ sources:
   - title: "three.js documentation"
     url: https://threejs.org/docs/
 ---
+
+**Short answer:** use Blender when you want realistic light, reflections and depth of field in a finished video. Use Three.js when you want a designed, stylised look, or when the scene has to run live or react to people on a web page. They also work together: Blender can export a model as glTF, and Three.js can load it.
 
 Compilm has built films with two very different engines. [blink](/films/blink/), [satellite](/films/satellite/) and [four](/films/four/) are Python scripts that drive Blender and render in Cycles. [seed](/films/seed/) is JavaScript with Three.js, drawn in a browser. Here is what each was like to make films with.
 
@@ -27,6 +29,8 @@ Compilm has built films with two very different engines. [blink](/films/blink/),
 | Speed per frame | blink about 7 s, four about 1 s | seed about 1 s with 24 sub-frames |
 | Watching live | No, frames must render | Yes, the page plays the film |
 | Tooling | Node graphs built from Python | Plain JavaScript and GLSL |
+
+The main difference is what you end up with. Blender is a full 3D program: you model, animate and render in it, and the result is images or video. Three.js is a JavaScript library: you write code that draws 3D in a browser, and the result is a web page, which you can also record frame by frame.
 
 ## Where Blender shines
 

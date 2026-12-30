@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Blender with Python vs Three.js for making films in code | Compilm</title>
-  <meta name="description" content="Compilm has made films both ways: Blender driven by Python and rendered in Cycles, and Three.js in a browser. What each is better at, from the films themselves.">
+  <title>Blender vs Three.js: which to use for films and animation | Compilm</title>
+  <meta name="description" content="Blender for realistic light, Three.js for a stylised look or a film that plays live in a browser. A side-by-side from four films made with both.">
   <link rel="canonical" href="https://compilm.com/compare/blender-python-vs-threejs-for-films/">
   <meta name="theme-color" content="#000000">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -17,8 +17,8 @@
   <meta property="og:type" content="article">
   <meta property="og:site_name" content="Compilm">
   <meta property="og:url" content="https://compilm.com/compare/blender-python-vs-threejs-for-films/">
-  <meta property="og:title" content="Blender with Python vs Three.js for making films in code | Compilm">
-  <meta property="og:description" content="Compilm has made films both ways: Blender driven by Python and rendered in Cycles, and Three.js in a browser. What each is better at, from the films themselves.">
+  <meta property="og:title" content="Blender vs Three.js: which to use for films and animation | Compilm">
+  <meta property="og:description" content="Blender for realistic light, Three.js for a stylised look or a film that plays live in a browser. A side-by-side from four films made with both.">
   <meta property="og:image" content="https://compilm.com/og.png">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:site" content="@apoorvdarshan">
@@ -42,7 +42,7 @@
     {
       "@type": "ListItem",
       "position": 3,
-      "name": "Blender + Python vs Three.js for films",
+      "name": "Blender vs Three.js for films",
       "item": "https://compilm.com/compare/blender-python-vs-threejs-for-films/"
     }
   ]
@@ -52,12 +52,12 @@
 {
   "@context": "https://schema.org",
   "url": "https://compilm.com/compare/blender-python-vs-threejs-for-films/",
-  "name": "Blender + Python vs Three.js for films",
-  "description": "Compilm has made films both ways: Blender driven by Python and rendered in Cycles, and Three.js in a browser. What each is better at, from the films themselves.",
+  "name": "Blender vs Three.js for films",
+  "description": "Blender for realistic light, Three.js for a stylised look or a film that plays live in a browser. A side-by-side from four films made with both.",
   "@type": "Article",
-  "headline": "Blender + Python vs Three.js for films",
+  "headline": "Blender vs Three.js for films",
   "datePublished": "2026-12-13",
-  "dateModified": "2026-12-13",
+  "dateModified": "2026-12-30",
   "image": "https://compilm.com/og.png",
   "mainEntityOfPage": "https://compilm.com/compare/blender-python-vs-threejs-for-films/",
   "author": {
@@ -94,15 +94,16 @@
   </header>
 
   <main id="main">
-    <nav class="breadcrumbs wrap" aria-label="Breadcrumb"><ol><li><a href="/">Home</a></li><li><a href="/compare/">Compare</a></li><li aria-current="page">Blender + Python vs Three.js for films</li></ol></nav>
+    <nav class="breadcrumbs wrap" aria-label="Breadcrumb"><ol><li><a href="/">Home</a></li><li><a href="/compare/">Compare</a></li><li aria-current="page">Blender vs Three.js for films</li></ol></nav>
     <section class="hero hero-article wrap">
-      <h1 class="page-title page-title-article">Blender + Python vs Three.js for films</h1>
+      <h1 class="page-title page-title-article">Blender vs Three.js for films</h1>
       <p class="lede lede-article">What Blender with Python and Three.js each do well for films made in code, from blink, satellite, seed and four.</p>
-      <p class="meta">Published 13 December 2026</p>
+      <p class="meta">Updated 30 December 2026</p>
     </section>
 
     <article class="section wrap">
       <div class="prose article">
+<p><strong>Short answer:</strong> use Blender when you want realistic light, reflections and depth of field in a finished video. Use Three.js when you want a designed, stylised look, or when the scene has to run live or react to people on a web page. They also work together: Blender can export a model as glTF, and Three.js can load it.</p>
 <p>Compilm has built films with two very different engines. <a href="/films/blink/">blink</a>, <a href="/films/satellite/">satellite</a> and <a href="/films/four/">four</a> are Python scripts that drive Blender and render in Cycles. <a href="/films/seed/">seed</a> is JavaScript with Three.js, drawn in a browser. Here is what each was like to make films with.</p>
 <h2>Side by side</h2>
 <div class="table-wrap"><table>
@@ -144,6 +145,7 @@
 <td>Plain JavaScript and GLSL</td>
 </tr>
 </tbody></table></div>
+<p>The main difference is what you end up with. Blender is a full 3D program: you model, animate and render in it, and the result is images or video. Three.js is a JavaScript library: you write code that draws 3D in a browser, and the result is a web page, which you can also record frame by frame.</p>
 <h2>Where Blender shines</h2>
 <p>Physically based light. satellite&#39;s Earth with its atmosphere computed per ray, blink&#39;s city at night with motion blur and bokeh: Cycles does the hard part. Python scripts can build anything Blender can, and node graphs give fine control over materials.</p>
 <h2>Where Three.js shines</h2>
