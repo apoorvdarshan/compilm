@@ -11,5 +11,4 @@ for i,(s,a,b,y) in enumerate(S):
     fc+=f'[{i}]crop=1080:810:0:{y},scale=1440:1080:flags=lanczos,setsar=1[v{i}];'; n+=b-a+1
 fc+=''.join(f'[v{i}]' for i in range(len(S)))+f'concat=n={len(S)}:v=1[v]'
 subprocess.run(['ffmpeg','-v','error','-y',*inp,'-filter_complex',fc,'-map','[v]','-c:v','libx264','-crf','15','-preset','slow','-pix_fmt','yuv420p','-movflags','+faststart',f'{L}/contra-cover.mp4'],check=True)
-subprocess.run(['ffmpeg','-v','error','-y','-i',f'{L}/contra-cover.mp4','-vf','fps=8,scale=576:432:flags=lanczos,split[a][b];[a]palettegen=max_colors=128:stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle','-loop','0',f'{L}/upwork-cover.gif'],check=True)
 print(n,'frames')

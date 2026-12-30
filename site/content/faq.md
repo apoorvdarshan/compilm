@@ -6,7 +6,7 @@ section: faq
 h1: "Frequently asked questions"
 summary: "How Compilm films are made, what is open source, what the packages include, what they cost and how to book one."
 published: 2026-12-09
-updated: 2026-12-29
+updated: 2026-12-30
 related: [/films/folded/, /films/moon/, /films/eyes/, /films/freefall/, /films/seed/, /work/launch-film/, /blog/why-make-films-in-code/, /compare/code-made-film-vs-ai-video-generators/]
 faq:
   - q: "What is Compilm?"
@@ -46,7 +46,7 @@ faq:
   - q: "What rights do I get to the film?"
     a: "You receive the finished film and the source files that made it, and the film stays private unless you want it shown. If you need particular terms, such as exclusivity, put them in your brief so they are agreed before work starts."
   - q: "How do I book a film?"
-    a: "Book a package by card on its page, and we email you for the brief. Or write first: email apoorvdarshan@gmail.com, or hire us on Upwork or Contra, and tell us what you're launching, who it's for and when it ships, with a link to the product if you have one."
+    a: "Book a package by card on its page, and we email you for the brief. Or write first: email apoorvdarshan@gmail.com, or hire us on Contra, and tell us what you're launching, who it's for and when it ships, with a link to the product if you have one."
   - q: "Can I watch a Compilm film first?"
     a: "Yes. Every film on the films page is on YouTube, and its source is on GitHub for anyone to read."
 sources:
@@ -56,4 +56,4 @@ sources:
     url: https://creativecommons.org/licenses/by/4.0/
 ---
 
-Short answers about how Compilm films are made, what is open source, what the packages include, what they cost and how to book one. For the full details of each package, see [the packages](/work/#packages); for the making of each film, see [the films](/films/). The licences are in the repository: [MIT](https://github.com/apoorvdarshan/compilm/blob/main/LICENSE) for the code and [CC BY 4.0](https://github.com/apoorvdarshan/compilm/blob/main/LICENSE-FILMS.md) for the films. If your question isn't answered here, email apoorvdarshan@gmail.com or message us on [Upwork](https://www.upwork.com/freelancers/apoorvdarshan).
+Short answers about how Compilm films are made, what is open source, what the packages include, what they cost and how to book one. For the full details of each package, see [the packages](/work/#packages); for the making of each film, see [the films](/films/). The licences are in the repository: [MIT](https://github.com/apoorvdarshan/compilm/blob/main/LICENSE) for the code and [CC BY 4.0](https://github.com/apoorvdarshan/compilm/blob/main/LICENSE-FILMS.md) for the films. If your question isn't answered here, email apoorvdarshan@gmail.com or message us on [Contra](https://contra.com/apoorvxi/services).

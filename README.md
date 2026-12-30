@@ -113,7 +113,7 @@ We make short films for launches with AI, and you get the film in every format y
 | [Launch film](https://compilm.com/work/launch-film/) | $1,499 | 60–90 s | 2 weeks |
 | [Custom](https://compilm.com/work/custom/) | Quote | Longer films or a series | Quoted |
 
-Book on the website, email apoorvdarshan@gmail.com, or hire us on [Upwork](https://www.upwork.com/freelancers/apoorvdarshan) or [Contra](https://contra.com/apoorvxi/services).
+Book on the website, email apoorvdarshan@gmail.com, or hire us on [Contra](https://contra.com/apoorvxi/services).
 
 ## 📁 What's in this repository
 
@@ -158,7 +158,6 @@ Short links, set in `site/public/_redirects`:
 | `/x` | @apoorvdarshan on X |
 | `/kofi` | Ko-fi |
 | `/producthunt` | Compilm on Product Hunt |
-| `/upwork` | Hire Compilm on Upwork |
 | `/contra` | Hire Compilm on Contra |
 
 </details>

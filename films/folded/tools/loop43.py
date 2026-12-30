@@ -1,4 +1,4 @@
-"""Moving 4:3 cover from the finished picture: `tools/loop43.py out/final-1.mp4 OUT_FOLDER` writes contra-cover.mp4 and upwork-cover.gif."""
+"""Moving 4:3 cover from the finished picture: `tools/loop43.py out/final-1.mp4 OUT_FOLDER` writes contra-cover.mp4."""
 import subprocess, sys
 SRC, L = sys.argv[1:3]
 # first frame, last frame, top of the 1080x810 crop
@@ -9,4 +9,3 @@ for i, (a, b, y) in enumerate(S):
 fc += "".join(f"[v{i}]" for i in range(len(S))) + f"concat=n={len(S)}:v=1[v]"
 run = lambda *a: subprocess.run(["ffmpeg", "-v", "error", "-y", *a], check=True)
 run("-i", SRC, "-filter_complex", fc, "-map", "[v]", "-an", "-r", "24", "-c:v", "libx264", "-crf", "15", "-preset", "slow", "-pix_fmt", "yuv420p", "-movflags", "+faststart", f"{L}/contra-cover.mp4")
-run("-i", f"{L}/contra-cover.mp4", "-vf", "fps=6,scale=448:336:flags=lanczos,split[a][b];[a]palettegen=max_colors=80:stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle", "-loop", "0", f"{L}/upwork-cover.gif")

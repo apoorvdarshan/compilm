@@ -6,7 +6,7 @@ section: work
 h1: "Teaser"
 summary: "An original 15 to 30 second film about your launch, with music and sound, in vertical and horizontal versions, for $499."
 published: 2026-12-09
-updated: 2026-12-14
+updated: 2026-12-30
 related: [/work/launch-film/, /work/title-sting/, /for/mobile-apps/, /guides/instagram-reels-specs/, /guides/launch-video-length/]
 offer: { name: "Teaser", price: 499 }
 checkout:
@@ -59,7 +59,7 @@ A teaser is ready in 5 days. Need it faster? Rush delivery costs 50% more.
 
 ## How it works
 
-1. **Book or brief.** [Book on this page](#book) by paying 50% to start, and we email you for the brief. Or tell us about the launch first, by email at apoorvdarshan@gmail.com, or on [Upwork](https://www.upwork.com/freelancers/apoorvdarshan) or [Contra](https://contra.com/apoorvxi/services): what you're launching, who it's for and when it ships.
+1. **Book or brief.** [Book on this page](#book) by paying 50% to start, and we email you for the brief. Or tell us about the launch first, by email at apoorvdarshan@gmail.com, or on [Contra](https://contra.com/apoorvxi/services): what you're launching, who it's for and when it ships.
 2. **Story idea.** We reply with a story idea for the teaser and a timeline. With 30 seconds at most, the idea matters more than anything else in the film, so this is the step to spend your attention on. If you wrote to us first, this is when you pay 50% to start.
 3. **Drafts.** You see the film take shape in drafts as we make it. One round of changes is included.
 4. **Final film.** You pay the other 50% and get both versions with music and sound, ready to post, plus the source files.
