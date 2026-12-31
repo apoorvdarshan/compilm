@@ -1,3 +1,6 @@
+// The copyright year in the footer follows the calendar. The year in the HTML is the fallback.
+for (const year of document.querySelectorAll('[data-year]')) year.textContent = String(new Date().getFullYear());
+
 // The visitor count in the footer, from the counter at visits.apoorvdarshan.com. A browser adds at most one visit a
 // day (it keeps the day in localStorage) and otherwise only reads the count; the counter also ignores a browser's
 // repeat visits within six hours. Only the deployed site counts. If the count doesn't load, the footer shows nothing.
